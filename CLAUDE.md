@@ -2,7 +2,7 @@
 
 Storage and resale pilot for Nelson, BC. The full plan is `docs/build-plan.md`; choices made during the build are in `docs/decisions.md`.
 
-**Current phase:** Phase 6 (Storefront): complete, awaiting review.
+**Current phase:** Phase 7 (Cross-listing): complete, awaiting review.
 
 ## Commands
 
@@ -31,6 +31,7 @@ The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its c
 
 Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes, and order emails from `send-emails`) http://127.0.0.1:55324. The shop is at http://localhost:3000/.
 Stripe: test mode only. Locally the edge functions call a stand-in for the Stripe API on port 55398 (run by the API integration tests); keys and the stand-in URL are in `supabase/config.jsonc`. Never put a live key anywhere.
+eBay: sandbox only. Locally `sync-listings` calls a stand-in for eBay's Sell APIs on port 55397 (run by the API integration tests); setup steps for the real sandbox are in `docs/decisions.md` (Phase 7). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
 Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`. The seed also books Jordan a pickup on the next pickup day and opens collection times over the next week.
 
 ## Layout

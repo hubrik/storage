@@ -73,6 +73,30 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
         disabled={!editable}
         className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
       >
+        <legend className="px-1 font-display text-lg font-bold">Selling elsewhere</legend>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="ebay_enabled"
+            defaultChecked={s.ebay_enabled}
+            className="size-5"
+          />
+          List things for sale on eBay
+        </label>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="facebook_enabled"
+            defaultChecked={s.facebook_enabled}
+            className="size-5"
+          />
+          Queue things for staff to post on Facebook
+        </label>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
         <legend className="px-1 font-display text-lg font-bold">Sales and payouts</legend>
         <Field label="Commission (%)">
           <input

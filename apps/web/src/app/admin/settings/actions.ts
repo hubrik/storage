@@ -64,6 +64,8 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       payout_minimum_cents: f.payout_minimum,
       return_window_days: f.return_window_days,
       prorate_rentals: form.get('prorate_rentals') === 'on',
+      ebay_enabled: form.get('ebay_enabled') === 'on',
+      facebook_enabled: form.get('facebook_enabled') === 'on',
       storage_tax_rate_bps: f.storage_tax,
       sales_tax_rate_bps: f.sales_tax,
       payment_retry_days: f.retry_days,

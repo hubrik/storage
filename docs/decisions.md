@@ -125,3 +125,60 @@ Accepted for the pilot, not changed:
 - **Search engines.** Pages are server-rendered on each request, so a sold thing disappears at once. Item pages carry schema.org `Product` data (used condition, CAD, in-store pickup), a canonical address and Open Graph data. There is a sitemap of things for sale, and robots.txt keeps out /admin, /orders, /l and sign-in.
 - **Abuse.** The Checkout and order functions are public. Rate limiting is planned for Phase 8, with the one for /l/.
 - **Test runs.** Integration test files now run one at a time, because two of them start the Stripe stand-in on the same port. The web end-to-end test runs the stand-in too and stubs Stripe's hosted page in the browser, so it never reaches stripe.com.
+
+## Phase 7: Cross-listing
+
+- **One listing row per item per channel.** `listings` stores two things: what the item says the listing should be (`goal`: listed or ended) and what the channel has (`status`: pending, active, ended or failed). A trigger on items keeps the goal up to date:
+  - putting a thing up for sale queues it on every enabled channel;
+  - a change to price, title or description re-queues it;
+  - leaving `for_sale` (sold anywhere, withdrawn, coming home) pulls every listing.
+
+  Each change raises a version number. A sync that raced a newer change leaves the listing pending, so nothing is lost.
+
+- **Where the channel adapters live.** The plan puts the channel interface (`publish`, `update`, `end`, `handleSale`) in `packages/core`. It is in `supabase/functions/_shared/channels/` instead, because the sync runs in Deno edge functions, and those cannot import the Node workspace packages without a build step. The pure eBay mapping (`ebay-mapping.ts`) has no imports, so the vitest unit tests in `packages/api` run it directly. In the interface, `handleSale` became `ordersSince`: the channel reports paid orders, and one database sale path (`private.record_sale`) handles them.
+- **One sale path.** An eBay order and a staff-recorded Facebook sale go through `private.record_sale`. It locks the item, creates the order with the channel's fees, marks the item sold, posts the credit and commission (`post_sale`) and emails the owner, all once per channel order id (`channel_orders`). Storefront payments keep their own entry point, because of the automatic refund, but lock the same row. Marking the item sold pulls every other listing through the trigger; the storefront view hides it at once.
+- **An eBay order for a thing that already sold elsewhere** is not a second sale. It is recorded as a conflict, and the eBay listing shows as a sync problem that names the order: staff cancel and refund it in Seller Hub. An automatic eBay cancellation was left out until the sandbox confirms the cancellation API.
+- **Sync timing.**
+  - `sync-listings` runs every minute (pg_cron). A change to an item also triggers a run at once through pg_net when the Vault secrets are set.
+  - Each run publishes listing photos first, then reads eBay orders, then works through the listings. Reading orders first means a thing just sold on eBay is never relisted.
+  - A storefront sale therefore ends the eBay listing within a minute.
+- **Failures and retries.** A failed sync retries automatically after 1, 4 and 9 minutes. After that it stays failed, with eBay's message, in the Listings page under "Sync problems", with a Retry button. An offer that eBay created before publishing failed is kept and reused, never duplicated.
+- **eBay orders are found by polling.** The poll reads `getOrders` filtered by last-modified time, every minute, with a 2-minute overlap; repeats are ignored. The plan's push notifications are not built: I could not confirm an order notification topic in eBay's current docs (the Fulfillment and Notification pages refused automated reading). Polling every minute meets the backstop requirement on its own. Adding notifications is a follow-up once the sandbox account exists.
+- **What was checked against eBay's docs.** These were checked in eBay's published Inventory and Taxonomy API specs:
+  - the inventory item, offer, publish and withdraw calls, and the Content-Language header;
+  - the condition `USED_GOOD`;
+  - listing duration `GTC`, which is the only duration eBay supports for fixed-price listings;
+  - category suggestions on tree `2` (eBay Canada).
+
+  These were not, and must be checked in the sandbox:
+  - the Fulfillment order fields (`orderPaymentStatus`, `lineItems[].sku` and `total`, `totalMarketplaceFee`, `buyer`);
+  - the sandbox host `api.sandbox.ebay.com`;
+  - the refresh-token flow.
+
+  The eBay address is a setting (`EBAY_API_URL`). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
+
+- **Categories.** In production a thing's category comes from eBay's category suggestions for its title. eBay says suggestions return boilerplate in the sandbox, so `EBAY_CATEGORY_ID` sets one category for every listing there. Categories that require item specifics (such as Brand) will fail to publish and show as sync problems with eBay's reason.
+- **Photos.** Only published listing photos are sent to eBay, as public URLs, so `PUBLIC_SUPABASE_URL` must be set. A thing with no listing photo is held back with "Needs a listing photo" rather than listed without one.
+- **Pickup or shipping on eBay: for you to decide.** The plan asks to confirm eBay's local-pickup requirements before choosing. eBay's in-store pickup page returned 404 and the fulfillment policy rules could not be read, so I could not confirm them. The code doesn't depend on the choice: it uses whatever fulfillment policy `EBAY_FULFILLMENT_POLICY_ID` names. The open-decision default (local pickup only) means making a pickup-only fulfillment policy in Seller Hub. **Confirm it is allowed for these categories on eBay Canada before going live.**
+- **eBay setup, done once by hand in Seller Hub (sandbox first):**
+  - opt in to business policies;
+  - create the payment, return and fulfillment policies;
+  - create the inventory location `nelson-unit`;
+  - set the edge secrets: `EBAY_API_URL`, `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_REFRESH_TOKEN`, the three `EBAY_*_POLICY_ID`, `EBAY_LOCATION_KEY` and `PUBLIC_SUPABASE_URL`;
+  - turn on "List things for sale on eBay" in Settings.
+
+  eBay listing is off by default (`settings.ebay_enabled`).
+
+- **Facebook Marketplace.** As the plan says, there is no automation (Meta's listing API is partner-only).
+  - Things for sale queue under "Post on Facebook" on the Listings page, with buttons to copy the title, price and description and links to download the photos.
+  - Staff post by hand and paste the post's address back; only facebook.com addresses are accepted.
+  - A change in price or details asks staff to update the post.
+  - When a thing leaves sale, staff get a "Take down on Facebook" task and a push notification (`take_down`).
+  - A Facebook sale is recorded by staff ("Record Facebook sale", paid at handover) and runs the same sale path. Its fees are 0.
+- **Fees.** eBay's marketplace fee for the order is recorded in `orders.channel_fees`. Storage.ai absorbs it, per the open-decision default; the owner's credit is the sale price less the 30% commission.
+- **Tests.** An eBay stand-in on port 55397 (`packages/api/integration/ebay-stand-in.ts`) answers the calls the sync makes. The integration tests cover:
+  - listing, then a price change;
+  - a storefront sale ending the eBay listing;
+  - an eBay sale marking the item sold and pulling the storefront listing and the Facebook post, recorded once over repeated polls;
+  - a late eBay order showing as a problem;
+  - a failure retried by staff.

@@ -87,8 +87,7 @@ select is((select count(*)::int from public.emails where to_email = (select emai
   'Maya hears it sold and what she gets');
 select is((select count(*)::int from public.emails where to_email = 'bo@buyer.test' and subject = 'Sorry, Snowboard and bindings just sold'), 1,
   'the second buyer hears they are refunded');
-select is((select count(*)::int from public.emails where order_id in (select id from public.orders where item_id = (select id from ids where k = 'board'))
-  or to_email like '%@buyer.test'), 3, 'and no other email');
+select is((select count(*)::int from public.emails where created_at = now()), 3, 'and no other email');
 
 -- A payment below the owner's lowest price is refunded, not sold.
 select is((public.record_storefront_payment('cs_c', 'pi_c', (select id from ids where k = 'bike'), 4000,

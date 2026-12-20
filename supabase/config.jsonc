@@ -483,6 +483,18 @@
       "SITE_URL": "http://localhost:3000",
       // Local only: order emails go to Mailpit (http://127.0.0.1:55324), never out.
       "EMAIL_API_URL": "http://host.docker.internal:55324/api/v1/send",
+      // Local only: eBay calls go to a stand-in (packages/api/integration) with made-up credentials.
+      // For the eBay sandbox, set EBAY_API_URL to https://api.sandbox.ebay.com and the sandbox app's values.
+      "EBAY_API_URL": "http://host.docker.internal:55397",
+      "EBAY_CLIENT_ID": "local-stand-in",
+      "EBAY_CLIENT_SECRET": "local-stand-in",
+      "EBAY_REFRESH_TOKEN": "local-stand-in",
+      "EBAY_FULFILLMENT_POLICY_ID": "local-pickup",
+      "EBAY_PAYMENT_POLICY_ID": "local-payment",
+      "EBAY_RETURN_POLICY_ID": "local-returns",
+      "EBAY_CATEGORY_ID": "local-category",
+      "EBAY_ITEM_URL": "https://sandbox.ebay.com/itm",
+      "PUBLIC_SUPABASE_URL": "http://127.0.0.1:55321",
     },
   },
 
@@ -530,5 +542,6 @@
     "send-emails": { "verify_jwt": false },
     "publish-listing-photos": { "verify_jwt": false },
     "cancel-order": { "verify_jwt": false },
+    "sync-listings": { "verify_jwt": false },
   },
 }

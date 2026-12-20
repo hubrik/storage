@@ -3,6 +3,79 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      channel_cursors: {
+        Row: {
+          channel: Database['public']['Enums']['sales_channel'];
+          polled_until: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database['public']['Enums']['sales_channel'];
+          polled_until: string;
+        };
+        Update: {
+          channel?: Database['public']['Enums']['sales_channel'];
+          polled_until?: string;
+        };
+        Relationships: [];
+      };
+      channel_orders: {
+        Row: {
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_order_id: string;
+          item_id: string | null;
+          order_id: string | null;
+          outcome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_order_id: string;
+          item_id?: string | null;
+          order_id?: string | null;
+          outcome: string;
+        };
+        Update: {
+          channel?: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_order_id?: string;
+          item_id?: string | null;
+          order_id?: string | null;
+          outcome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'channel_orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'channel_orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'channel_orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'channel_orders_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       collection_booking_items: {
         Row: {
           booking_id: string;
@@ -444,6 +517,86 @@ export type Database = {
           },
         ];
       };
+      listings: {
+        Row: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_id?: string | null;
+          goal?: Database['public']['Enums']['listing_goal'];
+          id?: string;
+          item_id: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          next_attempt_at?: string | null;
+          offer_id?: string | null;
+          status?: Database['public']['Enums']['listing_status'];
+          synced_version?: number | null;
+          updated_at?: string;
+          url?: string | null;
+          version?: number;
+        };
+        Update: {
+          attempts?: number;
+          channel?: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_id?: string | null;
+          goal?: Database['public']['Enums']['listing_goal'];
+          id?: string;
+          item_id?: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          next_attempt_at?: string | null;
+          offer_id?: string | null;
+          status?: Database['public']['Enums']['listing_status'];
+          synced_version?: number | null;
+          updated_at?: string;
+          url?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       locations: {
         Row: {
           created_at: string;
@@ -561,6 +714,7 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          external_order_id: string | null;
           id: string;
           item_id: string;
           refund_reason: string | null;
@@ -582,6 +736,7 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees?: number;
           created_at?: string;
+          external_order_id?: string | null;
           id?: string;
           item_id: string;
           refund_reason?: string | null;
@@ -602,6 +757,7 @@ export type Database = {
           channel?: Database['public']['Enums']['sales_channel'];
           channel_fees?: number;
           created_at?: string;
+          external_order_id?: string | null;
           id?: string;
           item_id?: string;
           refund_reason?: string | null;
@@ -1057,6 +1213,8 @@ export type Database = {
           bin_price_cents: number;
           commission_rate_bps: number;
           created_at: string;
+          ebay_enabled: boolean;
+          facebook_enabled: boolean;
           id: boolean;
           intake_fee_cents: number;
           oversized_price_cents: number;
@@ -1075,6 +1233,8 @@ export type Database = {
           bin_price_cents?: number;
           commission_rate_bps?: number;
           created_at?: string;
+          ebay_enabled?: boolean;
+          facebook_enabled?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
           oversized_price_cents?: number;
@@ -1092,6 +1252,8 @@ export type Database = {
           bin_price_cents?: number;
           commission_rate_bps?: number;
           created_at?: string;
+          ebay_enabled?: boolean;
+          facebook_enabled?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
           oversized_price_cents?: number;
@@ -1565,6 +1727,7 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          external_order_id: string | null;
           id: string;
           item_id: string;
           refund_reason: string | null;
@@ -1607,6 +1770,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      channel_cursor: {
+        Args: { p_channel: Database['public']['Enums']['sales_channel'] };
+        Returns: string;
+      };
       claim_emails: {
         Args: { p_limit?: number };
         Returns: {
@@ -1626,6 +1793,22 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      claim_listing_work: {
+        Args: { p_channel: Database['public']['Enums']['sales_channel']; p_limit?: number };
+        Returns: {
+          description: string;
+          external_id: string;
+          goal: Database['public']['Enums']['listing_goal'];
+          item_id: string;
+          listing_id: string;
+          offer_id: string;
+          photos: string[];
+          price: number;
+          size_category: Database['public']['Enums']['size_category'];
+          title: string;
+          version: number;
+        }[];
       };
       claim_notifications: {
         Args: { p_limit?: number };
@@ -1737,6 +1920,60 @@ export type Database = {
         };
       };
       email_failed: { Args: { p_email_id: string; p_error: string }; Returns: undefined };
+      facebook_done: {
+        Args: { p_listing_id: string };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      facebook_posted: {
+        Args: { p_listing_id: string; p_url: string };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
       forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
       hand_over: {
@@ -1792,6 +2029,33 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      listing_failed: {
+        Args: { p_error: string; p_listing_id: string; p_offer_id?: string; p_version: number };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       listing_photo_work: {
         Args: { p_limit?: number };
         Returns: {
@@ -1799,6 +2063,39 @@ export type Database = {
           photo_id: string;
           storage_path: string;
         }[];
+      };
+      listing_synced: {
+        Args: {
+          p_external_id: string;
+          p_listing_id: string;
+          p_offer_id: string;
+          p_url: string;
+          p_version: number;
+        };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       lookup_label: { Args: { p_code: string }; Returns: Json };
       mark_listing_photo: {
@@ -1911,6 +2208,66 @@ export type Database = {
           p_stripe_customer_id: string;
         };
         Returns: undefined;
+      };
+      record_ebay_order: {
+        Args: {
+          p_buyer_email: string;
+          p_buyer_name: string;
+          p_fees: number;
+          p_item_id: string;
+          p_order_id: string;
+          p_price: number;
+        };
+        Returns: {
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_order_id: string;
+          item_id: string | null;
+          order_id: string | null;
+          outcome: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'channel_orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_facebook_sale: {
+        Args: {
+          p_buyer_name: string;
+          p_buyer_phone: string;
+          p_item_id: string;
+          p_price: number;
+          p_sale_id: string;
+        };
+        Returns: {
+          buyer_email: string | null;
+          buyer_name: string | null;
+          buyer_phone: string | null;
+          buyer_token: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees: number;
+          created_at: string;
+          external_order_id: string | null;
+          id: string;
+          item_id: string;
+          refund_reason: string | null;
+          refunded_at: string | null;
+          return_window_ends_at: string;
+          sale_price: number;
+          status: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       record_statement_failure: {
         Args: {
@@ -2039,6 +2396,33 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      retry_listing: {
+        Args: { p_listing_id: string };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       run_statements: { Args: { p_period?: string }; Returns: number };
       save_card: {
         Args: {
@@ -2094,6 +2478,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      set_channel_cursor: {
+        Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
+        Returns: undefined;
       };
       set_payout_account: {
         Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
@@ -2222,6 +2610,8 @@ export type Database = {
         | 'payout'
         | 'adjustment'
         | 'tax';
+      listing_goal: 'listed' | 'ended';
+      listing_status: 'pending' | 'active' | 'ended' | 'failed';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
       location_zone: 'front' | 'back';
       notification_kind:
@@ -2230,7 +2620,8 @@ export type Database = {
         | 'item_ready'
         | 'statement_issued'
         | 'payment_failed'
-        | 'payout_sent';
+        | 'payout_sent'
+        | 'take_down';
       order_status: 'paid' | 'handed_over' | 'refunded';
       payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
@@ -2384,6 +2775,8 @@ export const Constants = {
         'adjustment',
         'tax',
       ],
+      listing_goal: ['listed', 'ended'],
+      listing_status: ['pending', 'active', 'ended', 'failed'],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
       location_zone: ['front', 'back'],
       notification_kind: [
@@ -2393,6 +2786,7 @@ export const Constants = {
         'statement_issued',
         'payment_failed',
         'payout_sent',
+        'take_down',
       ],
       order_status: ['paid', 'handed_over', 'refunded'],
       payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],

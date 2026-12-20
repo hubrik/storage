@@ -7,4 +7,5 @@ export * from './customer';
 export * from './pickups';
 export * from './billing';
 export * from './storefront';
+export * from './listings';
 export type { Database, Tables, TablesInsert, TablesUpdate, Enums } from './database.types';
