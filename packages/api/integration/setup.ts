@@ -13,6 +13,8 @@ const status = JSON.parse(
 
 export const API_URL = status.API_URL;
 export const PUBLISHABLE_KEY = status.PUBLISHABLE_KEY;
+/** The service key, for calling scheduled-job functions as the scheduler does. */
+export const SECRET_KEY = status.SECRET_KEY;
 
 export function anonClient() {
   return createClient<Database>(API_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });

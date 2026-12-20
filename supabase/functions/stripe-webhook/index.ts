@@ -2,6 +2,7 @@
 // ignores repeats; every handler is also safe to run twice.
 import { adminClient } from '../_shared/auth.ts';
 import { errorResponse, json, requireEnv } from '../_shared/http.ts';
+import { storefrontPaid } from '../_shared/storefront.ts';
 import { cryptoProvider, Stripe, stripeClient } from '../_shared/stripe.ts';
 
 type Db = ReturnType<typeof adminClient>;
@@ -79,7 +80,11 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
   if (event.account) return;
   switch (event.type) {
     case 'checkout.session.completed':
+      if (event.data.object.mode === 'payment')
+        return storefrontPaid(stripe, db, event.data.object);
       return cardSaved(stripe, db, event.data.object);
+    case 'checkout.session.async_payment_succeeded':
+      return storefrontPaid(stripe, db, event.data.object);
     case 'payment_intent.succeeded': {
       const pi = event.data.object;
       const statementId = await statementFor(db, pi);

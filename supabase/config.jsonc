@@ -481,6 +481,8 @@
       "STRIPE_WEBHOOK_SECRET": "whsec_local_stand_in",
       "STRIPE_API_URL": "http://host.docker.internal:55398",
       "SITE_URL": "http://localhost:3000",
+      // Local only: order emails go to Mailpit (http://127.0.0.1:55324), never out.
+      "EMAIL_API_URL": "http://host.docker.internal:55324/api/v1/send",
     },
   },
 
@@ -523,5 +525,10 @@
     "charge-statements": { "verify_jwt": false },
     "payout-onboarding": { "verify_jwt": false },
     "approve-payout": { "verify_jwt": false },
+    "storefront-checkout": { "verify_jwt": false },
+    "storefront-order": { "verify_jwt": false },
+    "send-emails": { "verify_jwt": false },
+    "publish-listing-photos": { "verify_jwt": false },
+    "cancel-order": { "verify_jwt": false },
   },
 }

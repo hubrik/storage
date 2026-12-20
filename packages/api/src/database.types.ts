@@ -39,6 +39,13 @@ export type Database = {
             referencedRelation: 'items';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'collection_booking_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
         ];
       };
       collection_bookings: {
@@ -79,6 +86,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'collection_bookings_order_fk';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'collection_bookings_window_id_fkey';
             columns: ['window_id'];
             isOneToOne: false;
@@ -115,6 +129,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      emails: {
+        Row: {
+          body: string;
+          created_at: string;
+          error: string | null;
+          id: string;
+          order_id: string | null;
+          sent_at: string | null;
+          subject: string;
+          to_email: string;
+          to_name: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          order_id?: string | null;
+          sent_at?: string | null;
+          subject: string;
+          to_email: string;
+          to_name?: string | null;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          order_id?: string | null;
+          sent_at?: string | null;
+          subject?: string;
+          to_email?: string;
+          to_name?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'emails_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       item_photos: {
         Row: {
           created_at: string;
@@ -122,6 +181,7 @@ export type Database = {
           id: string;
           item_id: string;
           kind: Database['public']['Enums']['photo_kind'];
+          published_at: string | null;
           storage_path: string;
           updated_at: string;
         };
@@ -132,6 +192,7 @@ export type Database = {
           id?: string;
           item_id: string;
           kind: Database['public']['Enums']['photo_kind'];
+          published_at?: string | null;
           storage_path: string;
           updated_at?: string;
         };
@@ -141,6 +202,7 @@ export type Database = {
           id?: string;
           item_id?: string;
           kind?: Database['public']['Enums']['photo_kind'];
+          published_at?: string | null;
           storage_path?: string;
           updated_at?: string;
         };
@@ -164,6 +226,13 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_photos_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
         ];
@@ -468,10 +537,103 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'notifications_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'notifications_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      orders: {
+        Row: {
+          buyer_email: string | null;
+          buyer_name: string | null;
+          buyer_phone: string | null;
+          buyer_token: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees: number;
+          created_at: string;
+          id: string;
+          item_id: string;
+          refund_reason: string | null;
+          refunded_at: string | null;
+          return_window_ends_at: string;
+          sale_price: number;
+          status: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          buyer_email?: string | null;
+          buyer_name?: string | null;
+          buyer_phone?: string | null;
+          buyer_token?: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees?: number;
+          created_at?: string;
+          id?: string;
+          item_id: string;
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+          return_window_ends_at: string;
+          sale_price: number;
+          status?: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          buyer_email?: string | null;
+          buyer_name?: string | null;
+          buyer_phone?: string | null;
+          buyer_token?: string;
+          channel?: Database['public']['Enums']['sales_channel'];
+          channel_fees?: number;
+          created_at?: string;
+          id?: string;
+          item_id?: string;
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+          return_window_ends_at?: string;
+          sale_price?: number;
+          status?: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
         ];
@@ -558,6 +720,13 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
           {
@@ -847,6 +1016,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'scan_events_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'scan_events_label_id_fkey';
             columns: ['label_id'];
             isOneToOne: false;
@@ -1046,6 +1222,72 @@ export type Database = {
           },
         ];
       };
+      storefront_payments: {
+        Row: {
+          amount: number;
+          buyer_token: string;
+          created_at: string;
+          item_id: string;
+          order_id: string | null;
+          outcome: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          buyer_token: string;
+          created_at?: string;
+          item_id: string;
+          order_id?: string | null;
+          outcome: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+        };
+        Update: {
+          amount?: number;
+          buyer_token?: string;
+          created_at?: string;
+          item_id?: string;
+          order_id?: string | null;
+          outcome?: string;
+          stripe_checkout_session_id?: string;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'storefront_payments_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'storefront_payments_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'storefront_payments_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'storefront_payments_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       stripe_events: {
         Row: {
           id: string;
@@ -1107,6 +1349,37 @@ export type Database = {
           },
         ];
       };
+      storefront_items: {
+        Row: {
+          description: string | null;
+          id: string;
+          photos: string[];
+          price: number | null;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          title: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          id?: string | null;
+          photos?: never;
+          price?: number | null;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          title?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          description?: string | null;
+          id?: string | null;
+          photos?: never;
+          price?: number | null;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          title?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       assign_pickup: {
@@ -1162,6 +1435,24 @@ export type Database = {
         SetofOptions: {
           from: '*';
           to: 'labels';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      book_buyer_collection: {
+        Args: { p_token: string; p_window_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -1236,6 +1527,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      buyer_collection_slots: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ends_at: string;
+          spots_left: number;
+          starts_at: string;
+          window_id: string;
+        }[];
+      };
+      buyer_order: { Args: { p_token: string }; Returns: Json };
       cancel_collection: {
         Args: { p_booking_id: string };
         Returns: {
@@ -1250,6 +1551,35 @@ export type Database = {
         SetofOptions: {
           from: '*';
           to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      cancel_order: {
+        Args: { p_order_id: string; p_reason: string; p_refund_id: string };
+        Returns: {
+          buyer_email: string | null;
+          buyer_name: string | null;
+          buyer_phone: string | null;
+          buyer_token: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees: number;
+          created_at: string;
+          id: string;
+          item_id: string;
+          refund_reason: string | null;
+          refunded_at: string | null;
+          return_window_ends_at: string;
+          sale_price: number;
+          status: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -1275,6 +1605,26 @@ export type Database = {
           to: 'pickups';
           isOneToOne: true;
           isSetofReturn: false;
+        };
+      };
+      claim_emails: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          created_at: string;
+          error: string | null;
+          id: string;
+          order_id: string | null;
+          sent_at: string | null;
+          subject: string;
+          to_email: string;
+          to_name: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'emails';
+          isOneToOne: false;
+          isSetofReturn: true;
         };
       };
       claim_notifications: {
@@ -1386,6 +1736,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      email_failed: { Args: { p_email_id: string; p_error: string }; Returns: undefined };
       fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
       forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
       hand_over: {
@@ -1441,7 +1792,19 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      listing_photo_work: {
+        Args: { p_limit?: number };
+        Returns: {
+          action: string;
+          photo_id: string;
+          storage_path: string;
+        }[];
+      };
       lookup_label: { Args: { p_code: string }; Returns: Json };
+      mark_listing_photo: {
+        Args: { p_photo_id: string; p_published: boolean };
+        Returns: undefined;
+      };
       move_bin_to_shelf: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
       move_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_to_location_id: string };
@@ -1619,6 +1982,39 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      record_storefront_payment: {
+        Args: {
+          p_amount: number;
+          p_buyer_email: string;
+          p_buyer_name: string;
+          p_buyer_phone: string;
+          p_buyer_token: string;
+          p_item_id: string;
+          p_payment_intent_id: string;
+          p_session_id: string;
+        };
+        Returns: {
+          amount: number;
+          buyer_token: string;
+          created_at: string;
+          item_id: string;
+          order_id: string | null;
+          outcome: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'storefront_payments';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_storefront_refund: {
+        Args: { p_refund_id: string; p_session_id: string };
+        Returns: undefined;
       };
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       reject_payout: { Args: { p_note: string; p_payout_id: string }; Returns: undefined };
@@ -1835,10 +2231,12 @@ export type Database = {
         | 'statement_issued'
         | 'payment_failed'
         | 'payout_sent';
+      order_status: 'paid' | 'handed_over' | 'refunded';
       payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
       pickup_status: 'booked' | 'collected' | 'cancelled';
       rental_kind: 'bin' | 'oversized';
+      sales_channel: 'storefront' | 'ebay' | 'facebook';
       scan_action:
         | 'label_bound'
         | 'created'
@@ -1996,10 +2394,12 @@ export const Constants = {
         'payment_failed',
         'payout_sent',
       ],
+      order_status: ['paid', 'handed_over', 'refunded'],
       payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],
       photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],
       pickup_status: ['booked', 'collected', 'cancelled'],
       rental_kind: ['bin', 'oversized'],
+      sales_channel: ['storefront', 'ebay', 'facebook'],
       scan_action: [
         'label_bound',
         'created',

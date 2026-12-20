@@ -25,6 +25,8 @@ export class StripeStandIn {
   private readonly paymentIntents = new Map<string, Record<string, unknown>>();
   private readonly transfers: Record<string, unknown>[] = [];
   private readonly setupCards = new Map<string, Card>();
+  /** Storefront Checkout sessions, as created: what a completed-session webhook would carry. */
+  readonly paymentSessions: { id: string; amount: number; metadata: Record<string, string> }[] = [];
   private readonly byKey = new Map<string, { status: number; body: unknown }>();
 
   private id(prefix: string) {
@@ -81,6 +83,30 @@ export class StripeStandIn {
       return ok({ id: this.id('cus'), object: 'customer' });
     if (method === 'POST' && (m = path.match(/^\/v1\/customers\/([^/]+)$/)))
       return ok({ id: m[1], object: 'customer' });
+
+    if (method === 'POST' && path === '/v1/checkout/sessions' && body.mode === 'payment') {
+      const id = this.id('cs');
+      const metadata: Record<string, string> = {};
+      for (const [k, v] of Object.entries(body)) {
+        const key = k.match(/^metadata\[(.+)\]$/)?.[1];
+        if (key) metadata[key] = v;
+      }
+      const amount = Number(body['line_items[0][price_data][unit_amount]']);
+      this.paymentSessions.push({ id, amount, metadata });
+      return ok({
+        id,
+        object: 'checkout.session',
+        mode: 'payment',
+        url: `https://checkout.stripe.com/c/pay/${id}`,
+      });
+    }
+    if (method === 'POST' && path === '/v1/refunds')
+      return ok({
+        id: this.id('re'),
+        object: 'refund',
+        status: 'succeeded',
+        payment_intent: body.payment_intent,
+      });
 
     if (method === 'POST' && path === '/v1/checkout/sessions') {
       const id = this.id('cs');

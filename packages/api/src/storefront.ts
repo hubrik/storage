@@ -1,0 +1,141 @@
+import { z } from 'zod';
+import type { StorageClient } from './client';
+import { invoke } from './billing';
+
+// ---------------------------------------------------------------------------------------------
+// The public shop: things for sale, never their owner or location.
+// ---------------------------------------------------------------------------------------------
+export const storefrontItemSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string(),
+  description: z.string().nullable(),
+  price: z.number().int(),
+  size_category: z.string().nullable(),
+  updated_at: z.string(),
+  photos: z.array(z.string()),
+});
+export type StorefrontItem = z.infer<typeof storefrontItemSchema>;
+
+const UUID = z.string().uuid();
+
+export async function listStorefront(db: StorageClient): Promise<StorefrontItem[]> {
+  const { data, error } = await db
+    .from('storefront_items')
+    .select('*')
+    .order('updated_at', { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return z.array(storefrontItemSchema).parse(data);
+}
+
+export async function getStorefrontItem(
+  db: StorageClient,
+  id: string,
+): Promise<StorefrontItem | null> {
+  if (!UUID.safeParse(id).success) return null;
+  const { data, error } = await db.from('storefront_items').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? storefrontItemSchema.parse(data) : null;
+}
+
+/** A listing photo's public address. */
+export function listingPhotoUrl(supabaseUrl: string, path: string): string {
+  return `${supabaseUrl}/storage/v1/object/public/listing-photos/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+/** Start paying for a thing: returns Stripe's Checkout page. */
+export async function startCheckout(db: StorageClient, itemId: string): Promise<string> {
+  return z
+    .object({ url: z.string().url() })
+    .parse(await invoke(db, 'storefront-checkout', { item_id: itemId })).url;
+}
+
+// ---------------------------------------------------------------------------------------------
+// A buyer's order page, by the token in their order link.
+// ---------------------------------------------------------------------------------------------
+const bookingSchema = z.object({
+  id: z.string(),
+  window_id: z.string(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+});
+export const buyerOrderSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('pending') }),
+  z.object({
+    state: z.literal('refunded'),
+    amount: z.number().int().optional(),
+    title: z.string().nullable().optional(),
+  }),
+  z.object({
+    state: z.enum(['paid', 'handed_over']),
+    order_id: z.string(),
+    title: z.string().nullable(),
+    amount: z.number().int(),
+    buyer_name: z.string().nullable(),
+    return_window_ends_at: z.string(),
+    booking: bookingSchema.nullable(),
+  }),
+]);
+export type BuyerOrder = z.infer<typeof buyerOrderSchema>;
+export const buyerSlotSchema = z.object({
+  window_id: z.string(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+  spots_left: z.number().int(),
+});
+export type BuyerSlot = z.infer<typeof buyerSlotSchema>;
+const buyerViewSchema = z.object({ order: buyerOrderSchema, slots: z.array(buyerSlotSchema) });
+export type BuyerView = z.infer<typeof buyerViewSchema>;
+
+export async function getBuyerOrder(db: StorageClient, token: string): Promise<BuyerView | null> {
+  if (!UUID.safeParse(token).success) return null;
+  return buyerViewSchema.parse(await invoke(db, 'storefront-order', { token }));
+}
+
+export async function bookBuyerCollection(
+  db: StorageClient,
+  token: string,
+  windowId: string,
+): Promise<BuyerView> {
+  return buyerViewSchema.parse(
+    await invoke(db, 'storefront-order', { token, window_id: windowId }),
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Back office
+// ---------------------------------------------------------------------------------------------
+export const orderRowSchema = z.object({
+  id: z.string(),
+  channel: z.string(),
+  status: z.enum(['paid', 'handed_over', 'refunded']),
+  sale_price: z.number().int(),
+  buyer_name: z.string().nullable(),
+  buyer_email: z.string().nullable(),
+  buyer_phone: z.string().nullable(),
+  created_at: z.string(),
+  return_window_ends_at: z.string(),
+  refund_reason: z.string().nullable(),
+  item: z.object({ id: z.string(), title: z.string().nullable() }).nullable(),
+});
+export type OrderRow = z.infer<typeof orderRowSchema>;
+
+export async function listOrders(db: StorageClient, limit = 100): Promise<OrderRow[]> {
+  const { data, error } = await db
+    .from('orders')
+    .select(
+      'id, channel, status, sale_price, buyer_name, buyer_email, buyer_phone, created_at, return_window_ends_at, refund_reason, item:items(id, title)',
+    )
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return z.array(orderRowSchema).parse(data);
+}
+
+export async function cancelOrder(
+  db: StorageClient,
+  orderId: string,
+  reason: string,
+): Promise<void> {
+  await invoke(db, 'cancel-order', { order_id: orderId, reason });
+}

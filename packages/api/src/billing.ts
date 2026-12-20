@@ -7,7 +7,7 @@ function fail(error: { message: string; code?: string; hint?: string | null }): 
 }
 
 /** Call an edge function and turn its { error } body into a readable Error. */
-async function invoke(db: StorageClient, name: string, body: unknown): Promise<unknown> {
+export async function invoke(db: StorageClient, name: string, body: unknown): Promise<unknown> {
   const { data, error } = await db.functions.invoke(name, {
     body: body as Record<string, unknown>,
   });

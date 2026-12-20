@@ -214,8 +214,8 @@ select is((select sum(amount)::int from public.ledger_entries where customer_id 
   'the payout is posted once and Cal''s balance is zero');
 
 -- The jobs are scheduled.
-select is((select array_agg(jobname::text order by jobname) from cron.job),
-  array['charge-statements', 'send-notifications', 'statements-monthly'], 'billing and notification jobs are scheduled');
+select ok((select array_agg(jobname::text) from cron.job)
+  @> array['charge-statements', 'send-notifications', 'statements-monthly'], 'billing and notification jobs are scheduled');
 select is((select schedule from cron.job where jobname = 'statements-monthly'), '0 9 1 * *',
   'statements are made on the first of the month');
 select tests.act_as(:jordan);

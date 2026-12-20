@@ -1,0 +1,44 @@
+// A buyer's order page, reached with the secret token in their order link. Public; no sign-in.
+// POST { token } returns the order and the collection times on offer;
+// POST { token, window_id } books (or moves) their collection time.
+import { adminClient } from '../_shared/auth.ts';
+import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const asId = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : null);
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return errorResponse('Use POST', 405);
+  const body = (await req.json().catch(() => null)) as {
+    token?: unknown;
+    window_id?: unknown;
+  } | null;
+  const token = asId(body?.token);
+  if (!token) return errorResponse('No such order', 404);
+  const db = adminClient();
+
+  if (body?.window_id !== undefined) {
+    const windowId = asId(body.window_id);
+    if (!windowId) return errorResponse('Pick one of the offered times', 400);
+    const booked = await db.rpc('book_buyer_collection', { p_token: token, p_window_id: windowId });
+    if (booked.error) {
+      const known = ['22023', '23514'].includes(booked.error.code ?? '');
+      return errorResponse(
+        known ? booked.error.message : 'Could not book that time',
+        known ? 409 : 500,
+      );
+    }
+  }
+
+  const order = await db.rpc('buyer_order', { p_token: token });
+  if (order.error) return errorResponse('Could not load the order', 500);
+  const state = (order.data as { state: string }).state;
+  let slots: unknown[] = [];
+  if (state === 'paid') {
+    const open = await db.rpc('buyer_collection_slots');
+    if (open.error) return errorResponse('Could not load collection times', 500);
+    slots = open.data as unknown[];
+  }
+  return json({ order: order.data, slots });
+});

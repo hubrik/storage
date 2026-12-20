@@ -1,0 +1,95 @@
+import { listOrders, type OrderRow } from '@storage/api';
+import { formatCents } from '@storage/core';
+import { requireTeam } from '@/lib/auth';
+import { UNIT_TZ } from '@/lib/time';
+import { CancelOrderForm } from './cancel-form';
+
+export const metadata = { title: 'Orders' };
+
+const STATUS: Record<OrderRow['status'], { label: string; tone: string }> = {
+  paid: { label: 'To collect', tone: 'bg-sale-tint text-sale' },
+  handed_over: { label: 'Collected', tone: 'bg-green-tint text-green-dark' },
+  refunded: { label: 'Refunded', tone: 'bg-paper text-muted' },
+};
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('en-CA', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: UNIT_TZ,
+  });
+
+export default async function OrdersPage() {
+  const { supabase, role } = await requireTeam();
+  const orders = await listOrders(supabase);
+  return (
+    <main className="mx-auto max-w-6xl space-y-4 p-6">
+      <h1 className="font-display text-3xl font-bold">Orders</h1>
+      {orders.length === 0 ? (
+        <p className="text-muted">No orders yet.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-line bg-white">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Orders, newest first</caption>
+            <thead className="border-b border-line text-muted">
+              <tr>
+                <th scope="col" className="p-3">
+                  Thing
+                </th>
+                <th scope="col" className="p-3">
+                  Buyer
+                </th>
+                <th scope="col" className="p-3">
+                  Price
+                </th>
+                <th scope="col" className="p-3">
+                  Paid
+                </th>
+                <th scope="col" className="p-3">
+                  Status
+                </th>
+                {role === 'admin' && (
+                  <th scope="col" className="p-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id} className="border-b border-line last:border-0">
+                  <td className="p-3 font-semibold">{o.item?.title ?? 'Item'}</td>
+                  <td className="p-3">
+                    {o.buyer_name ?? 'Buyer'}
+                    <div className="text-muted">
+                      {[o.buyer_email, o.buyer_phone].filter(Boolean).join(' · ')}
+                    </div>
+                  </td>
+                  <td className="p-3">{formatCents(o.sale_price)}</td>
+                  <td className="p-3">{when(o.created_at)}</td>
+                  <td className="p-3">
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-semibold ${STATUS[o.status].tone}`}
+                    >
+                      {STATUS[o.status].label}
+                    </span>
+                    {o.refund_reason && <div className="mt-1 text-muted">{o.refund_reason}</div>}
+                  </td>
+                  {role === 'admin' && (
+                    <td className="p-3">
+                      {o.status === 'paid' && (
+                        <CancelOrderForm orderId={o.id} title={o.item?.title ?? 'item'} />
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </main>
+  );
+}
