@@ -70,3 +70,48 @@ from generate_series(1, 40) as n;
 insert into public.locations (parent_id, kind, name)
 select '10000000-0000-4000-a000-000000000002', 'spot', 'O-' || n
 from generate_series(1, 6) as n;
+
+-- ---------------------------------------------------------------------------
+-- Phase 1: labels on every bin, shelf and spot, and sample items
+-- ---------------------------------------------------------------------------
+insert into public.labels (code, target_type, target_id, assigned_at)
+select private.random_label_code(), l.kind::text::public.label_target, l.id, now()
+from public.locations l
+where l.kind in ('bin', 'shelf', 'spot');
+
+-- 20 unbound labels, ready to put on items.
+insert into public.labels (code) select private.random_label_code() from generate_series(1, 20);
+
+-- Sample items, created the way the RPCs do (flags let seed data bypass the RPC guard).
+select set_config('storage.item_write', 'on', false);
+select set_config('storage.transition', 'on', false);
+
+insert into public.items (owner_id, location_id, status, size_category, title, description, floor_price, list_price)
+select p.owner, (select id from public.locations where name = p.loc), 'stored'::public.item_status,
+  p.size::public.size_category, p.title, p.descr, p.floor, p.list
+from (values
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'O-2',  'stored',   'oversized', 'Sea kayak', '17 ft touring kayak with paddle.', null::int, null::int),
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'B-14', 'for_sale', 'large',     'Snowboard and bindings', '156 cm, bindings included.', 18000, 22000),
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'B-09', 'stored',   'medium',    'Winter tires (4)', 'Studless, 205/55R16.', null, null),
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'B-14', 'stored',   'medium',    '4-person tent', null, null, null),
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'B-21', 'for_sale', 'large',     'Kids'' bike', '16 inch wheels.', 5000, 6000),
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'B-09', 'stored',   'small',     'Holiday decorations', null, null, null),
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'B-21', 'stored',   'medium',    'Stand mixer', null, null, null),
+  ('00000000-0000-4000-a000-000000000011'::uuid, 'B-21', 'stored',   'small',     'Box of books', null, null, null),
+  ('00000000-0000-4000-a000-000000000012'::uuid, 'B-30', 'stored',   'medium',    'Camping stove', null, null, null),
+  ('00000000-0000-4000-a000-000000000012'::uuid, 'B-30', 'stored',   'small',     'Board games', null, null, null)
+) as p (owner, loc, status, size, title, descr, floor, list);
+
+update public.items set status = 'for_sale' where list_price is not null;
+
+select set_config('storage.item_write', '', false);
+select set_config('storage.transition', '', false);
+
+insert into public.scan_events (item_id, action, to_status, to_location_id, note)
+select id, 'created', status, location_id, 'Seed data' from public.items;
+
+insert into public.rentals (customer_id, location_id, kind, started_at)
+select distinct on (i.location_id) i.owner_id, i.location_id,
+  case l.kind when 'spot' then 'oversized' else 'bin' end::public.rental_kind,
+  date_trunc('month', now()) - interval '2 months'
+from public.items i join public.locations l on l.id = i.location_id;

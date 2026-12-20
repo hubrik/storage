@@ -2,7 +2,7 @@
 
 Storage and resale pilot for Nelson, BC. The full plan is `docs/build-plan.md`; choices made during the build are in `docs/decisions.md`.
 
-**Current phase:** Phase 0 (Foundation): complete, awaiting review.
+**Current phase:** Phase 1 (Inventory core and labels): complete, awaiting review.
 
 ## Commands
 
@@ -22,6 +22,8 @@ Run from the repo root.
 | `pnpm --filter @storage/web test:e2e`        | Playwright end-to-end tests (needs the local stack)                                                                    |
 | `pnpm --filter @storage/customer dev`        | Customer app (Expo)                                                                                                    |
 | `pnpm --filter @storage/staff dev`           | Staff app (Expo)                                                                                                       |
+
+The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its config is `supabase/config.jsonc` (CLI 3 format).
 
 Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes) http://127.0.0.1:55324.
 Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`.

@@ -1,0 +1,36 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const LINKS = [
+  { href: '/admin', label: 'Overview' },
+  { href: '/admin/inventory', label: 'Inventory' },
+  { href: '/admin/locations', label: 'Locations' },
+  { href: '/admin/labels', label: 'Labels' },
+];
+
+export function AdminNav() {
+  const path = usePathname();
+  return (
+    <nav
+      aria-label="Back office"
+      className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3"
+    >
+      {LINKS.map((l) => {
+        const active = l.href === '/admin' ? path === '/admin' : path.startsWith(l.href);
+        return (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={active ? 'page' : undefined}
+            className={`min-h-11 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold ${
+              active ? 'border-green text-ink' : 'border-transparent text-muted hover:text-ink'
+            }`}
+          >
+            {l.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

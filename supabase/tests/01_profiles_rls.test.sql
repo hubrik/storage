@@ -30,7 +30,8 @@ select results_eq($$ with u as (update public.profiles set full_name = 'x' where
   array[0], 'a customer cannot edit another customer''s profile');
 select throws_ok($$ select public.set_user_role('00000000-0000-4000-a000-000000000011', 'admin') $$,
   '42501', null, 'a customer cannot call set_user_role');
-select is_empty($$ select * from public.locations $$, 'a customer cannot read the location tree');
+select is_empty($$ select * from public.locations where kind in ('region', 'site', 'locker', 'shelf') $$,
+  'a customer cannot read the location tree beyond their own bins');
 
 -- Staff
 select tests.act_as(:staff);

@@ -21,6 +21,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Ghostscript rasterises label PDFs for the print-and-scan test.
+      - run: sudo apt-get update && sudo apt-get install -y ghostscript
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
@@ -36,12 +38,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
       - run: pnpm install --frozen-lockfile
-      - run: supabase start -x studio,imgproxy,vector,logflare
-      - run: supabase test db
+      # The Supabase CLI is a pinned dev dependency, so CI and laptops run the same version.
+      - run: pnpm exec supabase start -x studio,imgproxy,vector,logflare
+      - run: pnpm db:test
       - name: Generated types match the migrations
         run: |
           pnpm gen:types

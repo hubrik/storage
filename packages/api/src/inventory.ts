@@ -1,0 +1,221 @@
+import { itemStatusSchema, type ItemStatus } from '@storage/core';
+import { z } from 'zod';
+import type { StorageClient } from './client';
+import type { Database, Tables } from './database.types';
+
+export type InventoryRow = Database['public']['Views']['inventory']['Row'];
+export type Location = Tables<'locations'>;
+export type ScanEvent = Tables<'scan_events'>;
+export type LabelTarget = Database['public']['Enums']['label_target'];
+export type SizeCategory = Database['public']['Enums']['size_category'];
+
+export const inventoryQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: itemStatusSchema.optional(),
+  ownerId: z.string().uuid().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+});
+export type InventoryQuery = z.input<typeof inventoryQuerySchema>;
+
+/** Search the inventory. Matches title, description, owner, location and label codes. */
+export async function listInventory(db: StorageClient, query: InventoryQuery = {}) {
+  const { q, status, ownerId, page, pageSize } = inventoryQuerySchema.parse(query);
+  let req = db
+    .from('inventory')
+    .select('*', { count: 'exact' })
+    .order('updated_at', { ascending: false })
+    .range((page - 1) * pageSize, page * pageSize - 1);
+  if (q) {
+    for (const word of q.toLowerCase().split(/\s+/).filter(Boolean)) {
+      req = req.like('search_text', `%${word.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    }
+  }
+  if (status) req = req.eq('status', status);
+  if (ownerId) req = req.eq('owner_id', ownerId);
+  const { data, error, count } = await req;
+  if (error) throw error;
+  return { rows: data, total: count ?? 0, page, pageSize };
+}
+
+export type ScanEventWithNames = ScanEvent & {
+  actor: { full_name: string | null } | null;
+  from_location: { name: string } | null;
+  to_location: { name: string } | null;
+  label: { code: string } | null;
+};
+
+/** One item with its photos and full scan history, newest first. */
+export async function getItem(db: StorageClient, id: string) {
+  const [item, photos, history] = await Promise.all([
+    db.from('inventory').select('*').eq('id', id).maybeSingle(),
+    db.from('item_photos').select('*').eq('item_id', id).order('created_at'),
+    db
+      .from('scan_events')
+      .select(
+        '*, actor:profiles!scan_events_actor_id_fkey(full_name), from_location:locations!scan_events_from_location_id_fkey(name), to_location:locations!scan_events_to_location_id_fkey(name), label:labels(code)',
+      )
+      .eq('item_id', id)
+      .order('occurred_at', { ascending: false }),
+  ]);
+  if (item.error) throw item.error;
+  if (photos.error) throw photos.error;
+  if (history.error) throw history.error;
+  if (!item.data) return null;
+  return {
+    item: item.data,
+    photos: photos.data,
+    history: history.data as unknown as ScanEventWithNames[],
+  };
+}
+
+export async function updateItemDetails(
+  db: StorageClient,
+  id: string,
+  patch: {
+    title?: string | null;
+    description?: string | null;
+    size_category?: SizeCategory | null;
+  },
+) {
+  const { error } = await db.from('items').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
+/** The whole location tree, flat; build the tree with `buildLocationTree`. */
+export async function listLocations(db: StorageClient) {
+  const { data, error } = await db.from('locations').select('*').order('name');
+  if (error) throw error;
+  return data;
+}
+
+export type LocationNode = Location & { children: LocationNode[] };
+
+export function buildLocationTree(rows: Location[]): LocationNode[] {
+  const byId = new Map<string, LocationNode>();
+  for (const row of rows) byId.set(row.id, { ...row, children: [] });
+  const roots: LocationNode[] = [];
+  for (const node of byId.values()) {
+    const parent = node.parent_id ? byId.get(node.parent_id) : undefined;
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+  const sort = (nodes: LocationNode[]) => {
+    nodes.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    for (const n of nodes) sort(n.children);
+  };
+  sort(roots);
+  return roots;
+}
+
+// ---------------------------------------------------------------------------
+// Labels and scan RPCs
+// ---------------------------------------------------------------------------
+
+export async function createLabelBatch(db: StorageClient, count: number) {
+  const { data, error } = await db.rpc('create_label_batch', { p_count: count });
+  if (error) throw error;
+  return data;
+}
+
+export async function listLabelBatches(db: StorageClient) {
+  const { data, error } = await db
+    .from('label_batches')
+    .select('*, creator:profiles(full_name)')
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return data;
+}
+
+export async function listLabels(
+  db: StorageClient,
+  filter: { batchId?: string; codes?: string[] },
+) {
+  let req = db.from('labels').select('*').order('created_at').order('code');
+  if (filter.batchId) req = req.eq('batch_id', filter.batchId);
+  if (filter.codes) req = req.in('code', filter.codes);
+  const { data, error } = await req;
+  if (error) throw error;
+  return data;
+}
+
+export async function bindLabel(
+  db: StorageClient,
+  code: string,
+  targetType: LabelTarget,
+  targetId: string,
+) {
+  const { data, error } = await db.rpc('bind_label', {
+    p_code: code,
+    p_target_type: targetType,
+    p_target_id: targetId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function scanItemIntoBin(db: StorageClient, binCode: string, itemId: string) {
+  const { data, error } = await db.rpc('scan_item_into_bin', {
+    p_bin_code: binCode,
+    p_item_id: itemId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function moveBinToShelf(db: StorageClient, binCode: string, shelfCode: string) {
+  const { data, error } = await db.rpc('move_bin_to_shelf', {
+    p_bin_code: binCode,
+    p_shelf_code: shelfCode,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function moveItem(
+  db: StorageClient,
+  itemId: string,
+  toLocationId: string,
+  newLabelCode?: string,
+) {
+  const { data, error } = await db.rpc('move_item', {
+    p_item_id: itemId,
+    p_to_location_id: toLocationId,
+    p_new_label_code: newLabelCode,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export const labelLookupSchema = z.object({
+  found: z.boolean(),
+  code: z.string().optional(),
+  bound: z.boolean().optional(),
+  retired: z.boolean().optional(),
+  target_type: z.enum(['bin', 'item', 'bag', 'shelf', 'spot']).nullable().optional(),
+  target_id: z.string().uuid().nullable().optional(),
+  location_name: z.string().nullable().optional(),
+  item_count: z.number().nullable().optional(),
+  item_id: z.string().uuid().nullable().optional(),
+  title: z.string().nullable().optional(),
+  status: itemStatusSchema.nullable().optional(),
+});
+export type LabelLookup = z.infer<typeof labelLookupSchema>;
+
+export async function lookupLabel(db: StorageClient, code: string): Promise<LabelLookup> {
+  const { data, error } = await db.rpc('lookup_label', { p_code: code });
+  if (error) throw error;
+  return labelLookupSchema.parse(data);
+}
+
+/** Pull the label code out of a scanned QR value: a bare code or a .../l/<code> URL. */
+export function parseLabelCode(scanned: string): string | null {
+  const code = scanned
+    .trim()
+    .replace(/^.*\/l\//, '')
+    .toUpperCase();
+  return /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/.test(code) ? code : null;
+}
+
+export type { ItemStatus };

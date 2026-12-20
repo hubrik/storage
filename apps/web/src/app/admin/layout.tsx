@@ -2,6 +2,7 @@ import { ROLE_LABELS } from '@storage/core';
 import Link from 'next/link';
 import { requireTeam } from '@/lib/auth';
 import { signOutAction } from '../sign-in/actions';
+import { AdminNav } from './nav';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { profile, role } = await requireTeam();
@@ -23,6 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </form>
         </div>
       </header>
+      <AdminNav />
       <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
     </div>
   );

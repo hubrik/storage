@@ -3,6 +3,201 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      item_photos: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          item_id: string;
+          kind: Database['public']['Enums']['photo_kind'];
+          storage_path: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          item_id: string;
+          kind: Database['public']['Enums']['photo_kind'];
+          storage_path: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          item_id?: string;
+          kind?: Database['public']['Enums']['photo_kind'];
+          storage_path?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'item_photos_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_photos_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_photos_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      items: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          floor_price?: number | null;
+          id?: string;
+          label_id?: string | null;
+          list_price?: number | null;
+          location_id?: string | null;
+          owner_id: string;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          floor_price?: number | null;
+          id?: string;
+          label_id?: string | null;
+          list_price?: number | null;
+          location_id?: string | null;
+          owner_id?: string;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          status?: Database['public']['Enums']['item_status'];
+          title?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'items_label_id_fkey';
+            columns: ['label_id'];
+            isOneToOne: true;
+            referencedRelation: 'labels';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'items_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'items_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      label_batches: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          label_count: number;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label_count: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label_count?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'label_batches_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      labels: {
+        Row: {
+          assigned_at: string | null;
+          batch_id: string | null;
+          code: string;
+          created_at: string;
+          id: string;
+          retired_at: string | null;
+          target_id: string | null;
+          target_type: Database['public']['Enums']['label_target'] | null;
+          updated_at: string;
+        };
+        Insert: {
+          assigned_at?: string | null;
+          batch_id?: string | null;
+          code: string;
+          created_at?: string;
+          id?: string;
+          retired_at?: string | null;
+          target_id?: string | null;
+          target_type?: Database['public']['Enums']['label_target'] | null;
+          updated_at?: string;
+        };
+        Update: {
+          assigned_at?: string | null;
+          batch_id?: string | null;
+          code?: string;
+          created_at?: string;
+          id?: string;
+          retired_at?: string | null;
+          target_id?: string | null;
+          target_type?: Database['public']['Enums']['label_target'] | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'labels_batch_id_fkey';
+            columns: ['batch_id'];
+            isOneToOne: false;
+            referencedRelation: 'label_batches';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       locations: {
         Row: {
           created_at: string;
@@ -77,11 +272,348 @@ export type Database = {
         };
         Relationships: [];
       };
+      rentals: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          ended_at: string | null;
+          id: string;
+          kind: Database['public']['Enums']['rental_kind'];
+          location_id: string;
+          started_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          ended_at?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['rental_kind'];
+          location_id: string;
+          started_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          ended_at?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['rental_kind'];
+          location_id?: string;
+          started_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'rentals_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rentals_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      scan_events: {
+        Row: {
+          action: Database['public']['Enums']['scan_action'];
+          actor_id: string | null;
+          created_at: string;
+          from_location_id: string | null;
+          from_status: Database['public']['Enums']['item_status'] | null;
+          id: string;
+          item_id: string | null;
+          label_id: string | null;
+          note: string | null;
+          occurred_at: string;
+          photo_id: string | null;
+          subject_location_id: string | null;
+          to_location_id: string | null;
+          to_status: Database['public']['Enums']['item_status'] | null;
+          updated_at: string;
+        };
+        Insert: {
+          action: Database['public']['Enums']['scan_action'];
+          actor_id?: string | null;
+          created_at?: string;
+          from_location_id?: string | null;
+          from_status?: Database['public']['Enums']['item_status'] | null;
+          id?: string;
+          item_id?: string | null;
+          label_id?: string | null;
+          note?: string | null;
+          occurred_at?: string;
+          photo_id?: string | null;
+          subject_location_id?: string | null;
+          to_location_id?: string | null;
+          to_status?: Database['public']['Enums']['item_status'] | null;
+          updated_at?: string;
+        };
+        Update: {
+          action?: Database['public']['Enums']['scan_action'];
+          actor_id?: string | null;
+          created_at?: string;
+          from_location_id?: string | null;
+          from_status?: Database['public']['Enums']['item_status'] | null;
+          id?: string;
+          item_id?: string | null;
+          label_id?: string | null;
+          note?: string | null;
+          occurred_at?: string;
+          photo_id?: string | null;
+          subject_location_id?: string | null;
+          to_location_id?: string | null;
+          to_status?: Database['public']['Enums']['item_status'] | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scan_events_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_from_location_id_fkey';
+            columns: ['from_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_label_id_fkey';
+            columns: ['label_id'];
+            isOneToOne: false;
+            referencedRelation: 'labels';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_photo_id_fkey';
+            columns: ['photo_id'];
+            isOneToOne: false;
+            referencedRelation: 'item_photos';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_subject_location_id_fkey';
+            columns: ['subject_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_to_location_id_fkey';
+            columns: ['to_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      settings: {
+        Row: {
+          bin_price_cents: number;
+          commission_rate_bps: number;
+          created_at: string;
+          id: boolean;
+          intake_fee_cents: number;
+          oversized_price_cents: number;
+          payout_minimum_cents: number;
+          prorate_rentals: boolean;
+          return_window_days: number;
+          sales_tax_rate_bps: number;
+          storage_tax_rate_bps: number;
+          updated_at: string;
+        };
+        Insert: {
+          bin_price_cents?: number;
+          commission_rate_bps?: number;
+          created_at?: string;
+          id?: boolean;
+          intake_fee_cents?: number;
+          oversized_price_cents?: number;
+          payout_minimum_cents?: number;
+          prorate_rentals?: boolean;
+          return_window_days?: number;
+          sales_tax_rate_bps?: number;
+          storage_tax_rate_bps?: number;
+          updated_at?: string;
+        };
+        Update: {
+          bin_price_cents?: number;
+          commission_rate_bps?: number;
+          created_at?: string;
+          id?: boolean;
+          intake_fee_cents?: number;
+          oversized_price_cents?: number;
+          payout_minimum_cents?: number;
+          prorate_rentals?: boolean;
+          return_window_days?: number;
+          sales_tax_rate_bps?: number;
+          storage_tax_rate_bps?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
-      [_ in never]: never;
+      inventory: {
+        Row: {
+          bin_label_code: string | null;
+          created_at: string | null;
+          description: string | null;
+          floor_price: number | null;
+          id: string | null;
+          label_code: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          location_kind: Database['public']['Enums']['location_kind'] | null;
+          location_name: string | null;
+          owner_email: string | null;
+          owner_id: string | null;
+          owner_name: string | null;
+          parent_location_name: string | null;
+          search_text: string | null;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'] | null;
+          title: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'items_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'items_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
+      bind_label: {
+        Args: {
+          p_code: string;
+          p_target_id: string;
+          p_target_type: Database['public']['Enums']['label_target'];
+        };
+        Returns: {
+          assigned_at: string | null;
+          batch_id: string | null;
+          code: string;
+          created_at: string;
+          id: string;
+          retired_at: string | null;
+          target_id: string | null;
+          target_type: Database['public']['Enums']['label_target'] | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'labels';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_label_batch: {
+        Args: { p_count: number };
+        Returns: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          label_count: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'label_batches';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      lookup_label: { Args: { p_code: string }; Returns: Json };
+      move_bin_to_shelf: {
+        Args: { p_bin_code: string; p_shelf_code: string };
+        Returns: number;
+      };
+      move_item: {
+        Args: {
+          p_item_id: string;
+          p_new_label_code?: string;
+          p_to_location_id: string;
+        };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      scan_item_into_bin: {
+        Args: { p_bin_code: string; p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       set_user_role: {
         Args: {
           p_role: Database['public']['Enums']['user_role'];
@@ -107,8 +639,30 @@ export type Database = {
       };
     };
     Enums: {
+      item_status:
+        | 'expected'
+        | 'in_transit'
+        | 'stored'
+        | 'for_sale'
+        | 'sold'
+        | 'handed_over'
+        | 'return_requested'
+        | 'ready'
+        | 'returned';
+      label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
       location_zone: 'front' | 'back';
+      photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
+      rental_kind: 'bin' | 'oversized';
+      scan_action:
+        | 'label_bound'
+        | 'created'
+        | 'scanned_into_bin'
+        | 'bin_moved'
+        | 'moved_with_bin'
+        | 'item_moved'
+        | 'status_changed';
+      size_category: 'small' | 'medium' | 'large' | 'oversized';
       user_role: 'customer' | 'staff' | 'driver' | 'admin';
     };
     CompositeTypes: {
@@ -231,8 +785,32 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      item_status: [
+        'expected',
+        'in_transit',
+        'stored',
+        'for_sale',
+        'sold',
+        'handed_over',
+        'return_requested',
+        'ready',
+        'returned',
+      ],
+      label_target: ['bin', 'item', 'bag', 'shelf', 'spot'],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
       location_zone: ['front', 'back'],
+      photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],
+      rental_kind: ['bin', 'oversized'],
+      scan_action: [
+        'label_bound',
+        'created',
+        'scanned_into_bin',
+        'bin_moved',
+        'moved_with_bin',
+        'item_moved',
+        'status_changed',
+      ],
+      size_category: ['small', 'medium', 'large', 'oversized'],
       user_role: ['customer', 'staff', 'driver', 'admin'],
     },
   },
