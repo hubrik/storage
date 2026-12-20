@@ -43,9 +43,9 @@ export function Button({
   label: string;
   onPress: () => void;
   busy?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'go';
 }) {
-  const primary = variant === 'primary';
+  const primary = variant !== 'secondary';
   return (
     <Pressable
       accessibilityRole="button"
@@ -54,14 +54,20 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        primary ? styles.buttonPrimary : styles.buttonSecondary,
+        variant === 'go'
+          ? styles.buttonGo
+          : primary
+            ? styles.buttonPrimary
+            : styles.buttonSecondary,
         pressed && { opacity: 0.85 },
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={primary ? colors.white : colors.ink} />
+        <ActivityIndicator color={variant === 'secondary' ? colors.ink : colors.white} />
       ) : (
-        <Text style={[styles.buttonText, !primary && { color: colors.ink }]}>{label}</Text>
+        <Text style={[styles.buttonText, variant === 'secondary' && { color: colors.ink }]}>
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -89,7 +95,7 @@ const styles = StyleSheet.create({
   error: { fontSize: 15, color: colors.danger },
   label: { fontSize: 14, fontWeight: '600', color: colors.ink },
   input: {
-    minHeight: touch.min + 8,
+    minHeight: touch.staff,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,
@@ -99,7 +105,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   button: {
-    minHeight: 52,
+    minHeight: touch.staff,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -111,5 +117,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  buttonText: { fontSize: 16, fontWeight: '600', color: colors.white },
+  buttonGo: { backgroundColor: colors.green },
+  buttonText: { fontSize: 18, fontWeight: '700', color: colors.white },
 });

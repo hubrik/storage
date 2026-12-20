@@ -13,6 +13,7 @@ export type Database = {
           storage_path: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -70,6 +71,7 @@ export type Database = {
           title: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -130,6 +132,7 @@ export type Database = {
           label_count: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -166,6 +169,7 @@ export type Database = {
           target_type: Database['public']['Enums']['label_target'] | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           assigned_at?: string | null;
           batch_id?: string | null;
@@ -198,6 +202,67 @@ export type Database = {
           },
         ];
       };
+      ledger_entries: {
+        Row: {
+          amount: number;
+          available_at: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          description: string;
+          id: string;
+          idempotency_key: string | null;
+          ref_id: string | null;
+          ref_table: string | null;
+          type: Database['public']['Enums']['ledger_type'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          available_at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          description: string;
+          id?: string;
+          idempotency_key?: string | null;
+          ref_id?: string | null;
+          ref_table?: string | null;
+          type: Database['public']['Enums']['ledger_type'];
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          available_at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          description?: string;
+          id?: string;
+          idempotency_key?: string | null;
+          ref_id?: string | null;
+          ref_table?: string | null;
+          type?: Database['public']['Enums']['ledger_type'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ledger_entries_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ledger_entries_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       locations: {
         Row: {
           created_at: string;
@@ -208,6 +273,7 @@ export type Database = {
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -242,17 +308,20 @@ export type Database = {
           email: string | null;
           full_name: string | null;
           id: string;
+          intake_fee_waived: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];
           stripe_connect_account_id: string | null;
           stripe_customer_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email?: string | null;
           full_name?: string | null;
           id: string;
+          intake_fee_waived?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
           stripe_connect_account_id?: string | null;
@@ -264,6 +333,7 @@ export type Database = {
           email?: string | null;
           full_name?: string | null;
           id?: string;
+          intake_fee_waived?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
           stripe_connect_account_id?: string | null;
@@ -283,6 +353,7 @@ export type Database = {
           started_at: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           customer_id: string;
@@ -338,6 +409,7 @@ export type Database = {
           to_status: Database['public']['Enums']['item_status'] | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           action: Database['public']['Enums']['scan_action'];
           actor_id?: string | null;
@@ -446,6 +518,7 @@ export type Database = {
           storage_tax_rate_bps: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           bin_price_cents?: number;
           commission_rate_bps?: number;
@@ -481,25 +554,26 @@ export type Database = {
       inventory: {
         Row: {
           bin_label_code: string | null;
-          created_at: string | null;
+          created_at: string;
           description: string | null;
           floor_price: number | null;
-          id: string | null;
+          id: string;
           label_code: string | null;
           list_price: number | null;
           location_id: string | null;
           location_kind: Database['public']['Enums']['location_kind'] | null;
           location_name: string | null;
           owner_email: string | null;
-          owner_id: string | null;
+          owner_id: string;
           owner_name: string | null;
           parent_location_name: string | null;
           search_text: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
-          status: Database['public']['Enums']['item_status'] | null;
+          status: Database['public']['Enums']['item_status'];
           title: string | null;
-          updated_at: string | null;
+          updated_at: string;
         };
+        ComputedFields: never;
         Relationships: [
           {
             foreignKeyName: 'items_location_id_fkey';
@@ -559,17 +633,40 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      lookup_label: { Args: { p_code: string }; Returns: Json };
-      move_bin_to_shelf: {
-        Args: { p_bin_code: string; p_shelf_code: string };
-        Returns: number;
-      };
-      move_item: {
+      intake_item: {
         Args: {
+          p_container_code: string;
           p_item_id: string;
-          p_new_label_code?: string;
-          p_to_location_id: string;
+          p_item_label_code?: string;
+          p_owner_id: string;
+          p_size: Database['public']['Enums']['size_category'];
+          p_title?: string;
         };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      lookup_label: { Args: { p_code: string }; Returns: Json };
+      move_bin_to_shelf: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
+      move_item: {
+        Args: { p_item_id: string; p_new_label_code?: string; p_to_location_id: string };
         Returns: {
           created_at: string;
           description: string | null;
@@ -615,15 +712,13 @@ export type Database = {
         };
       };
       set_user_role: {
-        Args: {
-          p_role: Database['public']['Enums']['user_role'];
-          p_user_id: string;
-        };
+        Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: {
           created_at: string;
           email: string | null;
           full_name: string | null;
           id: string;
+          intake_fee_waived: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];
           stripe_connect_account_id: string | null;
@@ -650,6 +745,8 @@ export type Database = {
         | 'ready'
         | 'returned';
       label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot';
+      ledger_type:
+        'storage' | 'intake' | 'sale_credit' | 'commission' | 'payment' | 'payout' | 'adjustment';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
       location_zone: 'front' | 'back';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
@@ -685,9 +782,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
@@ -710,9 +805,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
@@ -734,9 +827,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
@@ -758,9 +849,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
     ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
@@ -774,9 +863,7 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
     ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
@@ -797,6 +884,15 @@ export const Constants = {
         'returned',
       ],
       label_target: ['bin', 'item', 'bag', 'shelf', 'spot'],
+      ledger_type: [
+        'storage',
+        'intake',
+        'sale_credit',
+        'commission',
+        'payment',
+        'payout',
+        'adjustment',
+      ],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
       location_zone: ['front', 'back'],
       photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],

@@ -4,12 +4,24 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.0",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@react-native-community/netinfo": "12.0.1",
+    "@storage/api": "workspace:*",
+    "@storage/core": "workspace:*",
+    "@storage/ui": "workspace:*",
+    "@supabase/supabase-js": "^2.120.1",
     "expo": "~58.1.4",
+    "expo-audio": "~58.0.12",
+    "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
     "expo-device": "~58.0.5",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
+    "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.19",
+    "expo-image-manipulator": "~58.0.16",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.1",
     "expo-splash-screen": "~58.0.15",
@@ -25,18 +37,16 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.3",
-    "@storage/api": "workspace:*",
-    "@storage/core": "workspace:*",
-    "@storage/ui": "workspace:*",
-    "@supabase/supabase-js": "^2.120.1",
-    "@react-native-async-storage/async-storage": "^2.2.0"
+    "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3",
+    "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
-    "eslint": "^9.39.5"
+    "typescript": "~6.0.3",
+    "@playwright/test": "^1.66.1",
+    "qrcode": "^1.5.4",
+    "@types/qrcode": "^1.5.6"
   },
   "scripts": {
     "dev": "expo start",
@@ -45,7 +55,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:e2e": "playwright test"
   },
   "private": true
 }

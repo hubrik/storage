@@ -1,0 +1,74 @@
+// What is waiting to send, and anything the server refused.
+import type { QueueEntry } from '@storage/core';
+import { colors, radii } from '@storage/ui';
+import { router } from 'expo-router';
+import { FlatList, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Body, Button, Heading, Screen } from '@/components/primitives';
+import { useQueue } from '@/lib/queue';
+
+function describe(entry: QueueEntry): string {
+  const op = entry.op;
+  switch (op.kind) {
+    case 'intake':
+      return `New item${op.title ? `: ${op.title}` : ''} into ${op.containerCode}`;
+    case 'photo':
+      return 'Item photo';
+    case 'move_bin':
+      return `Bin ${op.binCode} onto shelf ${op.shelfCode}`;
+  }
+}
+
+export default function QueueScreen() {
+  const { entries, waiting, failed, online, syncNow, retry, discard, lastError } = useQueue();
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <Screen>
+        <Heading>Waiting to send</Heading>
+        <Body muted>
+          {online ? 'Signal' : 'No signal'} · {waiting} waiting · {failed} need a look
+        </Body>
+        {lastError && waiting > 0 && <Body muted>Last try: {lastError}</Body>}
+        <Button label="Send now" onPress={syncNow} />
+        <FlatList
+          data={entries}
+          keyExtractor={(e) => e.id}
+          contentContainerStyle={{ gap: 10 }}
+          ListEmptyComponent={<Body muted>Everything is sent.</Body>}
+          renderItem={({ item }) => (
+            <View
+              style={{
+                backgroundColor: colors.white,
+                borderRadius: radii.md,
+                borderWidth: 1,
+                borderColor: item.failed ? colors.danger : colors.border,
+                padding: 14,
+                gap: 8,
+              }}
+            >
+              <Text style={{ fontSize: 17, fontWeight: '600', color: colors.ink }}>
+                {describe(item)}
+              </Text>
+              {item.lastError && (
+                <Text style={{ color: item.failed ? colors.danger : colors.muted }}>
+                  {item.lastError}
+                </Text>
+              )}
+              {item.failed && (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Button label="Try again" onPress={() => retry(item.id)} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button label="Remove" variant="secondary" onPress={() => discard(item.id)} />
+                  </View>
+                </View>
+              )}
+            </View>
+          )}
+        />
+        <Button label="Back" variant="secondary" onPress={() => router.back()} />
+      </Screen>
+    </SafeAreaView>
+  );
+}

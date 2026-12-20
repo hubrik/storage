@@ -30,3 +30,34 @@ A log of choices made during the build. Newest at the bottom of each phase.
 - **Label codes** are 8 characters from an alphabet without look-alike characters (no 0/O, 1/I/L). Scanning accepts the bare code or the full `/l/<code>` URL, in any case.
 - **`inventory` view** (`security_invoker`) joins owner, location, shelf and label codes for searching, and still obeys RLS.
 - **Customers can read the locations that hold their own items**, so the app can show "Bin B-14". They cannot see the rest of the tree.
+
+## Security review (after Phase 1)
+
+An independent review of the Phase 0–1 SQL found nothing critical: no path let a customer or anonymous caller escalate a role, read another customer's rows, or change an item's status, place, label or owner. Fixed in `20261220021000_privilege_hardening.sql`, with tests in `07_hardening.test.sql`:
+
+- **Functions are closed until granted.** Every `private` function had Postgres's default EXECUTE for PUBLIC. They were not reachable through the API (only `public` is exposed), but they would be the moment anything exposed them. Now only the role checks RLS needs, and pure helpers that read no data, are executable, and new functions start closed.
+- **Staff can no longer move a bin by editing `locations.parent_id`.** That skipped the scan log. Staff can rename and re-zone; moves go through `move_bin_to_shelf`.
+- **Oversized items cannot be put in a bin by editing the size.** A trigger checks it.
+- **Photo records** always record the signed-in user as the uploader, must point into the item's folder, and staff can add only intake or listing photos.
+- **Drivers no longer read the location tree.** Phase 4 gives them their pickups only.
+- **A retired item label no longer opens the owner's item.**
+- The `inventory` view is select-only for clients.
+
+Accepted for the pilot, not changed:
+
+- Staff see every site's data. The plan says "their site", but there is one site. Add a site scope before a second site opens.
+- `lookup_label` tells any signed-in user whether a code exists. Codes have about 40 bits of entropy (31^8), so guessing is impractical. `/l/<code>` should get a rate limit with the rest of the public pages in Phase 8.
+- A location or item that appears in the scan history cannot be deleted, because history is append-only. Admins will see an error; retiring locations comes later if it is needed.
+
+## Phase 2: Staff intake app
+
+- **The phone chooses the ids.** Each new item and photo gets its id on the phone. `intake_item` with an id that already exists returns that item, so a call replayed from the offline queue changes nothing. A bin already on the scanned shelf is left alone, and re-binding the same label is a no-op. Together these make every queued step safe to send twice.
+- **The offline queue** (`packages/core/src/queue.ts`) is kept on the phone and sent oldest first. It stops at the first step that cannot be sent yet, so a photo or a shelf move never overtakes the item it depends on. A step the server refuses (an unknown label, an oversized item in a bin) is parked with everything later for the same item, and staff see it under "need a look". Retry or refuse is decided by the Postgres error code, not the HTTP status: PostgREST returns 500 for a raised `P0002`.
+- **No signal at the bin.** Staff say whether the label is a bin or a floor spot, and the server checks when the queue sends. At the shelf step, the bin's own label is refused on the phone, because the server would refuse it later.
+- **Recent customers are kept on the phone** (the last 20), so intake can start without signal. Search and adding a customer need a connection.
+- **Adding a customer is an edge function** (`create-customer`), because creating a sign-in needs the admin API. It checks the caller's token itself (`verify_jwt: false` in config, `getClaims` in code), returns the existing customer for a known email, and refuses an email that belongs to a team member.
+- **Intake fee.** A ledger is needed now for the intake fee, so `ledger_entries` arrives in this phase, not Phase 5. A positive amount is owed by the customer and a negative one is in their favour. An idempotency key stops double posting, and the table is append-only. A trigger posts the fee the first time an item becomes `stored` (`intake:<item id>`). Admins can waive it per household (`profiles.intake_fee_waived`), for the pilot. The amount comes from `settings.intake_fee_cents`.
+- **Item labels at intake are optional and not in the app loop.** Items sit in a labelled bin; `move_item` asks for a label when a small item leaves its bin (Phase 1).
+- **Photos** are shrunk to at most 1600 px (JPEG 70%) and kept in the app's document folder until they upload, so they survive the app closing. They upload to `item-photos/<item id>/<photo id>.jpg`.
+- **Sizes offered** follow the container: small, medium or large for a bin; large or oversized for a floor spot.
+- **The staff app's web build is a test harness.** Playwright runs it with Chromium's fake camera playing a video of real label QR codes, which tests scanning, the loop and offline sync in CI. The native app is the product; the web build keeps photos in memory.

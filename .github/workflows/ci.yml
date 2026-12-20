@@ -29,7 +29,7 @@ jobs:
       - run: pnpm test
 
   database:
-    name: Database, types and web end-to-end
+    name: Database, types and end-to-end
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,8 +47,15 @@ jobs:
           pnpm gen:types
           git diff --exit-code packages/api/src/database.types.ts
       - run: pnpm env:local
+      - name: API integration tests (edge functions, offline queue)
+        run: pnpm --filter @storage/api test:integration
       - run: pnpm --filter @storage/web build
       - run: pnpm --filter @storage/web exec playwright install --with-deps chromium
       - run: pnpm --filter @storage/web test:e2e
+        env:
+          CI: 'true'
+      # The staff app's web build, with a fake camera that shows real labels.
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm --filter @storage/staff test:e2e
         env:
           CI: 'true'

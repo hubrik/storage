@@ -505,4 +505,8 @@
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     },
   },
+  // Edge functions check the caller's token themselves (getClaims), so the gateway does not.
+  "functions": {
+    "create-customer": { "verify_jwt": false },
+  },
 }

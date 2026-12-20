@@ -2,6 +2,8 @@ import { colors } from '@storage/ui';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
+import { FeedbackProvider } from '@/lib/feedback';
+import { QueueProvider } from '@/lib/queue';
 import { SessionProvider, useSession } from '@/lib/session';
 
 function RootStack() {
@@ -24,6 +26,11 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="intake/index" />
+        <Stack.Screen name="intake/new-customer" />
+        <Stack.Screen name="intake/session" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="lookup" />
+        <Stack.Screen name="queue" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
@@ -35,8 +42,12 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <StatusBar style="dark" />
-      <RootStack />
+      <FeedbackProvider>
+        <QueueProvider>
+          <StatusBar style="dark" />
+          <RootStack />
+        </QueueProvider>
+      </FeedbackProvider>
     </SessionProvider>
   );
 }
