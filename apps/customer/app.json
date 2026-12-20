@@ -34,6 +34,21 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#1F6F54"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pick photos of your things to help them sell.",
+          "cameraPermission": "Take photos of your things to help them sell.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

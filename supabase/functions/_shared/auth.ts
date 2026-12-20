@@ -3,9 +3,30 @@ import { requireEnv } from './http.ts';
 
 export type Caller = { id: string; role: 'customer' | 'staff' | 'driver' | 'admin' };
 
+/**
+ * Every form the service key takes in this runtime: the new secret key (named differently
+ * locally and when hosted, sometimes as a JSON map) and the legacy service-role JWT.
+ */
+export function serviceKeys(): string[] {
+  const keys = [
+    Deno.env.get('SUPABASE_SECRET_KEY'),
+    Deno.env.get('SUPABASE_INTERNAL_SECRET_KEY'),
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+  ];
+  const map = Deno.env.get('SUPABASE_SECRET_KEYS');
+  if (map) {
+    try {
+      keys.push(...Object.values(JSON.parse(map) as Record<string, string>));
+    } catch {
+      // Not JSON: ignore.
+    }
+  }
+  return keys.filter((k): k is string => !!k);
+}
+
 /** A client with full rights. Only for edge functions; never shipped to an app. */
 export function adminClient(): SupabaseClient {
-  const key = Deno.env.get('SUPABASE_SECRET_KEY') ?? requireEnv('SUPABASE_SERVICE_ROLE_KEY');
+  const key = serviceKeys()[0] ?? requireEnv('SUPABASE_SERVICE_ROLE_KEY');
   return createClient(requireEnv('SUPABASE_URL'), key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });

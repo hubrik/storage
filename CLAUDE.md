@@ -2,7 +2,7 @@
 
 Storage and resale pilot for Nelson, BC. The full plan is `docs/build-plan.md`; choices made during the build are in `docs/decisions.md`.
 
-**Current phase:** Phase 2 (Staff intake app): complete, awaiting review.
+**Current phase:** Phase 3 (Customer app): complete, awaiting review.
 
 ## Commands
 
@@ -23,6 +23,8 @@ Run from the repo root.
 | `pnpm --filter @storage/api test:integration` | Edge functions and the offline queue against the local stack                                                           |
 | `pnpm --filter @storage/staff test:e2e`       | Staff app in a browser with a fake camera showing real labels (needs the local stack and ffmpeg)                       |
 | `pnpm --filter @storage/customer dev`         | Customer app (Expo)                                                                                                    |
+| `pnpm --filter @storage/customer test:e2e`    | Customer app web build: actions, plus axe contrast and touch-target checks (needs the local stack)                     |
+| `pnpm fn:restart`                             | Restart the local edge runtime after changing a function (it does not always reload)                                   |
 | `pnpm --filter @storage/staff dev`            | Staff app (Expo)                                                                                                       |
 
 The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its config is `supabase/config.jsonc` (CLI 3 format).

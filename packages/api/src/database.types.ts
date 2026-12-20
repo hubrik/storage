@@ -302,6 +302,68 @@ export type Database = {
           },
         ];
       };
+      notifications: {
+        Row: {
+          body: string;
+          created_at: string;
+          devices: number | null;
+          error: string | null;
+          id: string;
+          item_id: string | null;
+          kind: Database['public']['Enums']['notification_kind'];
+          sent_at: string | null;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          devices?: number | null;
+          error?: string | null;
+          id?: string;
+          item_id?: string | null;
+          kind: Database['public']['Enums']['notification_kind'];
+          sent_at?: string | null;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          devices?: number | null;
+          error?: string | null;
+          id?: string;
+          item_id?: string | null;
+          kind?: Database['public']['Enums']['notification_kind'];
+          sent_at?: string | null;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -341,6 +403,39 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      push_tokens: {
+        Row: {
+          created_at: string;
+          platform: string;
+          token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          platform: string;
+          token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          platform?: string;
+          token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       rentals: {
         Row: {
@@ -593,6 +688,7 @@ export type Database = {
       };
     };
     Functions: {
+      bill_preview: { Args: { p_at?: string; p_customer_id?: string }; Returns: Json };
       bind_label: {
         Args: {
           p_code: string;
@@ -615,6 +711,50 @@ export type Database = {
           to: 'labels';
           isOneToOne: true;
           isSetofReturn: false;
+        };
+      };
+      bring_home: {
+        Args: { p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      claim_notifications: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          created_at: string;
+          devices: number | null;
+          error: string | null;
+          id: string;
+          item_id: string | null;
+          kind: Database['public']['Enums']['notification_kind'];
+          sent_at: string | null;
+          title: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'notifications';
+          isOneToOne: false;
+          isSetofReturn: true;
         };
       };
       create_label_batch: {
@@ -688,8 +828,32 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       scan_item_into_bin: {
         Args: { p_bin_code: string; p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      sell_item: {
+        Args: { p_floor_price: number; p_item_id: string; p_list_price: number };
         Returns: {
           created_at: string;
           description: string | null;
@@ -732,6 +896,52 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      update_my_item: {
+        Args: { p_description: string; p_item_id: string; p_title: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      withdraw_item: {
+        Args: { p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       item_status:
@@ -749,6 +959,7 @@ export type Database = {
         'storage' | 'intake' | 'sale_credit' | 'commission' | 'payment' | 'payout' | 'adjustment';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
       location_zone: 'front' | 'back';
+      notification_kind: 'item_arrived' | 'item_sold' | 'item_ready' | 'statement_issued';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
       rental_kind: 'bin' | 'oversized';
       scan_action:
@@ -895,6 +1106,7 @@ export const Constants = {
       ],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
       location_zone: ['front', 'back'],
+      notification_kind: ['item_arrived', 'item_sold', 'item_ready', 'statement_issued'],
       photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],
       rental_kind: ['bin', 'oversized'],
       scan_action: [

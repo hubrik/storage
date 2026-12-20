@@ -57,5 +57,6 @@ jobs:
       # The staff app's web build, with a fake camera that shows real labels.
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pnpm --filter @storage/staff test:e2e
+      - run: pnpm --filter @storage/customer test:e2e
         env:
           CI: 'true'
