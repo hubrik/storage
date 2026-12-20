@@ -13,9 +13,15 @@ function describe(entry: QueueEntry): string {
     case 'intake':
       return `New item${op.title ? `: ${op.title}` : ''} into ${op.containerCode}`;
     case 'photo':
-      return 'Item photo';
+      return op.photoKind === 'door_verification' ? 'Door photo' : 'Item photo';
     case 'move_bin':
       return `Bin ${op.binCode} onto shelf ${op.shelfCode}`;
+    case 'door_scan':
+      return `Picked up${op.title ? `: ${op.title}` : ''} with label ${op.labelCode}`;
+    case 'sign_off':
+      return `Sign-off by ${op.name}: ${op.count} things`;
+    case 'receive':
+      return `Label ${op.itemCode} into ${op.containerCode}`;
   }
 }
 

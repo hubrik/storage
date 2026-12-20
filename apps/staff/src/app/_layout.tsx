@@ -31,6 +31,14 @@ function RootStack() {
         <Stack.Screen name="intake/session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="lookup" />
         <Stack.Screen name="queue" />
+        <Stack.Screen name="pickups/index" />
+        <Stack.Screen name="pickups/[id]" />
+        <Stack.Screen name="pickups/label" />
+        <Stack.Screen name="pickups/sign-off" />
+        <Stack.Screen name="receive" />
+        <Stack.Screen name="pick" />
+        <Stack.Screen name="pick-item" />
+        <Stack.Screen name="handover" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />

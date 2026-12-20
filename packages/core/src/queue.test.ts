@@ -85,3 +85,40 @@ describe('offline queue', () => {
     ).toThrow();
   });
 });
+
+describe('door pickups in the queue', () => {
+  it('keeps a sign-off behind the scans before it', async () => {
+    const pickupId = '30000000-0000-4000-a000-000000000001';
+    let q = enqueue([], 'a', {
+      kind: 'door_scan',
+      pickupId,
+      itemId: '20000000-0000-4000-a000-000000000001',
+      labelCode: 'PKA22222',
+    });
+    q = enqueue(q, 'b', { kind: 'sign_off', pickupId, name: 'Maya', count: 1 });
+    const sent: string[] = [];
+    let online = false;
+    const send = async (op: QueueOp): Promise<SendResult> => {
+      if (!online) return { ok: false, retry: true, error: 'offline' };
+      sent.push(op.kind);
+      return { ok: true };
+    };
+    const first = await drainQueue(q, send);
+    expect(first.queue).toHaveLength(2);
+    online = true;
+    const second = await drainQueue(first.queue, send);
+    expect(second.queue).toHaveLength(0);
+    expect(sent).toEqual(['door_scan', 'sign_off']);
+  });
+
+  it('refuses a sign-off with no count', () => {
+    expect(() =>
+      enqueue([], 'x', {
+        kind: 'sign_off',
+        pickupId: '30000000-0000-4000-a000-000000000001',
+        name: 'Maya',
+        count: 0,
+      }),
+    ).toThrow();
+  });
+});

@@ -2,10 +2,10 @@
 import { parseLabelCode } from '@storage/api';
 import { colors, radii } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFeedback } from '@/lib/feedback';
-import { Body, Button } from './primitives';
+import { Body, Button, Field } from './primitives';
 
 export function Scanner({
   prompt,
@@ -19,6 +19,38 @@ export function Scanner({
   const [permission, requestPermission] = useCameraPermissions();
   const last = useRef<{ code: string; at: number } | null>(null);
   const feedback = useFeedback();
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState('');
+
+  // A torn or wet label: type the code printed under the QR code.
+  const typedEntry = typing ? (
+    <View style={{ gap: 10 }}>
+      <Field
+        label="Label code"
+        value={typed}
+        onChangeText={setTyped}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        autoFocus
+        onSubmitEditing={submitTyped}
+        returnKeyType="done"
+      />
+      <Button label="Use this code" onPress={submitTyped} />
+    </View>
+  ) : (
+    <Button label="Type the code instead" variant="secondary" onPress={() => setTyping(true)} />
+  );
+
+  function submitTyped() {
+    const code = parseLabelCode(typed);
+    if (!code) {
+      feedback.error();
+      return;
+    }
+    setTyped('');
+    setTyping(false);
+    onScan(code);
+  }
 
   if (!permission) return <View style={styles.frame} />;
   if (!permission.granted) {
@@ -26,37 +58,41 @@ export function Scanner({
       <View style={[styles.frame, styles.centered]}>
         <Body>The camera reads the labels.</Body>
         <Button label="Allow the camera" onPress={() => void requestPermission()} />
+        {typedEntry}
       </View>
     );
   }
 
   return (
-    <View style={styles.frame}>
-      <CameraView
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={
-          paused
-            ? undefined
-            : ({ data }) => {
-                const now = Date.now();
-                if (last.current && last.current.code === data && now - last.current.at < 2000)
-                  return;
-                last.current = { code: data, at: now };
-                const code = parseLabelCode(data);
-                if (!code) {
-                  feedback.error();
-                  return;
+    <View style={{ flex: 1, gap: 12 }}>
+      <View style={styles.frame}>
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+          onBarcodeScanned={
+            paused
+              ? undefined
+              : ({ data }) => {
+                  const now = Date.now();
+                  if (last.current && last.current.code === data && now - last.current.at < 2000)
+                    return;
+                  last.current = { code: data, at: now };
+                  const code = parseLabelCode(data);
+                  if (!code) {
+                    feedback.error();
+                    return;
+                  }
+                  onScan(code);
                 }
-                onScan(code);
-              }
-        }
-      />
-      <View pointerEvents="none" style={styles.overlay}>
-        <View style={styles.target} />
-        <Text style={styles.prompt}>{prompt}</Text>
+          }
+        />
+        <View pointerEvents="none" style={styles.overlay}>
+          <View style={styles.target} />
+          <Text style={styles.prompt}>{prompt}</Text>
+        </View>
       </View>
+      {!paused && typedEntry}
     </View>
   );
 }

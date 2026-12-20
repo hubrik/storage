@@ -25,6 +25,8 @@ export const photoOpSchema = z.object({
   itemId: z.uuid(),
   /** Local file on the phone. */
   uri: z.string().min(1),
+  /** Intake photo at the unit, or the driver's verification photo at the door. */
+  photoKind: z.enum(['intake', 'door_verification']).optional(),
 });
 
 export const moveBinOpSchema = z.object({
@@ -33,10 +35,38 @@ export const moveBinOpSchema = z.object({
   shelfCode: z.string().min(1),
 });
 
+/** At a customer's door: label a thing and scan it. A new itemId with a title adds an unlisted thing. */
+export const doorScanOpSchema = z.object({
+  kind: z.literal('door_scan'),
+  pickupId: z.uuid(),
+  itemId: z.uuid(),
+  labelCode: z.string().min(1),
+  title: z.string().max(120).optional(),
+  size: sizeSchema.optional(),
+});
+
+/** The customer signs off on the count. Sent after the scans before it. */
+export const signOffOpSchema = z.object({
+  kind: z.literal('sign_off'),
+  pickupId: z.uuid(),
+  name: z.string().min(1).max(120),
+  count: z.number().int().min(1),
+});
+
+/** At the unit: an arriving thing is scanned into a bin or floor spot. */
+export const receiveOpSchema = z.object({
+  kind: z.literal('receive'),
+  containerCode: z.string().min(1),
+  itemCode: z.string().min(1),
+});
+
 export const queueOpSchema = z.discriminatedUnion('kind', [
+  receiveOpSchema,
   intakeOpSchema,
   photoOpSchema,
   moveBinOpSchema,
+  doorScanOpSchema,
+  signOffOpSchema,
 ]);
 export type QueueOp = z.infer<typeof queueOpSchema>;
 
@@ -138,7 +168,15 @@ export function queueSummary(queue: readonly QueueEntry[]) {
 }
 
 function itemOf(op: QueueOp): string | undefined {
-  return op.kind === 'move_bin' ? undefined : op.itemId;
+  switch (op.kind) {
+    case 'move_bin':
+    case 'sign_off':
+      return undefined;
+    case 'receive':
+      return op.itemCode;
+    default:
+      return op.itemId;
+  }
 }
 
 function replace(queue: QueueEntry[], entry: QueueEntry): QueueEntry[] {

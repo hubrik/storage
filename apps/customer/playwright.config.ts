@@ -11,9 +11,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    // Sign in once through the real email-code flow; the tests reuse the session.
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+        storageState: 'e2e/.auth/maya.json',
+      },
     },
   ],
   webServer: {

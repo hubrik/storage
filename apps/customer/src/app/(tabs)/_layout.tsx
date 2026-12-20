@@ -47,6 +47,18 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="pickup"
+        options={{
+          title: 'Book a pickup',
+          tabBarIcon: ({ color }) => (
+            <TabIcon
+              color={color}
+              d="M3 7h11v9H3z M14 10h4l3 3v3h-7z M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="account"
         options={{
           title: 'Account',

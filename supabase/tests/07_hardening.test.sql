@@ -6,12 +6,12 @@ select plan(12);
 \set driver '''00000000-0000-4000-a000-000000000003'''
 \set jordan '''00000000-0000-4000-a000-000000000012'''
 
--- Private helpers are closed to clients, except the role checks RLS needs.
+-- Private helpers are closed to clients, except the checks RLS policies call.
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['is_admin', 'is_driver', 'is_staff', 'label_target_kind', 'location_parent_allowed',
+  array['driver_sees_item', 'driver_sees_path', 'is_admin', 'is_driver', 'is_staff', 'label_target_kind', 'location_parent_allowed',
         'normalize_label_code', 'random_label_code', 'user_role'],
   'authenticated can execute only the role checks and pure helpers in private');
 select is(

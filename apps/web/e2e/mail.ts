@@ -3,8 +3,15 @@ const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:55324';
 
 type MailpitList = { messages: { ID: string; To: { Address: string }[]; Created: string }[] };
 
-export async function clearInbox() {
-  await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
+/** Delete one address's mail, so tests signing in other people at the same time are not disturbed. */
+export async function clearInbox(email?: string) {
+  if (!email) {
+    await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
+    return;
+  }
+  await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`, {
+    method: 'DELETE',
+  });
 }
 
 export async function latestCode(email: string, timeoutMs = 15_000): Promise<string> {

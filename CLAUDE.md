@@ -2,35 +2,35 @@
 
 Storage and resale pilot for Nelson, BC. The full plan is `docs/build-plan.md`; choices made during the build are in `docs/decisions.md`.
 
-**Current phase:** Phase 3 (Customer app): complete, awaiting review.
+**Current phase:** Phase 4 (Pickups and collection): complete, awaiting review.
 
 ## Commands
 
 Run from the repo root.
 
-| Command                                       | What it does                                                                                                           |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `pnpm bootstrap`                              | Fresh clone to running: install, start local Supabase, reset and seed the DB, write `.env.local` files, generate types |
-| `pnpm db:start` / `pnpm db:stop`              | Start or stop the local Supabase stack (ports 553xx)                                                                   |
-| `pnpm db:reset`                               | Re-run all migrations and `supabase/seed.sql`                                                                          |
-| `pnpm db:test`                                | pgTAP tests in `supabase/tests`                                                                                        |
-| `pnpm gen:types`                              | Regenerate `packages/api/src/database.types.ts`; run after every migration                                             |
-| `pnpm env:local`                              | Write `apps/*/.env.local` from the running local stack                                                                 |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test`  | Across every workspace, through Turborepo                                                                              |
-| `pnpm format`                                 | Prettier                                                                                                               |
-| `pnpm --filter @storage/web dev`              | Back office at http://localhost:3000/admin, storefront at /                                                            |
-| `pnpm --filter @storage/web test:e2e`         | Playwright end-to-end tests (needs the local stack)                                                                    |
-| `pnpm --filter @storage/api test:integration` | Edge functions and the offline queue against the local stack                                                           |
-| `pnpm --filter @storage/staff test:e2e`       | Staff app in a browser with a fake camera showing real labels (needs the local stack and ffmpeg)                       |
-| `pnpm --filter @storage/customer dev`         | Customer app (Expo)                                                                                                    |
-| `pnpm --filter @storage/customer test:e2e`    | Customer app web build: actions, plus axe contrast and touch-target checks (needs the local stack)                     |
-| `pnpm fn:restart`                             | Restart the local edge runtime after changing a function (it does not always reload)                                   |
-| `pnpm --filter @storage/staff dev`            | Staff app (Expo)                                                                                                       |
+| Command                                       | What it does                                                                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm bootstrap`                              | Fresh clone to running: install, start local Supabase, reset and seed the DB, write `.env.local` files, generate types          |
+| `pnpm db:start` / `pnpm db:stop`              | Start or stop the local Supabase stack (ports 553xx)                                                                            |
+| `pnpm db:reset`                               | Re-run all migrations and `supabase/seed.sql`                                                                                   |
+| `pnpm db:test`                                | pgTAP tests in `supabase/tests`                                                                                                 |
+| `pnpm gen:types`                              | Regenerate `packages/api/src/database.types.ts`; run after every migration                                                      |
+| `pnpm env:local`                              | Write `apps/*/.env.local` from the running local stack                                                                          |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test`  | Across every workspace, through Turborepo                                                                                       |
+| `pnpm format`                                 | Prettier                                                                                                                        |
+| `pnpm --filter @storage/web dev`              | Back office at http://localhost:3000/admin, storefront at /                                                                     |
+| `pnpm --filter @storage/web test:e2e`         | Playwright end-to-end tests (needs the local stack)                                                                             |
+| `pnpm --filter @storage/api test:integration` | Edge functions and the offline queue against the local stack                                                                    |
+| `pnpm --filter @storage/staff test:e2e`       | Staff app in a browser with a fake camera showing real labels: intake, and a driver's pickup (needs the local stack and ffmpeg) |
+| `pnpm --filter @storage/customer dev`         | Customer app (Expo)                                                                                                             |
+| `pnpm --filter @storage/customer test:e2e`    | Customer app web build: actions, plus axe contrast and touch-target checks (needs the local stack)                              |
+| `pnpm fn:restart`                             | Restart the local edge runtime after changing a function (it does not always reload)                                            |
+| `pnpm --filter @storage/staff dev`            | Staff app (Expo)                                                                                                                |
 
 The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its config is `supabase/config.jsonc` (CLI 3 format).
 
 Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes) http://127.0.0.1:55324.
-Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`.
+Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`. The seed also books Jordan a pickup on the next pickup day and opens collection times over the next week.
 
 ## Layout
 

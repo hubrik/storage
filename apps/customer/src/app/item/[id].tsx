@@ -1,6 +1,9 @@
 // One item: photos, name and notes, and what should happen to it.
 import {
+  bookCollection,
   bringHome,
+  getCollectionSlots,
+  getMyBookings,
   getMyItem,
   itemDetailsSchema,
   photoUrls,
@@ -8,8 +11,11 @@ import {
   sellItem,
   updateMyItem,
   withdrawItem,
+  type CollectionBooking,
+  type CollectionSlot,
   type MyItem,
 } from '@storage/api';
+import * as Crypto from 'expo-crypto';
 import { formatCents, settingsSchema } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -30,6 +36,7 @@ import { BoxIcon } from '@/components/item-icon';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { placeName, present } from '@/lib/present';
+import { useSession } from '@/lib/session';
 import { itemName } from '@/lib/stuff';
 import { supabase } from '@/lib/supabase';
 
@@ -74,6 +81,10 @@ export default function ItemScreen() {
   const [choice, setChoice] = useState<Choice>('stored');
   const [price, setPrice] = useState(5000);
   const [floor, setFloor] = useState(4000);
+  const [slots, setSlots] = useState<CollectionSlot[]>([]);
+  const [slot, setSlot] = useState<string>();
+  const [booking, setBooking] = useState<CollectionBooking>();
+  const userId = useSession().session?.user.id;
 
   const apply = useCallback((next: MyItem) => {
     setItem(next);
@@ -93,6 +104,14 @@ export default function ItemScreen() {
   const load = useCallback(() => getMyItem(supabase, id).then(apply), [id, apply]);
 
   useEffect(() => {
+    getCollectionSlots(supabase)
+      .then(setSlots)
+      .catch(() => undefined);
+    if (userId) {
+      getMyBookings(supabase, userId)
+        .then((all) => setBooking(all.find((b) => b.items.some((i) => i.item_id === id))))
+        .catch(() => undefined);
+    }
     getMyItem(supabase, id)
       .then(apply)
       .catch(() => setError('Could not open this item.'));
@@ -104,7 +123,7 @@ export default function ItemScreen() {
         const parsed = settingsSchema.pick({ commission_rate_bps: true }).safeParse(data);
         if (parsed.success) setCommissionBps(parsed.data.commission_rate_bps);
       });
-  }, [id, apply]);
+  }, [id, apply, userId]);
 
   async function run(action: () => Promise<void>, done: string, close = true) {
     setBusy(true);
@@ -154,10 +173,23 @@ export default function ItemScreen() {
         `${name} is for sale at ${formatCents(price)}.`,
       );
     } else if (choice === 'home') {
-      await run(
-        () => bringHome(supabase, item.id),
-        `We will get ${name} ready. We will tell you when to collect it.`,
-      );
+      const chosen = slots.find((sl) => sl.id === slot);
+      if (chosen) {
+        await run(
+          () =>
+            bookCollection(supabase, {
+              bookingId: Crypto.randomUUID(),
+              windowId: chosen.id,
+              itemIds: [item.id],
+            }),
+          `Booked: collect ${name} ${slotName(chosen)}.`,
+        );
+      } else {
+        await run(
+          () => bringHome(supabase, item.id),
+          `We will get ${name} ready. Book a time to collect it when one opens.`,
+        );
+      }
     } else if (item.status === 'for_sale') {
       await run(() => withdrawItem(supabase, item.id), `${name} is off sale and stays stored.`);
     } else {
@@ -171,7 +203,7 @@ export default function ItemScreen() {
       item.status === 'for_sale'
         ? `Update price to ${formatCents(price)}`
         : `Sell it for ${formatCents(price)}`;
-  if (choice === 'home') confirmLabel = 'Bring it home';
+  if (choice === 'home') confirmLabel = slot ? 'Book this time' : 'Bring it home';
   if (choice === 'stored')
     confirmLabel = item.status === 'for_sale' ? 'Take it off sale' : 'Keep it stored';
 
@@ -240,13 +272,40 @@ export default function ItemScreen() {
             comes off your bill.
           </Text>
         )}
-        {item.status === 'return_requested' && (
-          <Text style={styles.homeNote}>
-            Coming home. We are getting it ready and will tell you when to collect it.
-          </Text>
-        )}
-        {item.status === 'ready' && (
-          <Text style={styles.homeNote}>Ready to collect at the unit.</Text>
+        {(item.status === 'return_requested' || item.status === 'ready') && (
+          <View style={styles.homeBox}>
+            <Text style={styles.homeText}>
+              {item.status === 'ready'
+                ? 'Ready to collect at the unit.'
+                : 'Coming home. We are getting it ready.'}
+              {booking ? ` Your time: ${slotName(booking.window)}.` : ' Pick a time to collect it.'}
+            </Text>
+            {!booking && (
+              <>
+                <SlotPicker slots={slots} value={slot} onChange={setSlot} />
+                {slot && (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() =>
+                      void run(
+                        () =>
+                          bookCollection(supabase, {
+                            bookingId: Crypto.randomUUID(),
+                            windowId: slot,
+                            itemIds: [item.id],
+                          }),
+                        'Booked. See you then.',
+                      )
+                    }
+                    style={styles.primary}
+                  >
+                    <Text style={styles.primaryText}>Book this time</Text>
+                  </Pressable>
+                )}
+              </>
+            )}
+          </View>
         )}
 
         <Text style={styles.section}>Photos</Text>
@@ -423,9 +482,9 @@ export default function ItemScreen() {
             {choice === 'home' && (
               <View style={[styles.sellBox, { backgroundColor: colors.greenWash }]}>
                 <Text style={styles.choiceSub}>
-                  We get it out of storage and put it on the collection shelf. You will book a time
-                  to collect it at the unit.
+                  Pick a time to collect it at the unit. We have it ready on the collection shelf.
                 </Text>
+                <SlotPicker slots={slots} value={slot} onChange={setSlot} />
               </View>
             )}
 
@@ -446,6 +505,63 @@ export default function ItemScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function slotName(w: { starts_at: string; ends_at: string }): string {
+  const tz = 'America/Vancouver';
+  const day = new Date(w.starts_at).toLocaleDateString('en-CA', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: tz,
+  });
+  const t = (iso: string) =>
+    new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: tz });
+  return `${day}, ${t(w.starts_at)}–${t(w.ends_at)}`;
+}
+
+function SlotPicker({
+  slots,
+  value,
+  onChange,
+}: {
+  slots: CollectionSlot[];
+  value?: string;
+  onChange: (id: string) => void;
+}) {
+  if (slots.length === 0) {
+    return (
+      <Text style={styles.choiceSub}>No collection times are open yet. We will let you know.</Text>
+    );
+  }
+  return (
+    <View style={{ gap: 8 }} accessibilityRole="radiogroup">
+      {slots.map((s) => {
+        const full = s.spots_left <= 0;
+        const on = value === s.id;
+        return (
+          <Pressable
+            key={s.id}
+            accessibilityRole="radio"
+            aria-checked={on}
+            aria-disabled={full}
+            disabled={full}
+            onPress={() => onChange(s.id)}
+            style={[
+              styles.slot,
+              on && { borderColor: colors.green, backgroundColor: colors.white },
+              full && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={styles.choiceLabel}>{slotName(s)}</Text>
+            <Text style={styles.choiceSub}>
+              {full ? 'Full' : `${s.spots_left} ${s.spots_left === 1 ? 'spot' : 'spots'} left`}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -546,6 +662,24 @@ const styles = StyleSheet.create({
     fontFamily: type.body,
     fontSize: 14,
     lineHeight: 20,
+  },
+  homeBox: {
+    marginTop: 18,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.greenWash,
+    gap: 10,
+  },
+  homeText: { color: colors.greenDark, fontFamily: type.body, fontSize: 14, lineHeight: 20 },
+  slot: {
+    minHeight: 52,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    justifyContent: 'center',
   },
   homeNote: {
     marginTop: 18,

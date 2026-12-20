@@ -4,4 +4,5 @@ export * from './profiles';
 export * from './inventory';
 export * from './intake';
 export * from './customer';
+export * from './pickups';
 export type { Database, Tables, TablesInsert, TablesUpdate, Enums } from './database.types';

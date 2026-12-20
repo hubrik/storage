@@ -115,3 +115,20 @@ select distinct on (i.location_id) i.owner_id, i.location_id,
   case l.kind when 'spot' then 'oversized' else 'bin' end::public.rental_kind,
   date_trunc('month', now()) - interval '2 months'
 from public.items i join public.locations l on l.id = i.location_id;
+
+-- Phase 4: collection times over the next week, and a booked pickup for Jordan on the next pickup day.
+insert into public.collection_windows (starts_at, ends_at, capacity)
+select ((private.local_today() + d)::timestamp + interval '10 hours') at time zone 'America/Vancouver',
+       ((private.local_today() + d)::timestamp + interval '12 hours') at time zone 'America/Vancouver', 6
+from (values (1), (3), (6)) v(d);
+
+insert into public.pickups (id, customer_id, pickup_date, address, notes)
+values ('30000000-0000-4000-a000-0000000000aa', '00000000-0000-4000-a000-000000000012',
+  (select min(d) from public.pickup_dates(1) d), '401 Victoria St, Nelson', 'Side door, by the shed');
+select private.create_item('00000000-0000-4000-a000-000000000012', 'expected', null, 'large', 'Kayak paddles',
+  '20000000-0000-4000-a000-0000000000a1');
+select private.create_item('00000000-0000-4000-a000-000000000012', 'expected', null, 'medium', 'Box of records',
+  '20000000-0000-4000-a000-0000000000a2');
+insert into public.pickup_items (pickup_id, item_id) values
+  ('30000000-0000-4000-a000-0000000000aa', '20000000-0000-4000-a000-0000000000a1'),
+  ('30000000-0000-4000-a000-0000000000aa', '20000000-0000-4000-a000-0000000000a2');

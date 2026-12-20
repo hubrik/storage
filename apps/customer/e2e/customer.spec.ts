@@ -1,65 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-
-const MAILPIT = 'http://127.0.0.1:55324';
-const EMAIL = 'maya@storage.test';
-
-async function latestCode(): Promise<string> {
-  for (let i = 0; i < 40; i++) {
-    const list = (await (await fetch(`${MAILPIT}/api/v1/messages`)).json()) as {
-      messages: { ID: string; To: { Address: string }[] }[];
-    };
-    const msg = list.messages.find((m) => m.To.some((t) => t.Address === EMAIL));
-    if (msg) {
-      const body = (await (await fetch(`${MAILPIT}/api/v1/message/${msg.ID}`)).json()) as {
-        Text: string;
-      };
-      const code = /\b(\d{6})\b/.exec(body.Text)?.[1];
-      if (code) return code;
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('No sign-in code arrived');
-}
-
-async function signIn(page: Page) {
-  await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
-  await page.goto('/');
-  await page.getByLabel('Email').fill(EMAIL);
-  await page.getByRole('button', { name: 'Send me a code' }).click();
-  await page.getByLabel('6-digit code').fill(await latestCode());
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
-}
-
-/** Every visible control is at least 44 by 44 px (WCAG 2.5.5 target size). */
-async function smallTargets(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const out: string[] = [];
-    for (const el of Array.from(
-      document.querySelectorAll(
-        '[role="button"], [role="radio"], [role="tab"], button, a, input, textarea',
-      ),
-    )) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
-      if (r.width < 44 || r.height < 44)
-        out.push(
-          `${el.getAttribute('aria-label') ?? el.textContent?.trim() ?? el.tagName} ${Math.round(r.width)}x${Math.round(r.height)}`,
-        );
-    }
-    return out;
-  });
-}
-
-async function axe(page: Page) {
-  const result = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  return result.violations.map(
-    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-}
+import { expect, test } from '@playwright/test';
+import { axe, openApp as signIn, smallTargets } from './helpers';
 
 test('Maya sees her own things and her bill; the screens pass contrast and target-size checks', async ({
   page,
@@ -112,4 +52,54 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
   await page.getByRole('radio', { name: /Keep it stored/ }).click();
   await page.getByRole('button', { name: 'Take it off sale' }).click();
   await expect(page.getByRole('button', { name: /4-person tent/ })).toContainText('Bin B-14');
+});
+
+test('book a pickup, add to it, cancel it', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('tab', { name: /Book a pickup/ }).click();
+  const heading = page.getByRole('heading', { name: /Book a pickup|Your pickup/ });
+  await expect(heading).toBeVisible();
+  if ((await heading.textContent()) === 'Your pickup') {
+    await page.getByRole('button', { name: 'Cancel this pickup' }).click();
+    await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
+  }
+  await page.getByRole('radio').first().click();
+  await page.getByLabel('Street address').fill('12 Baker St, Nelson');
+  await page.getByLabel('Name of a thing').fill('Skis');
+  await page.getByRole('radio', { name: 'Large' }).click();
+  await page.getByRole('button', { name: 'Add to the list' }).click();
+  await page.getByLabel('Name of a thing').fill('Lamp');
+  await page.getByRole('button', { name: 'Add to the list' }).click();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Book pickup of 2 things' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Your pickup' })).toBeVisible();
+  await expect(page.getByText('Skis', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add photo of Lamp' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Cancel this pickup' }).click();
+  await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
+});
+
+test('bring something home at a booked time', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^Stored · / }).click();
+  // Any stored thing except the tent, which the selling test uses.
+  const card = page
+    .getByRole('button', { name: /^Stored/ })
+    .filter({ hasText: /Bin|spot/ })
+    .filter({ hasNotText: '4-person tent' })
+    .first();
+  const name = (await card.locator('div[dir="auto"]').nth(1).textContent())!;
+  await card.click();
+  await page.getByRole('radio', { name: /Bring it home/ }).click();
+  const slot = page.getByRole('radio', { name: /spots? left/ }).first();
+  await slot.click();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Book this time' }).click();
+  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
+  await page.getByRole('button', { name: /^Coming home · / }).click();
+  await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
 });

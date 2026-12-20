@@ -93,6 +93,34 @@ export async function sendQueueOp(
         });
         return error ? classify(status, error.message, error.code) : { ok: true };
       }
+      case 'receive': {
+        const { error, status } = await db.rpc('receive_item', {
+          p_container_code: op.containerCode,
+          p_item_code: op.itemCode,
+        });
+        if (error) return classify(status, error.message, error.code);
+        return { ok: true };
+      }
+      case 'door_scan': {
+        const { error, status } = await db.rpc('door_scan', {
+          p_pickup_id: op.pickupId,
+          p_item_id: op.itemId,
+          p_label_code: op.labelCode,
+          p_title: op.title,
+          p_size: op.size,
+        });
+        if (error) return classify(status, error.message, error.code);
+        return { ok: true };
+      }
+      case 'sign_off': {
+        const { error, status } = await db.rpc('sign_off_pickup', {
+          p_pickup_id: op.pickupId,
+          p_name: op.name,
+          p_count: op.count,
+        });
+        if (error) return classify(status, error.message, error.code);
+        return { ok: true };
+      }
       case 'photo': {
         const path = photoPath(op.itemId, op.photoId);
         const bytes = await readPhoto(op.uri);
@@ -105,7 +133,12 @@ export async function sendQueueOp(
         }
         const { error, status } = await db
           .from('item_photos')
-          .insert({ id: op.photoId, item_id: op.itemId, storage_path: path, kind: 'intake' });
+          .insert({
+            id: op.photoId,
+            item_id: op.itemId,
+            storage_path: path,
+            kind: op.photoKind ?? 'intake',
+          });
         if (error && error.code !== '23505') return classify(status, error.message, error.code);
         return { ok: true };
       }

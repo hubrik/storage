@@ -3,6 +3,118 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      collection_booking_items: {
+        Row: {
+          booking_id: string;
+          item_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          booking_id: string;
+          item_id: string;
+        };
+        Update: {
+          booking_id?: string;
+          item_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'collection_booking_items_booking_id_fkey';
+            columns: ['booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'collection_bookings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_booking_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_booking_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      collection_bookings: {
+        Row: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          customer_id?: string | null;
+          id?: string;
+          order_id?: string | null;
+          status?: Database['public']['Enums']['booking_status'];
+          updated_at?: string;
+          window_id: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string | null;
+          id?: string;
+          order_id?: string | null;
+          status?: Database['public']['Enums']['booking_status'];
+          updated_at?: string;
+          window_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'collection_bookings_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_bookings_window_id_fkey';
+            columns: ['window_id'];
+            isOneToOne: false;
+            referencedRelation: 'collection_windows';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      collection_windows: {
+        Row: {
+          capacity: number;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          starts_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity?: number;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          starts_at: string;
+          updated_at?: string;
+        };
+        Update: {
+          capacity?: number;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          starts_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       item_photos: {
         Row: {
           created_at: string;
@@ -364,6 +476,105 @@ export type Database = {
           },
         ];
       };
+      pickup_items: {
+        Row: {
+          item_id: string;
+          pickup_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          item_id: string;
+          pickup_id: string;
+        };
+        Update: {
+          item_id?: string;
+          pickup_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pickup_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_items_pickup_id_fkey';
+            columns: ['pickup_id'];
+            isOneToOne: false;
+            referencedRelation: 'pickups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      pickups: {
+        Row: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address: string;
+          collected_count?: number | null;
+          created_at?: string;
+          customer_id: string;
+          driver_id?: string | null;
+          id?: string;
+          notes?: string | null;
+          pickup_date: string;
+          signed_off_at?: string | null;
+          signed_off_name?: string | null;
+          status?: Database['public']['Enums']['pickup_status'];
+          updated_at?: string;
+        };
+        Update: {
+          address?: string;
+          collected_count?: number | null;
+          created_at?: string;
+          customer_id?: string;
+          driver_id?: string | null;
+          id?: string;
+          notes?: string | null;
+          pickup_date?: string;
+          signed_off_at?: string | null;
+          signed_off_name?: string | null;
+          status?: Database['public']['Enums']['pickup_status'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pickups_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickups_driver_id_fkey';
+            columns: ['driver_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -607,6 +818,8 @@ export type Database = {
           intake_fee_cents: number;
           oversized_price_cents: number;
           payout_minimum_cents: number;
+          pickup_notice_days: number;
+          pickup_weekday: number;
           prorate_rentals: boolean;
           return_window_days: number;
           sales_tax_rate_bps: number;
@@ -622,6 +835,8 @@ export type Database = {
           intake_fee_cents?: number;
           oversized_price_cents?: number;
           payout_minimum_cents?: number;
+          pickup_notice_days?: number;
+          pickup_weekday?: number;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -636,6 +851,8 @@ export type Database = {
           intake_fee_cents?: number;
           oversized_price_cents?: number;
           payout_minimum_cents?: number;
+          pickup_notice_days?: number;
+          pickup_weekday?: number;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -688,6 +905,29 @@ export type Database = {
       };
     };
     Functions: {
+      assign_pickup: {
+        Args: { p_driver_id: string; p_pickup_id: string };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       bill_preview: { Args: { p_at?: string; p_customer_id?: string }; Returns: Json };
       bind_label: {
         Args: {
@@ -709,6 +949,53 @@ export type Database = {
         SetofOptions: {
           from: '*';
           to: 'labels';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      book_collection: {
+        Args: { p_booking_id: string; p_item_ids: string[]; p_window_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      book_pickup: {
+        Args: {
+          p_address: string;
+          p_date: string;
+          p_items: Json;
+          p_notes?: string;
+          p_pickup_id: string;
+        };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -736,6 +1023,47 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      cancel_collection: {
+        Args: { p_booking_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      cancel_pickup: {
+        Args: { p_pickup_id: string };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       claim_notifications: {
         Args: { p_limit?: number };
         Returns: {
@@ -757,6 +1085,16 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      collection_slots: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          capacity: number;
+          ends_at: string;
+          id: string;
+          spots_left: number;
+          starts_at: string;
+        }[];
+      };
       create_label_batch: {
         Args: { p_count: number };
         Returns: {
@@ -769,6 +1107,58 @@ export type Database = {
         SetofOptions: {
           from: '*';
           to: 'label_batches';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      door_scan: {
+        Args: {
+          p_item_id: string;
+          p_label_code: string;
+          p_pickup_id: string;
+          p_size?: Database['public']['Enums']['size_category'];
+          p_title?: string;
+        };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      hand_over: {
+        Args: { p_item_code: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -807,6 +1197,70 @@ export type Database = {
       move_bin_to_shelf: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
       move_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_to_location_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      pick_list: {
+        Args: { p_date: string };
+        Returns: {
+          booking_id: string;
+          item_id: string;
+          label_code: string;
+          locker: string;
+          owner_name: string;
+          place: string;
+          place_kind: Database['public']['Enums']['location_kind'];
+          shelf: string;
+          size_category: Database['public']['Enums']['size_category'];
+          status: Database['public']['Enums']['item_status'];
+          title: string;
+          window_starts_at: string;
+        }[];
+      };
+      pickup_dates: { Args: { p_count?: number }; Returns: string[] };
+      pull_item: {
+        Args: { p_item_id: string; p_new_label_code?: string; p_shelf_code: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      receive_item: {
+        Args: { p_container_code: string; p_item_code: string };
         Returns: {
           created_at: string;
           description: string | null;
@@ -896,6 +1350,29 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      sign_off_pickup: {
+        Args: { p_count: number; p_name: string; p_pickup_id: string };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
         Returns: {
@@ -944,6 +1421,7 @@ export type Database = {
       };
     };
     Enums: {
+      booking_status: 'booked' | 'completed' | 'cancelled';
       item_status:
         | 'expected'
         | 'in_transit'
@@ -961,6 +1439,7 @@ export type Database = {
       location_zone: 'front' | 'back';
       notification_kind: 'item_arrived' | 'item_sold' | 'item_ready' | 'statement_issued';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
+      pickup_status: 'booked' | 'collected' | 'cancelled';
       rental_kind: 'bin' | 'oversized';
       scan_action:
         | 'label_bound'
@@ -969,7 +1448,9 @@ export type Database = {
         | 'bin_moved'
         | 'moved_with_bin'
         | 'item_moved'
-        | 'status_changed';
+        | 'status_changed'
+        | 'picked_up'
+        | 'handed_over';
       size_category: 'small' | 'medium' | 'large' | 'oversized';
       user_role: 'customer' | 'staff' | 'driver' | 'admin';
     };
@@ -1083,6 +1564,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      booking_status: ['booked', 'completed', 'cancelled'],
       item_status: [
         'expected',
         'in_transit',
@@ -1108,6 +1590,7 @@ export const Constants = {
       location_zone: ['front', 'back'],
       notification_kind: ['item_arrived', 'item_sold', 'item_ready', 'statement_issued'],
       photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],
+      pickup_status: ['booked', 'collected', 'cancelled'],
       rental_kind: ['bin', 'oversized'],
       scan_action: [
         'label_bound',
@@ -1117,6 +1600,8 @@ export const Constants = {
         'moved_with_bin',
         'item_moved',
         'status_changed',
+        'picked_up',
+        'handed_over',
       ],
       size_category: ['small', 'medium', 'large', 'oversized'],
       user_role: ['customer', 'staff', 'driver', 'admin'],

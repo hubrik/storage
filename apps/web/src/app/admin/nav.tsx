@@ -7,6 +7,8 @@ const LINKS = [
   { href: '/admin/inventory', label: 'Inventory' },
   { href: '/admin/locations', label: 'Locations' },
   { href: '/admin/labels', label: 'Labels' },
+  { href: '/admin/pickups', label: 'Pickups' },
+  { href: '/admin/collection', label: 'Collection' },
 ];
 
 export function AdminNav() {

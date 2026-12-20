@@ -5,7 +5,7 @@ export const STAFF_STATE = 'e2e/.auth/staff.json';
 
 /** Sign in through the real email-code flow. Retries once if the per-address cooldown is still running. */
 export async function signIn(page: Page, email: string, next = '/admin') {
-  await clearInbox();
+  await clearInbox(email);
   await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
   await page.getByLabel('Email').fill(email);
   for (let attempt = 0; attempt < 3; attempt++) {

@@ -9,7 +9,7 @@ test.describe('back office inventory', () => {
 
   test('search finds an item and shows its scan history', async ({ page }) => {
     await page.getByRole('link', { name: 'Inventory' }).click();
-    await page.getByLabel('Search').fill('kayak');
+    await page.getByLabel('Search').fill('sea kayak');
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page.getByText('1 item')).toBeVisible();
     await page.getByRole('link', { name: 'Sea kayak' }).click();
@@ -20,7 +20,8 @@ test.describe('back office inventory', () => {
 
   test('search matches customers and bins', async ({ page }) => {
     await page.goto('/admin/inventory?q=jordan');
-    await expect(page.getByText('2 items')).toBeVisible();
+    // Two stored, and two waiting for his booked pickup (seed).
+    await expect(page.getByText('4 items')).toBeVisible();
     await page.goto('/admin/inventory?q=B-21');
     await expect(page.getByText('3 items')).toBeVisible();
   });
