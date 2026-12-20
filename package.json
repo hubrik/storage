@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "setup": "pnpm install && pnpm db:start && pnpm db:reset && pnpm env:local && pnpm gen:types",
+    "bootstrap": "pnpm install && pnpm db:start && pnpm db:reset && pnpm env:local && pnpm gen:types",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",

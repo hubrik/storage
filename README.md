@@ -7,7 +7,7 @@ Storage and resale pilot for Nelson, BC: a customer app, a staff intake app, a b
 Needs Node 22, pnpm 9, Docker and the Supabase CLI.
 
 ```sh
-pnpm setup
+pnpm bootstrap
 pnpm --filter @storage/web dev
 ```
 

@@ -10,7 +10,7 @@ Run from the repo root.
 
 | Command                                      | What it does                                                                                                           |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `pnpm setup`                                 | Fresh clone to running: install, start local Supabase, reset and seed the DB, write `.env.local` files, generate types |
+| `pnpm bootstrap`                                 | Fresh clone to running: install, start local Supabase, reset and seed the DB, write `.env.local` files, generate types |
 | `pnpm db:start` / `pnpm db:stop`             | Start or stop the local Supabase stack (ports 553xx)                                                                   |
 | `pnpm db:reset`                              | Re-run all migrations and `supabase/seed.sql`                                                                          |
 | `pnpm db:test`                               | pgTAP tests in `supabase/tests`                                                                                        |
