@@ -6,3 +6,7 @@ pnpm-lock.yaml
 supabase/.temp
 supabase/.branches
 docs/build-plan.md
+next-env.d.ts
+expo-env.d.ts
+playwright-report
+test-results
