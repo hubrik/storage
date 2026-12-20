@@ -131,14 +131,12 @@ export async function sendQueueOp(
           const status = (upload.error as { status?: number }).status ?? 0;
           return classify(status, upload.error.message);
         }
-        const { error, status } = await db
-          .from('item_photos')
-          .insert({
-            id: op.photoId,
-            item_id: op.itemId,
-            storage_path: path,
-            kind: op.photoKind ?? 'intake',
-          });
+        const { error, status } = await db.from('item_photos').insert({
+          id: op.photoId,
+          item_id: op.itemId,
+          storage_path: path,
+          kind: op.photoKind ?? 'intake',
+        });
         if (error && error.code !== '23505') return classify(status, error.message, error.code);
         return { ok: true };
       }

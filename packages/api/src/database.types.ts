@@ -476,6 +476,61 @@ export type Database = {
           },
         ];
       };
+      payouts: {
+        Row: {
+          amount: number;
+          created_at: string;
+          customer_id: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          customer_id: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          status?: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          customer_id?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          status?: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payouts_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payouts_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       pickup_items: {
         Row: {
           item_id: string;
@@ -577,40 +632,52 @@ export type Database = {
       };
       profiles: {
         Row: {
+          card_brand: string | null;
+          card_last4: string | null;
           created_at: string;
           email: string | null;
           full_name: string | null;
           id: string;
           intake_fee_waived: boolean;
+          payouts_ready: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];
           stripe_connect_account_id: string | null;
           stripe_customer_id: string | null;
+          stripe_payment_method_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          card_brand?: string | null;
+          card_last4?: string | null;
           created_at?: string;
           email?: string | null;
           full_name?: string | null;
           id: string;
           intake_fee_waived?: boolean;
+          payouts_ready?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
           stripe_connect_account_id?: string | null;
           stripe_customer_id?: string | null;
+          stripe_payment_method_id?: string | null;
           updated_at?: string;
         };
         Update: {
+          card_brand?: string | null;
+          card_last4?: string | null;
           created_at?: string;
           email?: string | null;
           full_name?: string | null;
           id?: string;
           intake_fee_waived?: boolean;
+          payouts_ready?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
           stripe_connect_account_id?: string | null;
           stripe_customer_id?: string | null;
+          stripe_payment_method_id?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -817,6 +884,7 @@ export type Database = {
           id: boolean;
           intake_fee_cents: number;
           oversized_price_cents: number;
+          payment_retry_days: number[];
           payout_minimum_cents: number;
           pickup_notice_days: number;
           pickup_weekday: number;
@@ -834,6 +902,7 @@ export type Database = {
           id?: boolean;
           intake_fee_cents?: number;
           oversized_price_cents?: number;
+          payment_retry_days?: number[];
           payout_minimum_cents?: number;
           pickup_notice_days?: number;
           pickup_weekday?: number;
@@ -850,6 +919,7 @@ export type Database = {
           id?: boolean;
           intake_fee_cents?: number;
           oversized_price_cents?: number;
+          payment_retry_days?: number[];
           payout_minimum_cents?: number;
           pickup_notice_days?: number;
           pickup_weekday?: number;
@@ -858,6 +928,140 @@ export type Database = {
           sales_tax_rate_bps?: number;
           storage_tax_rate_bps?: number;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      statement_entries: {
+        Row: {
+          entry_id: string;
+          statement_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          entry_id: string;
+          statement_id: string;
+        };
+        Update: {
+          entry_id?: string;
+          statement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'statement_entries_entry_id_fkey';
+            columns: ['entry_id'];
+            isOneToOne: true;
+            referencedRelation: 'ledger_entries';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'statement_entries_statement_id_fkey';
+            columns: ['statement_id'];
+            isOneToOne: false;
+            referencedRelation: 'statements';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      statements: {
+        Row: {
+          adjustments: number;
+          amount_due: number;
+          attempts: number;
+          carried_in: number;
+          claimed_at: string | null;
+          commission: number;
+          created_at: string;
+          credit_applied: number;
+          customer_id: string;
+          id: string;
+          intake: number;
+          last_error: string | null;
+          next_attempt_at: string | null;
+          paid_at: string | null;
+          period: string;
+          sales: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage: number;
+          stripe_payment_intent_id: string | null;
+          tax: number;
+          total_charges: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adjustments?: number;
+          amount_due: number;
+          attempts?: number;
+          carried_in?: number;
+          claimed_at?: string | null;
+          commission?: number;
+          created_at?: string;
+          credit_applied: number;
+          customer_id: string;
+          id?: string;
+          intake?: number;
+          last_error?: string | null;
+          next_attempt_at?: string | null;
+          paid_at?: string | null;
+          period: string;
+          sales?: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage?: number;
+          stripe_payment_intent_id?: string | null;
+          tax?: number;
+          total_charges: number;
+          updated_at?: string;
+        };
+        Update: {
+          adjustments?: number;
+          amount_due?: number;
+          attempts?: number;
+          carried_in?: number;
+          claimed_at?: string | null;
+          commission?: number;
+          created_at?: string;
+          credit_applied?: number;
+          customer_id?: string;
+          id?: string;
+          intake?: number;
+          last_error?: string | null;
+          next_attempt_at?: string | null;
+          paid_at?: string | null;
+          period?: string;
+          sales?: number;
+          status?: Database['public']['Enums']['statement_status'];
+          storage?: number;
+          stripe_payment_intent_id?: string | null;
+          tax?: number;
+          total_charges?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'statements_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      stripe_events: {
+        Row: {
+          id: string;
+          received_at: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          received_at?: string;
+          type: string;
+        };
+        Update: {
+          id?: string;
+          received_at?: string;
+          type?: string;
         };
         Relationships: [];
       };
@@ -927,6 +1131,15 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      begin_payout: {
+        Args: { p_admin_id: string; p_payout_id: string };
+        Returns: {
+          amount: number;
+          payout_id: string;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_account_id: string;
+        }[];
       };
       bill_preview: { Args: { p_at?: string; p_customer_id?: string }; Returns: Json };
       bind_label: {
@@ -1085,6 +1298,18 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_statement_charges: {
+        Args: { p_limit?: number };
+        Returns: {
+          amount_due: number;
+          attempt: number;
+          customer_id: string;
+          period: string;
+          statement_id: string;
+          stripe_customer_id: string;
+          stripe_payment_method_id: string;
+        }[];
+      };
       collection_slots: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1094,6 +1319,27 @@ export type Database = {
           spots_left: number;
           starts_at: string;
         }[];
+      };
+      complete_payout: {
+        Args: { p_payout_id: string; p_transfer_id: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          customer_id: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'payouts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       create_label_batch: {
         Args: { p_count: number };
@@ -1140,6 +1386,8 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
+      forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
       hand_over: {
         Args: { p_item_code: string };
         Returns: {
@@ -1218,6 +1466,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       pick_list: {
         Args: { p_date: string };
         Returns: {
@@ -1236,6 +1485,15 @@ export type Database = {
         }[];
       };
       pickup_dates: { Args: { p_count?: number }; Returns: string[] };
+      post_adjustment: {
+        Args: {
+          p_adjustment_id: string;
+          p_amount: number;
+          p_customer_id: string;
+          p_reason: string;
+        };
+        Returns: string;
+      };
       pull_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_shelf_code: string };
         Returns: {
@@ -1282,7 +1540,119 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_card_reversal: {
+        Args: {
+          p_amount: number;
+          p_description: string;
+          p_reference: string;
+          p_stripe_customer_id: string;
+        };
+        Returns: undefined;
+      };
+      record_statement_failure: {
+        Args: {
+          p_attempt?: number;
+          p_error: string;
+          p_payment_intent_id: string;
+          p_statement_id: string;
+        };
+        Returns: {
+          adjustments: number;
+          amount_due: number;
+          attempts: number;
+          carried_in: number;
+          claimed_at: string | null;
+          commission: number;
+          created_at: string;
+          credit_applied: number;
+          customer_id: string;
+          id: string;
+          intake: number;
+          last_error: string | null;
+          next_attempt_at: string | null;
+          paid_at: string | null;
+          period: string;
+          sales: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage: number;
+          stripe_payment_intent_id: string | null;
+          tax: number;
+          total_charges: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'statements';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_statement_payment: {
+        Args: { p_amount: number; p_payment_intent_id: string; p_statement_id: string };
+        Returns: {
+          adjustments: number;
+          amount_due: number;
+          attempts: number;
+          carried_in: number;
+          claimed_at: string | null;
+          commission: number;
+          created_at: string;
+          credit_applied: number;
+          customer_id: string;
+          id: string;
+          intake: number;
+          last_error: string | null;
+          next_attempt_at: string | null;
+          paid_at: string | null;
+          period: string;
+          sales: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage: number;
+          stripe_payment_intent_id: string | null;
+          tax: number;
+          total_charges: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'statements';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
+      reject_payout: { Args: { p_note: string; p_payout_id: string }; Returns: undefined };
+      request_payout: {
+        Args: { p_payout_id: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          customer_id: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'payouts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      run_statements: { Args: { p_period?: string }; Returns: number };
+      save_card: {
+        Args: {
+          p_brand: string;
+          p_last4: string;
+          p_payment_method_id: string;
+          p_stripe_customer_id: string;
+        };
+        Returns: string;
+      };
       scan_item_into_bin: {
         Args: { p_bin_code: string; p_item_id: string };
         Returns: {
@@ -1329,18 +1699,30 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      set_payout_account: {
+        Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
+        Returns: undefined;
+      };
+      set_stripe_customer: {
+        Args: { p_customer_id: string; p_stripe_customer_id: string };
+        Returns: undefined;
+      };
       set_user_role: {
         Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: {
+          card_brand: string | null;
+          card_last4: string | null;
           created_at: string;
           email: string | null;
           full_name: string | null;
           id: string;
           intake_fee_waived: boolean;
+          payouts_ready: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];
           stripe_connect_account_id: string | null;
           stripe_customer_id: string | null;
+          stripe_payment_method_id: string | null;
           updated_at: string;
         };
         SetofOptions: {
@@ -1373,6 +1755,8 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
+      stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
         Returns: {
@@ -1434,10 +1818,24 @@ export type Database = {
         | 'returned';
       label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot';
       ledger_type:
-        'storage' | 'intake' | 'sale_credit' | 'commission' | 'payment' | 'payout' | 'adjustment';
+        | 'storage'
+        | 'intake'
+        | 'sale_credit'
+        | 'commission'
+        | 'payment'
+        | 'payout'
+        | 'adjustment'
+        | 'tax';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
       location_zone: 'front' | 'back';
-      notification_kind: 'item_arrived' | 'item_sold' | 'item_ready' | 'statement_issued';
+      notification_kind:
+        | 'item_arrived'
+        | 'item_sold'
+        | 'item_ready'
+        | 'statement_issued'
+        | 'payment_failed'
+        | 'payout_sent';
+      payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
       pickup_status: 'booked' | 'collected' | 'cancelled';
       rental_kind: 'bin' | 'oversized';
@@ -1452,6 +1850,7 @@ export type Database = {
         | 'picked_up'
         | 'handed_over';
       size_category: 'small' | 'medium' | 'large' | 'oversized';
+      statement_status: 'settled' | 'due' | 'processing' | 'paid' | 'failed' | 'carried_over';
       user_role: 'customer' | 'staff' | 'driver' | 'admin';
     };
     CompositeTypes: {
@@ -1585,10 +1984,19 @@ export const Constants = {
         'payment',
         'payout',
         'adjustment',
+        'tax',
       ],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
       location_zone: ['front', 'back'],
-      notification_kind: ['item_arrived', 'item_sold', 'item_ready', 'statement_issued'],
+      notification_kind: [
+        'item_arrived',
+        'item_sold',
+        'item_ready',
+        'statement_issued',
+        'payment_failed',
+        'payout_sent',
+      ],
+      payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],
       photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],
       pickup_status: ['booked', 'collected', 'cancelled'],
       rental_kind: ['bin', 'oversized'],
@@ -1604,6 +2012,7 @@ export const Constants = {
         'handed_over',
       ],
       size_category: ['small', 'medium', 'large', 'oversized'],
+      statement_status: ['settled', 'due', 'processing', 'paid', 'failed', 'carried_over'],
       user_role: ['customer', 'staff', 'driver', 'admin'],
     },
   },

@@ -46,26 +46,29 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
-/** A pickup of two things for Jordan, today, given to the driver. */
+/** A pickup of two things for a new customer, today, given to the driver. */
 async function todaysPickup() {
-  const jordan = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+  const svc = admin();
+  const name = `Door ${Date.now().toString(36)}`;
+  const email = `${name.replace(' ', '-').toLowerCase()}@storage.test`;
+  const { error: userError } = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: name },
+  });
+  if (userError) throw userError;
+  const customer = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
     auth: { persistSession: false },
   });
-  await jordan.auth.signInWithPassword({ email: 'jordan@storage.test', password: 'password123' });
-  const svc = admin();
-  // Close any earlier open pickup so Jordan can book a fresh one.
-  await svc
-    .from('pickups')
-    .update({ status: 'cancelled' })
-    .eq('customer_id', '00000000-0000-4000-a000-000000000012')
-    .eq('status', 'booked');
-  const { data: days } = await jordan.rpc('pickup_dates', { p_count: 1 });
+  await customer.auth.signInWithPassword({ email, password: 'password123' });
+  const { data: days } = await customer.rpc('pickup_dates', { p_count: 1 });
   const pickupId = randomUUID();
   const things = [
     { id: randomUUID(), title: 'Snowshoes', size: 'medium' },
     { id: randomUUID(), title: 'Camp chairs', size: 'large' },
   ];
-  const { error } = await jordan.rpc('book_pickup', {
+  const { error } = await customer.rpc('book_pickup', {
     p_pickup_id: pickupId,
     p_date: (days as string[])[0],
     p_address: '401 Victoria St, Nelson',
@@ -77,17 +80,14 @@ async function todaysPickup() {
   await svc.from('pickups').update({ pickup_date: today, driver_id: DRIVER_ID }).eq('id', pickupId);
   const codes = [newCode(), newCode()];
   await svc.from('labels').insert(codes.map((code) => ({ code })));
-  return { pickupId, things, codes };
+  return { pickupId, things, codes, name };
 }
 
 test('the driver labels, photographs and signs off a pickup at the door', async ({ page }) => {
-  const { pickupId, things, codes } = await todaysPickup();
+  const { pickupId, things, codes, name } = await todaysPickup();
   await signIn(page, DRIVER);
   await page.getByRole('button', { name: "Today's pickups" }).click();
-  await page
-    .getByRole('button', { name: /Jordan Customer/ })
-    .last()
-    .click();
+  await page.getByRole('button', { name: new RegExp(name) }).click();
   await expect(page.getByText('0 OF 2 SCANNED', { exact: true })).toBeVisible();
 
   for (const [i, thing] of things.entries()) {

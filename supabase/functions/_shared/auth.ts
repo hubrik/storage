@@ -43,3 +43,9 @@ export async function getCaller(req: Request, admin: SupabaseClient): Promise<Ca
   if (!profile) return null;
   return { id, role: profile.role };
 }
+
+/** True when the request carries the service key (scheduled jobs and tests). */
+export function hasServiceKey(req: Request): boolean {
+  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  return !!token && serviceKeys().includes(token);
+}

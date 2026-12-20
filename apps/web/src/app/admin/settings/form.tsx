@@ -1,0 +1,147 @@
+'use client';
+import type { Settings } from '@storage/api';
+import { useActionState } from 'react';
+import { FormMessage, type ActionResult } from '@/components/form-message';
+import { saveSettings } from './actions';
+
+const input = 'min-h-10 w-32 rounded-lg border border-line-strong bg-white px-2 text-sm';
+const dollars = (cents: number) => (cents / 100).toFixed(2);
+const percent = (bps: number) => String(bps / 100);
+
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-sm font-semibold">
+      {label}
+      {children}
+      {hint && <span className="font-normal text-muted">{hint}</span>}
+    </label>
+  );
+}
+
+export function SettingsForm({ settings: s, editable }: { settings: Settings; editable: boolean }) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(saveSettings, null);
+  return (
+    <form action={action} className="flex flex-col gap-6">
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Prices</legend>
+        <Field label="Bin, per month ($)">
+          <input
+            name="bin_price"
+            defaultValue={dollars(s.bin_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Oversized spot, per month ($)">
+          <input
+            name="oversized_price"
+            defaultValue={dollars(s.oversized_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Intake, per item ($)">
+          <input
+            name="intake_fee"
+            defaultValue={dollars(s.intake_fee_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
+          <input
+            type="checkbox"
+            name="prorate_rentals"
+            defaultChecked={s.prorate_rentals}
+            className="size-5"
+          />
+          Charge part months by the day
+        </label>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Sales and payouts</legend>
+        <Field label="Commission (%)">
+          <input
+            name="commission"
+            defaultValue={percent(s.commission_rate_bps)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Buyer return window (days)" hint="Sale credit can be paid out after this.">
+          <input
+            name="return_window_days"
+            type="number"
+            min={0}
+            max={365}
+            defaultValue={s.return_window_days}
+            className={input}
+          />
+        </Field>
+        <Field label="Payout minimum ($)">
+          <input
+            name="payout_minimum"
+            defaultValue={dollars(s.payout_minimum_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Tax and card payments</legend>
+        <Field label="Tax on storage (%)" hint="0 until an accountant confirms.">
+          <input
+            name="storage_tax"
+            defaultValue={percent(s.storage_tax_rate_bps)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Tax on sales (%)" hint="0 until an accountant confirms.">
+          <input
+            name="sales_tax"
+            defaultValue={percent(s.sales_tax_rate_bps)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Retry a failed card after (days)" hint="One number per retry, e.g. 3, 5, 7.">
+          <input
+            name="retry_days"
+            defaultValue={s.payment_retry_days.join(', ')}
+            className={input}
+          />
+        </Field>
+      </fieldset>
+      {editable && (
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="min-h-10 rounded-lg bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            Save settings
+          </button>
+          <FormMessage state={state} />
+        </div>
+      )}
+    </form>
+  );
+}

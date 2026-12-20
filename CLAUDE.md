@@ -2,7 +2,7 @@
 
 Storage and resale pilot for Nelson, BC. The full plan is `docs/build-plan.md`; choices made during the build are in `docs/decisions.md`.
 
-**Current phase:** Phase 4 (Pickups and collection): complete, awaiting review.
+**Current phase:** Phase 5 (Billing, credit and payouts): complete, awaiting review.
 
 ## Commands
 
@@ -30,6 +30,7 @@ Run from the repo root.
 The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its config is `supabase/config.jsonc` (CLI 3 format).
 
 Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes) http://127.0.0.1:55324.
+Stripe: test mode only. Locally the edge functions call a stand-in for the Stripe API on port 55398 (run by the API integration tests); keys and the stand-in URL are in `supabase/config.jsonc`. Never put a live key anywhere.
 Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`. The seed also books Jordan a pickup on the next pickup day and opens collection times over the next week.
 
 ## Layout

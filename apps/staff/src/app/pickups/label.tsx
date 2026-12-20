@@ -11,6 +11,7 @@ import { Body, Button, Field, Heading } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { useFeedback } from '@/lib/feedback';
 import { useQueue } from '@/lib/queue';
+import { rememberDoorScan } from '@/lib/stops';
 
 const SIZES: SizeCategory[] = ['small', 'medium', 'large', 'oversized'];
 
@@ -105,13 +106,15 @@ export default function LabelThing() {
             <PhotoStep
               label="Take photo"
               onPhoto={(photo) => {
-                queue.add({
-                  kind: 'door_scan',
+                const scan = {
+                  kind: 'door_scan' as const,
                   pickupId: params.pickupId,
                   itemId,
                   labelCode: code,
                   ...(isNew ? { title: title.trim(), size } : {}),
-                });
+                };
+                queue.add(scan);
+                void rememberDoorScan(scan);
                 queue.add({
                   kind: 'photo',
                   photoId: photo.id,

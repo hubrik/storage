@@ -472,8 +472,15 @@
 
     // Local only: push notifications go to a stub on this machine, never to Expo.
     // The API integration tests run the stub (packages/api/integration).
+    // Local only: Stripe calls go to a stand-in on this machine with a made-up test key.
+    // To try a real Stripe sandbox, set the test key, webhook secret and an empty STRIPE_API_URL here
+    // (never a live key: the functions refuse sk_live_ and rk_live_ keys).
     "secrets": {
       "EXPO_PUSH_URL": "http://host.docker.internal:55399/push",
+      "STRIPE_SECRET_KEY": "sk_test_local_stand_in",
+      "STRIPE_WEBHOOK_SECRET": "whsec_local_stand_in",
+      "STRIPE_API_URL": "http://host.docker.internal:55398",
+      "SITE_URL": "http://localhost:3000",
     },
   },
 
@@ -511,5 +518,10 @@
   "functions": {
     "create-customer": { "verify_jwt": false },
     "send-notifications": { "verify_jwt": false },
+    "billing-card": { "verify_jwt": false },
+    "stripe-webhook": { "verify_jwt": false },
+    "charge-statements": { "verify_jwt": false },
+    "payout-onboarding": { "verify_jwt": false },
+    "approve-payout": { "verify_jwt": false },
   },
 }

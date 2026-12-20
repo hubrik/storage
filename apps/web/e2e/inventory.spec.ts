@@ -20,8 +20,9 @@ test.describe('back office inventory', () => {
 
   test('search matches customers and bins', async ({ page }) => {
     await page.goto('/admin/inventory?q=jordan');
-    // Two stored, and two waiting for his booked pickup (seed).
-    await expect(page.getByText('4 items')).toBeVisible();
+    // His stored things and the ones waiting for his booked pickup (seed); other tests may add more.
+    await expect(page.getByText(/^\d+ items$/)).toBeVisible();
+    await expect(page.getByText('Camping stove')).toBeVisible();
     await page.goto('/admin/inventory?q=B-21');
     await expect(page.getByText('3 items')).toBeVisible();
   });

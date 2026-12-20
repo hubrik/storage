@@ -103,3 +103,15 @@ test('bring something home at a booked time', async ({ page }) => {
   await page.getByRole('button', { name: /^Coming home · / }).click();
   await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
 });
+
+test('account: card, money from sales and past bills', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('tab', { name: /Account/ }).click();
+  await expect(page.getByRole('heading', { name: 'Card for your bill' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Add a card|Change card/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Money from your sales' })).toBeVisible();
+  await expect(page.getByText('Ready to pay out')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Past bills' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+});

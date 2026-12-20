@@ -1,0 +1,169 @@
+// The one endpoint Stripe sends events to. Verifies the signature, stores each event id and
+// ignores repeats; every handler is also safe to run twice.
+import { adminClient } from '../_shared/auth.ts';
+import { errorResponse, json, requireEnv } from '../_shared/http.ts';
+import { cryptoProvider, Stripe, stripeClient } from '../_shared/stripe.ts';
+
+type Db = ReturnType<typeof adminClient>;
+
+async function rpc(db: Db, fn: string, args: Record<string, unknown>) {
+  const { error } = await db.rpc(fn, args);
+  if (error) throw new Error(`${fn}: ${error.message}`);
+}
+
+async function cardSaved(stripe: Stripe, db: Db, session: Stripe.Checkout.Session) {
+  if (session.mode !== 'setup' || !session.setup_intent || !session.customer) return;
+  const setupIntentId =
+    typeof session.setup_intent === 'string' ? session.setup_intent : session.setup_intent.id;
+  const customerId = typeof session.customer === 'string' ? session.customer : session.customer.id;
+  const setupIntent = await stripe.setupIntents.retrieve(setupIntentId, {
+    expand: ['payment_method'],
+  });
+  const pm = setupIntent.payment_method;
+  if (!pm || typeof pm === 'string') throw new Error('The setup gave no card');
+  // Future bills use this card.
+  await stripe.customers.update(customerId, {
+    invoice_settings: { default_payment_method: pm.id },
+  });
+  await rpc(db, 'save_card', {
+    p_stripe_customer_id: customerId,
+    p_payment_method_id: pm.id,
+    p_brand: pm.card?.brand ?? pm.type,
+    p_last4: pm.card?.last4 ?? '',
+  });
+}
+
+/** The statement a PaymentIntent was made for, if it really is that customer's. */
+async function statementFor(db: Db, pi: Stripe.PaymentIntent): Promise<string | null> {
+  const statementId = pi.metadata?.statement_id;
+  if (!statementId) return null;
+  const { data, error } = await db.rpc('statement_stripe_customer', {
+    p_statement_id: statementId,
+  });
+  if (error) throw new Error(error.message);
+  const customer = typeof pi.customer === 'string' ? pi.customer : pi.customer?.id;
+  if (!data || data !== customer) {
+    console.warn('stripe-webhook: statement and customer do not match', pi.id);
+    return null;
+  }
+  return statementId;
+}
+
+/** A refund or dispute on one of our bill payments: the amount goes back on the bill. */
+async function reversed(
+  stripe: Stripe,
+  db: Db,
+  paymentIntent: string | Stripe.PaymentIntent | null,
+  ref: string,
+  amount: number,
+  what: string,
+) {
+  if (!paymentIntent) return;
+  const pi =
+    typeof paymentIntent === 'string'
+      ? await stripe.paymentIntents.retrieve(paymentIntent)
+      : paymentIntent;
+  if (!pi.metadata?.statement_id) return;
+  const customer = typeof pi.customer === 'string' ? pi.customer : pi.customer?.id;
+  if (!customer) return;
+  await rpc(db, 'record_card_reversal', {
+    p_stripe_customer_id: customer,
+    p_reference: ref,
+    p_amount: amount,
+    p_description: what,
+  });
+}
+
+async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
+  // Events from connected accounts are not about our customers' bills.
+  if (event.account) return;
+  switch (event.type) {
+    case 'checkout.session.completed':
+      return cardSaved(stripe, db, event.data.object);
+    case 'payment_intent.succeeded': {
+      const pi = event.data.object;
+      const statementId = await statementFor(db, pi);
+      if (!statementId) return;
+      return rpc(db, 'record_statement_payment', {
+        p_statement_id: statementId,
+        p_payment_intent_id: pi.id,
+        p_amount: pi.amount_received || pi.amount,
+      });
+    }
+    case 'payment_intent.payment_failed': {
+      const pi = event.data.object;
+      const statementId = await statementFor(db, pi);
+      if (!statementId) return;
+      const attempt = Number(pi.metadata?.attempt);
+      return rpc(db, 'record_statement_failure', {
+        p_statement_id: statementId,
+        p_payment_intent_id: pi.id,
+        p_error: pi.last_payment_error?.code ?? pi.last_payment_error?.message ?? 'payment_failed',
+        p_attempt: Number.isInteger(attempt) ? attempt : null,
+      });
+    }
+    case 'refund.created': {
+      const refund = event.data.object;
+      return reversed(
+        stripe,
+        db,
+        refund.payment_intent,
+        `refund:${refund.id}`,
+        refund.amount,
+        'Card payment refunded',
+      );
+    }
+    case 'charge.dispute.created': {
+      const dispute = event.data.object;
+      return reversed(
+        stripe,
+        db,
+        dispute.payment_intent,
+        `dispute:${dispute.id}`,
+        dispute.amount,
+        'Card payment disputed',
+      );
+    }
+    default:
+      return;
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return errorResponse('Use POST', 405);
+  const signature = req.headers.get('stripe-signature');
+  if (!signature) return errorResponse('No signature', 400);
+  const body = await req.text();
+
+  const stripe = stripeClient();
+  let event: Stripe.Event;
+  try {
+    event = await stripe.webhooks.constructEventAsync(
+      body,
+      signature,
+      requireEnv('STRIPE_WEBHOOK_SECRET'),
+      undefined,
+      cryptoProvider,
+    );
+  } catch {
+    return errorResponse('Bad signature', 400);
+  }
+
+  const db = adminClient();
+  const first = await db.rpc('stripe_event_first_seen', {
+    p_event_id: event.id,
+    p_type: event.type,
+  });
+  if (first.error) return errorResponse('Could not record the event', 500);
+  if (first.data === false) return json({ received: true, duplicate: true });
+
+  try {
+    await handle(stripe, db, event);
+  } catch (e) {
+    console.error('stripe-webhook', event.type, e);
+    // Let Stripe's retry run the handler again.
+    await db.rpc('forget_stripe_event', { p_event_id: event.id });
+    return errorResponse('Handler failed', 500);
+  }
+  return json({ received: true });
+});
