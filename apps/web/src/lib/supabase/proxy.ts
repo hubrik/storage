@@ -1,0 +1,42 @@
+import { createServerClient } from '@supabase/ssr';
+import type { Database } from '@storage/api';
+import { NextResponse, type NextRequest } from 'next/server';
+import { env } from '../env';
+
+/** Refresh the auth session on each request and send people who are signed out away from /admin. */
+export async function updateSession(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient<Database>(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet, headers) {
+          for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
+          response = NextResponse.next({ request });
+          for (const { name, value, options } of cookiesToSet)
+            response.cookies.set(name, value, options);
+          for (const [key, value] of Object.entries(headers ?? {}))
+            response.headers.set(key, value);
+        },
+      },
+    },
+  );
+
+  // Do not run code between createServerClient and getClaims.
+  const { data } = await supabase.auth.getClaims();
+  const signedIn = !!data?.claims?.sub;
+
+  if (!signedIn && request.nextUrl.pathname.startsWith('/admin')) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/sign-in';
+    url.searchParams.set('next', request.nextUrl.pathname);
+    return NextResponse.redirect(url);
+  }
+
+  return response;
+}

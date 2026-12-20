@@ -1,0 +1,50 @@
+# Storage.ai
+
+Storage and resale pilot for Nelson, BC. The full plan is `docs/build-plan.md`; choices made during the build are in `docs/decisions.md`.
+
+**Current phase:** Phase 0 (Foundation): complete, awaiting review.
+
+## Commands
+
+Run from the repo root.
+
+| Command                                      | What it does                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `pnpm setup`                                 | Fresh clone to running: install, start local Supabase, reset and seed the DB, write `.env.local` files, generate types |
+| `pnpm db:start` / `pnpm db:stop`             | Start or stop the local Supabase stack (ports 553xx)                                                                   |
+| `pnpm db:reset`                              | Re-run all migrations and `supabase/seed.sql`                                                                          |
+| `pnpm db:test`                               | pgTAP tests in `supabase/tests`                                                                                        |
+| `pnpm gen:types`                             | Regenerate `packages/api/src/database.types.ts`; run after every migration                                             |
+| `pnpm env:local`                             | Write `apps/*/.env.local` from the running local stack                                                                 |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Across every workspace, through Turborepo                                                                              |
+| `pnpm format`                                | Prettier                                                                                                               |
+| `pnpm --filter @storage/web dev`             | Back office at http://localhost:3000/admin, storefront at /                                                            |
+| `pnpm --filter @storage/web test:e2e`        | Playwright end-to-end tests (needs the local stack)                                                                    |
+| `pnpm --filter @storage/customer dev`        | Customer app (Expo)                                                                                                    |
+| `pnpm --filter @storage/staff dev`           | Staff app (Expo)                                                                                                       |
+
+Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes) http://127.0.0.1:55324.
+Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`.
+
+## Layout
+
+- `apps/customer`, `apps/staff`: Expo + Expo Router. Routes in `src/app`, other code in `src/lib` and `src/components`.
+- `apps/web`: Next.js App Router. `/admin` is the back office, `/` the storefront. Session refresh is in `src/proxy.ts` (Next 16 renamed middleware to proxy).
+- `packages/core`: types, status rules, money and pricing maths, zod schemas. No framework code.
+- `packages/api`: typed Supabase client and query functions; generated `database.types.ts`.
+- `packages/ui`: design tokens from the customer mockup.
+- `supabase/`: migrations, seed, pgTAP tests, email templates, later edge functions.
+
+## Conventions
+
+- Postgres owns the truth. Status changes, scans, billing and listing sync run in database or edge functions; apps call one RPC per action.
+- Every custody change writes a scan event in the same transaction.
+- Every schema change is a new file in `supabase/migrations`, with RLS policies and pgTAP tests in the same change. Never edit the DB by hand. Regenerate types after.
+- RLS helper functions go in the `private` schema (not exposed by the API).
+- Money is integer cents (CAD). Prices and rules come from the `settings` table, never from constants.
+- TypeScript strict, no `any`, zod at every boundary. Screens stay thin.
+- Customer-facing copy: plain language, no "SKU" or "ledger".
+- Staff app: large touch targets (64px), one action per screen, sound and haptics on every scan.
+- Read the versioned docs before using Expo, Next.js, Supabase or Stripe APIs: `apps/*/AGENTS.md` point to them.
+- One phase per branch and PR; list the phase checks in the PR description.
+- Never touch a production project, live Stripe keys or a real eBay account without asking.
