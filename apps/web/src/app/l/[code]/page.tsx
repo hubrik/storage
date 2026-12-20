@@ -14,7 +14,22 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
   const user = await currentUser();
 
   if (code && user) {
-    const info = await lookupLabel(user.supabase, code);
+    let info: Awaited<ReturnType<typeof lookupLabel>>;
+    try {
+      info = await lookupLabel(user.supabase, code);
+    } catch (e) {
+      if (e && typeof e === 'object' && 'hint' in e && e.hint === 'rate_limited') {
+        return (
+          <Shell>
+            <h1 className="font-display text-3xl font-bold">One moment</h1>
+            <p className="mt-2">
+              You have looked up a lot of labels. Wait a minute and scan again.
+            </p>
+          </Shell>
+        );
+      }
+      throw e;
+    }
     if (isStaffRole(user.role) && info.found && info.target_type === 'item' && info.item_id) {
       redirect(`/admin/inventory/${info.item_id}`);
     }

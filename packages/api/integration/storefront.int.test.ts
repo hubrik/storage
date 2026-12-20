@@ -288,4 +288,18 @@ describe('storefront', () => {
     expect((await publish()).status).toBe(200);
     expect((await fetch(url)).status).toBeGreaterThanOrEqual(400);
   });
+
+  it('a caller opening many checkouts is slowed down', async () => {
+    const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}, ${Date.now()}`;
+    const open = () =>
+      fetch(`${API_URL}/functions/v1/storefront-checkout`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify({ item_id: randomUUID() }),
+      }).then((r) => r.status);
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++) statuses.push(await open());
+    expect(statuses.slice(0, 60).every((s) => s === 409)).toBe(true); // no such thing for sale
+    expect(statuses[60]).toBe(429);
+  });
 });

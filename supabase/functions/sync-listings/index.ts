@@ -6,6 +6,7 @@ import type { ChannelListing } from '../_shared/channels/channel.ts';
 import { ebayChannel, ebayConfigured } from '../_shared/channels/ebay.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { syncListingPhotos } from '../_shared/listing-photos.ts';
+import { serve } from '../_shared/sentry.ts';
 
 type Work = {
   listing_id: string;
@@ -24,7 +25,7 @@ type Work = {
 const FIRST_POLL_HOURS = 24;
 const OVERLAP_MS = 2 * 60_000;
 
-Deno.serve(async (req) => {
+serve('sync-listings', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
   if (!hasServiceKey(req)) return errorResponse('Not allowed', 403);

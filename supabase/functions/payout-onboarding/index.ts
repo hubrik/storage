@@ -4,6 +4,7 @@
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { returnUrl, stripeClient } from '../_shared/stripe.ts';
+import { serve } from '../_shared/sentry.ts';
 
 type V2Account = {
   id: string;
@@ -12,7 +13,7 @@ type V2Account = {
   };
 };
 
-Deno.serve(async (req) => {
+serve('payout-onboarding', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
 

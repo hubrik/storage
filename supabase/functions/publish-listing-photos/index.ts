@@ -4,8 +4,9 @@
 import { adminClient, hasServiceKey } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { syncListingPhotos } from '../_shared/listing-photos.ts';
+import { serve } from '../_shared/sentry.ts';
 
-Deno.serve(async (req) => {
+serve('publish-listing-photos', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
   if (!hasServiceKey(req)) return errorResponse('Not allowed', 403);

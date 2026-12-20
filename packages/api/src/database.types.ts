@@ -247,6 +247,55 @@ export type Database = {
           },
         ];
       };
+      feedback: {
+        Row: {
+          app_version: string | null;
+          created_at: string;
+          customer_id: string;
+          handled_at: string | null;
+          handled_by: string | null;
+          id: string;
+          message: string;
+          screen: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          app_version?: string | null;
+          created_at?: string;
+          customer_id: string;
+          handled_at?: string | null;
+          handled_by?: string | null;
+          id: string;
+          message: string;
+          screen?: string | null;
+        };
+        Update: {
+          app_version?: string | null;
+          created_at?: string;
+          customer_id?: string;
+          handled_at?: string | null;
+          handled_by?: string | null;
+          id?: string;
+          message?: string;
+          screen?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'feedback_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feedback_handled_by_fkey';
+            columns: ['handled_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       item_photos: {
         Row: {
           created_at: string;
@@ -964,6 +1013,7 @@ export type Database = {
           full_name: string | null;
           id: string;
           intake_fee_waived: boolean;
+          onboarded_at: string | null;
           payouts_ready: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];
@@ -981,6 +1031,7 @@ export type Database = {
           full_name?: string | null;
           id: string;
           intake_fee_waived?: boolean;
+          onboarded_at?: string | null;
           payouts_ready?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
@@ -997,6 +1048,7 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           intake_fee_waived?: boolean;
+          onboarded_at?: string | null;
           payouts_ready?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
@@ -1975,6 +2027,7 @@ export type Database = {
         };
       };
       fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
+      finish_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
       hand_over: {
         Args: { p_item_code: string };
@@ -1998,6 +2051,29 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      handle_feedback: {
+        Args: { p_id: string };
+        Returns: {
+          app_version: string | null;
+          created_at: string;
+          customer_id: string;
+          handled_at: string | null;
+          handled_by: string | null;
+          id: string;
+          message: string;
+          screen: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'feedback';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      hit_rate_limit: {
+        Args: { p_key: string; p_max: number; p_seconds: number };
+        Returns: boolean;
       };
       intake_item: {
         Args: {
@@ -2479,6 +2555,25 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      send_feedback: {
+        Args: { p_app_version: string; p_id: string; p_message: string; p_screen: string };
+        Returns: {
+          app_version: string | null;
+          created_at: string;
+          customer_id: string;
+          handled_at: string | null;
+          handled_by: string | null;
+          id: string;
+          message: string;
+          screen: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'feedback';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       set_channel_cursor: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
@@ -2501,6 +2596,7 @@ export type Database = {
           full_name: string | null;
           id: string;
           intake_fee_waived: boolean;
+          onboarded_at: string | null;
           payouts_ready: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];

@@ -1,3 +1,4 @@
+import { Sentry } from '@/lib/sentry';
 import { colors } from '@storage/ui';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -47,7 +48,7 @@ function RootStack() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <SessionProvider>
       <FeedbackProvider>
@@ -59,3 +60,5 @@ export default function RootLayout() {
     </SessionProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

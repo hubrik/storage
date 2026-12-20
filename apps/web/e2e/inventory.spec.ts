@@ -32,7 +32,7 @@ test.describe('back office inventory', () => {
     await page.getByRole('link', { name: 'Board games' }).click();
     await page.getByLabel('Description').fill('Catan and Ticket to Ride.');
     await page.getByRole('button', { name: 'Save details' }).click();
-    await expect(page.getByRole('status')).toHaveText('Saved.');
+    await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
   });
 
   test('a label batch prints as a PDF', async ({ page, playwright, baseURL }) => {

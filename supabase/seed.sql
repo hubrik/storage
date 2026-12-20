@@ -132,3 +132,6 @@ select private.create_item('00000000-0000-4000-a000-000000000012', 'expected', n
 insert into public.pickup_items (pickup_id, item_id) values
   ('30000000-0000-4000-a000-0000000000aa', '20000000-0000-4000-a000-0000000000a1'),
   ('30000000-0000-4000-a000-0000000000aa', '20000000-0000-4000-a000-0000000000a2');
+
+-- Phase 8: seeded people have already seen the customer app welcome.
+update public.profiles set onboarded_at = now();

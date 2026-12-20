@@ -20,7 +20,8 @@
     "db:test": "supabase test db",
     "gen:types": "supabase gen types typescript --local --schema public > packages/api/src/database.types.ts && prettier --write packages/api/src/database.types.ts",
     "env:local": "node scripts/write-env.mjs",
-    "fn:restart": "docker restart supabase_edge_runtime_storage"
+    "fn:restart": "docker restart supabase_edge_runtime_storage",
+    "db:restore-check": "scripts/restore-check.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10",

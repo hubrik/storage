@@ -4,6 +4,7 @@ import { z } from 'npm:zod@4';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { isStripeError, stripeClient } from '../_shared/stripe.ts';
+import { serve } from '../_shared/sentry.ts';
 
 const bodySchema = z.object({ payout_id: z.uuid() });
 
@@ -13,7 +14,7 @@ type V2Account = {
   };
 };
 
-Deno.serve(async (req) => {
+serve('approve-payout', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
 

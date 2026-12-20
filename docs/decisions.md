@@ -182,3 +182,54 @@ Accepted for the pilot, not changed:
   - an eBay sale marking the item sold and pulling the storefront listing and the Facebook post, recorded once over repeated polls;
   - a late eBay order showing as a problem;
   - a failure retried by staff.
+
+## Phase 8: Pilot hardening
+
+- **Error tracking (Sentry).**
+  - Back office and shop: `@sentry/nextjs`. Set up through `instrumentation.ts`, `instrumentation-client.ts` and `app/global-error.tsx`, following Sentry's Next.js manual setup.
+  - Both Expo apps: `@sentry/react-native`, with its config plugin, Metro config and `Sentry.wrap` on the root layout.
+  - Every edge function: a shared `serve()` wrapper (`_shared/sentry.ts`) that reports unhandled errors and answers with a plain 500.
+
+  How it is configured:
+  - Nothing is sent without a DSN: `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN`, and the `SENTRY_DSN` edge secret. Local runs and tests send nothing.
+  - `sendDefaultPii` is off, and Session Replay is left out, so customers' names, addresses and screens stay out of reports.
+  - Traces are sampled at 10%.
+  - Source maps upload only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are set.
+  - The edge functions use the Deno SDK with default integrations off and one scope per error, as Supabase's guide advises: the SDK cannot separate requests that share a worker.
+
+- **Backups verified by a test restore.** `pnpm db:restore-check` dumps the whole database, the way a Supabase backup does, and restores it into a scratch database on the local stack. It then compares:
+  - the row count of every table in public, private, auth and storage;
+  - the ledger total;
+  - that every item still has its owner.
+
+  It uses the Postgres 17 tools inside the local database container. Given a dump file (`pnpm db:restore-check <file>`), for example one downloaded from a staging or production backup, it restores that file instead and runs the same checks. It never writes anywhere but the local scratch database. pg_restore reports errors on platform-owned objects (realtime functions, extension internals); those exist on any Supabase stack and do not affect the data. Supabase's daily backups (and PITR, if bought) are the backup itself; this script is the check that one restores. Run it on a real backup before the pilot (it is in the dry-run list).
+
+- **App store builds.** Each app has an `eas.json` with three build profiles:
+  - `development`: a development client;
+  - `preview`: internal distribution, for testers' phones;
+  - `production`: store builds, with the build number set remotely and incremented.
+
+  Each profile uses EAS environment variables of the same name. `eas submit` sends Android builds to the internal testing track as drafts. iOS goes to TestFlight once the App Store Connect app exists. Builds need your Expo account: `eas init` writes the projectId into app.json. They also need Apple and Google developer accounts, and the final bundle identifiers (still `ai.storage.*` placeholders). None of this could be run without those accounts. `expo-doctor` passes on the customer app.
+
+- **Rate limits.** A fixed-window counter in Postgres (`private.rate_limits`), cleared hourly by cron. The limits:
+  - Label lookups (`/l/<code>` and the customer app): 60 a minute per signed-in customer. Staff are not limited, because the staff app looks up every label it scans.
+  - Shop checkout: 60 a caller per 10 minutes, by IP.
+  - Buyer order page: 60 a caller a minute, by IP.
+  - Customer feedback: 10 an hour per person.
+
+  The edge functions read the caller's address from `cf-connecting-ip`, which Cloudflare sets in front of hosted Supabase and which a client cannot forge; `x-forwarded-for` (client-settable) is only the local fallback. Check on staging that `cf-connecting-ip` arrives; if it does not, the limit can be dodged by a determined caller. If counting fails, the request goes through ("fails open"): a broken counter should not take the shop down.
+
+- **Onboarding.** A new customer sees a three-step welcome once, after first sign-in: how storing works, selling, and bringing things home. `profiles.onboarded_at` records it. Existing and seeded people are marked as having seen it.
+- **Feedback.** "Send us feedback" on the Account screen opens a short form. The message is stored with the screen it came from and the app version. Sending twice keeps one (client id). Staff read it under **Back office → Feedback** and mark it handled.
+- **Staff guide** is `docs/staff-guide.md`. It is plain language, matches the button names in the apps, and is meant to be printed. **Dry-run checklist** is `docs/pilot-dry-run.md`.
+- **Returns after handover: for you to decide.** The Phase 6 notes planned returns after handover with this phase. Building them needs a new status rule, `handed_over → stored`. The status rules are fixed in the plan, and pgTAP checks them against it, so I have not added one. Until you decide, the staff guide gives a way to take a return with the tools that exist:
+  1. refund the buyer in Stripe, eBay or cash;
+  2. make two billing adjustments;
+  3. take the thing back in through intake with a new label.
+
+  If you want returns built in, the smallest change is that rule plus a "Take back and refund" button on handed-over orders within the return window. It would reuse the cancel-order path.
+
+- **The Phase 8 check is yours to run.** A dry run with a real household needs a staging project, real Stripe test keys, phones with preview builds, and a household. `docs/pilot-dry-run.md` lists it step by step. Everything it uses is covered by automated tests on the local stack. They exercise the same flows end to end, piece by piece:
+  - pgTAP;
+  - the integration tests against stand-ins for Stripe and eBay;
+  - Playwright for the back office, the shop and both apps.

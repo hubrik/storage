@@ -1,0 +1,88 @@
+# Storage.ai staff guide
+
+A short guide for the people who run the unit, drive pickups and use the back office. Keep it next to the scanner.
+
+## The two tools
+
+- **Staff app** (phone): scanning, intake, pickups at the door, pick lists and handovers. Every scan beeps and buzzes. A low tone means something is wrong; read the screen.
+- **Back office** (laptop, `https://<domain>/admin`): customers, inventory, labels, locations, pickups, collection times, orders, listings, billing, payouts, feedback and settings.
+
+Sign in to either with your work email. You get a 6-digit code by email.
+
+## Labels
+
+- Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
+- A label is blank until it is first scanned. The first scan ties it to a bin, a shelf, a floor spot or a thing. After that it never changes.
+- Any phone camera can scan a label. Staff see where it is; the owner sees their thing; anyone else sees a short note about Storage.ai.
+- A damaged label: put a new label on, then scan the new one where the app asks for it. The old one shows as replaced.
+
+## Pickup day (drivers)
+
+1. **Staff app → Today's pickups.** Stops are in order. Tap a stop to see what the customer listed, their address and phone (tap to call).
+2. At the door, for each thing: stick a label on it, scan it, take the photo the app asks for. Things the customer did not list: **Add a thing not on the list**.
+3. When everything is labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. That count is what they are billed intake for.
+4. Back at the unit, go straight to **Receive a pickup**.
+
+If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.
+
+## Intake at the unit
+
+1. **Start intake**, then pick the customer (or **Add a new customer**).
+2. Scan a bin (or a floor spot for oversized things).
+3. For each thing: scan its label, take a photo, pick the size, confirm. Aim for under a minute a thing.
+4. When the bin is full, scan the shelf it goes on. Everything in the bin moves with it.
+
+The customer sees each thing in their app as soon as it is scanned in, with its photo.
+
+## Moving things
+
+- Scan a bin, then a shelf: the bin and everything in it moves.
+- Scan a thing, then a bin: the thing moves into that bin.
+- A small thing that shared its bin's label and now leaves on its own: the app asks for a new label. Stick one on and scan it.
+- **Look up a label** tells you what any label is and where it is.
+
+## Collection days (things going home, and buyers collecting)
+
+1. **Back office → Collection** sets the collection times. Customers and buyers book from those.
+2. On the day, **Staff app → Pick list** shows everything booked, grouped by shelf. Scan each thing as you pull it.
+3. When the person arrives, **Hand over**: scan each thing. That closes it out. For a buyer, it also starts their return window. For a Facebook sale, take payment first.
+
+## Selling
+
+- Customers choose what to sell and their price in the app. It appears in the shop at once.
+- **Back office → Listings** is the to-do list for other places:
+  - **Sync problems**: eBay refused or failed. The reason is shown. Fix the thing (usually a photo or details), then **Retry**.
+  - **Post on Facebook**: copy the title, price and description, download the photos, post on Marketplace from the Storage.ai account, then paste the post's address and **Save post address**.
+  - **Take down on Facebook**: the thing sold or was withdrawn. Delete the Marketplace post, then tap **Taken down**. You also get a phone notification for these. Do them the same day.
+  - **Sold on Facebook**: when a Facebook buyer agrees to buy, **Record Facebook sale**. It is paid at handover.
+- One thing can only sell once. If two buyers pay at the same moment, the second is refunded automatically. A late eBay order for something that already sold shows under Sync problems: cancel and refund it in eBay Seller Hub.
+
+## Orders and refunds
+
+- **Back office → Orders** lists shop, eBay and Facebook sales.
+- **Cancel and refund** (with a reason) refunds the buyer, takes the sale back off the owner's credit and puts the thing back up for sale. Use it only before handover, or within the return window.
+
+## A buyer returns something after handover
+
+Until returns are built into the system (see `docs/decisions.md`, Phase 8), an admin handles them like this, within the return window shown on the order:
+
+1. Refund the buyer: shop orders in the Stripe dashboard (the order shows the payment); eBay orders in Seller Hub; Facebook sales in cash.
+2. **Back office → Billing → Adjustments**: add a charge to the owner for their share of the sale, and a credit for the commission, each with the note "Return of <thing>".
+3. Take the thing back in through **Start intake** for its owner, with a new label. It starts again as stored, and the owner can sell it again.
+
+## Money (admins)
+
+- **Billing**: monthly bills go out on the 1st and the card on file is charged. Credit from sales is used first. Failed charges are listed with the reason; the customer is emailed.
+- **Adjustments**: credits or charges with a note, for goodwill or mistakes. They show on the customer's next bill.
+- **Payouts**: customers ask to be paid their available credit. Check the request, then **Approve**. The money goes to their bank through Stripe.
+
+## Feedback
+
+**Back office → Feedback** shows what customers send from the app. Reply by email when they asked something, then tap **Mark handled**.
+
+## When something goes wrong
+
+- A scan is refused: read the message. It says why, for example "this label is already on another bin".
+- The app shows "Too many label lookups": wait a minute.
+- Anything that looks like a bug: note the time, the screen and what you did, and tell the admin. Errors are also reported automatically to the team's error tracker.
+- Never change the database by hand. Every fix goes through the app or the back office, so the history stays complete.

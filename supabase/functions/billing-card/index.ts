@@ -3,11 +3,12 @@
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { returnUrl, stripeClient } from '../_shared/stripe.ts';
+import { serve } from '../_shared/sentry.ts';
 
 // Tags these sessions in the Stripe dashboard.
 const INTEGRATION_ID = 'storageai_card_setup_qhzkmwtr';
 
-Deno.serve(async (req) => {
+serve('billing-card', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
 

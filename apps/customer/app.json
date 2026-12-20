@@ -49,7 +49,8 @@
           "cameraPermission": "Take photos of your things to help them sell.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true,

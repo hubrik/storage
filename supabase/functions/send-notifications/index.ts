@@ -3,6 +3,7 @@
 // service key may run it. Safe to run twice at once: each batch is claimed before sending.
 import { adminClient, serviceKeys } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
+import { serve } from '../_shared/sentry.ts';
 
 const EXPO_PUSH_URL = Deno.env.get('EXPO_PUSH_URL') ?? 'https://exp.host/--/api/v2/push/send';
 const BATCH = 100;
@@ -30,7 +31,7 @@ async function isServiceCaller(
   return !error && data?.claims?.role === 'service_role';
 }
 
-Deno.serve(async (req) => {
+serve('send-notifications', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
   requireEnv('SUPABASE_URL');

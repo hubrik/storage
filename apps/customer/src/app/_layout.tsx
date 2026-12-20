@@ -1,3 +1,4 @@
+import { Sentry } from '@/lib/sentry';
 import { colors } from '@storage/ui';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -8,7 +9,8 @@ import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 
 function RootStack() {
-  const { loading, session } = useSession();
+  const { loading, session, profile } = useSession();
+  const needsWelcome = !!session && !!profile && !profile.onboarded_at;
   usePushNotifications(!!session);
   if (loading) {
     return (
@@ -26,9 +28,13 @@ function RootStack() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
-      <Stack.Protected guard={!!session}>
+      <Stack.Protected guard={needsWelcome}>
+        <Stack.Screen name="welcome" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session && !needsWelcome}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
@@ -37,7 +43,7 @@ function RootStack() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
   return (
@@ -47,3 +53,5 @@ export default function RootLayout() {
     </SessionProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

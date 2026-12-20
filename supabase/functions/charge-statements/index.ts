@@ -4,6 +4,7 @@
 import { adminClient, getCaller, hasServiceKey } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { isStripeError, stripeClient } from '../_shared/stripe.ts';
+import { serve } from '../_shared/sentry.ts';
 
 type Claimed = {
   statement_id: string;
@@ -15,7 +16,7 @@ type Claimed = {
   stripe_payment_method_id: string | null;
 };
 
-Deno.serve(async (req) => {
+serve('charge-statements', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
 

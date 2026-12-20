@@ -3,11 +3,13 @@
 // POST { token, window_id } books (or moves) their collection time.
 import { adminClient } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+import { rateLimit } from '../_shared/rate-limit.ts';
+import { serve } from '../_shared/sentry.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const asId = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : null);
 
-Deno.serve(async (req) => {
+serve('storefront-order', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
   const body = (await req.json().catch(() => null)) as {
@@ -17,6 +19,8 @@ Deno.serve(async (req) => {
   const token = asId(body?.token);
   if (!token) return errorResponse('No such order', 404);
   const db = adminClient();
+  const limited = await rateLimit(db, req, 'order', 60, 60);
+  if (limited) return limited;
 
   if (body?.window_id !== undefined) {
     const windowId = asId(body.window_id);

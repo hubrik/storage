@@ -3,6 +3,7 @@
 import { z } from 'npm:zod@4';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+import { serve } from '../_shared/sentry.ts';
 
 const bodySchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -10,7 +11,7 @@ const bodySchema = z.object({
   phone: z.string().trim().max(30).optional(),
 });
 
-Deno.serve(async (req) => {
+serve('create-customer', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
 

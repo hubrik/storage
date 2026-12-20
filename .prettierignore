@@ -10,3 +10,7 @@ next-env.d.ts
 expo-env.d.ts
 playwright-report
 test-results
+
+# Written by the e2e suites at run time
+**/e2e/.auth
+**/e2e/.cache

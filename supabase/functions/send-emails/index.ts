@@ -6,6 +6,7 @@
 // in production Resend's API with RESEND_API_KEY.
 import { adminClient, hasServiceKey } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
+import { serve } from '../_shared/sentry.ts';
 
 type Email = {
   id: string;
@@ -49,7 +50,7 @@ async function send(email: Email, text: string): Promise<void> {
   if (!res.ok) throw new Error(`Mail service answered ${res.status}`);
 }
 
-Deno.serve(async (req) => {
+serve('send-emails', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
   if (!hasServiceKey(req)) return errorResponse('Not allowed', 403);

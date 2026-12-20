@@ -4,6 +4,7 @@ import { adminClient } from '../_shared/auth.ts';
 import { errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { storefrontPaid } from '../_shared/storefront.ts';
 import { cryptoProvider, Stripe, stripeClient } from '../_shared/stripe.ts';
+import { serve } from '../_shared/sentry.ts';
 
 type Db = ReturnType<typeof adminClient>;
 
@@ -134,7 +135,7 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
   }
 }
 
-Deno.serve(async (req) => {
+serve('stripe-webhook', async (req) => {
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
   const signature = req.headers.get('stripe-signature');
   if (!signature) return errorResponse('No signature', 400);

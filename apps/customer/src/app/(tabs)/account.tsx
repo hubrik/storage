@@ -13,7 +13,7 @@ import {
 import { formatCents } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -252,6 +252,11 @@ export default function Account() {
             We send a notification when something arrives, sells or is ready to collect, and when a
             bill is ready.
           </Body>
+          <Button
+            label="Send us feedback"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
+          />
           <Button
             label="Sign out"
             variant="secondary"

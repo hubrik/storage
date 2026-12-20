@@ -3,14 +3,16 @@
 // and a buyer who pays a moment after someone else is refunded automatically.
 import { adminClient } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
+import { rateLimit } from '../_shared/rate-limit.ts';
 import { STOREFRONT } from '../_shared/storefront.ts';
 import { isStripeError, stripeClient } from '../_shared/stripe.ts';
+import { serve } from '../_shared/sentry.ts';
 
 // Tags these sessions in the Stripe dashboard.
 const INTEGRATION_ID = 'storageai_storefront_vbnqzlrc';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+serve('storefront-checkout', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
   const body = (await req.json().catch(() => null)) as { item_id?: unknown } | null;
@@ -18,6 +20,8 @@ Deno.serve(async (req) => {
   if (!itemId) return errorResponse('Which thing?', 400);
 
   const db = adminClient();
+  const limited = await rateLimit(db, req, 'checkout', 60, 600);
+  if (limited) return limited;
   const { data: item, error } = await db
     .from('storefront_items')
     .select('id, title, description, price, photos')
