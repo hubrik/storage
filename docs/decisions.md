@@ -233,3 +233,27 @@ Accepted for the pilot, not changed:
   - pgTAP;
   - the integration tests against stand-ins for Stripe and eBay;
   - Playwright for the back office, the shop and both apps.
+- **The dry run, automated (follow-up).** `packages/api/integration/pilot-dry-run.int.test.ts` takes one household through the whole pilot on the local stack:
+  - joining, adding a card, booking a pickup;
+  - the door scans and sign-off; intake into a bin and onto a shelf, and a floor spot for the kayak;
+  - two sales: one in the shop, one recorded from Facebook, with the Facebook posts and take-down;
+  - a collection day: two buyers and one thing coming home;
+  - feedback; and a payout of the household's share less the intake fees it owes.
+
+  Every step is a call the apps or back office make, by the person who would make it. Nothing writes to the database directly. It stands in only for a sign-in password and for Stripe's side.
+
+  It found two problems, both now fixed:
+  - **eBay and Facebook buyers had no way to book a collection time**, and a thing cannot be handed over without one. The back office's Orders page now has **Book a collection time** on those orders. It opens the buyer's order page, where staff book the time they agreed with the buyer.
+  - **The dry-run checklist's statement step could not work on the same day**, because a bill covers a whole month and can only be made after it ends. The checklist now says to start the dry run at the end of a month.
+
+  The monthly bill itself is covered by the billing integration test, not by this one.
+
+- **Native builds, checked locally.**
+  - Both apps export production bundles for iOS and Android.
+  - A local Android release build of the customer app (`expo prebuild` + `gradlew assembleRelease`) compiles. On a fresh emulator it installs, starts in about 2.4 seconds, and shows the sign-in screen with no crash or JavaScript errors.
+
+  The build first failed: Sentry's build step uploads source maps and fails the whole build without `SENTRY_AUTH_TOKEN`. Every EAS profile now sets `SENTRY_ALLOW_FAILURE=true`, so a missing token warns instead of failing. Set the token in EAS to get readable native stack traces.
+
+  Two limits:
+  - Release builds refuse plain HTTP. The local stack (`http://127.0.0.1`) is unreachable from a release build, but staging and production Supabase are HTTPS.
+  - Uploading to TestFlight and Google Play internal testing still needs your Expo, Apple and Google accounts.

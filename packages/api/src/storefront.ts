@@ -116,6 +116,7 @@ export const orderRowSchema = z.object({
   created_at: z.string(),
   return_window_ends_at: z.string(),
   refund_reason: z.string().nullable(),
+  buyer_token: z.string(),
   item: z.object({ id: z.string(), title: z.string().nullable() }).nullable(),
 });
 export type OrderRow = z.infer<typeof orderRowSchema>;
@@ -124,7 +125,7 @@ export async function listOrders(db: StorageClient, limit = 100): Promise<OrderR
   const { data, error } = await db
     .from('orders')
     .select(
-      'id, channel, status, sale_price, buyer_name, buyer_email, buyer_phone, created_at, return_window_ends_at, refund_reason, item:items(id, title)',
+      'id, channel, status, sale_price, buyer_name, buyer_email, buyer_phone, created_at, return_window_ends_at, refund_reason, buyer_token, item:items(id, title)',
     )
     .order('created_at', { ascending: false })
     .limit(limit);

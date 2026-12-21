@@ -55,6 +55,7 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
   - **Post on Facebook**: copy the title, price and description, download the photos, post on Marketplace from the Storage.ai account, then paste the post's address and **Save post address**.
   - **Take down on Facebook**: the thing sold or was withdrawn. Delete the Marketplace post, then tap **Taken down**. You also get a phone notification for these. Do them the same day.
   - **Sold on Facebook**: when a Facebook buyer agrees to buy, **Record Facebook sale**. It is paid at handover.
+  - eBay and Facebook buyers get no order email from us. Agree a collection time with them (eBay messages or Messenger), then **Back office → Orders → Book a collection time** on their order, and pick that time. Without a booked time, the thing cannot be handed over.
 - One thing can only sell once. If two buyers pay at the same moment, the second is refunded automatically. A late eBay order for something that already sold shows under Sync problems: cancel and refund it in eBay Seller Hub.
 
 ## Orders and refunds

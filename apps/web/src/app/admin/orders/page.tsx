@@ -76,6 +76,21 @@ export default async function OrdersPage() {
                       {STATUS[o.status].label}
                     </span>
                     {o.refund_reason && <div className="mt-1 text-muted">{o.refund_reason}</div>}
+                    {o.status === 'paid' && (
+                      // eBay and Facebook buyers get no order email: staff book their collection
+                      // time on the buyer's order page, once they have agreed one.
+                      <a
+                        href={`/orders/${o.buyer_token}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 block font-semibold text-green-dark underline"
+                      >
+                        {o.channel === 'storefront'
+                          ? 'Buyer’s order page'
+                          : 'Book a collection time'}
+                        <span className="sr-only"> for {o.item?.title ?? 'this order'}</span>
+                      </a>
+                    )}
                   </td>
                   {role === 'admin' && (
                     <td className="p-3">
