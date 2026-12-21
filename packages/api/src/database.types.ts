@@ -1597,6 +1597,19 @@ export type Database = {
         };
         Relationships: [];
       };
+      storefront_settings: {
+        Row: {
+          return_window_days: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          return_window_days?: number | null;
+        };
+        Update: {
+          return_window_days?: number | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       assign_pickup: {
@@ -2527,7 +2540,6 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      return_window_days: { Args: never; Returns: number };
       run_statements: { Args: { p_period?: string }; Returns: number };
       save_card: {
         Args: {

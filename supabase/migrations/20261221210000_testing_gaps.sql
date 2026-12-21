@@ -14,18 +14,13 @@ as $$
 $$;
 revoke execute on function private.days_text(integer) from public, anon, authenticated;
 
--- Shop visitors cannot read settings; this is the one value they need.
-create or replace function public.return_window_days()
-returns integer
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select return_window_days from public.settings;
-$$;
-revoke execute on function public.return_window_days() from public;
-grant execute on function public.return_window_days() to anon, authenticated;
+-- Shop visitors cannot read settings; this is the one value they need. A plain (owner's rights)
+-- view on purpose, like storefront_items: anon may execute no functions.
+create view public.storefront_settings as
+select return_window_days from public.settings;
+comment on view public.storefront_settings is 'Public: the settings the shop shows to visitors.';
+revoke all on public.storefront_settings from anon, authenticated;
+grant select on public.storefront_settings to anon, authenticated;
 
 -- Unchanged except for the return line in the buyer's receipt.
 create or replace function public.record_storefront_payment(
