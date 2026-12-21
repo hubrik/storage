@@ -1,4 +1,5 @@
 import { listOrders, type OrderRow } from '@storage/api';
+import Link from 'next/link';
 import { formatCents } from '@storage/core';
 import { requireTeam } from '@/lib/auth';
 import { UNIT_TZ } from '@/lib/time';
@@ -24,6 +25,8 @@ const when = (iso: string) =>
 export default async function OrdersPage() {
   const { supabase, role } = await requireTeam();
   const orders = await listOrders(supabase);
+  // A server component renders once per request, so the time is read once here.
+  const now = new Date().getTime();
   return (
     <main className="mx-auto max-w-6xl space-y-4 p-6">
       <h1 className="font-display text-3xl font-bold">Orders</h1>
@@ -73,9 +76,18 @@ export default async function OrdersPage() {
                     <span
                       className={`rounded-full px-2 py-1 text-xs font-semibold ${STATUS[o.status].tone}`}
                     >
-                      {STATUS[o.status].label}
+                      {o.returned_at ? 'Returned' : STATUS[o.status].label}
                     </span>
                     {o.refund_reason && <div className="mt-1 text-muted">{o.refund_reason}</div>}
+                    {o.returned_at && o.item && (
+                      <Link
+                        href={`/admin/inventory/${o.item.id}`}
+                        className="mt-1 block font-semibold text-green-dark underline"
+                      >
+                        Put it back in storage
+                        <span className="sr-only"> ({o.item.title ?? 'item'})</span>
+                      </Link>
+                    )}
                     {o.status === 'paid' && (
                       // eBay and Facebook buyers get no order email: staff book their collection
                       // time on the buyer's order page, once they have agreed one.
@@ -97,6 +109,14 @@ export default async function OrdersPage() {
                       {o.status === 'paid' && (
                         <CancelOrderForm orderId={o.id} title={o.item?.title ?? 'item'} />
                       )}
+                      {o.status === 'handed_over' &&
+                        new Date(o.return_window_ends_at).getTime() > now && (
+                          <CancelOrderForm
+                            orderId={o.id}
+                            title={o.item?.title ?? 'item'}
+                            takeBack
+                          />
+                        )}
                     </td>
                   )}
                 </tr>

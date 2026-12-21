@@ -61,15 +61,15 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 ## Orders and refunds
 
 - **Back office → Orders** lists shop, eBay and Facebook sales.
-- **Cancel and refund** (with a reason) refunds the buyer, takes the sale back off the owner's credit and puts the thing back up for sale. Use it only before handover, or within the return window.
+- **Cancel and refund** (with a reason) is for orders not yet collected. It refunds the buyer, takes the sale back off the owner's credit and puts the thing back up for sale.
+- **Take back and refund** (with a reason) is for a thing the buyer collected and brings back within the return window. It shows on a collected order until the window ends.
 
 ## A buyer returns something after handover
 
-Until returns are built into the system (see `docs/decisions.md`, Phase 8), an admin handles them like this, within the return window shown on the order:
-
-1. Refund the buyer: shop orders in the Stripe dashboard (the order shows the payment); eBay orders in Seller Hub; Facebook sales in cash.
-2. **Back office → Billing → Adjustments**: add a charge to the owner for their share of the sale, and a credit for the commission, each with the note "Return of <thing>".
-3. Take the thing back in through **Start intake** for its owner, with a new label. It starts again as stored, and the owner can sell it again.
+1. Check the return window on the order. **Take back and refund** only shows inside it.
+2. Admin: **Back office → Orders → Take back and refund**, with the reason. A shop buyer is refunded to their card automatically. For eBay, refund the buyer in Seller Hub; for Facebook, give the cash back.
+3. The owner's share and the commission come off automatically, and the owner gets an email that the thing is back.
+4. The order now says **Returned**. Click **Put it back in storage**. The thing has no label (its old one was retired at handover). Scan the bin or spot it goes into; for a spot, also stick on a new label and scan it. Press **Put back**. It is stored again, and the owner can sell it again.
 
 ## Money (admins)
 

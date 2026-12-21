@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/status-badge';
 import { requireTeam } from '@/lib/auth';
 import { DetailsForm } from './details-form';
+import { PutBackForm } from './put-back-form';
 
 const ACTION_LABELS: Record<string, string> = {
   label_bound: 'Label put on',
@@ -54,6 +55,17 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         </span>
         {item.status && ` · customer sees “${CUSTOMER_STATUS_LABELS[item.status]}”`}
       </p>
+
+      {item.status === 'stored' && !item.location_id && (
+        <section aria-labelledby="put-back" className="mt-6 max-w-md">
+          <h2 id="put-back" className="font-display text-xl font-bold">
+            Put back in storage
+          </h2>
+          <div className="mt-3 rounded-xl border border-line bg-white p-4">
+            <PutBackForm id={item.id!} />
+          </div>
+        </section>
+      )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="details">

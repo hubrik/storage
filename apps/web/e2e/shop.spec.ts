@@ -2,8 +2,11 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import {
+  bookBuyerCollection,
   createCustomer,
   createStorageClient,
+  handOver,
+  pullItem,
   sellItem,
   sendQueueOp,
   updateMyItem,
@@ -164,6 +167,94 @@ test.describe('the shop', () => {
     await expect(row).toContainText('To collect');
     await expect(row).toContainText('Pat Buyer');
     await context.close();
+  });
+
+  test('a buyer returns a collected thing: an admin takes it back, staff put it away', async ({
+    page,
+  }) => {
+    const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+      auth: { persistSession: false },
+    });
+    const newLabel = async () => {
+      const code = Array.from(
+        { length: 8 },
+        () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)],
+      ).join('');
+      await svc.from('labels').insert({ code });
+      return code;
+    };
+    const title = `Paddle board ${Date.now().toString(36)}`;
+    const itemId = await thingForSale(title);
+    const { data: item } = await svc.from('items').select('location_id').eq('id', itemId).single();
+    const { data: spotLabel } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_id', item!.location_id!)
+      .single();
+
+    // Bought, collected and handed over (set up through the API).
+    const checkout = await fetch(`${status.API_URL}/functions/v1/storefront-checkout`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ item_id: itemId }),
+    });
+    expect(checkout.status).toBe(200);
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    await stripeSaysPaid(session);
+    const start = new Date(Date.now() + 2 * 86_400_000);
+    const { data: win } = await svc
+      .from('collection_windows')
+      .insert({
+        starts_at: start.toISOString(),
+        ends_at: new Date(start.getTime() + 7_200_000).toISOString(),
+        capacity: 5,
+      })
+      .select()
+      .single();
+    const anon = createStorageClient(status.API_URL, status.PUBLISHABLE_KEY, {
+      auth: { persistSession: false },
+    });
+    await bookBuyerCollection(anon, session.metadata.buyer_token!, win!.id);
+    const { data: shelf } = await svc
+      .from('locations')
+      .select('id')
+      .eq('name', 'A2 collection')
+      .single();
+    const { data: shelfLabel } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_id', shelf!.id)
+      .is('retired_at', null)
+      .single();
+    const staff = await as('staff@storage.test');
+    const tag = await newLabel();
+    await pullItem(staff, itemId, shelfLabel!.code, tag);
+    await handOver(staff, tag);
+
+    // The admin takes it back.
+    await signIn(page, 'admin@storage.test', '/admin/orders');
+    const row = page.getByRole('row', { name: new RegExp(title) });
+    await expect(row).toContainText('Collected');
+    await row.getByLabel(`Why the buyer returned ${title}`).fill('Too big for the car');
+    await row.getByRole('button', { name: 'Take back and refund' }).click();
+    await expect(row).toContainText('Returned');
+    await expect(row).toContainText('Too big for the car');
+
+    // Staff put it away with a new label; it is stored again.
+    await row.getByRole('link', { name: /Put it back in storage/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/inventory/${itemId}$`));
+    await expect(page.getByRole('heading', { name: 'Put back in storage' })).toBeVisible();
+    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await page.getByRole('button', { name: 'Put back' }).click();
+    await expect(page.getByText(/on Locker C · label [A-Z0-9]{8}/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Put back in storage' })).toHaveCount(0);
+    const { data: after } = await svc
+      .from('items')
+      .select('status, location_id')
+      .eq('id', itemId)
+      .single();
+    expect(after).toEqual({ status: 'stored', location_id: item!.location_id });
   });
 
   test('search engines get a sitemap of things for sale and no private pages', async ({

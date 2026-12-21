@@ -219,3 +219,19 @@ export function parseLabelCode(scanned: string): string | null {
 }
 
 export type { ItemStatus };
+
+/** Put a returned thing (stored, no place, no label) into a bin or spot; a spot needs a new label. */
+export async function putBackItem(
+  db: StorageClient,
+  itemId: string,
+  containerCode: string,
+  newLabelCode?: string,
+) {
+  const { data, error } = await db.rpc('put_back_item', {
+    p_item_id: itemId,
+    p_container_code: containerCode,
+    ...(newLabelCode ? { p_new_label_code: newLabelCode } : {}),
+  });
+  if (error) throw error;
+  return data;
+}

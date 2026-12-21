@@ -89,6 +89,7 @@ An item has exactly one status, and only the transitions below are allowed. Enfo
 | `for_sale` | `sold` | A paid order on any channel; all other listings are pulled | Sold |
 | `sold` | `handed_over` | Staff scan it out to the buyer at the unit | Sold |
 | `sold` | `for_sale` | Buyer cancels or returns it inside the return window | For sale |
+| `handed_over` | `stored` | Buyer brings it back after collection, inside the return window; staff take it back in (added in Phase 8 review, see decisions.md) | Stored |
 | `stored` or `for_sale` | `return_requested` | Customer taps Bring home and books a collection window | Coming home |
 | `return_requested` | `ready` | Staff pull it on a retrieval day and scan it to the collection shelf | Ready to collect |
 | `ready` | `returned` | Staff scan it out to the customer | Returned |

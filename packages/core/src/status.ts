@@ -30,6 +30,7 @@ export const ALLOWED_TRANSITIONS: ReadonlyArray<readonly [ItemStatus | null, Ite
   ['for_sale', 'stored'],
   ['for_sale', 'sold'],
   ['sold', 'handed_over'],
+  ['handed_over', 'stored'],
   ['sold', 'for_sale'],
   ['stored', 'return_requested'],
   ['for_sale', 'return_requested'],

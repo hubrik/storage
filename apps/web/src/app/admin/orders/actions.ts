@@ -19,5 +19,11 @@ export async function cancel(_prev: ActionResult, form: FormData): Promise<Actio
     return { ok: false, message: errorMessage(e) };
   }
   revalidatePath('/admin/orders');
-  return { ok: true, message: 'Cancelled and refunded. It is back in the shop.' };
+  return {
+    ok: true,
+    message:
+      form.get('take_back') === 'yes'
+        ? 'Taken back and refunded. Now put it back in storage.'
+        : 'Cancelled and refunded. It is back in the shop.',
+  };
 }

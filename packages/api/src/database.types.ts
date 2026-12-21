@@ -769,6 +769,7 @@ export type Database = {
           refund_reason: string | null;
           refunded_at: string | null;
           return_window_ends_at: string;
+          returned_at: string | null;
           sale_price: number;
           status: Database['public']['Enums']['order_status'];
           stripe_checkout_session_id: string | null;
@@ -791,6 +792,7 @@ export type Database = {
           refund_reason?: string | null;
           refunded_at?: string | null;
           return_window_ends_at: string;
+          returned_at?: string | null;
           sale_price: number;
           status?: Database['public']['Enums']['order_status'];
           stripe_checkout_session_id?: string | null;
@@ -812,6 +814,7 @@ export type Database = {
           refund_reason?: string | null;
           refunded_at?: string | null;
           return_window_ends_at?: string;
+          returned_at?: string | null;
           sale_price?: number;
           status?: Database['public']['Enums']['order_status'];
           stripe_checkout_session_id?: string | null;
@@ -1785,6 +1788,7 @@ export type Database = {
           refund_reason: string | null;
           refunded_at: string | null;
           return_window_ends_at: string;
+          returned_at: string | null;
           sale_price: number;
           status: Database['public']['Enums']['order_status'];
           stripe_checkout_session_id: string | null;
@@ -2253,6 +2257,29 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      put_back_item: {
+        Args: { p_container_code: string; p_item_id: string; p_new_label_code?: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       receive_item: {
         Args: { p_container_code: string; p_item_code: string };
         Returns: {
@@ -2331,6 +2358,7 @@ export type Database = {
           refund_reason: string | null;
           refunded_at: string | null;
           return_window_ends_at: string;
+          returned_at: string | null;
           sale_price: number;
           status: Database['public']['Enums']['order_status'];
           stripe_checkout_session_id: string | null;

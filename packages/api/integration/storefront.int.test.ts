@@ -1,7 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createCustomer, sellItem, sendQueueOp, updateMyItem } from '../src';
+import {
+  bookBuyerCollection,
+  createCustomer,
+  getItem,
+  handOver,
+  moveItem,
+  pullItem,
+  sellItem,
+  sendQueueOp,
+  updateMyItem,
+} from '../src';
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
@@ -61,6 +71,17 @@ function paid(
       },
     },
   };
+}
+
+/** A fresh unassigned label, as if from a printed sheet. */
+async function newLabel() {
+  const code = Array.from(
+    { length: 8 },
+    () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)],
+  ).join('');
+  const { error } = await serviceClient().from('labels').insert({ code });
+  if (error) throw error;
+  return code;
 }
 
 /** A new customer with one thing for sale at $120 (lowest $100). */
@@ -243,6 +264,88 @@ describe('storefront', () => {
     expect(
       (await anonClient().from('storefront_items').select('id').eq('id', itemId)).data,
     ).toHaveLength(1);
+  });
+
+  it('a buyer returns a collected thing inside the window: refunded, back in storage, relabelled', async () => {
+    const title = `Canoe ${Date.now().toString(36)}`;
+    const { itemId, ownerId } = await thingForSale(title);
+    const svc = serviceClient();
+    const { data: before } = await svc
+      .from('items')
+      .select('location_id')
+      .eq('id', itemId)
+      .single();
+    await callFunction('storefront-checkout', { item_id: itemId });
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    expect(await sendWebhook(paid(session, 'Rae'))).toBe(200);
+    const { data: order } = await svc
+      .from('orders')
+      .select('id, buyer_token')
+      .eq('item_id', itemId)
+      .single();
+
+    // The buyer books a time, staff pull it and hand it over.
+    const start = new Date(Date.now() + 2 * 86_400_000);
+    const { data: win } = await svc
+      .from('collection_windows')
+      .insert({
+        starts_at: start.toISOString(),
+        ends_at: new Date(start.getTime() + 7_200_000).toISOString(),
+        capacity: 5,
+      })
+      .select()
+      .single();
+    await bookBuyerCollection(anonClient(), order!.buyer_token, win!.id);
+    const { data: shelfLoc } = await svc
+      .from('locations')
+      .select('id')
+      .eq('name', 'A2 collection')
+      .single();
+    const { data: shelf } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_id', shelfLoc!.id)
+      .is('retired_at', null)
+      .single();
+    const staff = await signedIn('staff@storage.test');
+    const tag = await newLabel();
+    await pullItem(staff, itemId, shelf!.code, tag);
+    await handOver(staff, tag);
+
+    // The buyer brings it back; an admin takes it back and refunds them.
+    const admin = await signedIn('admin@storage.test');
+    const adminToken = (await admin.auth.getSession()).data.session!.access_token;
+    const back = await callFunction(
+      'cancel-order',
+      { order_id: order!.id, reason: 'Too heavy' },
+      adminToken,
+    );
+    expect(back).toMatchObject({ status: 200, body: { status: 'refunded', returned: true } });
+    expect(
+      stripe
+        .callsTo('POST', '/v1/refunds')
+        .filter((c) => c.body.payment_intent === `pi_${session.id}`),
+    ).toHaveLength(1);
+    const { data: entries } = await svc
+      .from('ledger_entries')
+      .select('amount')
+      .eq('customer_id', ownerId)
+      .in('type', ['sale_credit', 'commission']);
+    expect(entries!.reduce((sum, e) => sum + e.amount, 0)).toBe(0);
+
+    // Staff give it a new label and put it back in its spot; it is the owner's again.
+    const fresh = await newLabel();
+    await moveItem(staff, itemId, before!.location_id!, fresh);
+    const { item, history } = (await getItem(staff, itemId))!;
+    expect(item.status).toBe('stored');
+    expect(item.location_id).toBe(before!.location_id);
+    expect(history.map((h) => h.to_status)).toContain('stored');
+    const { data: mail } = await svc
+      .from('emails')
+      .select('subject')
+      .eq('order_id', order!.id)
+      .like('subject', '%was returned');
+    expect(mail).toHaveLength(1);
   });
 
   it('listing photos are public only while a thing is for sale', async () => {
