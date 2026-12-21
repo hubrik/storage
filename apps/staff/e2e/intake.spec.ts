@@ -58,6 +58,11 @@ test('intake with no signal syncs once the signal returns, with no duplicates', 
 }) => {
   const run = Date.now().toString(36);
   await signIn(page);
+  // Chrome on Linux has no QR reader of its own, so the web build downloads one on the first scan.
+  // Scan once with signal first; the phone apps read codes natively and need no download.
+  await page.getByRole('button', { name: 'Look up a label' }).click();
+  await expect(page.getByText(/^(Bin B-02|Shelf C1)$/)).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Start intake' }).click();
   await page.getByLabel('Name, email or phone').fill('jordan');
   await page.getByText('Jordan Customer').click();
