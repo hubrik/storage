@@ -14,14 +14,15 @@ Sign in to either with your work email. You get a 6-digit code by email.
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
 - A label is blank until it is first scanned. The first scan ties it to a bin, a shelf, a floor spot or a thing. After that it never changes.
 - Any phone camera can scan a label. Staff see where it is; the owner sees their thing; anyone else sees a short note about Storage.ai.
-- A damaged label: put a new label on, then scan the new one where the app asks for it. The old one shows as replaced.
+- To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top.
+- A damaged label on a bin, shelf or spot: do the same. The new label replaces the old one.
 
 ## Pickup day (drivers)
 
 1. **Staff app → Today's pickups.** Stops are in order. Tap a stop to see what the customer listed, their address and phone (tap to call).
 2. At the door, for each thing: stick a label on it, scan it, take the photo the app asks for. Things the customer did not list: **Add a thing not on the list**.
 3. When everything is labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. That count is what they are billed intake for.
-4. Back at the unit, go straight to **Receive a pickup**.
+4. Back at the unit, go straight to **Receive a pickup**. Scan the bin or floor spot, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
 
 If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.
 

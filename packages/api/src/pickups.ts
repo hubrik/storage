@@ -215,6 +215,11 @@ export async function getPickList(db: StorageClient, date: string): Promise<Pick
 }
 
 /** Group a pick list by locker, then shelf, keeping walking order. */
+/** Still to be pulled: asked for, or sold and not yet on the collection shelf. */
+export function needsPulling(row: Pick<PickRow, 'status' | 'place_kind'>): boolean {
+  return row.status === 'return_requested' || (row.status === 'sold' && row.place_kind !== 'shelf');
+}
+
 export function groupPickList(
   rows: readonly PickRow[],
 ): { locker: string; shelves: { shelf: string; rows: PickRow[] }[] }[] {

@@ -130,6 +130,9 @@ test.describe('the shop', () => {
     await page.getByRole('link', { name: new RegExp(title) }).click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page).toHaveTitle(new RegExp(title));
+    // The return period comes from Settings (14 days in the seed).
+    await expect(page.getByText('Return it within 14 days for a full refund.')).toBeVisible();
+    await expect(page.getByText(/Returns within 14 days\./)).toBeVisible();
     const jsonLd = JSON.parse(
       (await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}',
     );

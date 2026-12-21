@@ -130,3 +130,155 @@ test('the driver labels, photographs and signs off a pickup at the door', async 
     .eq('kind', 'door_verification');
   expect(count).toBe(2);
 });
+
+async function typeCode(page: Page, code: string) {
+  await page.getByRole('button', { name: 'Type the code instead' }).click();
+  await page.getByLabel('Label code').fill(code);
+  await page.getByRole('button', { name: 'Use this code' }).click();
+}
+
+/** These tests type every code, so the fake camera's labels must not be scanned in between. */
+async function ignoreCameraLabels(page: Page) {
+  await page.addInitScript(() => {
+    Object.assign(globalThis, {
+      BarcodeDetector: class {
+        detect() {
+          return Promise.resolve([]);
+        }
+      },
+    });
+  });
+}
+
+test('staff label a new bin, receive a pickup into it and take the shop photo', async ({
+  page,
+}) => {
+  const { pickupId, things, codes, name } = await todaysPickup();
+  const svc = admin();
+  const driver = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  await driver.auth.signInWithPassword({ email: DRIVER, password: 'password123' });
+  for (const [i, thing] of things.entries()) {
+    const { error } = await driver.rpc('door_scan', {
+      p_pickup_id: pickupId,
+      p_item_id: thing.id,
+      p_label_code: codes[i],
+    });
+    if (error) throw error;
+  }
+  const signed = await driver.rpc('sign_off_pickup', {
+    p_pickup_id: pickupId,
+    p_name: name,
+    p_count: 2,
+  });
+  if (signed.error) throw signed.error;
+
+  const binName = `N-${Date.now().toString(36)}`;
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const { data: bin } = await svc
+    .from('locations')
+    .insert({ parent_id: shelf!.id, kind: 'bin', name: binName })
+    .select()
+    .single();
+  const binCode = newCode();
+  await svc.from('labels').insert({ code: binCode });
+
+  await ignoreCameraLabels(page);
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: 'Label a bin or shelf' }).click();
+  await page.getByLabel('Find a bin, shelf or spot').fill(binName);
+  await page.getByRole('button', { name: new RegExp(binName) }).click();
+  await typeCode(page, binCode);
+  await expect(page.getByText(`Bin ${binName} is now ${binCode}.`)).toBeVisible();
+  await page.getByRole('button', { name: 'Home' }).click();
+
+  await page.getByRole('button', { name: 'Receive a pickup' }).click();
+  await typeCode(page, binCode);
+  await expect(page.getByRole('heading', { name: `Into ${binName}` })).toBeVisible();
+  // The first with its photo; the second without, then again to add one.
+  await typeCode(page, codes[0]!);
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByText('1 scanned in')).toBeVisible();
+  await typeCode(page, codes[1]!);
+  await page.getByRole('button', { name: 'Store it without a photo' }).click();
+  await expect(page.getByText('2 scanned in')).toBeVisible();
+
+  const ids = things.map((t) => t.id);
+  await expect
+    .poll(
+      async () =>
+        (await svc.from('items').select('status, location_id').in('id', ids)).data?.filter(
+          (i) => i.status === 'stored' && i.location_id === bin!.id,
+        ).length,
+      { timeout: 30_000 },
+    )
+    .toBe(2);
+  // The app leaves a thing it just finished alone for five seconds.
+  await page.waitForTimeout(5_500);
+  await typeCode(page, codes[1]!);
+  await expect(page.getByText(/Already stored/)).toBeVisible();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect
+    .poll(
+      async () =>
+        (
+          await svc
+            .from('item_photos')
+            .select('id', { count: 'exact', head: true })
+            .in('item_id', ids)
+            .eq('kind', 'intake')
+        ).count,
+      { timeout: 30_000 },
+    )
+    .toBe(2);
+});
+
+test('a sold thing can be pulled from the pick list', async ({ page }) => {
+  const svc = admin();
+  const title = "Kids' bike";
+  const { data: item } = await svc.from('items').select('id').eq('title', title).single();
+  // Bought through the shop's own sale path, then booked for tomorrow.
+  const token = randomUUID();
+  const paid = await svc.rpc('record_storefront_payment', {
+    p_session_id: `cs_${token}`,
+    p_payment_intent_id: `pi_${token}`,
+    p_item_id: item!.id,
+    p_amount: 6000,
+    p_buyer_token: token,
+    p_buyer_name: 'Pat',
+    p_buyer_email: 'pat@buyer.test',
+    p_buyer_phone: '250-555-0199',
+  });
+  if (paid.error) throw paid.error;
+  const start = new Date(Date.now() + 24 * 3_600_000);
+  const { data: win } = await svc
+    .from('collection_windows')
+    .insert({
+      starts_at: start.toISOString(),
+      ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
+      capacity: 1,
+    })
+    .select()
+    .single();
+  const booked = await svc.rpc('book_buyer_collection', { p_token: token, p_window_id: win!.id });
+  if (booked.error) throw booked.error;
+
+  await ignoreCameraLabels(page);
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: 'Pick list' }).click();
+  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  const row = page.getByRole('button', { name: new RegExp(title) });
+  await expect(row).not.toContainText('pulled');
+  await row.click();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+  // Put it back on sale for the next run.
+  const { data: order } = await svc.from('orders').select('id').eq('buyer_token', token).single();
+  const undone = await svc.rpc('cancel_order', {
+    p_order_id: order!.id,
+    p_refund_id: `re_${token}`,
+    p_reason: 'Test',
+  });
+  expect(undone.error).toBeNull();
+});

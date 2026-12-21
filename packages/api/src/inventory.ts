@@ -155,6 +155,63 @@ export async function bindLabel(
   return data;
 }
 
+export type LabelPlace = {
+  id: string;
+  kind: 'bin' | 'shelf' | 'spot';
+  name: string;
+  /** Where it is, e.g. "Lockers A, A1 front pick". */
+  within: string;
+  /** Its current label, if it has one. */
+  code: string | null;
+};
+
+/** Every bin, shelf and spot with its label; the ones without a label come first. */
+export function labelPlaces(
+  locations: Pick<Location, 'id' | 'parent_id' | 'kind' | 'name'>[],
+  labels: { code: string; target_id: string | null }[],
+): LabelPlace[] {
+  const byId = new Map(locations.map((l) => [l.id, l]));
+  const codeOf = new Map(labels.map((l) => [l.target_id, l.code]));
+  const within = (parentId: string | null): string => {
+    const names: string[] = [];
+    let parent = parentId ? byId.get(parentId) : undefined;
+    while (parent && parent.kind !== 'region') {
+      names.unshift(parent.name);
+      parent = parent.parent_id ? byId.get(parent.parent_id) : undefined;
+    }
+    return names.join(', ');
+  };
+  const places: LabelPlace[] = [];
+  for (const l of locations) {
+    if (l.kind !== 'bin' && l.kind !== 'shelf' && l.kind !== 'spot') continue;
+    places.push({
+      id: l.id,
+      kind: l.kind,
+      name: l.name,
+      within: within(l.parent_id),
+      code: codeOf.get(l.id) ?? null,
+    });
+  }
+  return places.sort(
+    (a, b) =>
+      Number(a.code !== null) - Number(b.code !== null) ||
+      a.name.localeCompare(b.name, 'en', { numeric: true }),
+  );
+}
+
+export async function listLabelPlaces(db: StorageClient): Promise<LabelPlace[]> {
+  const [locations, labels] = await Promise.all([
+    listLocations(db),
+    db
+      .from('labels')
+      .select('code, target_id')
+      .in('target_type', ['bin', 'shelf', 'spot'])
+      .is('retired_at', null),
+  ]);
+  if (labels.error) throw labels.error;
+  return labelPlaces(locations, labels.data);
+}
+
 export async function scanItemIntoBin(db: StorageClient, binCode: string, itemId: string) {
   const { data, error } = await db.rpc('scan_item_into_bin', {
     p_bin_code: binCode,

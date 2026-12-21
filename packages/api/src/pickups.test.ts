@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupPickList, type PickRow } from './pickups';
+import { groupPickList, needsPulling, type PickRow } from './pickups';
 
 const row = (over: Partial<PickRow>): PickRow => ({
   item_id: '20000000-0000-4000-a000-000000000001',
@@ -31,5 +31,22 @@ describe('groupPickList', () => {
       ['B2', ['Mixer']],
     ]);
     expect(groups[1]?.shelves[0]?.shelf).toBe('Floor spots');
+  });
+});
+
+describe('needsPulling', () => {
+  it('is true until the thing reaches the collection shelf', () => {
+    expect(needsPulling(row({ status: 'return_requested' }))).toBe(true);
+    expect(needsPulling(row({ status: 'ready', place_kind: 'shelf' }))).toBe(false);
+  });
+
+  it('covers sold things, which stay sold when they are pulled', () => {
+    expect(needsPulling(row({ status: 'sold', place_kind: 'bin' }))).toBe(true);
+    expect(needsPulling(row({ status: 'sold', place_kind: 'spot' }))).toBe(true);
+    expect(needsPulling(row({ status: 'sold', place_kind: 'shelf' }))).toBe(false);
+  });
+
+  it('is false once handed over', () => {
+    expect(needsPulling(row({ status: 'handed_over', place_kind: null }))).toBe(false);
   });
 });

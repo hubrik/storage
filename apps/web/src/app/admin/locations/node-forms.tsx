@@ -18,6 +18,26 @@ const input = 'min-h-10 rounded-lg border border-line-strong bg-white px-2 text-
 const button =
   'min-h-10 rounded-lg bg-ink px-3 text-sm font-semibold text-white disabled:opacity-60';
 
+/** A region is the top of the tree, so it has no parent to add it from. */
+export function AddRegionForm({ first }: { first: boolean }) {
+  const [state, add, adding] = useActionState<ActionResult, FormData>(addLocation, null);
+  return (
+    <form action={add} className="flex flex-wrap items-end gap-2 text-sm">
+      <input type="hidden" name="parent_id" value="" />
+      <input type="hidden" name="kind" value="region" />
+      <input type="hidden" name="zone" value="" />
+      <label className="flex flex-col gap-1 font-semibold">
+        {first ? 'Name your first region' : 'New region'}
+        <input name="name" required maxLength={60} placeholder="Kootenays" className={input} />
+      </label>
+      <button disabled={adding} className={button}>
+        Add region
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
 export function NodeForms({
   id,
   kind,

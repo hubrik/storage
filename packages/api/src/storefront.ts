@@ -38,6 +38,16 @@ export async function getStorefrontItem(
   return data ? storefrontItemSchema.parse(data) : null;
 }
 
+/** How many days a buyer has to return a thing, from Settings. */
+export async function getReturnWindowDays(db: StorageClient): Promise<number> {
+  const { data, error } = await db
+    .from('storefront_settings')
+    .select('return_window_days')
+    .single();
+  if (error) throw error;
+  return z.number().int().min(0).parse(data.return_window_days);
+}
+
 /** A listing photo's public address. */
 export function listingPhotoUrl(supabaseUrl: string, path: string): string {
   return `${supabaseUrl}/storage/v1/object/public/listing-photos/${path.split('/').map(encodeURIComponent).join('/')}`;
