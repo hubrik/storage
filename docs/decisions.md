@@ -264,3 +264,14 @@ Accepted for the pilot, not changed:
   Two limits:
   - Release builds refuse plain HTTP. The local stack (`http://127.0.0.1`) is unreachable from a release build, but staging and production Supabase are HTTPS.
   - Uploading to TestFlight and Google Play internal testing still needs your Expo, Apple and Google accounts.
+
+- **Staging server: `storage-staging`.**
+  - Lives in the Supabase organization "rik's projects", which is linked to Vercel. Region `ca-central-1`. Project ref `klsgitfddgurpihydyke`, URL `https://klsgitfddgurpihydyke.supabase.co`. You chose this organization in place of a separate hubrik one.
+  - All 12 migrations are applied with `supabase db push --remote=klsgitfddgurpihydyke --skip-vault`. Vault secrets are skipped because `config.jsonc` holds the local stand-in values. Seed data is not loaded, so staging has no test users.
+  - The database password is in `supabase/.env.staging.local`, which git ignores.
+  - Both EAS projects (`@hubrik/storage-customer`, `@hubrik/storage-staff`) have `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set for the preview and production environments.
+  - The edge functions are deployed. Their secrets are limited to `PUBLIC_SUPABASE_URL` and `EBAY_ITEM_URL`, plus the ones Supabase sets itself. `supabase secrets set` also copied the local stand-in values from `config.jsonc`, so I removed those again.
+  - Admin user: `admin@storage.test`. Its password is in `supabase/.env.staging.local`. Users made through the Auth admin API get their `app_metadata` role after the profile trigger has already run, so they start as customers. I set this profile's role to admin directly.
+  - Still to set up before the dry run:
+    - Function secrets that need your accounts: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` from a Stripe sandbox, `RESEND_API_KEY` and `EMAIL_FROM`, the eBay sandbox keys and policy ids, and `SITE_URL` once the web app is hosted.
+    - Staging's auth email settings.

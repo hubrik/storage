@@ -31,6 +31,7 @@ Run from the repo root.
 The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its config is `supabase/config.jsonc` (CLI 3 format).
 
 Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes, and order emails from `send-emails`) http://127.0.0.1:55324. The shop is at http://localhost:3000/.
+Staging: Supabase project `storage-staging` (`klsgitfddgurpihydyke`, ca-central-1) in the "rik's projects" organization; see `docs/decisions.md`.
 Stripe: test mode only. Locally the edge functions call a stand-in for the Stripe API on port 55398 (run by the API integration tests); keys and the stand-in URL are in `supabase/config.jsonc`. Never put a live key anywhere.
 eBay: sandbox only. Locally `sync-listings` calls a stand-in for eBay's Sell APIs on port 55397 (run by the API integration tests); setup steps for the real sandbox are in `docs/decisions.md` (Phase 7). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
 Sentry: off unless `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN` or the `SENTRY_DSN` edge secret is set. Edge functions start with `serve(name, handler)` from `_shared/sentry.ts`, not `Deno.serve`.
