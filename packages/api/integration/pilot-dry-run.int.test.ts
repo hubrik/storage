@@ -213,7 +213,10 @@ describe('pilot dry run', () => {
     // --- Dee sells the skis and the kayak.
     await updateMyItem(dee, skis, { title: 'Touring skis', description: '170 cm, with skins' });
     await sellItem(dee, skis, { listPrice: 12000, floorPrice: 9000 });
-    await updateMyItem(dee, kayak, { title: 'Whitewater kayak', description: '16 ft, with paddle' });
+    await updateMyItem(dee, kayak, {
+      title: 'Whitewater kayak',
+      description: '16 ft, with paddle',
+    });
     await sellItem(dee, kayak, { listPrice: 20000, floorPrice: 15000 });
     const inShop = await anonClient().from('storefront_items').select('id').in('id', [skis, kayak]);
     expect(inShop.data).toHaveLength(2);
