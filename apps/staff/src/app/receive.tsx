@@ -83,7 +83,11 @@ export default function Receive() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Screen>
           <Heading>{container ? `Into ${container.name}` : 'Receive a pickup'}</Heading>
           <SyncBanner />

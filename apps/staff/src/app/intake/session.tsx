@@ -227,7 +227,11 @@ function ItemStep({
   }
 
   return (
-    <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={{ gap: 14 }}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
       <Text style={styles.container}>
         {kind === 'bin' ? 'Bin' : 'Spot'} {containerName} · {count} in it
       </Text>

@@ -5,7 +5,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFeedback } from '@/lib/feedback';
-import { Body, Button, Field } from './primitives';
+import { Body, Button, ErrorText, Field } from './primitives';
 
 export function Scanner({
   prompt,
@@ -21,36 +21,50 @@ export function Scanner({
   const feedback = useFeedback();
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState('');
-
-  // A torn or wet label: type the code printed under the QR code.
-  const typedEntry = typing ? (
-    <View style={{ gap: 10 }}>
-      <Field
-        label="Label code"
-        value={typed}
-        onChangeText={setTyped}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoFocus
-        onSubmitEditing={submitTyped}
-        returnKeyType="done"
-      />
-      <Button label="Use this code" onPress={submitTyped} />
-    </View>
-  ) : (
-    <Button label="Type the code instead" variant="secondary" onPress={() => setTyping(true)} />
-  );
+  const [typedError, setTypedError] = useState<string>();
 
   function submitTyped() {
     const code = parseLabelCode(typed);
     if (!code) {
       feedback.error();
+      setTypedError('That is not a label code. It is the 8 letters and numbers under the QR code.');
       return;
     }
-    setTyped('');
-    setTyping(false);
+    stopTyping();
     onScan(code);
   }
+
+  function stopTyping() {
+    setTyped('');
+    setTypedError(undefined);
+    setTyping(false);
+  }
+
+  // A torn or wet label: type the code printed under the QR code. The form takes the camera's
+  // place, at the top, because the phone's keyboard covers anything below the camera.
+  if (typing && !paused) {
+    return (
+      <View style={{ flexGrow: 1, gap: 10 }}>
+        <Field
+          label="Label code"
+          value={typed}
+          onChangeText={setTyped}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoFocus
+          onSubmitEditing={submitTyped}
+          returnKeyType="done"
+        />
+        {typedError && <ErrorText>{typedError}</ErrorText>}
+        <Button label="Use this code" onPress={submitTyped} />
+        <Button label="Use the camera instead" variant="secondary" onPress={stopTyping} />
+      </View>
+    );
+  }
+
+  const typeInstead = (
+    <Button label="Type the code instead" variant="secondary" onPress={() => setTyping(true)} />
+  );
 
   if (!permission) return <View style={styles.frame} />;
   if (!permission.granted) {
@@ -58,7 +72,7 @@ export function Scanner({
       <View style={[styles.frame, styles.centered]}>
         <Body>The camera reads the labels.</Body>
         <Button label="Allow the camera" onPress={() => void requestPermission()} />
-        {typedEntry}
+        {typeInstead}
       </View>
     );
   }
@@ -92,7 +106,7 @@ export function Scanner({
           <Text style={styles.prompt}>{prompt}</Text>
         </View>
       </View>
-      {!paused && typedEntry}
+      {!paused && typeInstead}
     </View>
   );
 }

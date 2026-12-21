@@ -69,6 +69,7 @@ export default function LabelPlaceScreen() {
       <ScrollView
         contentContainerStyle={{ padding: 20, gap: 14 }}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         {place ? (
           <>
