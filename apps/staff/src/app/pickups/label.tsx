@@ -36,6 +36,7 @@ export default function LabelThing() {
       <ScrollView
         contentContainerStyle={{ padding: 20, gap: 14, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         <Heading>{title || 'New thing'}</Heading>
 

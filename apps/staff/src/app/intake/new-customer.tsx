@@ -51,7 +51,7 @@ export default function NewCustomer() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Screen>
           <Heading>New customer</Heading>
           <Body muted>They sign in later with this email to see their things.</Body>

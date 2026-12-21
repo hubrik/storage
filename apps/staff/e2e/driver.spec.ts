@@ -134,7 +134,11 @@ test('the driver labels, photographs and signs off a pickup at the door', async 
 async function typeCode(page: Page, code: string) {
   await page.getByRole('button', { name: 'Type the code instead' }).click();
   await page.getByLabel('Label code').fill(code);
-  await page.getByRole('button', { name: 'Use this code' }).click();
+  const use = page.getByRole('button', { name: 'Use this code' });
+  // On a phone this size the keyboard covers everything below about 540.
+  const box = await use.boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(500);
+  await use.click();
 }
 
 /** These tests type every code, so the fake camera's labels must not be scanned in between. */
@@ -194,6 +198,12 @@ test('staff label a new bin, receive a pickup into it and take the shop photo', 
   await page.getByRole('button', { name: 'Home' }).click();
 
   await page.getByRole('button', { name: 'Receive a pickup' }).click();
+  // A slip says so and keeps the form open; the camera is one tap away.
+  await page.getByRole('button', { name: 'Type the code instead' }).click();
+  await page.getByLabel('Label code').fill('ABC');
+  await page.getByRole('button', { name: 'Use this code' }).click();
+  await expect(page.getByText(/That is not a label code/)).toBeVisible();
+  await page.getByRole('button', { name: 'Use the camera instead' }).click();
   await typeCode(page, binCode);
   await expect(page.getByRole('heading', { name: `Into ${binName}` })).toBeVisible();
   // The first with its photo; the second without, then again to add one.

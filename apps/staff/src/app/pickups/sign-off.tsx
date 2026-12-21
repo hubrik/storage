@@ -24,6 +24,7 @@ export default function SignOff() {
       <ScrollView
         contentContainerStyle={{ padding: 20, gap: 16 }}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         <Heading>Hand the phone to the customer</Heading>
         <Text style={{ fontSize: 64, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>
