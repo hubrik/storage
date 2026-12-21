@@ -2527,6 +2527,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      return_window_days: { Args: never; Returns: number };
       run_statements: { Args: { p_period?: string }; Returns: number };
       save_card: {
         Args: {

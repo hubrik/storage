@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLocationTree, parseLabelCode, type Location } from './inventory';
+import { buildLocationTree, labelPlaces, parseLabelCode, type Location } from './inventory';
 
 const loc = (id: string, parent_id: string | null, name: string): Location => ({
   id,
@@ -34,5 +34,27 @@ describe('buildLocationTree', () => {
     ]);
     expect(tree.map((n) => n.name)).toEqual(['Orphan', 'Shelf']);
     expect(tree[1]?.children.map((n) => n.name)).toEqual(['B-2', 'B-10']);
+  });
+});
+
+describe('labelPlaces', () => {
+  it('lists bins, shelves and spots, the unlabelled ones first, with where they are', () => {
+    const places = labelPlaces(
+      [
+        { id: 'r', parent_id: null, kind: 'region', name: 'Kootenays' },
+        { id: 's', parent_id: 'r', kind: 'site', name: 'Nelson unit' },
+        { id: 'l', parent_id: 's', kind: 'locker', name: 'Lockers A' },
+        { id: 'a1', parent_id: 'l', kind: 'shelf', name: 'A1' },
+        { id: 'b10', parent_id: 'a1', kind: 'bin', name: 'B-10' },
+        { id: 'b2', parent_id: 'a1', kind: 'bin', name: 'B-2' },
+      ],
+      [{ code: 'K7MPQ2XZ', target_id: 'a1' }],
+    );
+    expect(places.map((p) => [p.name, p.code])).toEqual([
+      ['B-2', null],
+      ['B-10', null],
+      ['A1', 'K7MPQ2XZ'],
+    ]);
+    expect(places[0]?.within).toBe('Nelson unit, Lockers A, A1');
   });
 });

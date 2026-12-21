@@ -1,6 +1,6 @@
 import { buildLocationTree, listLocations, type LocationNode } from '@storage/api';
 import { requireTeam } from '@/lib/auth';
-import { NodeForms } from './node-forms';
+import { AddRegionForm, NodeForms } from './node-forms';
 
 export const metadata = { title: 'Locations' };
 
@@ -84,13 +84,23 @@ export default async function LocationsPage() {
       <h1 className="font-display text-3xl font-bold">Locations</h1>
       <p className="mt-1 text-muted">
         The location tree: region, site, lockers, shelves, bins and oversized spots. Bins move
-        between shelves by scanning in the staff app.
+        between shelves by scanning in the staff app. To put a label on a bin, shelf or spot, use
+        Label a bin or shelf in the staff app.
       </p>
-      <ul className="mt-6 flex flex-col gap-1 rounded-xl border border-line bg-white p-4">
-        {tree.map((n) => (
-          <Node key={n.id} node={n} />
-        ))}
-      </ul>
+      {tree.length === 0 ? (
+        <p className="mt-6">
+          No locations yet. Add a region, then a site inside it, then lockers, shelves and bins.
+        </p>
+      ) : (
+        <ul className="mt-6 flex flex-col gap-1 rounded-xl border border-line bg-white p-4">
+          {tree.map((n) => (
+            <Node key={n.id} node={n} />
+          ))}
+        </ul>
+      )}
+      <div className="mt-6">
+        <AddRegionForm first={tree.length === 0} />
+      </div>
     </>
   );
 }

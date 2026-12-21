@@ -10,7 +10,8 @@ const kind = z.enum(['region', 'site', 'locker', 'shelf', 'bin', 'spot']);
 const zone = z.enum(['front', 'back', '']).transform((z) => z || null);
 
 const addSchema = z.object({
-  parent_id: z.string().uuid(),
+  // Only a region has no parent; the database refuses anything else.
+  parent_id: z.union([z.string().uuid(), z.literal('')]).transform((id) => id || null),
   kind,
   name: z.string().trim().min(1, 'Give it a name').max(60),
   zone,

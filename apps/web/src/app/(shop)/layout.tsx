@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { FooterReturns } from './returns';
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -14,7 +16,10 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
       {children}
       <footer className="mx-auto max-w-5xl px-5 py-10 text-sm text-muted">
         Everything here is stored at our unit in Nelson. Pay online, then pick it up at a time you
-        choose. Returns within 14 days.
+        choose.
+        <Suspense>
+          <FooterReturns />
+        </Suspense>
       </footer>
     </>
   );

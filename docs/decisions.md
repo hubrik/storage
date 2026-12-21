@@ -38,7 +38,7 @@ An independent review of the Phase 0–1 SQL found nothing critical: no path let
 - **Functions are closed until granted.** Every `private` function had Postgres's default EXECUTE for PUBLIC. They were not reachable through the API (only `public` is exposed), but they would be the moment anything exposed them. Now only the role checks RLS needs, and pure helpers that read no data, are executable, and new functions start closed.
 - **Staff can no longer move a bin by editing `locations.parent_id`.** That skipped the scan log. Staff can rename and re-zone; moves go through `move_bin_to_shelf`.
 - **Oversized items cannot be put in a bin by editing the size.** A trigger checks it.
-- **Photo records** always record the signed-in user as the uploader, must point into the item's folder, and staff can add only intake or listing photos.
+- **Photo records** always record the signed-in user as the uploader, must point into the item's folder, and staff can add intake, listing and door photos (staff and admins sometimes do the pickup themselves).
 - **Drivers no longer read the location tree.** Phase 4 gives them their pickups only.
 - **A retired item label no longer opens the owner's item.**
 - The `inventory` view is select-only for clients.
@@ -275,3 +275,11 @@ Accepted for the pilot, not changed:
   - Still to set up before the dry run:
     - Function secrets that need your accounts: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` from a Stripe sandbox, `RESEND_API_KEY` and `EMAIL_FROM`, the eBay sandbox keys and policy ids, and `SITE_URL` once the web app is hosted.
     - Staging's auth email settings.
+
+## Gaps from staging testing (December 2026)
+
+- **Receiving a pickup takes a photo.** Picked-up things never had a shop photo, because door photos are private. **Receive a pickup** now takes one after each scan, saved as an `intake` photo. With no signal the phone cannot tell which thing a label is on, so it stores the thing without a photo; scanning it again later adds one.
+- **Labels go on bins, shelves and spots in the staff app** (**Label a bin or shelf**), through the existing `bind_label`. It needs a connection, because it is set-up work done before the day starts.
+- **The shop reads the return period** through `return_window_days()`, the only setting visitors can see. When it is 0 or cannot be read, the shop says nothing about returns.
+- **Sold things stay `sold` when pulled**, so the pick list counts a sold thing as pulled once it is on a shelf.
+- **Time zone data matters.** BC stopped changing its clocks in 2026 and stays at UTC-7. A Node release with older time zone data saves collection times an hour late in winter, so run the web app on a current Node.

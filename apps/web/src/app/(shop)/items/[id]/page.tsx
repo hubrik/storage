@@ -7,6 +7,7 @@ import { formatCents } from '@storage/core';
 import { env } from '@/lib/env';
 import { photoBase, publicClient } from '@/lib/supabase/public';
 import { ListingPhoto } from '../../photo';
+import { returnPeriod } from '../../returns';
 import { BuyButton } from './buy-button';
 
 type Props = { params: Promise<{ id: string }> };
@@ -32,6 +33,7 @@ export default async function ItemPage({ params }: Props) {
   const { id } = await params;
   const item = await getStorefrontItem(publicClient(), id);
   if (!item) notFound();
+  const returns = await returnPeriod();
   const price = formatCents(item.price);
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -80,7 +82,7 @@ export default async function ItemPage({ params }: Props) {
           <BuyButton itemId={item.id} price={price} />
           <ul className="mt-6 space-y-1 text-sm text-muted">
             <li>Pick it up at our unit in Nelson at a time you book after paying.</li>
-            <li>Return it within 14 days for a full refund.</li>
+            {returns && <li>Return it within {returns} for a full refund.</li>}
           </ul>
         </div>
       </div>

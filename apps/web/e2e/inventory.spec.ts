@@ -68,6 +68,22 @@ test.describe('back office inventory', () => {
     await expect(form.getByText(`Added T${suffix}-1 to T${suffix}-2.`)).toBeVisible();
     await expect(page.getByText(`T${suffix}-2`, { exact: true })).toBeVisible();
   });
+
+  test('a region can be added with nothing above it, then a site inside it', async ({ page }) => {
+    const name = `Region ${Date.now().toString(36)}`;
+    await page.getByRole('link', { name: 'Locations' }).click();
+    await page.getByLabel('New region').fill(name);
+    await page.getByRole('button', { name: 'Add region' }).click();
+    await expect(page.getByText(`Added ${name}.`)).toBeVisible();
+    await page.getByText(`Edit ${name}`, { exact: true }).click();
+    const form = page.locator('details[open]');
+    await form.getByLabel('Name', { exact: true }).last().fill('Test site');
+    await form.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(form.getByText('Added Test site.')).toBeVisible();
+    await page.getByLabel('New region').fill(name);
+    await page.getByRole('button', { name: 'Add region' }).click();
+    await expect(page.getByText('That name is already used here.')).toBeVisible();
+  });
 });
 
 test('a scanned label opens a useful page for anyone', async ({ browser }) => {
