@@ -2,8 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createStorageClient } from '@storage/api';
 import { AppState, Platform } from 'react-native';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+/** False in a build made without a server address (EAS environment variables not set yet). */
+export const serverConfigured = !!(
+  process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+);
+// The client cannot be created without a URL; an unconfigured build shows a notice instead.
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://not-configured.invalid';
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'not-configured';
 
 export const supabase = createStorageClient(url, key, {
   auth: {

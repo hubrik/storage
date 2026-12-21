@@ -1,9 +1,10 @@
 import { Sentry } from '@/lib/sentry';
+import { serverConfigured } from '@/lib/supabase';
 import { colors } from '@storage/ui';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { fontAssets } from '@/lib/fonts';
 import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -43,8 +44,25 @@ function RootStack() {
   );
 }
 
+function NotConfigured() {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: colors.paper }}>
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 24, fontWeight: '700', color: colors.ink, marginBottom: 12 }}
+      >
+        This test build is not connected yet
+      </Text>
+      <Text style={{ fontSize: 17, color: colors.ink }}>
+        It was built without a server address. Ask the Storage.ai team for a newer build.
+      </Text>
+    </View>
+  );
+}
+
 function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
+  if (!serverConfigured) return <NotConfigured />;
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
   return (
     <SessionProvider>

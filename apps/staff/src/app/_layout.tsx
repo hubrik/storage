@@ -1,8 +1,9 @@
 import { Sentry } from '@/lib/sentry';
+import { serverConfigured } from '@/lib/supabase';
 import { colors } from '@storage/ui';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { FeedbackProvider } from '@/lib/feedback';
 import { QueueProvider } from '@/lib/queue';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -48,7 +49,24 @@ function RootStack() {
   );
 }
 
+function NotConfigured() {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: colors.paper }}>
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 24, fontWeight: '700', color: colors.ink, marginBottom: 12 }}
+      >
+        This test build is not connected yet
+      </Text>
+      <Text style={{ fontSize: 17, color: colors.ink }}>
+        It was built without a server address. Ask the Storage.ai team for a newer build.
+      </Text>
+    </View>
+  );
+}
+
 function RootLayout() {
+  if (!serverConfigured) return <NotConfigured />;
   return (
     <SessionProvider>
       <FeedbackProvider>
