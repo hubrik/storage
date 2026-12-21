@@ -252,7 +252,9 @@ Accepted for the pilot, not changed:
   - Both apps export production bundles for iOS and Android.
   - A local Android release build of the customer app (`expo prebuild` + `gradlew assembleRelease`) compiles. On a fresh emulator it installs, starts in about 2.4 seconds, and shows the sign-in screen with no crash or JavaScript errors.
 
-  The build first failed: Sentry's build step uploads source maps and fails the whole build without `SENTRY_AUTH_TOKEN`. Every EAS profile now sets `SENTRY_ALLOW_FAILURE=true`, so a missing token warns instead of failing. Set the token in EAS to get readable native stack traces.
+  Sentry's build steps upload source maps, and without a Sentry token and organisation they fail. On iOS that is worse than a failed build: Sentry's CLI wraps the JavaScript bundling step, so if it is told to tolerate failure (`SENTRY_ALLOW_FAILURE`) the build "succeeds" with no JavaScript bundle and the app crashes on launch. I hit this with my first fix and caught it on the simulator. Every EAS profile now sets `SENTRY_DISABLE_AUTO_UPLOAD=true` instead, which runs the normal bundling and skips the upload.
+  - Builds checked locally after the fix: the customer and staff apps as Android release builds and as iOS simulator release builds. Each installs and opens to its sign-in screen with no crash.
+  - To get readable native stack traces in Sentry, set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` as EAS environment variables and remove `SENTRY_DISABLE_AUTO_UPLOAD` from `eas.json`. Then check that a build still opens.
 
   Two limits:
   - Release builds refuse plain HTTP. The local stack (`http://127.0.0.1`) is unreachable from a release build, but staging and production Supabase are HTTPS.
