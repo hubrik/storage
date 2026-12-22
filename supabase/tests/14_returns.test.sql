@@ -26,8 +26,8 @@ select ok(exists (select 1 from private.item_transitions where from_status = 'ha
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select public.record_storefront_payment('cs_r', 'pi_r', (select id from ids where k = 'bike'), 6000,
   (select id from ids where k = 'buyer'), 'Ray Buyer', 'ray@buyer.test', null);
-insert into public.collection_windows (id, starts_at, ends_at, capacity)
-values (:win, now() + interval '2 days', now() + interval '2 days 2 hours', 1);
+insert into public.collection_windows (id, site_id, starts_at, ends_at, capacity)
+values (:win, '10000000-0000-4000-a000-000000000002', now() + interval '2 days', now() + interval '2 days 2 hours', 1);
 select public.book_buyer_collection((select id from ids where k = 'buyer'), :win);
 select set_config('request.jwt.claims', '', true);
 select tests.act_as(:staff);

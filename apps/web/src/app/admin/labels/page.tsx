@@ -1,4 +1,5 @@
 import { listLabelBatches } from '@storage/api';
+import { OFFICE_TZ } from '@storage/core';
 import { requireTeam } from '@/lib/auth';
 import { BatchForm } from './batch-form';
 
@@ -7,7 +8,7 @@ export const metadata = { title: 'Labels' };
 const when = new Intl.DateTimeFormat('en-CA', {
   dateStyle: 'medium',
   timeStyle: 'short',
-  timeZone: 'America/Vancouver',
+  timeZone: OFFICE_TZ,
 });
 
 export default async function LabelsPage() {

@@ -58,6 +58,8 @@ const signer = new Stripe('sk_test_local_stand_in');
 const stripe = new StripeStandIn();
 const jpeg = async () => new TextEncoder().encode('jpeg').buffer as ArrayBuffer;
 const DRIVER_ID = '00000000-0000-4000-a000-000000000003';
+/** The seeded site. */
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
 const vancouverDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
 
 async function stripeSends(type: string, object: unknown) {
@@ -164,11 +166,12 @@ describe('pilot dry run', () => {
 
     // --- They read and accept the storage agreement, then book a pickup with three things.
     await acceptAgreement(dee, (await getLegalDocument(dee, 'agreement')).version);
-    const [date] = await getPickupDates(dee);
+    const [date] = await getPickupDates(dee, SITE_ID);
     const pickupId = randomUUID();
     const [skis, chair, kayak] = [randomUUID(), randomUUID(), randomUUID()];
     await bookPickup(dee, {
       pickupId,
+      siteId: SITE_ID,
       date: date!,
       address: '12 Baker St, Nelson',
       things: [
@@ -271,11 +274,12 @@ describe('pilot dry run', () => {
     const start = new Date(Date.now() + 2 * 86_400_000);
     start.setUTCMinutes(0, 0, 0);
     await createCollectionWindow(admin, {
+      siteId: SITE_ID,
       startsAt: start.toISOString(),
       endsAt: new Date(start.getTime() + 2 * 3_600_000).toISOString(),
       capacity: 10,
     });
-    const slot = (await getCollectionSlots(dee)).find(
+    const slot = (await getCollectionSlots(dee, chair)).find(
       (s) => s.starts_at && new Date(s.starts_at).getTime() === start.getTime(),
     )!;
     // Bea books from the link in her email; staff book for Finn from Back office → Orders.
@@ -295,7 +299,7 @@ describe('pilot dry run', () => {
     await bookCollection(dee, { bookingId: randomUUID(), windowId: slot.id, itemIds: [chair] });
 
     // Staff work the pick list, then hand everything over.
-    const picks = (await getPickList(staff, vancouverDate(start))).map((r) => r.item_id);
+    const picks = (await getPickList(staff, SITE_ID, vancouverDate(start))).map((r) => r.item_id);
     expect(picks).toEqual(expect.arrayContaining([skis, kayak, chair]));
     await pullItem(staff, chair, collectionShelfCode);
     for (const code of [skisCode, kayakCode, chairCode]) await handOver(staff, code);

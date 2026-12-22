@@ -1,4 +1,11 @@
-import { listingPhotoUrl, listingTask, listListings, type ListingRow } from '@storage/api';
+import {
+  listingPhotoUrl,
+  listingTask,
+  listListings,
+  listLocations,
+  siteOf,
+  type ListingRow,
+} from '@storage/api';
 import { formatCents } from '@storage/core';
 import { env } from '@/lib/env';
 import { requireTeam } from '@/lib/auth';
@@ -54,7 +61,10 @@ function Section({
 
 export default async function ListingsPage() {
   const { supabase } = await requireTeam();
-  const listings = await listListings(supabase);
+  const [listings, locations] = await Promise.all([
+    listListings(supabase),
+    listLocations(supabase),
+  ]);
   const by = (task: ReturnType<typeof listingTask>) =>
     listings.filter((l) => listingTask(l) === task);
   const card = 'rounded-xl border border-line bg-white p-4';
@@ -107,6 +117,7 @@ export default async function ListingsPage() {
       <Section title="Post on Facebook" empty="Nothing waiting to be posted.">
         {[...by('post'), ...by('update_post')].map((l) => {
           const price = l.item?.list_price ? formatCents(l.item.list_price) : '';
+          const city = siteOf(locations, l.item?.location_id ?? null)?.city?.trim();
           return (
             <li key={l.id} className={`${card} space-y-3`}>
               <p className="font-semibold">
@@ -120,7 +131,7 @@ export default async function ListingsPage() {
                 <CopyButton text={title(l)} what="title" />
                 <CopyButton text={price.replace('$', '')} what="price" />
                 <CopyButton
-                  text={`${l.item?.description ?? title(l)}\n\nPick up in Nelson, BC.`}
+                  text={`${l.item?.description ?? title(l)}${city ? `\n\nPick up in ${city}.` : ''}`}
                   what="description"
                 />
               </div>

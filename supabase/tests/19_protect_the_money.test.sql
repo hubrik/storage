@@ -153,8 +153,8 @@ delete from public.pickup_items; delete from public.pickups;
 update public.settings set card_required = true;
 update public.profiles set stripe_payment_method_id = null where id = :jordan;
 create function pg_temp.book() returns void language sql as $$
-  insert into public.pickups (customer_id, pickup_date, address)
-  values ('00000000-0000-4000-a000-000000000012', current_date + 7, '12 Baker St, Nelson') $$;
+  insert into public.pickups (site_id, customer_id, pickup_date, address)
+  values ('10000000-0000-4000-a000-000000000002', '00000000-0000-4000-a000-000000000012', current_date + 7, '12 Baker St, Nelson') $$;
 select throws_ok($$ select pg_temp.book() $$, '22023', 'Add a card for your bill first', 'no card, no pickup');
 update public.profiles set stripe_payment_method_id = 'pm_x' where id = :jordan;
 select lives_ok($$ select pg_temp.book() $$, 'with a card it books');
