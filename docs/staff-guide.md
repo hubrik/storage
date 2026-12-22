@@ -52,10 +52,12 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 1. **Back office → Collection** sets the collection times. Customers and buyers book from those.
 2. On the day, **Staff app → Pick list** shows everything booked, grouped by shelf. Scan each thing as you pull it.
 3. When the person arrives, **Hand over**: scan each thing. The app shows its photo, who it is for and anything they still owe (Facebook buyers pay now). If it is the right one, tap **Hand over**. That closes it out. If not, tap **Not this one**: nothing happens until you confirm.
+4. **Owes … on past bills** means an earlier bill was not paid. Ask them to add or change their card in the app, under Account, and check with an admin before you hand it over. The app does not stop you.
+5. A thing whose buyer disputed the payment cannot be handed over. Tell the buyer an admin will be in touch.
 
 ## Selling
 
-- Customers choose what to sell and their price in the app. It appears in the shop at once.
+- Customers choose what to sell and their price in the app. It appears in the shop at once. The lowest price allowed is in **Back office → Settings** ($45 to start with). Smaller things sell better together, as one lot.
 - A thing says "Photo coming soon" in the shop? **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:
   - **Sync problems**: eBay refused or failed. The reason is shown. Fix the thing (usually a photo or details), then **Retry**.
@@ -70,6 +72,8 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 - **Back office → Orders** lists shop, eBay and Facebook sales.
 - **Cancel and refund** (with a reason) is for orders not yet collected. It refunds the buyer, takes the sale back off the owner's credit and puts the thing back up for sale.
 - **Take back and refund** (with a reason) is for a thing the buyer collected and brings back within the return window. It shows on a collected order until the window ends.
+- **A disputed payment** means the buyer asked their bank for the money back. Admins get an email, and the order shows the date to answer by. Answer in the Stripe dashboard with the photos, the sign-off and any messages. Until the bank decides, the thing cannot be handed over and the owner cannot be paid out for it. If we lose, the sale comes off the owner's credit by itself. If we win, everything carries on.
+- **Refund from the Orders page, not from Stripe.** A full refund made in Stripe still undoes the sale here. A part refund only shows on the order: add an adjustment if the owner should share it.
 
 ## A buyer returns something after handover
 
@@ -80,9 +84,10 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 
 ## Money (admins)
 
-- **Billing**: monthly bills go out on the 1st and the card on file is charged. Credit from sales is used first. Failed charges are listed with the reason; the customer is emailed.
+- **Billing**: monthly bills go out on the 1st and the card on file is charged. Credit from sales is used first. Every bill is emailed. Failed charges are listed with the reason, and the customer gets an email that says how to fix it.
 - **Adjustments**: credits or charges with a note, for goodwill or mistakes. They show on the customer's next bill.
 - **Payouts**: customers ask to be paid their available credit. Check the request, then **Approve**. The money goes to their bank through Stripe.
+- **Cards**: customers must save a card before their first pickup. **Settings** can turn that off.
 
 ## Feedback
 

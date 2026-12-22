@@ -1,5 +1,12 @@
 // At the counter: scan the thing, check it is the right one for the right person, then hand it over.
-import { ActionError, checkHandover, handOver, photoUrls, type HandoverCheck } from '@storage/api';
+import {
+  ActionError,
+  checkHandover,
+  getHandoverUnpaid,
+  handOver,
+  photoUrls,
+  type HandoverCheck,
+} from '@storage/api';
 import { formatCents } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import { router } from 'expo-router';
@@ -12,7 +19,7 @@ import { useFeedback } from '@/lib/feedback';
 import { supabase } from '@/lib/supabase';
 
 type Result = { ok: boolean; text: string };
-type Checking = { code: string; thing: HandoverCheck; photo?: string };
+type Checking = { code: string; thing: HandoverCheck; unpaid: number; photo?: string };
 
 function reason(e: unknown): string {
   if (!(e instanceof ActionError)) return 'No signal. Try again in a moment.';
@@ -44,11 +51,14 @@ export default function HandOver() {
     setResult(undefined);
     setError(undefined);
     try {
-      const thing = await checkHandover(supabase, code);
+      const [thing, unpaid] = await Promise.all([
+        checkHandover(supabase, code),
+        getHandoverUnpaid(supabase, code),
+      ]);
       const path = thing.photo_path;
       const urls = path ? await photoUrls(supabase, [path]).catch(() => undefined) : undefined;
       feedback.ok();
-      setChecking({ code, thing, photo: path ? urls?.[path] : undefined });
+      setChecking({ code, thing, unpaid, photo: path ? urls?.[path] : undefined });
     } catch (e) {
       feedback.error();
       setResult({ ok: false, text: reason(e) });
@@ -105,6 +115,19 @@ export default function HandOver() {
                   Take {formatCents(checking.thing.amount_due)} first
                 </Text>
                 <Body>Facebook buyers pay when they collect.</Body>
+              </View>
+            ) : checking.unpaid > 0 ? (
+              <View
+                accessibilityRole="alert"
+                style={{ padding: 16, borderRadius: radii.lg, backgroundColor: colors.saleTint }}
+              >
+                <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink }}>
+                  Owes {formatCents(checking.unpaid)} on past bills
+                </Text>
+                <Body>
+                  Ask them to add or change their card in the app, under Account. Check with an
+                  admin before you hand it over.
+                </Body>
               </View>
             ) : (
               <Body>Nothing to pay.</Body>

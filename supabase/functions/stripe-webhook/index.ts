@@ -2,15 +2,16 @@
 // ignores repeats; every handler is also safe to run twice.
 import { adminClient } from '../_shared/auth.ts';
 import { errorResponse, json, requireEnv } from '../_shared/http.ts';
-import { storefrontPaid } from '../_shared/storefront.ts';
+import { STOREFRONT, storefrontPaid } from '../_shared/storefront.ts';
 import { cryptoProvider, Stripe, stripeClient } from '../_shared/stripe.ts';
 import { serve } from '../_shared/sentry.ts';
 
 type Db = ReturnType<typeof adminClient>;
 
 async function rpc(db: Db, fn: string, args: Record<string, unknown>) {
-  const { error } = await db.rpc(fn, args);
+  const { data, error } = await db.rpc(fn, args);
   if (error) throw new Error(`${fn}: ${error.message}`);
+  return data as unknown;
 }
 
 async function cardSaved(stripe: Stripe, db: Db, session: Stripe.Checkout.Session) {
@@ -76,6 +77,50 @@ async function reversed(
   });
 }
 
+const idOf = (x: string | { id: string } | null) => (typeof x === 'string' ? x : x?.id);
+
+/** A buyer or customer asked their bank for the money back, or the bank has decided. */
+async function disputed(stripe: Stripe, db: Db, dispute: Stripe.Dispute) {
+  const paymentIntent = idOf(dispute.payment_intent);
+  if (!paymentIntent) return;
+  const { status } = dispute;
+  const state = ['won', 'warning_closed', 'prevented'].includes(status)
+    ? 'won'
+    : status === 'lost'
+      ? 'lost'
+      : 'open';
+  const due = dispute.evidence_details?.due_by;
+  const shop = await rpc(db, 'record_order_dispute', {
+    p_payment_intent_id: paymentIntent,
+    p_dispute_id: dispute.id,
+    p_state: state,
+    p_amount: dispute.amount,
+    p_due_at: due ? new Date(due * 1000).toISOString() : null,
+  });
+  if (shop) return;
+
+  // A bill: Stripe takes the money when a dispute opens and gives it back if we win. An inquiry
+  // (warning_...) takes nothing.
+  if (state === 'won') {
+    const customer = idOf((await stripe.paymentIntents.retrieve(paymentIntent)).customer);
+    if (!customer) return;
+    await rpc(db, 'record_card_dispute_won', {
+      p_stripe_customer_id: customer,
+      p_reference: `dispute:${dispute.id}`,
+    });
+    return;
+  }
+  if (status.startsWith('warning_')) return;
+  await reversed(
+    stripe,
+    db,
+    paymentIntent,
+    `dispute:${dispute.id}`,
+    dispute.amount,
+    'Card payment disputed',
+  );
+}
+
 async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
   // Events from connected accounts are not about our customers' bills.
   if (event.account) return;
@@ -110,26 +155,31 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
     }
     case 'refund.created': {
       const refund = event.data.object;
+      // Refunds this app made carry the order they belong to; cancel-order records those itself.
+      if (refund.metadata?.order_id || refund.metadata?.kind === STOREFRONT) return;
+      const paymentIntent = idOf(refund.payment_intent);
+      if (!paymentIntent) return;
+      const shop = await rpc(db, 'record_order_refund', {
+        p_payment_intent_id: paymentIntent,
+        p_refund_id: refund.id,
+        p_amount: refund.amount,
+      });
+      if (shop) return;
       return reversed(
         stripe,
         db,
-        refund.payment_intent,
+        paymentIntent,
         `refund:${refund.id}`,
         refund.amount,
         'Card payment refunded',
       );
     }
-    case 'charge.dispute.created': {
-      const dispute = event.data.object;
-      return reversed(
-        stripe,
-        db,
-        dispute.payment_intent,
-        `dispute:${dispute.id}`,
-        dispute.amount,
-        'Card payment disputed',
-      );
-    }
+    case 'charge.dispute.created':
+    case 'charge.dispute.updated':
+    case 'charge.dispute.funds_withdrawn':
+    case 'charge.dispute.funds_reinstated':
+    case 'charge.dispute.closed':
+      return disputed(stripe, db, event.data.object);
     default:
       return;
   }

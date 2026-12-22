@@ -6,17 +6,17 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { type } from '@/lib/fonts';
 
 const STEP = 500;
-export const MIN_PRICE = 100;
+const MIN_PRICE = 100;
 
 /** What someone types on a phone: "45", "45.", "1,200" or "12,50". */
-function toCents(text: string): number | null {
+function toCents(text: string, min: number): number | null {
   const cents = parseDollars(
     text
       .replace(/,(?=\d{3}(\D|$))/g, '')
       .replace(',', '.')
       .replace(/\.$/, ''),
   );
-  return cents != null && cents >= MIN_PRICE ? cents : null;
+  return cents != null && cents >= min ? cents : null;
 }
 const toText = (cents: number) => formatCents(cents).replace(/[$,\s]/g, '');
 
@@ -24,12 +24,15 @@ export function PriceField({
   label,
   value,
   onChange,
+  min = MIN_PRICE,
   max,
   big,
 }: {
   label: string;
   value: number | null;
   onChange: (cents: number | null) => void;
+  /** From Settings: a sale below it is not worth doing. */
+  min?: number;
   max?: number;
   big?: boolean;
 }) {
@@ -37,7 +40,7 @@ export function PriceField({
   const [typed, setTyped] = useState<string>();
 
   function step(by: number) {
-    const next = Math.max(MIN_PRICE, (value ?? 0) + by);
+    const next = Math.max(min, (value ?? 0) + by);
     setTyped(undefined);
     onChange(max != null ? Math.min(max, next) : next);
   }
@@ -56,7 +59,7 @@ export function PriceField({
             value={typed ?? (value != null ? toText(value) : '')}
             onChangeText={(text) => {
               setTyped(text);
-              onChange(toCents(text));
+              onChange(toCents(text, min));
             }}
             onBlur={() => {
               if (value != null) setTyped(undefined);
@@ -83,7 +86,7 @@ export function PriceField({
       </View>
       {value == null && (
         <Text accessibilityRole="alert" style={styles.error}>
-          Type a price of $1 or more.
+          Type a price of {formatCents(min)} or more.
         </Text>
       )}
     </View>

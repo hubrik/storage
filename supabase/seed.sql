@@ -116,6 +116,10 @@ select distinct on (i.location_id) i.owner_id, i.location_id,
   date_trunc('month', now()) - interval '2 months'
 from public.items i join public.locations l on l.id = i.location_id;
 
+-- Local tests sell cheap things, and nobody here can fill in Stripe's card page.
+-- The rules themselves are tested in 19_protect_the_money.test.sql.
+update public.settings set minimum_price_cents = 100, card_required = false;
+
 -- Phase 4: collection times over the next week, and a booked pickup for Jordan on the next pickup day.
 insert into public.collection_windows (starts_at, ends_at, capacity)
 select ((private.local_today() + d)::timestamp + interval '10 hours') at time zone 'America/Vancouver',

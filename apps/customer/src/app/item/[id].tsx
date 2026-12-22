@@ -86,8 +86,12 @@ export default function ItemScreen() {
   const details = useItemDetails(id);
   const { start: startDetails, flush } = details;
   const [choice, setChoice] = useState<Choice>('stored');
-  const [price, setPrice] = useState<number | null>(5000);
-  const [floor, setFloor] = useState<number | null>(4000);
+  const [minPrice, setMinPrice] = useState(100);
+  const [askedPrice, setAskedPrice] = useState<number | null>(5000);
+  const [askedFloor, setAskedFloor] = useState<number | null>(4000);
+  // A price from before, or the one offered to start with, is never below what we accept.
+  const price = askedPrice == null ? null : Math.max(askedPrice, minPrice);
+  const floor = askedFloor == null ? null : Math.max(askedFloor, minPrice);
   const [slots, setSlots] = useState<CollectionSlot[]>([]);
   const [slot, setSlot] = useState<string>();
   const [changingTime, setChangingTime] = useState(false);
@@ -124,17 +128,21 @@ export default function ItemScreen() {
         show(next);
         startDetails(next);
         setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
-        if (next.list_price) setPrice(next.list_price);
-        if (next.floor_price) setFloor(next.floor_price);
+        if (next.list_price) setAskedPrice(next.list_price);
+        if (next.floor_price) setAskedFloor(next.floor_price);
       })
       .catch(() => setLoadError('Could not open this item.'));
     supabase
       .from('settings')
-      .select('commission_rate_bps')
+      .select('commission_rate_bps, minimum_price_cents')
       .single()
       .then(({ data }) => {
-        const parsed = settingsSchema.pick({ commission_rate_bps: true }).safeParse(data);
-        if (parsed.success) setCommissionBps(parsed.data.commission_rate_bps);
+        const parsed = settingsSchema
+          .pick({ commission_rate_bps: true, minimum_price_cents: true })
+          .safeParse(data);
+        if (!parsed.success) return;
+        setCommissionBps(parsed.data.commission_rate_bps);
+        setMinPrice(parsed.data.minimum_price_cents);
       });
   }, [id, show, startDetails, loadTimes]);
 
@@ -540,7 +548,13 @@ export default function ItemScreen() {
 
             {choice === 'for_sale' && (
               <View style={styles.sellBox}>
-                <PriceField label="Your price" value={price} onChange={setPrice} big />
+                <PriceField
+                  label="Your price"
+                  value={price}
+                  min={minPrice}
+                  onChange={setAskedPrice}
+                  big
+                />
                 {price != null && (
                   <Text style={styles.youGet}>
                     You get {formatCents(sellerShare(price, commissionBps))} after the{' '}
@@ -550,12 +564,15 @@ export default function ItemScreen() {
                 <PriceField
                   label="Lowest price you would take"
                   value={floor != null && price != null ? Math.min(floor, price) : floor}
+                  min={minPrice}
                   max={price ?? undefined}
-                  onChange={setFloor}
+                  onChange={setAskedFloor}
                 />
                 <Text style={styles.choiceSub}>
                   We never sell for less than this. Your share comes off your bill first, then goes
                   to you.
+                  {minPrice > 100 &&
+                    ` We sell things for ${formatCents(minPrice)} or more. Put smaller things together and sell them as one lot.`}
                 </Text>
               </View>
             )}

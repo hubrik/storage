@@ -124,6 +124,17 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <Field
+          label="Lowest price for a thing ($)"
+          hint="Customers cannot sell for less. Things already for sale keep their price."
+        >
+          <input
+            name="minimum_price"
+            defaultValue={dollars(s.minimum_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
       </fieldset>
       <fieldset
         disabled={!editable}
@@ -138,7 +149,7 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
-        <Field label="Tax on sales (%)" hint="0 until an accountant confirms.">
+        <Field label="Tax on sales (%)" hint="Saved, but not charged on sales yet.">
           <input
             name="sales_tax"
             defaultValue={percent(s.sales_tax_rate_bps)}
@@ -153,6 +164,15 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
+          <input
+            type="checkbox"
+            name="card_required"
+            defaultChecked={s.card_required}
+            className="size-5"
+          />
+          Customers save a card before booking a pickup
+        </label>
       </fieldset>
       {editable && (
         <div className="flex items-center gap-3">

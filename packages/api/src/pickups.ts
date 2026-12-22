@@ -285,6 +285,13 @@ export async function checkHandover(db: StorageClient, itemCode: string): Promis
   return handoverCheckSchema.parse(data);
 }
 
+/** What the owner collecting this thing has not paid from earlier bills, in cents; 0 for a buyer. */
+export async function getHandoverUnpaid(db: StorageClient, itemCode: string): Promise<number> {
+  const { data, error } = await db.rpc('handover_unpaid', { p_item_code: itemCode });
+  if (error) fail(error);
+  return z.number().int().parse(data);
+}
+
 export async function handOver(db: StorageClient, itemCode: string) {
   const { data, error } = await db.rpc('hand_over', { p_item_code: itemCode });
   if (error) fail(error);

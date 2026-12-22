@@ -775,6 +775,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          dispute_amount: number | null;
+          dispute_due_at: string | null;
+          dispute_id: string | null;
+          dispute_status: string | null;
           external_order_id: string | null;
           id: string;
           item_id: string;
@@ -787,6 +791,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
+          stripe_refunds: Json;
           updated_at: string;
         };
         ComputedFields: never;
@@ -798,6 +803,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees?: number;
           created_at?: string;
+          dispute_amount?: number | null;
+          dispute_due_at?: string | null;
+          dispute_id?: string | null;
+          dispute_status?: string | null;
           external_order_id?: string | null;
           id?: string;
           item_id: string;
@@ -810,6 +819,7 @@ export type Database = {
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_refund_id?: string | null;
+          stripe_refunds?: Json;
           updated_at?: string;
         };
         Update: {
@@ -820,6 +830,10 @@ export type Database = {
           channel?: Database['public']['Enums']['sales_channel'];
           channel_fees?: number;
           created_at?: string;
+          dispute_amount?: number | null;
+          dispute_due_at?: string | null;
+          dispute_id?: string | null;
+          dispute_status?: string | null;
           external_order_id?: string | null;
           id?: string;
           item_id?: string;
@@ -832,6 +846,7 @@ export type Database = {
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_refund_id?: string | null;
+          stripe_refunds?: Json;
           updated_at?: string;
         };
         Relationships: [
@@ -1278,12 +1293,14 @@ export type Database = {
       settings: {
         Row: {
           bin_price_cents: number;
+          card_required: boolean;
           commission_rate_bps: number;
           created_at: string;
           ebay_enabled: boolean;
           facebook_enabled: boolean;
           id: boolean;
           intake_fee_cents: number;
+          minimum_price_cents: number;
           oversized_price_cents: number;
           payment_retry_days: number[];
           payout_minimum_cents: number;
@@ -1298,12 +1315,14 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           bin_price_cents?: number;
+          card_required?: boolean;
           commission_rate_bps?: number;
           created_at?: string;
           ebay_enabled?: boolean;
           facebook_enabled?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
+          minimum_price_cents?: number;
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
@@ -1317,12 +1336,14 @@ export type Database = {
         };
         Update: {
           bin_price_cents?: number;
+          card_required?: boolean;
           commission_rate_bps?: number;
           created_at?: string;
           ebay_enabled?: boolean;
           facebook_enabled?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
+          minimum_price_cents?: number;
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
@@ -1810,6 +1831,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          dispute_amount: number | null;
+          dispute_due_at: string | null;
+          dispute_id: string | null;
+          dispute_status: string | null;
           external_order_id: string | null;
           id: string;
           item_id: string;
@@ -1822,6 +1847,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
+          stripe_refunds: Json;
           updated_at: string;
         };
         SetofOptions: {
@@ -2104,6 +2130,7 @@ export type Database = {
         };
       };
       handover_check: { Args: { p_item_code: string }; Returns: Json };
+      handover_unpaid: { Args: { p_item_code: string }; Returns: number };
       hit_rate_limit: {
         Args: { p_key: string; p_max: number; p_seconds: number };
         Returns: boolean;
@@ -2373,6 +2400,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_card_dispute_won: {
+        Args: { p_reference: string; p_stripe_customer_id: string };
+        Returns: undefined;
+      };
       record_card_reversal: {
         Args: {
           p_amount: number;
@@ -2422,6 +2453,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          dispute_amount: number | null;
+          dispute_due_at: string | null;
+          dispute_id: string | null;
+          dispute_status: string | null;
           external_order_id: string | null;
           id: string;
           item_id: string;
@@ -2434,6 +2469,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
+          stripe_refunds: Json;
           updated_at: string;
         };
         SetofOptions: {
@@ -2442,6 +2478,20 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      record_order_dispute: {
+        Args: {
+          p_amount: number;
+          p_dispute_id: string;
+          p_due_at?: string;
+          p_payment_intent_id: string;
+          p_state: string;
+        };
+        Returns: boolean;
+      };
+      record_order_refund: {
+        Args: { p_amount: number; p_payment_intent_id: string; p_refund_id: string };
+        Returns: boolean;
       };
       record_statement_failure: {
         Args: {

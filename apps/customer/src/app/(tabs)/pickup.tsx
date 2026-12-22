@@ -1,11 +1,14 @@
 // Book a pickup: the day, the address, and a list of things. Then add photos while waiting.
 import {
+  ActionError,
   bookPickup,
   cancelPickup,
   getMyOpenPickup,
   getPickupDates,
   listMyItems,
+  needsCard,
   photoUrls,
+  startCardSetup,
   type Pickup,
 } from '@storage/api';
 import { SIZE_LABELS, type SizeCategory } from '@storage/core';
@@ -29,12 +32,13 @@ import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
+import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
 
 type Thing = { id: string; title: string; size?: SizeCategory };
 /** What went wrong, shown next to the part it is about. */
 type Problem = {
-  where: 'load' | 'day' | 'address' | 'book' | 'cancel' | { photoOf: string };
+  where: 'load' | 'day' | 'address' | 'card' | 'book' | 'cancel' | { photoOf: string };
   text: string;
 };
 const SIZES: SizeCategory[] = ['small', 'medium', 'large', 'oversized'];
@@ -59,6 +63,7 @@ export default function BookPickup() {
   const [things, setThings] = useState<Thing[]>([]);
   const [draft, setDraft] = useState('');
   const [draftSize, setDraftSize] = useState<SizeCategory>();
+  const [cardFirst, setCardFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
   const [asking, setAsking] = useState(false);
@@ -71,10 +76,12 @@ export default function BookPickup() {
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      const [pickup, days] = await Promise.all([
+      const [pickup, days, noCard] = await Promise.all([
         getMyOpenPickup(supabase, userId),
         getPickupDates(supabase),
+        needsCard(supabase, userId),
       ]);
+      setCardFirst(noCard);
       setOpen(pickup);
       setDates(days);
       if (pickup) {
@@ -152,10 +159,36 @@ export default function BookPickup() {
       await load();
       scroll.current?.scrollTo({ y: 0, animated: true });
     } catch (e) {
+      if (e instanceof ActionError && e.hint === 'no_card') setCardFirst(true);
       setProblem({
         where: 'book',
         text: plainError(e, 'Check your list: each thing needs a short name.'),
       });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addCard() {
+    if (!userId) return;
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await openStripe(await startCardSetup(supabase));
+      // Stripe tells us about the card a moment after its page closes.
+      let missing = await needsCard(supabase, userId);
+      for (let i = 0; missing && i < 4; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        missing = await needsCard(supabase, userId);
+      }
+      setCardFirst(missing);
+      if (missing)
+        setProblem({
+          where: 'card',
+          text: 'We have no card from you yet. If you just added one, come back to this page in a minute.',
+        });
+    } catch (e) {
+      setProblem({ where: 'card', text: plainError(e, 'Could not open the card page.') });
     } finally {
       setBusy(false);
     }
@@ -432,13 +465,32 @@ export default function BookPickup() {
               <Text style={styles.secondaryText}>Add to the list</Text>
             </Pressable>
 
+            {cardFirst && (
+              <>
+                <Text style={styles.section}>Card for your bill</Text>
+                <Text style={styles.small}>
+                  Save a card before your first pickup. Nothing is charged now. On the first of each
+                  month we charge what your sales do not cover.
+                </Text>
+                {problemAt('card')}
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void addCard()}
+                  style={[styles.secondary, { marginTop: 10 }]}
+                >
+                  <Text style={styles.secondaryText}>Add a card</Text>
+                </Pressable>
+              </>
+            )}
+
             {problemAt('book')}
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: busy || all.length === 0 }}
-              disabled={busy || all.length === 0}
+              accessibilityState={{ disabled: busy || cardFirst || all.length === 0 }}
+              disabled={busy || cardFirst || all.length === 0}
               onPress={() => void book()}
-              style={[styles.primary, (busy || all.length === 0) && { opacity: 0.6 }]}
+              style={[styles.primary, (busy || cardFirst || all.length === 0) && { opacity: 0.6 }]}
             >
               {busy ? (
                 <ActivityIndicator color={colors.white} />
@@ -446,7 +498,9 @@ export default function BookPickup() {
                 <Text style={styles.primaryText}>
                   {all.length === 0
                     ? 'Add your things first'
-                    : `Book pickup of ${all.length} ${all.length === 1 ? 'thing' : 'things'}`}
+                    : cardFirst
+                      ? 'Add a card first'
+                      : `Book pickup of ${all.length} ${all.length === 1 ? 'thing' : 'things'}`}
                 </Text>
               )}
             </Pressable>

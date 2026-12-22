@@ -22,6 +22,31 @@ const when = (iso: string) =>
     timeZone: UNIT_TZ,
   });
 
+/** A dispute, or a partial refund made in Stripe: what an admin still has to do about it. */
+function MoneyTrouble({ order: o }: { order: OrderRow }) {
+  const refunded = Object.values(o.stripe_refunds).reduce((sum, cents) => sum + cents, 0);
+  const lines: string[] = [];
+  if (o.dispute_status === 'open')
+    lines.push(
+      `The buyer disputed ${formatCents(o.dispute_amount ?? o.sale_price)}. Answer it in Stripe${
+        o.dispute_due_at ? ` by ${when(o.dispute_due_at)}` : ''
+      }.${o.status === 'paid' ? ' Do not hand it over.' : ''}`,
+    );
+  if (o.dispute_status === 'lost' && o.status !== 'refunded')
+    lines.push(
+      `Dispute lost: the bank took back ${formatCents(o.dispute_amount ?? 0)}. If the owner should share that, add an adjustment on the Billing page.`,
+    );
+  if (refunded > 0 && o.status !== 'refunded')
+    lines.push(
+      `${formatCents(refunded)} was refunded in Stripe. If the owner should share that, add an adjustment on the Billing page.`,
+    );
+  return lines.map((line) => (
+    <p key={line} className="mt-1 max-w-xs font-semibold text-danger">
+      {line}
+    </p>
+  ));
+}
+
 export default async function OrdersPage() {
   const { supabase, role } = await requireTeam();
   const orders = await listOrders(supabase);
@@ -78,6 +103,7 @@ export default async function OrdersPage() {
                     >
                       {o.returned_at ? 'Returned' : STATUS[o.status].label}
                     </span>
+                    <MoneyTrouble order={o} />
                     {o.refund_reason && <div className="mt-1 text-muted">{o.refund_reason}</div>}
                     {o.returned_at && o.item && (
                       <Link

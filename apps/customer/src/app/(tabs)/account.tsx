@@ -14,13 +14,13 @@ import { formatCents } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Heading, Screen } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
+import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
 
 const TZ = 'America/Vancouver';
@@ -52,11 +52,6 @@ function billLine(s: Statement): string {
   if (s.carried_in) parts.push(`unpaid before ${formatCents(s.carried_in)}`);
   if (s.credit_applied) parts.push(`paid by your sales ${formatCents(s.credit_applied)}`);
   return parts.join(', ');
-}
-
-/** Opens a Stripe page in the in-app browser; resolves when the person closes it. */
-async function openStripe(url: string) {
-  await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: 'done' });
 }
 
 export default function Account() {
@@ -249,8 +244,8 @@ export default function Account() {
           </View>
 
           <Body muted>
-            We send a notification when something arrives, sells or is ready to collect, and when a
-            bill is ready.
+            We send a notification when something arrives, sells or is ready to collect. Your bill
+            comes by email too.
           </Body>
           <Button
             label="Send us feedback"
