@@ -279,7 +279,21 @@ test('look up says where a thing is and whose; hand over asks before it goes', a
     });
   await driver('sign_off_pickup', { p_pickup_id: pickupId, p_name: name, p_count: 2 });
   const staff = await as('staff@storage.test');
-  await staff('receive_item', { p_container_code: await labelOf('B-14'), p_item_code: codes[0] });
+  // A bin of its own: a bin that someone else rents is refused.
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const { data: bin } = await svc
+    .from('locations')
+    .insert({ parent_id: shelf!.id, kind: 'bin', name: `H-${Date.now().toString(36)}` })
+    .select()
+    .single();
+  const binCode = newCode();
+  await svc.from('labels').insert({
+    code: binCode,
+    target_type: 'bin',
+    target_id: bin!.id,
+    assigned_at: new Date().toISOString(),
+  });
+  await staff('receive_item', { p_container_code: binCode, p_item_code: codes[0] });
   const start = new Date(Date.now() + 48 * 3_600_000);
   const { data: win } = await svc
     .from('collection_windows')
