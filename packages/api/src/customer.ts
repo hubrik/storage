@@ -1,4 +1,4 @@
-import { itemStatusSchema } from '@storage/core';
+import { itemConditionSchema, itemStatusSchema } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { PHOTO_BUCKET } from './intake';
@@ -12,6 +12,8 @@ export const myItemSchema = z.object({
   size_category: z.enum(['small', 'medium', 'large', 'oversized']).nullable(),
   floor_price: z.number().int().nullable(),
   list_price: z.number().int().nullable(),
+  /** When staff put it in the shop. For sale without this: they still have to check it. */
+  listed_at: z.string().nullable(),
   created_at: z.string(),
   location: z.object({ name: z.string(), kind: z.string() }).nullable(),
   photos: z.array(
@@ -21,7 +23,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, title, description, status, size_category, floor_price, list_price, created_at, location:locations(name, kind), photos:item_photos(id, storage_path, kind, created_at)';
+  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, location:locations(name, kind), photos:item_photos(id, storage_path, kind, created_at)';
 
 /** The signed-in customer's things. RLS also refuses anyone else's. */
 export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {
@@ -76,6 +78,26 @@ export async function updateMyItem(
     p_item_id: id,
     p_title: parsed.title,
     p_description: parsed.description ?? '',
+  });
+  if (error) throw new Error(error.message);
+}
+
+export const itemGuessSchema = z.object({
+  category: z.string().nullable(),
+  brand: z.string().trim().max(60).nullable(),
+  condition: itemConditionSchema.nullable(),
+});
+export type ItemGuess = z.infer<typeof itemGuessSchema>;
+
+/** What the owner thinks it is. Staff check it before it goes in the shop. Null changes nothing. */
+export async function describeMyItem(db: StorageClient, id: string, guess: ItemGuess) {
+  const g = itemGuessSchema.parse(guess);
+  const { error } = await db.rpc('describe_my_item', {
+    p_item_id: id,
+    // Null is allowed; the generated types cannot say so.
+    p_category: g.category as string,
+    p_brand: g.brand as string,
+    p_condition: g.condition as NonNullable<ItemGuess['condition']>,
   });
   if (error) throw new Error(error.message);
 }

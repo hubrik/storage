@@ -1,3 +1,4 @@
+import { itemConditionSchema } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { ActionError } from './pickups';
@@ -22,6 +23,8 @@ export const listingRowSchema = z.object({
       id: z.string(),
       title: z.string().nullable(),
       description: z.string().nullable(),
+      condition: itemConditionSchema.nullable(),
+      condition_note: z.string().nullable(),
       list_price: z.number().int().nullable(),
       status: z.string(),
       location_id: z.string().nullable(),
@@ -38,7 +41,7 @@ export async function listListings(db: StorageClient): Promise<ListingRow[]> {
   const { data, error } = await db
     .from('listings')
     .select(
-      'id, channel, goal, status, url, external_id, attempts, last_error, last_synced_at, updated_at, item:items(id, title, description, list_price, status, location_id, item_photos(storage_path, published_at))',
+      'id, channel, goal, status, url, external_id, attempts, last_error, last_synced_at, updated_at, item:items(id, title, description, condition, condition_note, list_price, status, location_id, item_photos(storage_path, published_at))',
     )
     .neq('status', 'ended')
     .order('updated_at', { ascending: false })

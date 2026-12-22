@@ -19,10 +19,11 @@ update public.settings set ebay_enabled = true;
 insert into public.listings (item_id, channel, status, external_id, offer_id, url)
 values ((select id from ids where k = 'bike'), 'ebay', 'active', '110000', 'offer-0', 'https://sandbox.ebay.com/itm/110000');
 
--- Putting a thing up for sale queues it on each channel ----------------------------------------
+-- Putting a checked thing up for sale queues it on each channel ----------------------------------
 select set_config('storage.item_write', 'on', true);
 select set_config('storage.transition', 'on', true);
-update public.items set list_price = 9000, floor_price = 8000, status = 'for_sale' where id = (select id from ids where k = 'tent');
+update public.items set list_price = 9000, floor_price = 8000, status = 'for_sale',
+  category = 'outdoors', condition = 'good', listed_at = now() where id = (select id from ids where k = 'tent');
 select set_config('storage.item_write', 'off', true);
 select set_config('storage.transition', 'off', true);
 select is((select array_agg(channel::text || ' ' || goal || ' ' || status order by channel) from public.listings

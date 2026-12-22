@@ -33,6 +33,11 @@ test('a suggestion from the photo fills in the name, notes and price only when u
   await page.route('**/rest/v1/rpc/update_my_item*', (route) =>
     route.fulfill({ status: 200, headers: cors, json: null }),
   );
+  let described: unknown;
+  await page.route('**/rest/v1/rpc/describe_my_item*', (route) => {
+    if (route.request().method() === 'POST') described = route.request().postDataJSON();
+    return route.fulfill({ status: 200, headers: cors, json: null });
+  });
   await page.route('**/functions/v1/suggest-details', (route) =>
     route.fulfill({
       status: 200,
@@ -41,6 +46,9 @@ test('a suggestion from the photo fills in the name, notes and price only when u
         title: 'Yellow sea kayak',
         description: 'Yellow, with two hatches.',
         price: { low: 40000, ask: 60000 },
+        category: { slug: 'outdoors', name: 'Camping, water and sports' },
+        brand: 'Necky',
+        condition: 'good',
       },
     }),
   );
@@ -53,13 +61,18 @@ test('a suggestion from the photo fills in the name, notes and price only when u
 
   await page.getByRole('button', { name: 'Suggest from the photo' }).click();
   await expect(page.getByText('Might sell for $400 to $600.')).toBeVisible();
+  await expect(page.getByText('Camping, water and sports · Necky · Good condition')).toBeVisible();
   await expect(name).toHaveValue(before);
+  expect(described).toBeUndefined();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Use this' }).click();
   await expect(name).toHaveValue('Yellow sea kayak');
   await expect(page.getByLabel('Notes for buyers')).toHaveValue('Yellow, with two hatches.');
+  await expect
+    .poll(() => described)
+    .toMatchObject({ p_category: 'outdoors', p_brand: 'Necky', p_condition: 'good' });
   await page.getByRole('radio', { name: /Sell it/ }).click();
   await expect(page.getByRole('button', { name: 'Sell it for $600' })).toBeVisible();
 });

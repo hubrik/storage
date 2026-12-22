@@ -5,7 +5,7 @@ import { FormMessage, type ActionResult } from '@/components/form-message';
 import { errorMessage } from '@/lib/errors';
 import { uploadShopPhoto } from '@/lib/shop-photo';
 
-export function AddShopPhoto({ itemId, forSale }: { itemId: string; forSale: boolean }) {
+export function AddShopPhoto({ itemId, inShop }: { itemId: string; inShop: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -18,9 +18,9 @@ export function AddShopPhoto({ itemId, forSale }: { itemId: string; forSale: boo
       await uploadShopPhoto(itemId, file);
       setState({
         ok: true,
-        message: forSale
+        message: inShop
           ? 'Photo added. It shows in the shop within a minute or so.'
-          : 'Photo added. It shows in the shop once this is for sale.',
+          : 'Photo added. It shows in the shop once this is listed.',
       });
       router.refresh();
     } catch (e) {

@@ -29,7 +29,12 @@ export function present(item: MyItem) {
   let meta: string;
   switch (item.status) {
     case 'for_sale':
-      meta = item.list_price != null ? `${formatCents(item.list_price)} · for sale` : 'For sale';
+      meta = [
+        item.list_price != null && formatCents(item.list_price),
+        item.listed_at ? 'for sale' : 'we are checking it',
+      ]
+        .filter(Boolean)
+        .join(' · ');
       break;
     case 'sold':
     case 'handed_over':

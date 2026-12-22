@@ -12,6 +12,7 @@
   --color-paper: #f6f5f1;
   --color-line: #e3e0d8;
   --color-line-strong: #d9d6ce;
+  --color-field: #85827a;
   --color-sale: #9a4a12;
   --color-sale-tint: #fbeadb;
   --color-danger: #a3271f;
@@ -22,4 +23,25 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+}
+
+/* Not in a layer, so these win over the utility classes on each field. */
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
+  border-color: var(--color-field);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-green);
+  outline-offset: 2px;
+}
+
+/* Scrolling inside a full-screen photo must not move the page behind it. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }

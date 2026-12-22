@@ -65,9 +65,16 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 
 ## Selling
 
-- Customers choose what to sell and their price in the app. It appears in the shop at once. The lowest price allowed is in **Back office → Settings** ($45 to start with). Smaller things sell better together, as one lot.
-- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes and a price. It is a guess, so a wrong price is the customer's to fix in the app.
-- A thing says "Photo coming soon" in the shop? **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
+- Customers choose what to sell and their price in the app. Nothing is in the shop, on eBay or on Facebook until you have checked it. The lowest price allowed is in **Back office → Settings** ($45 to start with). Smaller things sell better together, as one lot.
+- **Back office → Ready to list** has the things to check, longest waiting first. For each one:
+  1. Look it over. Add shop photos: all of it first, then each mark or fault up close.
+  2. Fix the name and the notes. Pick the category and the condition. The form says what each condition means.
+  3. Write down marks, faults and missing parts, and measure it.
+  4. Press **Put it in the shop**. It needs a photo, a name, a category and a condition. The owner is told it is there.
+- To correct something later: **Back office → Inventory**, open the thing, **Change the listing**.
+- **Back office → Questions** has questions from the shop. Go and look at the thing, then write the answer and press **Publish the answer**. Both show on its page for everyone, so take out names, phone numbers and anything about the owner. If the person left an email, they get the answer too. **Remove** hides a question.
+- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes, a price, a category, a brand and a condition. These are guesses. You check all but the price, and a wrong price is the customer's to fix in the app.
+- A thing says "Photo coming soon" in the shop? New photos take a minute. If it stays, **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:
   - **Sync problems**: eBay refused or failed. The reason is shown. Fix the thing (usually a photo or details), then **Retry**.
   - **Post on Facebook**: copy the title, price and description, download the photos, post on Marketplace from the Storage.ai account, then paste the post's address and **Save post address**.
@@ -80,7 +87,7 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 
 - **Back office → Orders** lists shop, eBay and Facebook sales.
 - **Cancel and refund** (with a reason) is for orders not yet collected. It refunds the buyer, takes the sale back off the owner's credit and puts the thing back up for sale.
-- **Take back and refund** (with a reason) is for a thing the buyer collected and brings back within the return window. It shows on a collected order until the window ends.
+- **Take back and refund** (with a reason) is for a thing the buyer collected and brings back within the return window. The window starts when they collect it, not when they pay. It shows on a collected order until the window ends.
 - **A disputed payment** means the buyer asked their bank for the money back. Admins get an email, and the order shows the date to answer by. Answer in the Stripe dashboard with the photos, the sign-off and any messages. Until the bank decides, the thing cannot be handed over and the owner cannot be paid out for it. If we lose, the sale comes off the owner's credit by itself. If we win, everything carries on.
 - **Refund from the Orders page, not from Stripe.** A full refund made in Stripe still undoes the sale here. A part refund only shows on the order: add an adjustment if the owner should share it.
 
@@ -95,13 +102,13 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 
 - **Billing**: monthly bills go out on the 1st and the card on file is charged. Credit from sales is used first. Every bill is emailed. Failed charges are listed with the reason, and the customer gets an email that says how to fix it.
 - **Adjustments**: credits or charges with a note, for goodwill or mistakes. They show on the customer's next bill.
-- **Payouts**: customers ask to be paid their available credit. Check the request, then **Approve**. The money goes to their bank through Stripe.
+- **Payouts**: customers ask to be paid their available credit. A sale counts once the buyer has collected the thing and the return window has ended. Check the request, then **Approve**. The money goes to their bank through Stripe.
 - **Cards**: customers must save a card before their first pickup. **Settings** can turn that off.
 
 ## The storage agreement and privacy
 
 - Customers accept the storage agreement in the app before their first pickup. If staff add a customer at the unit, ask them to sign in on their phone and accept it before you store anything.
-- **Back office → Agreement** shows the agreement and the privacy policy. To change one, an admin pastes the full new text and presses **Publish**. A new agreement is shown to every customer to accept again.
+- **Back office → Terms** shows the agreement, the privacy policy and the buyer terms. To change one, an admin pastes the full new text and presses **Publish**. A new agreement is shown to every customer to accept again.
 - Set **Email for privacy questions** in **Back office → Settings**.
 - Customers delete their own account in the app, under **Account**, or on the website at `/delete-account`. It tells them what has to finish first, such as things still with us or an unpaid bill.
 

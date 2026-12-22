@@ -1,4 +1,4 @@
-import { getItem } from '@storage/api';
+import { getItem, getListingDraft } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -36,8 +36,8 @@ const when = new Intl.DateTimeFormat('en-CA', {
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase } = await requireTeam();
-  const data = await getItem(supabase, id);
-  if (!data) notFound();
+  const [data, listing] = await Promise.all([getItem(supabase, id), getListingDraft(supabase, id)]);
+  if (!data || !listing) notFound();
   const { item, photos, history } = data;
 
   const signed = photos.length
@@ -65,6 +65,18 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         </span>
         {item.status && ` · customer sees “${CUSTOMER_STATUS_LABELS[item.status]}”`}
       </p>
+
+      {item.status === 'for_sale' && (
+        <p className="mt-4">
+          {listing.listed_at ? 'It is in the shop.' : 'It is not in the shop yet.'}{' '}
+          <Link
+            href={`/admin/to-list/${item.id}`}
+            className="font-semibold text-green-dark underline"
+          >
+            {listing.listed_at ? 'Change the listing' : 'Check it and put it in the shop'}
+          </Link>
+        </p>
+      )}
 
       {item.status === 'stored' && !item.location_id && (
         <section aria-labelledby="put-back" className="mt-6 max-w-md">
@@ -116,7 +128,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             </ul>
           )}
           {(item.status === 'stored' || item.status === 'for_sale') && (
-            <AddShopPhoto itemId={item.id!} forSale={item.status === 'for_sale'} />
+            <AddShopPhoto itemId={item.id!} inShop={listing.listed_at != null} />
           )}
         </section>
 

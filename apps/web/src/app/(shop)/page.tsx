@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { listStorefront, listStorefrontCities } from '@storage/api';
-import { formatCents } from '@storage/core';
 import { publicClient } from '@/lib/supabase/public';
-import { ListingPhoto } from './photo';
+import { ItemGrid } from './item-grid';
 
 export const metadata = {
   title: { absolute: 'Storage.ai shop: local finds near you' },
@@ -50,20 +49,9 @@ export default async function Shop({
       {items.length === 0 ? (
         <p className="mt-10">Nothing for sale right now. New things arrive every week.</p>
       ) : (
-        <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Link href={`/items/${item.id}`} className="group block">
-                <ListingPhoto path={item.photos[0]} alt={item.title} />
-                <h2 className="mt-3 font-semibold group-hover:underline">{item.title}</h2>
-                <p className="font-display text-lg font-bold">{formatCents(item.price)}</p>
-                {several && item.pickup_city && (
-                  <p className="text-sm text-muted">Pick up in {item.pickup_city}</p>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-8">
+          <ItemGrid items={items} level="h2" showCity={several} />
+        </div>
       )}
     </main>
   );

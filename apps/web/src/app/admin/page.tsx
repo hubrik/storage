@@ -1,3 +1,4 @@
+import { countShopWork } from '@storage/api';
 import { ITEM_STATUSES, ROLE_LABELS } from '@storage/core';
 import Link from 'next/link';
 import { StatusBadge } from '@/components/status-badge';
@@ -7,10 +8,11 @@ export const metadata = { title: 'Back office' };
 
 export default async function AdminHome() {
   const { supabase, role } = await requireTeam();
-  const [items, rentals, unbound] = await Promise.all([
+  const [items, rentals, unbound, work] = await Promise.all([
     supabase.from('items').select('status'),
     supabase.from('rentals').select('kind').is('ended_at', null),
     supabase.from('labels').select('id', { count: 'exact', head: true }).is('target_id', null),
+    countShopWork(supabase),
   ]);
   const counts = new Map<string, number>();
   for (const row of items.data ?? []) counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
@@ -21,6 +23,30 @@ export default async function AdminHome() {
     <>
       <h1 className="font-display text-3xl font-bold">Back office</h1>
       <p className="mt-1 text-muted">You are signed in with the {ROLE_LABELS[role]} role.</p>
+
+      {work.toList + work.questions > 0 && (
+        <section aria-labelledby="to-do" className="mt-8">
+          <h2 id="to-do" className="font-display text-xl font-bold">
+            To do for the shop
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {work.toList > 0 && (
+              <Todo href="/admin/to-list">
+                {work.toList === 1
+                  ? '1 thing to check and list'
+                  : `${work.toList} things to check and list`}
+              </Todo>
+            )}
+            {work.questions > 0 && (
+              <Todo href="/admin/questions">
+                {work.questions === 1
+                  ? '1 question to answer'
+                  : `${work.questions} questions to answer`}
+              </Todo>
+            )}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="stock" className="mt-8">
         <h2 id="stock" className="font-display text-xl font-bold">
@@ -46,6 +72,19 @@ export default async function AdminHome() {
         </ul>
       </section>
     </>
+  );
+}
+
+function Todo({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex min-h-11 items-center rounded-xl bg-sale-tint px-4 font-semibold text-sale underline"
+      >
+        {children}
+      </Link>
+    </li>
   );
 }
 

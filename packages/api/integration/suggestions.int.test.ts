@@ -10,6 +10,9 @@ const LAMP = {
   name: 'Brass table lamp',
   notes: 'Brass lamp with a green shade. Small dent in the base.',
   price: { low: 40, ask: 60 },
+  category: 'home',
+  brand: ' Acme ',
+  condition: 'good',
 };
 
 let me: Awaited<ReturnType<typeof newCustomer>>;
@@ -44,9 +47,19 @@ describe('suggestions from photos', () => {
       title: LAMP.name,
       description: LAMP.notes,
       price: { low: 4000, ask: 6000 },
+      category: { slug: 'home', name: 'Home and decor' },
+      brand: 'Acme',
+      condition: 'good',
     });
     const images = claude.asked.at(-1)!.messages[0]!.content.filter((c) => c.type === 'image');
     expect(images.map((i) => Buffer.from(i.source!.data, 'base64').toString())).toEqual(['lamp']);
+    // A category we do not have is left out.
+    claude.answer = { ...LAMP, category: 'lamps', brand: null, condition: null };
+    expect(await suggestDetails(me.db, id)).toMatchObject({
+      category: null,
+      brand: null,
+      condition: null,
+    });
     // Nothing is saved until the customer uses it.
     const { data } = await serviceClient().from('items').select('title').eq('id', id).single();
     expect(data!.title).toBe('Lamp');

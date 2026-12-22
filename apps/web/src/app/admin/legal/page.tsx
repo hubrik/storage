@@ -4,7 +4,7 @@ import { requireTeam } from '@/lib/auth';
 import { OFFICE_TZ } from '@storage/core';
 import { PublishForm } from './form';
 
-export const metadata = { title: 'Agreement and privacy' };
+export const metadata = { title: 'Terms and privacy' };
 
 function Current({ doc, href, editable }: { doc: LegalDocument; href: string; editable: boolean }) {
   return (
@@ -33,14 +33,15 @@ function Current({ doc, href, editable }: { doc: LegalDocument; href: string; ed
 
 export default async function LegalAdminPage() {
   const { supabase, role } = await requireTeam();
-  const [agreement, privacy] = await Promise.all([
+  const [agreement, privacy, buyer] = await Promise.all([
     getLegalDocument(supabase, 'agreement'),
     getLegalDocument(supabase, 'privacy'),
+    getLegalDocument(supabase, 'buyer_terms'),
   ]);
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-display text-3xl font-bold">Agreement and privacy</h1>
+        <h1 className="font-display text-3xl font-bold">Terms and privacy</h1>
         <p className="text-muted">
           Every version is kept, with who accepted it and when.
           {role !== 'admin' && ' Only admins can publish a new one.'}
@@ -48,6 +49,7 @@ export default async function LegalAdminPage() {
       </div>
       <Current doc={agreement} href="/terms" editable={role === 'admin'} />
       <Current doc={privacy} href="/privacy" editable={role === 'admin'} />
+      <Current doc={buyer} href="/buyer-terms" editable={role === 'admin'} />
     </div>
   );
 }

@@ -60,7 +60,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
   const tent = page.getByRole('button', { name: /4-person tent/ });
-  await expect(tent).toContainText(`$${price} · for sale`);
+  await expect(tent).toContainText(`$${price} · we are checking it`);
 
   await tent.click();
   await page.getByRole('radio', { name: /Keep it stored/ }).click();

@@ -544,6 +544,7 @@
     "approve-payout": { "verify_jwt": false },
     "storefront-checkout": { "verify_jwt": false },
     "storefront-order": { "verify_jwt": false },
+    "ask-question": { "verify_jwt": false },
     "send-emails": { "verify_jwt": false },
     "publish-listing-photos": { "verify_jwt": false },
     "cancel-order": { "verify_jwt": false },

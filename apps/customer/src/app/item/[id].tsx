@@ -2,6 +2,7 @@
 import {
   bookCollection,
   bringHome,
+  describeMyItem,
   getCollectionSlots,
   getItemSite,
   getMyBookings,
@@ -21,7 +22,7 @@ import {
   type Suggestion,
 } from '@storage/api';
 import * as Crypto from 'expo-crypto';
-import { formatCents, OFFICE_TZ, settingsSchema, windowLabel } from '@storage/core';
+import { conditionInfo, formatCents, OFFICE_TZ, settingsSchema, windowLabel } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -268,8 +269,24 @@ export default function ItemScreen() {
       setAskedPrice(prices.listPrice);
       setAskedFloor(prices.floorPrice);
     }
+    // Once we have checked it, what we found stands.
+    if (!item?.listed_at && (s.category || s.brand || s.condition)) {
+      describeMyItem(supabase, id, {
+        category: s.category?.slug ?? null,
+        brand: s.brand,
+        condition: s.condition,
+      }).catch((e: unknown) => setMessage({ where: 'suggest', text: plainError(e) }));
+    }
     setSuggestion(undefined);
   }
+
+  const guess = [
+    suggestion?.category?.name,
+    suggestion?.brand,
+    suggestion?.condition && `${conditionInfo(suggestion.condition).label} condition`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const messageAt = (where: Message['where']) =>
     message?.where === where && (
@@ -353,6 +370,13 @@ export default function ItemScreen() {
           />
         )}
 
+        {item.status === 'for_sale' && !item.listed_at && (
+          <View style={styles.homeBox}>
+            <Text style={styles.homeText}>
+              We are checking it and taking photos. We tell you when it is in the shop.
+            </Text>
+          </View>
+        )}
         {(item.status === 'sold' || item.status === 'handed_over') && (
           <Text style={styles.soldNote}>
             Sold{item.list_price != null ? ` for ${formatCents(item.list_price)}` : ''}. After the{' '}
@@ -504,6 +528,7 @@ export default function ItemScreen() {
                   <View accessibilityLiveRegion="polite" style={styles.homeBox}>
                     <Text style={styles.choiceLabel}>{suggestion.title}</Text>
                     <Text style={styles.homeText}>{suggestion.description}</Text>
+                    {guess && <Text style={styles.homeText}>{guess}</Text>}
                     {suggestion.price && (
                       <Text style={styles.homeText}>
                         Might sell for {formatCents(suggestion.price.low)} to{' '}
@@ -608,7 +633,7 @@ export default function ItemScreen() {
                       ? `Stays in ${placeName(item)}`
                       : 'Stays in storage'
                     : c.key === 'for_sale'
-                      ? 'We list it for you'
+                      ? 'We check it, then put it in the shop'
                       : site?.city
                         ? `Collect it in ${site.city}`
                         : 'Collect it when it suits you';

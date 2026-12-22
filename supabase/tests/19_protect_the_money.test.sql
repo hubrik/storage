@@ -34,7 +34,12 @@ create temporary table start as select pg_temp.balance(:maya) as balance;
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select public.record_storefront_payment('cs_m1', 'pi_m1', pg_temp.id('board'), 22000, pg_temp.id('buyer'), 'Ann Buyer', 'ann@m.test', null);
 select public.record_storefront_payment('cs_m2', 'pi_m2', pg_temp.id('bike'), 6000, pg_temp.id('buyer2'), 'Bo Buyer', 'bo@m.test', null);
--- Both windows are over, so both sales could be paid out.
+-- Both were collected and both windows are over, so both sales could be paid out.
+create function pg_temp.collected(p boolean) returns void language sql security definer as $$
+  update public.orders set status = case when p then 'handed_over' else 'paid' end::public.order_status,
+    return_window_ends_at = case when p then now() - interval '1 day' end
+  where stripe_payment_intent_id in ('pi_m1', 'pi_m2') $$;
+select pg_temp.collected(true);
 alter table public.ledger_entries disable trigger user;
 update public.ledger_entries set available_at = now() - interval '1 day' where customer_id = :maya;
 alter table public.ledger_entries enable trigger user;
@@ -51,13 +56,17 @@ select is((select count(*)::int from public.emails where subject = 'A buyer disp
 select public.record_order_dispute('pi_m1', 'dp_1', 'open', 22000);
 select is((select count(*)::int from public.emails where subject like 'A buyer disputed%'),
   (select count(*)::int from public.profiles where role = 'admin' and email is not null), 'once, however often Stripe says so');
+select pg_temp.collected(false);
 select throws_ok(format($$ do $d$ begin
     perform set_config('storage.transition', 'on', true);
     perform private.transition_item(%L, 'handed_over'); end $d$ $$, pg_temp.id('board')),
   '42501', 'The buyer disputed this payment. Keep it here and ask an admin.', 'it cannot be handed over');
+select pg_temp.collected(true);
 
 select public.record_order_dispute('pi_m1', 'dp_1', 'won', 22000);
 select is(pg_temp.payable(:maya), (select payable from before), 'won: the money can be paid out again');
+-- From here on, neither has been collected.
+select pg_temp.collected(false);
 select public.record_order_dispute('pi_m1', 'dp_1', 'open', 22000);
 select is((pg_temp.o('pi_m1')).dispute_status, 'won', 'a late "opened" changes nothing');
 

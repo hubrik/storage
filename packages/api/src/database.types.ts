@@ -40,6 +40,25 @@ export type Database = {
           },
         ];
       };
+      categories: {
+        Row: {
+          name: string;
+          position: number;
+          slug: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          name: string;
+          position: number;
+          slug: string;
+        };
+        Update: {
+          name?: string;
+          position?: number;
+          slug?: string;
+        };
+        Relationships: [];
+      };
       channel_cursors: {
         Row: {
           channel: Database['public']['Enums']['sales_channel'];
@@ -105,6 +124,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'channel_orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'channel_orders_order_id_fkey';
             columns: ['order_id'];
             isOneToOne: false;
@@ -154,6 +180,13 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_booking_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
         ];
@@ -246,6 +279,13 @@ export type Database = {
             columns: ['site_id'];
             isOneToOne: false;
             referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_windows_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
             referencedColumns: ['id'];
           },
         ];
@@ -405,53 +445,164 @@ export type Database = {
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'item_photos_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      item_questions: {
+        Row: {
+          answer: string | null;
+          answered_at: string | null;
+          answered_by: string | null;
+          asker_email: string | null;
+          created_at: string;
+          hidden_at: string | null;
+          id: string;
+          item_id: string;
+          question: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          asker_email?: string | null;
+          created_at?: string;
+          hidden_at?: string | null;
+          id: string;
+          item_id: string;
+          question: string;
+        };
+        Update: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by?: string | null;
+          asker_email?: string | null;
+          created_at?: string;
+          hidden_at?: string | null;
+          id?: string;
+          item_id?: string;
+          question?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'item_questions_answered_by_fkey';
+            columns: ['answered_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
         ];
       };
       items: {
         Row: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         ComputedFields: never;
         Insert: {
+          brand?: string | null;
+          category?: string | null;
+          condition?: Database['public']['Enums']['item_condition'] | null;
+          condition_note?: string | null;
           created_at?: string;
+          depth_cm?: number | null;
           description?: string | null;
           floor_price?: number | null;
+          height_cm?: number | null;
           id?: string;
           label_id?: string | null;
           list_price?: number | null;
+          listed_at?: string | null;
           location_id?: string | null;
           owner_id: string;
           size_category?: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title?: string | null;
           updated_at?: string;
+          width_cm?: number | null;
         };
         Update: {
+          brand?: string | null;
+          category?: string | null;
+          condition?: Database['public']['Enums']['item_condition'] | null;
+          condition_note?: string | null;
           created_at?: string;
+          depth_cm?: number | null;
           description?: string | null;
           floor_price?: number | null;
+          height_cm?: number | null;
           id?: string;
           label_id?: string | null;
           list_price?: number | null;
+          listed_at?: string | null;
           location_id?: string | null;
           owner_id?: string;
           size_category?: Database['public']['Enums']['size_category'] | null;
           status?: Database['public']['Enums']['item_status'];
           title?: string | null;
           updated_at?: string;
+          width_cm?: number | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'items_category_fkey';
+            columns: ['category'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['slug'];
+          },
           {
             foreignKeyName: 'items_label_id_fkey';
             columns: ['label_id'];
@@ -464,6 +615,13 @@ export type Database = {
             columns: ['location_id'];
             isOneToOne: false;
             referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'items_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
             referencedColumns: ['id'];
           },
           {
@@ -731,6 +889,13 @@ export type Database = {
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
         ];
       };
       locations: {
@@ -792,6 +957,13 @@ export type Database = {
             columns: ['parent_id'];
             isOneToOne: false;
             referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'locations_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
             referencedColumns: ['id'];
           },
         ];
@@ -857,6 +1029,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'notifications_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'notifications_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
@@ -883,7 +1062,8 @@ export type Database = {
           item_id: string;
           refund_reason: string | null;
           refunded_at: string | null;
-          return_window_ends_at: string;
+          return_window_days: number;
+          return_window_ends_at: string | null;
           returned_at: string | null;
           sale_price: number;
           status: Database['public']['Enums']['order_status'];
@@ -911,7 +1091,8 @@ export type Database = {
           item_id: string;
           refund_reason?: string | null;
           refunded_at?: string | null;
-          return_window_ends_at: string;
+          return_window_days: number;
+          return_window_ends_at?: string | null;
           returned_at?: string | null;
           sale_price: number;
           status?: Database['public']['Enums']['order_status'];
@@ -938,7 +1119,8 @@ export type Database = {
           item_id?: string;
           refund_reason?: string | null;
           refunded_at?: string | null;
-          return_window_ends_at?: string;
+          return_window_days?: number;
+          return_window_ends_at?: string | null;
           returned_at?: string | null;
           sale_price?: number;
           status?: Database['public']['Enums']['order_status'];
@@ -968,6 +1150,13 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
         ];
@@ -1064,6 +1253,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'pickup_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'pickup_items_pickup_id_fkey';
             columns: ['pickup_id'];
             isOneToOne: false;
@@ -1139,6 +1335,13 @@ export type Database = {
             columns: ['site_id'];
             isOneToOne: false;
             referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickups_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
             referencedColumns: ['id'];
           },
         ];
@@ -1281,6 +1484,13 @@ export type Database = {
             referencedRelation: 'locations';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'rentals_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
         ];
       };
       scan_events: {
@@ -1352,6 +1562,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'scan_events_from_location_id_fkey';
+            columns: ['from_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'scan_events_item_id_fkey';
             columns: ['item_id'];
             isOneToOne: false;
@@ -1370,6 +1587,13 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
           {
@@ -1394,10 +1618,24 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'scan_events_subject_location_id_fkey';
+            columns: ['subject_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'scan_events_to_location_id_fkey';
             columns: ['to_location_id'];
             isOneToOne: false;
             referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_to_location_id_fkey';
+            columns: ['to_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
             referencedColumns: ['id'];
           },
         ];
@@ -1642,6 +1880,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'storefront_payments_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'storefront_payments_order_id_fkey';
             columns: ['order_id'];
             isOneToOne: false;
@@ -1703,6 +1948,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'items_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'items_owner_id_fkey';
             columns: ['owner_id'];
             isOneToOne: false;
@@ -1720,37 +1972,74 @@ export type Database = {
       };
       storefront_items: {
         Row: {
+          brand: string | null;
+          category: string | null;
+          category_name: string;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
+          depth_cm: number | null;
           description: string | null;
+          height_cm: number | null;
           id: string;
+          listed_at: string | null;
           photos: string[];
           pickup_city: string | null;
           price: number | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         ComputedFields: never;
-        Insert: {
-          description?: string | null;
-          id?: string | null;
-          photos?: never;
-          pickup_city?: never;
-          price?: number | null;
-          size_category?: Database['public']['Enums']['size_category'] | null;
-          title?: string | null;
-          updated_at?: string | null;
+        Relationships: [
+          {
+            foreignKeyName: 'items_category_fkey';
+            columns: ['category'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['slug'];
+          },
+        ];
+      };
+      storefront_questions: {
+        Row: {
+          answer: string | null;
+          answered_at: string | null;
+          id: string;
+          item_id: string;
+          question: string;
         };
-        Update: {
-          description?: string | null;
-          id?: string | null;
-          photos?: never;
-          pickup_city?: never;
-          price?: number | null;
-          size_category?: Database['public']['Enums']['size_category'] | null;
-          title?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       storefront_settings: {
         Row: {
@@ -1768,10 +2057,70 @@ export type Database = {
         };
         Relationships: [];
       };
+      storefront_sites: {
+        Row: {
+          city: string | null;
+          email: string | null;
+          id: string;
+          name: string;
+          phone: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          city?: never;
+          email?: never;
+          id?: string | null;
+          name?: string | null;
+          phone?: never;
+        };
+        Update: {
+          city?: never;
+          email?: never;
+          id?: string | null;
+          name?: string | null;
+          phone?: never;
+        };
+        Relationships: [];
+      };
+      storefront_sold: {
+        Row: {
+          category: string | null;
+          id: string;
+          title: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category?: string | null;
+          id?: string | null;
+          title?: string | null;
+        };
+        Update: {
+          category?: string | null;
+          id?: string | null;
+          title?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'items_category_fkey';
+            columns: ['category'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['slug'];
+          },
+        ];
+      };
     };
     Functions: {
       accept_agreement: { Args: { p_version: number }; Returns: string };
       account_deletion_blockers: { Args: Record<PropertyKey, never>; Returns: string[] };
+      answer_question: {
+        Args: { p_answer: string; p_id: string; p_question: string };
+        Returns: undefined;
+      };
+      ask_question: {
+        Args: { p_email: string; p_id: string; p_item_id: string; p_question: string };
+        Returns: undefined;
+      };
       assign_pickup: {
         Args: { p_driver_id: string; p_pickup_id: string };
         Returns: {
@@ -1900,18 +2249,26 @@ export type Database = {
       bring_home: {
         Args: { p_item_id: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -1967,7 +2324,8 @@ export type Database = {
           item_id: string;
           refund_reason: string | null;
           refunded_at: string | null;
-          return_window_ends_at: string;
+          return_window_days: number;
+          return_window_ends_at: string | null;
           returned_at: string | null;
           sale_price: number;
           status: Database['public']['Enums']['order_status'];
@@ -2130,6 +2488,42 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      describe_my_item: {
+        Args: {
+          p_brand: string;
+          p_category: string;
+          p_condition: Database['public']['Enums']['item_condition'];
+          p_item_id: string;
+        };
+        Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
+          created_at: string;
+          depth_cm: number | null;
+          description: string | null;
+          floor_price: number | null;
+          height_cm: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          listed_at: string | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+          width_cm: number | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       door_scan: {
         Args: {
           p_item_id: string;
@@ -2139,18 +2533,26 @@ export type Database = {
           p_title?: string;
         };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2221,18 +2623,26 @@ export type Database = {
       hand_over: {
         Args: { p_item_code: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2262,6 +2672,7 @@ export type Database = {
       };
       handover_check: { Args: { p_item_code: string }; Returns: Json };
       handover_unpaid: { Args: { p_item_code: string }; Returns: number };
+      hide_question: { Args: { p_id: string }; Returns: undefined };
       hit_rate_limit: {
         Args: { p_key: string; p_max: number; p_seconds: number };
         Returns: boolean;
@@ -2276,18 +2687,26 @@ export type Database = {
           p_title?: string;
         };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2300,18 +2719,57 @@ export type Database = {
       keep_stored: {
         Args: { p_item_id: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      list_item: {
+        Args: { p_item_id: string };
+        Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
+          created_at: string;
+          depth_cm: number | null;
+          description: string | null;
+          floor_price: number | null;
+          height_cm: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          listed_at: string | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2415,18 +2873,26 @@ export type Database = {
       move_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_to_location_id: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2475,18 +2941,26 @@ export type Database = {
       pull_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_shelf_code: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2498,18 +2972,26 @@ export type Database = {
       put_back_item: {
         Args: { p_container_code: string; p_item_id: string; p_new_label_code?: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2521,18 +3003,26 @@ export type Database = {
       receive_item: {
         Args: { p_container_code: string; p_item_code: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2603,7 +3093,8 @@ export type Database = {
           item_id: string;
           refund_reason: string | null;
           refunded_at: string | null;
-          return_window_ends_at: string;
+          return_window_days: number;
+          return_window_ends_at: string | null;
           returned_at: string | null;
           sale_price: number;
           status: Database['public']['Enums']['order_status'];
@@ -2798,21 +3289,71 @@ export type Database = {
         };
         Returns: string;
       };
-      scan_item_into_bin: {
-        Args: { p_bin_code: string; p_item_id: string };
+      save_listing_details: {
+        Args: {
+          p_brand: string;
+          p_category: string;
+          p_condition: Database['public']['Enums']['item_condition'];
+          p_condition_note: string;
+          p_depth_cm: number;
+          p_description: string;
+          p_height_cm: number;
+          p_item_id: string;
+          p_title: string;
+          p_width_cm: number;
+        };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      scan_item_into_bin: {
+        Args: { p_bin_code: string; p_item_id: string };
+        Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
+          created_at: string;
+          depth_cm: number | null;
+          description: string | null;
+          floor_price: number | null;
+          height_cm: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          listed_at: string | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2824,18 +3365,26 @@ export type Database = {
       sell_item: {
         Args: { p_floor_price: number; p_item_id: string; p_list_price: number };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2942,18 +3491,26 @@ export type Database = {
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2965,18 +3522,26 @@ export type Database = {
       withdraw_item: {
         Args: { p_item_id: string };
         Returns: {
+          brand: string | null;
+          category: string | null;
+          condition: Database['public']['Enums']['item_condition'] | null;
+          condition_note: string | null;
           created_at: string;
+          depth_cm: number | null;
           description: string | null;
           floor_price: number | null;
+          height_cm: number | null;
           id: string;
           label_id: string | null;
           list_price: number | null;
+          listed_at: string | null;
           location_id: string | null;
           owner_id: string;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
+          width_cm: number | null;
         };
         SetofOptions: {
           from: '*';
@@ -2988,6 +3553,7 @@ export type Database = {
     };
     Enums: {
       booking_status: 'booked' | 'completed' | 'cancelled';
+      item_condition: 'like_new' | 'very_good' | 'good' | 'worn';
       item_status:
         | 'expected'
         | 'in_transit'
@@ -3008,7 +3574,7 @@ export type Database = {
         | 'payout'
         | 'adjustment'
         | 'tax';
-      legal_kind: 'agreement' | 'privacy';
+      legal_kind: 'agreement' | 'privacy' | 'buyer_terms';
       listing_goal: 'listed' | 'ended';
       listing_status: 'pending' | 'active' | 'ended' | 'failed';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
@@ -3020,7 +3586,9 @@ export type Database = {
         | 'statement_issued'
         | 'payment_failed'
         | 'payout_sent'
-        | 'take_down';
+        | 'take_down'
+        | 'item_listed'
+        | 'buyer_question';
       order_status: 'paid' | 'handed_over' | 'refunded';
       payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
@@ -3152,6 +3720,7 @@ export const Constants = {
   public: {
     Enums: {
       booking_status: ['booked', 'completed', 'cancelled'],
+      item_condition: ['like_new', 'very_good', 'good', 'worn'],
       item_status: [
         'expected',
         'in_transit',
@@ -3174,7 +3743,7 @@ export const Constants = {
         'adjustment',
         'tax',
       ],
-      legal_kind: ['agreement', 'privacy'],
+      legal_kind: ['agreement', 'privacy', 'buyer_terms'],
       listing_goal: ['listed', 'ended'],
       listing_status: ['pending', 'active', 'ended', 'failed'],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
@@ -3187,6 +3756,8 @@ export const Constants = {
         'payment_failed',
         'payout_sent',
         'take_down',
+        'item_listed',
+        'buyer_question',
       ],
       order_status: ['paid', 'handed_over', 'refunded'],
       payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],

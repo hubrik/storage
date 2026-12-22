@@ -12,10 +12,21 @@ export type EbayConfig = {
   returnPolicyId: string;
 };
 
+/** Same words as in the shop (packages/core/src/condition.ts); a unit test keeps them equal. */
+export const CONDITION_LABELS = {
+  like_new: 'Like new',
+  very_good: 'Very good',
+  good: 'Good',
+  worn: 'Worn',
+} as const;
+
 export type EbayItemInput = {
   itemId: string;
   title: string;
   description: string | null;
+  /** What staff found when they checked it. */
+  condition: keyof typeof CONDITION_LABELS | null;
+  conditionNote: string | null;
   price: number;
   photoUrls: string[];
   /** Where the buyer picks it up; left out of the text when the site has no city yet. */
@@ -31,8 +42,23 @@ export function ebayTitle(title: string): string {
 }
 
 export function ebayDescription(item: EbayItemInput): string {
-  const text = item.description?.trim() || item.title.trim();
-  return item.city ? `${text}\n\nPick up in ${item.city}.` : text;
+  const condition = ebayCondition(item);
+  return [
+    item.description?.trim() || item.title.trim(),
+    condition && `Condition: ${condition}`,
+    item.city && `Pick up in ${item.city}.`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** Our grade in words. eBay's own grades depend on the category, so we send the safe one for all. */
+export function ebayCondition(
+  item: Pick<EbayItemInput, 'condition' | 'conditionNote'>,
+): string | undefined {
+  if (!item.condition) return undefined;
+  const note = item.conditionNote?.trim();
+  return `${CONDITION_LABELS[item.condition]}.${note ? ` ${note}` : ''}`;
 }
 
 export function ebayMoney(cents: number): { value: string; currency: string } {
@@ -50,6 +76,7 @@ export function inventoryItemBody(item: EbayItemInput) {
   return {
     availability: { shipToLocationAvailability: { quantity: 1 } },
     condition: 'USED_GOOD',
+    conditionDescription: ebayCondition(item),
     product: {
       title: ebayTitle(item.title),
       description: ebayDescription(item),

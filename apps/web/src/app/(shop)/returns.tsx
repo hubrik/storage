@@ -17,5 +17,5 @@ export async function returnPeriod(): Promise<string | null> {
 
 export async function FooterReturns() {
   const period = await returnPeriod();
-  return period ? <> Returns within {period}.</> : null;
+  return period ? <> Returns within {period} of collecting.</> : null;
 }

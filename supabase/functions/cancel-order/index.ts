@@ -39,7 +39,11 @@ serve('cancel-order', async (req) => {
   if (error) return errorResponse('Could not load the order', 500);
   if (!order) return errorResponse('No such order', 404);
   if (order.status === 'refunded') return json({ status: 'refunded' });
-  if (order.status === 'handed_over' && new Date(order.return_window_ends_at) < new Date())
+  if (
+    order.status === 'handed_over' &&
+    order.return_window_ends_at &&
+    new Date(order.return_window_ends_at) < new Date()
+  )
     return errorResponse('The return window for this order has ended', 409);
 
   let refundId: string | null = null;

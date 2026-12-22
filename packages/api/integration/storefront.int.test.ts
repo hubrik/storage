@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  answerQuestion,
+  listQuestions,
+  listShopQuestions,
   bookBuyerCollection,
   createCustomer,
   getItem,
@@ -12,6 +15,7 @@ import {
   sendQueueOp,
   updateMyItem,
 } from '../src';
+import { putInShop } from './customers';
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
@@ -120,6 +124,7 @@ async function thingForSale(title: string) {
   const seller = await signedIn(email);
   await updateMyItem(seller, itemId, { title, description: 'Good shape' });
   await sellItem(seller, itemId, { listPrice: 12000, floorPrice: 10000 });
+  await putInShop(itemId);
   return { itemId, ownerId: profile.id, email };
 }
 
@@ -133,7 +138,13 @@ describe('storefront', () => {
 
     // Visitors see it in the shop, without owner or location.
     const shop = await anonClient().from('storefront_items').select('*').eq('id', itemId).single();
-    expect(shop.data).toMatchObject({ title, price: 12000 });
+    expect(shop.data).toMatchObject({
+      title,
+      price: 12000,
+      category_name: 'Camping, water and sports',
+      condition: 'good',
+      height_cm: 200.5,
+    });
     expect(Object.keys(shop.data!)).not.toContain('owner_id');
 
     // Both open Checkout before either pays.
@@ -223,6 +234,37 @@ describe('storefront', () => {
     expect(await inbox(winnerEmail)).toContain(`You bought ${title}`);
     expect(await inbox(email)).toContain(`${title} sold for $120.00`);
     expect(await inbox(loserEmail)).toContain(`Sorry, ${title} just sold`);
+  });
+
+  it('a visitor asks about a thing: once, unseen until staff answer, and only the asker is emailed', async () => {
+    const title = `Lamp ${Date.now().toString(36)}`;
+    const { itemId } = await thingForSale(title);
+    const asker = `asks-${Date.now()}@buyer.test`;
+    const ask = { id: randomUUID(), item_id: itemId, question: 'Does it fold?', email: asker };
+    expect((await callFunction('ask-question', { ...ask, question: ' ' })).status).toBe(400);
+    expect((await callFunction('ask-question', ask)).status).toBe(200);
+    expect((await callFunction('ask-question', ask)).status).toBe(200);
+    expect(
+      (await callFunction('ask-question', { ...ask, id: randomUUID(), item_id: randomUUID() }))
+        .status,
+    ).toBe(409);
+
+    // Nobody but staff sees it, or who asked.
+    expect(await listShopQuestions(anonClient(), itemId)).toEqual([]);
+    expect((await anonClient().from('item_questions').select('id')).data ?? []).toEqual([]);
+    const staff = await signedIn('staff@storage.test');
+    const mine = (await listQuestions(staff)).filter((q) => q.item.id === itemId);
+    expect(mine).toHaveLength(1);
+    await answerQuestion(staff, ask.id, { question: 'Does it fold?', answer: 'Yes, in half.' });
+    expect(await listShopQuestions(anonClient(), itemId)).toMatchObject([
+      { question: 'Does it fold?', answer: 'Yes, in half.' },
+    ]);
+    expect((await callFunction('send-emails', {}, SECRET_KEY)).status).toBe(200);
+    const res = await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${asker}"`)}`,
+    );
+    const { messages } = (await res.json()) as { messages: { Subject: string }[] };
+    expect(messages.map((m) => m.Subject)).toEqual([`Your question about ${title}`]);
   });
 
   it('an admin cancels an order: refunded once, credit reversed, back in the shop', async () => {

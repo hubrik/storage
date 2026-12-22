@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBuyerOrder } from '@storage/api';
 import { formatCents, OFFICE_TZ, windowLabel } from '@storage/core';
@@ -21,6 +22,35 @@ const REFUND_REASONS = {
   returned: 'You returned it.',
   cancelled: 'We cancelled this order before it was collected.',
 };
+
+type Order = NonNullable<Awaited<ReturnType<typeof getBuyerOrder>>>['order'];
+
+/** The return period starts when the buyer collects it, so before that there is no date yet. */
+function ReturnLine({
+  order,
+  timeZone,
+}: {
+  order: Extract<Order, { state: 'paid' | 'handed_over' }>;
+  timeZone: string;
+}) {
+  if (order.return_window_days === 0) return null;
+  const ends = order.return_window_ends_at;
+  return (
+    <p className="mt-6 text-sm text-muted">
+      Changed your mind?{' '}
+      {ends
+        ? `You can return it until ${date(ends, timeZone)}.${
+            order.site?.address ? ` Bring it back to ${order.site.address}.` : ''
+          }`
+        : `You can return it within ${
+            order.return_window_days === 1 ? '1 day' : `${order.return_window_days} days`
+          } of collecting it.`}{' '}
+      <Link href="/returns" className="underline">
+        How returns work
+      </Link>
+    </p>
+  );
+}
 
 export default async function OrderPage({
   params,
@@ -110,12 +140,7 @@ export default async function OrderPage({
           )}
         </section>
       )}
-      <p className="mt-6 text-sm text-muted">
-        Changed your mind? You can return it until {date(order.return_window_ends_at, timeZone)}.
-        {order.state === 'handed_over' && order.site?.address
-          ? ` Bring it back to ${order.site.address}.`
-          : ''}
-      </p>
+      <ReturnLine order={order} timeZone={timeZone} />
       <div className="text-sm text-muted">
         <SiteContact site={order.site} />
       </div>

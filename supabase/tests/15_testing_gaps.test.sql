@@ -26,7 +26,7 @@ select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select public.record_storefront_payment('cs_gap', 'pi_gap', (select id from ids where k = 'board'), 22000,
   gen_random_uuid(), 'Ann Buyer', 'ann@gap.test', null);
 select is((select count(*)::int from public.emails where to_email = 'ann@gap.test'
-  and body like '%You can return it within 1 day for a full refund.%'), 1, 'the receipt says 1 day');
+  and body like '%You can return it within 1 day of collecting it for a full refund.%'), 1, 'the receipt says 1 day');
 select set_config('request.jwt.claims', '', true);
 
 -- Regions -------------------------------------------------------------------------------------

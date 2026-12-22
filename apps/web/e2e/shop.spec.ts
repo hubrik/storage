@@ -6,7 +6,9 @@ import {
   createCustomer,
   createStorageClient,
   handOver,
+  listItem,
   pullItem,
+  saveListingDetails,
   sellItem,
   sendQueueOp,
   updateMyItem,
@@ -51,7 +53,7 @@ async function picture(page: Page) {
   return { name: 'board.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
 }
 
-/** A fresh household with one thing for sale at $45. */
+/** A fresh household selling one thing at $45. Staff have not checked it yet. */
 async function thingForSale(title: string): Promise<string> {
   const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
     auth: { persistSession: false },
@@ -87,6 +89,23 @@ async function thingForSale(title: string): Promise<string> {
   await updateMyItem(seller, itemId, { title, description: 'Light and sturdy.' });
   await sellItem(seller, itemId, { listPrice: 4500, floorPrice: 4000 });
   return itemId;
+}
+
+/** Staff check it and put it in the shop, as the back office does. */
+async function putInShop(itemId: string, title: string) {
+  const staff = await as('staff@storage.test');
+  await saveListingDetails(staff, itemId, {
+    title,
+    description: 'Light and sturdy.',
+    category: 'outdoors',
+    brand: '',
+    condition: 'good',
+    condition_note: '',
+    width_cm: null,
+    depth_cm: null,
+    height_cm: null,
+  });
+  await listItem(staff, itemId);
 }
 
 /** Stripe telling us a Checkout session was paid, signed the way Stripe signs it. */
@@ -128,12 +147,97 @@ test.describe('the shop', () => {
   test.beforeAll(() => stripe.start());
   test.afterAll(() => stripe.stop());
 
+  test('staff check a thing before it is in the shop; a visitor asks about it and reads the answer', async ({
+    page,
+    browser,
+  }) => {
+    const title = `Camp table ${Date.now().toString(36)}`;
+    const itemId = await thingForSale(title);
+    await page.goto(`/items/${itemId}`);
+    await expect(page.getByRole('heading', { name: 'This is not for sale' })).toBeVisible();
+
+    const context = await browser.newContext();
+    const office = await context.newPage();
+    await signIn(office, 'admin@storage.test', '/admin/to-list');
+    const row = office.getByRole('link', { name: new RegExp(title) });
+    await expect(row).toContainText('Needs a category, its condition');
+    await row.click();
+    await office.getByLabel('Notes for buyers').fill('Folds flat.');
+    await office.getByLabel('Width').fill('120');
+    // Something is missing: it says what, and nothing typed is lost.
+    await office.getByRole('button', { name: 'Put it in the shop' }).click();
+    await expect(office.getByText('Pick a category first (The rest is saved.)')).toBeVisible();
+    await expect(office.getByLabel('Width')).toHaveValue('120');
+    await office.getByLabel('Category').selectOption({ label: 'Camping, water and sports' });
+    await office.getByRole('radio', { name: /^Good/ }).check();
+    await office.getByLabel('Marks, faults and missing parts').fill('One leg is scratched.');
+    await office.getByLabel('Brand, if it has one').fill('Acme');
+    await office.getByLabel('Shop photo', { exact: true }).setInputFiles(await picture(office));
+    await expect(office.getByAltText('Shop photo 2')).toBeVisible();
+    // Adding a photo refreshes the page; what was typed is still there.
+    await expect(office.getByLabel('Brand, if it has one')).toHaveValue('Acme');
+    await office.getByRole('button', { name: 'Put it in the shop' }).click();
+    await expect(office.getByText('It is in the shop. See it')).toBeVisible();
+
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: new RegExp(title) })).toContainText('Good');
+    await page.getByRole('link', { name: new RegExp(title) }).click();
+    await expect(page.getByText('Condition: good')).toBeVisible();
+    await expect(page.getByText('One leg is scratched.')).toBeVisible();
+    await expect(page.getByText('120 cm wide (47 in)')).toBeVisible();
+
+    // The photos go public with the next sync (every minute; here at once). They open full screen,
+    // by keyboard too.
+    const synced = await fetch(`${status.API_URL}/functions/v1/sync-listings`, {
+      method: 'POST',
+      headers: { apikey: status.SECRET_KEY, authorization: `Bearer ${status.SECRET_KEY}` },
+    });
+    expect(synced.status).toBe(200);
+    await page.reload();
+    await page.getByRole('button', { name: 'Show photo 2' }).click();
+    const open = page.getByRole('button', { name: /Look closer/ });
+    await open.focus();
+    await page.keyboard.press('Enter');
+    const viewer = page.getByRole('dialog', { name: `Photos of ${title}` });
+    await expect(viewer.getByRole('button', { name: 'Close' })).toBeFocused();
+    await expect(viewer.getByText('Photo 2 of 2')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
+    await viewer.getByRole('button', { name: 'Zoom in' }).click();
+    await expect(viewer.getByRole('button', { name: 'Zoom out' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(open).toBeFocused();
+
+    await page.getByLabel('Your question').fill('Call me on 250-555-0100. Does it fold?');
+    await page.getByLabel(/^Your email/).fill('not an email');
+    await page.getByRole('button', { name: 'Send question' }).click();
+    await expect(page.getByText('That email does not look right')).toBeVisible();
+    await page.getByLabel(/^Your email/).fill('');
+    await page.getByRole('button', { name: 'Send question' }).click();
+    await expect(page.getByText(/^Thanks\. Your question shows here once/)).toBeVisible();
+
+    // Staff take the phone number out, and answer.
+    await office.goto('/admin');
+    await office.getByRole('link', { name: /to answer$/ }).click();
+    const asked = office.getByRole('listitem').filter({ hasText: title });
+    await asked.getByLabel('Question').fill('Does it fold?');
+    await asked.getByLabel('Our answer').fill('Yes, it folds in half.');
+    await asked.getByRole('button', { name: 'Publish the answer' }).click();
+    await expect(office.getByRole('heading', { name: 'Answered' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Yes, it folds in half.')).toBeVisible();
+    await expect(page.getByText('250-555-0100')).toHaveCount(0);
+    await context.close();
+  });
+
   test('a visitor buys a thing, it leaves the shop, they book a collection time', async ({
     page,
     browser,
   }) => {
     const title = `Camp chair ${Date.now().toString(36)}`;
     const itemId = await thingForSale(title);
+    await putInShop(itemId, title);
     // Never leave this machine: Stripe's page is stubbed.
     await page.route('https://checkout.stripe.com/**', (route) =>
       route.fulfill({
@@ -148,14 +252,17 @@ test.describe('the shop', () => {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page).toHaveTitle(new RegExp(title));
     // The return period comes from Settings (14 days in the seed).
-    await expect(page.getByText('Return it within 14 days for a full refund.')).toBeVisible();
-    await expect(page.getByText(/Returns within 14 days\./)).toBeVisible();
+    await expect(
+      page.getByText('Return it within 14 days of collecting it for a full refund.'),
+    ).toBeVisible();
+    await expect(page.getByText(/Returns within 14 days of collecting\./)).toBeVisible();
     const jsonLd = JSON.parse(
       (await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}',
     );
     expect(jsonLd).toMatchObject({
       '@type': 'Product',
       name: title,
+      category: 'Camping, water and sports',
       offers: { price: '45.00', priceCurrency: 'CAD' },
     });
 
@@ -168,6 +275,9 @@ test.describe('the shop', () => {
     await page.goto(`/orders/${session.metadata.buyer_token}?paid=1`);
     await expect(page.getByRole('heading', { name: 'Thanks, Pat!' })).toBeVisible();
     await expect(page.getByText(`You paid $45 for ${title}`)).toBeVisible();
+    await expect(
+      page.getByText(/You can return it within 14 days of collecting it\./),
+    ).toBeVisible();
     await page.getByRole('radio').first().check();
     await page.getByRole('button', { name: 'Book this time' }).click();
     await expect(page.getByText('Booked. See you then.')).toBeVisible();
@@ -178,6 +288,7 @@ test.describe('the shop', () => {
     await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
     await page.goto(`/items/${itemId}`);
     await expect(page.getByRole('heading', { name: 'This one has sold' })).toBeVisible();
+    await expect(page.getByText(`${title} found a new home.`)).toBeVisible();
 
     // Staff see the order to collect.
     const context = await browser.newContext();
@@ -205,6 +316,7 @@ test.describe('the shop', () => {
     };
     const title = `Paddle board ${Date.now().toString(36)}`;
     const itemId = await thingForSale(title);
+    await putInShop(itemId, title);
     const { data: item } = await svc.from('items').select('location_id').eq('id', itemId).single();
     const { data: spotLabel } = await svc
       .from('labels')

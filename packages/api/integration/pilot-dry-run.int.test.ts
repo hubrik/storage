@@ -50,6 +50,7 @@ import {
   updateSettings,
   type Settings,
 } from '../src';
+import { putInShop } from './customers';
 import { anonClient, API_URL, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
@@ -224,6 +225,17 @@ describe('pilot dry run', () => {
       description: '16 ft, with paddle',
     });
     await sellItem(dee, kayak, { listPrice: 20000, floorPrice: 15000 });
+    // Staff photograph each one, check it and put it in the shop.
+    for (const id of [skis, kayak]) {
+      expect(
+        await sendQueueOp(
+          staff,
+          { kind: 'photo', photoId: randomUUID(), itemId: id, uri: 'x', photoKind: 'intake' },
+          jpeg,
+        ),
+      ).toEqual({ ok: true });
+      await putInShop(id);
+    }
     const inShop = await anonClient().from('storefront_items').select('id').in('id', [skis, kayak]);
     expect(inShop.data).toHaveLength(2);
 

@@ -1,3 +1,4 @@
+import { itemConditionSchema } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { invoke } from './billing';
@@ -15,6 +16,15 @@ export const storefrontItemSchema = z.object({
   updated_at: z.string(),
   photos: z.array(z.string()),
   pickup_city: z.string().nullish(),
+  category: z.string(),
+  category_name: z.string(),
+  brand: z.string().nullable(),
+  condition: itemConditionSchema,
+  condition_note: z.string().nullable(),
+  width_cm: z.number().nullable(),
+  depth_cm: z.number().nullable(),
+  height_cm: z.number().nullable(),
+  listed_at: z.string(),
 });
 export type StorefrontItem = z.infer<typeof storefrontItemSchema>;
 
@@ -47,6 +57,59 @@ export async function getStorefrontItem(
   const { data, error } = await db.from('storefront_items').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
   return data ? storefrontItemSchema.parse(data) : null;
+}
+
+export const soldItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  category: z.string(),
+});
+export type SoldItem = z.infer<typeof soldItemSchema>;
+
+/** A thing that sold lately, for someone who opens an old link. */
+export async function getSoldItem(db: StorageClient, id: string): Promise<SoldItem | null> {
+  if (!UUID.safeParse(id).success) return null;
+  const { data, error } = await db.from('storefront_sold').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? soldItemSchema.parse(data) : null;
+}
+
+/** Up to `count` other things in the same category, topped up with the newest of the rest. */
+export async function listSimilar(
+  db: StorageClient,
+  to: { id: string; category: string },
+  count = 4,
+): Promise<StorefrontItem[]> {
+  const newest = () =>
+    db
+      .from('storefront_items')
+      .select('*')
+      .neq('id', to.id)
+      .order('listed_at', { ascending: false })
+      .limit(count);
+  const [same, rest] = await Promise.all([
+    newest().eq('category', to.category),
+    newest().neq('category', to.category),
+  ]);
+  if (same.error) throw same.error;
+  if (rest.error) throw rest.error;
+  return z.array(storefrontItemSchema).parse([...same.data, ...rest.data].slice(0, count));
+}
+
+export const shopContactSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  city: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+});
+export type ShopContact = z.infer<typeof shopContactSchema>;
+
+/** How to reach each place we have. Its street address is for buyers, after they pay. */
+export async function listShopContacts(db: StorageClient): Promise<ShopContact[]> {
+  const { data, error } = await db.from('storefront_sites').select('*').order('city');
+  if (error) throw error;
+  return z.array(shopContactSchema).parse(data);
 }
 
 /** How many days a buyer has to return a thing, from Settings. */
@@ -98,7 +161,9 @@ export const buyerOrderSchema = z.discriminatedUnion('state', [
     title: z.string().nullable(),
     amount: z.number().int(),
     buyer_name: z.string().nullable(),
-    return_window_ends_at: z.string(),
+    /** The return period starts when the buyer collects it, so there is no date before that. */
+    return_window_days: z.number().int(),
+    return_window_ends_at: z.string().nullable(),
     booking: bookingSchema.nullable(),
     site: pickupSiteSchema.nullish(),
   }),
@@ -141,7 +206,7 @@ export const orderRowSchema = z.object({
   buyer_email: z.string().nullable(),
   buyer_phone: z.string().nullable(),
   created_at: z.string(),
-  return_window_ends_at: z.string(),
+  return_window_ends_at: z.string().nullable(),
   refund_reason: z.string().nullable(),
   returned_at: z.string().nullable(),
   buyer_token: z.string(),
