@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
+  acceptAgreement,
   assignPickup,
   bookCollection,
   bookPickup,
@@ -11,6 +12,7 @@ import {
   getMyItem,
   getMyOpenPickup,
   getPickList,
+  getLegalDocument,
   getPickupDates,
   getStops,
   groupPickList,
@@ -64,6 +66,8 @@ describe('pickup to collection, end to end', () => {
     const { profile } = await createCustomer(staff, { email, full_name: 'Pat Pickup' });
     await serviceClient().auth.admin.updateUserById(profile.id, { password: 'password123' });
     const customer = await signedIn(email);
+
+    await acceptAgreement(customer, (await getLegalDocument(customer, 'agreement')).version);
 
     // Book
     const [date] = await getPickupDates(customer);

@@ -3,6 +3,43 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      agreement_acceptances: {
+        Row: {
+          accepted_at: string;
+          customer_id: string;
+          kind: Database['public']['Enums']['legal_kind'];
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          customer_id: string;
+          kind?: Database['public']['Enums']['legal_kind'];
+          version: number;
+        };
+        Update: {
+          accepted_at?: string;
+          customer_id?: string;
+          kind?: Database['public']['Enums']['legal_kind'];
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'agreement_acceptances_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'agreement_acceptances_kind_version_fkey';
+            columns: ['kind', 'version'];
+            isOneToOne: false;
+            referencedRelation: 'legal_documents';
+            referencedColumns: ['kind', 'version'];
+          },
+        ];
+      };
       channel_cursors: {
         Row: {
           channel: Database['public']['Enums']['sales_channel'];
@@ -566,6 +603,45 @@ export type Database = {
           },
         ];
       };
+      legal_documents: {
+        Row: {
+          body: string;
+          draft: boolean;
+          kind: Database['public']['Enums']['legal_kind'];
+          published_at: string;
+          published_by: string | null;
+          title: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          draft?: boolean;
+          kind: Database['public']['Enums']['legal_kind'];
+          published_at?: string;
+          published_by?: string | null;
+          title: string;
+          version: number;
+        };
+        Update: {
+          body?: string;
+          draft?: boolean;
+          kind?: Database['public']['Enums']['legal_kind'];
+          published_at?: string;
+          published_by?: string | null;
+          title?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'legal_documents_published_by_fkey';
+            columns: ['published_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       listings: {
         Row: {
           attempts: number;
@@ -1039,6 +1115,7 @@ export type Database = {
           card_brand: string | null;
           card_last4: string | null;
           created_at: string;
+          deleted_at: string | null;
           email: string | null;
           full_name: string | null;
           id: string;
@@ -1057,6 +1134,7 @@ export type Database = {
           card_brand?: string | null;
           card_last4?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
           email?: string | null;
           full_name?: string | null;
           id: string;
@@ -1074,6 +1152,7 @@ export type Database = {
           card_brand?: string | null;
           card_last4?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
           email?: string | null;
           full_name?: string | null;
           id?: string;
@@ -1306,6 +1385,7 @@ export type Database = {
           payout_minimum_cents: number;
           pickup_notice_days: number;
           pickup_weekday: number;
+          privacy_email: string | null;
           prorate_rentals: boolean;
           return_window_days: number;
           sales_tax_rate_bps: number;
@@ -1328,6 +1408,7 @@ export type Database = {
           payout_minimum_cents?: number;
           pickup_notice_days?: number;
           pickup_weekday?: number;
+          privacy_email?: string | null;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -1349,6 +1430,7 @@ export type Database = {
           payout_minimum_cents?: number;
           pickup_notice_days?: number;
           pickup_weekday?: number;
+          privacy_email?: string | null;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -1635,19 +1717,24 @@ export type Database = {
       };
       storefront_settings: {
         Row: {
+          privacy_email: string | null;
           return_window_days: number;
         };
         ComputedFields: never;
         Insert: {
+          privacy_email?: string | null;
           return_window_days?: number | null;
         };
         Update: {
+          privacy_email?: string | null;
           return_window_days?: number | null;
         };
         Relationships: [];
       };
     };
     Functions: {
+      accept_agreement: { Args: { p_version: number }; Returns: string };
+      account_deletion_blockers: { Args: Record<PropertyKey, never>; Returns: string[] };
       assign_pickup: {
         Args: { p_driver_id: string; p_pickup_id: string };
         Returns: {
@@ -2030,6 +2117,7 @@ export type Database = {
         };
       };
       email_failed: { Args: { p_email_id: string; p_error: string }; Returns: undefined };
+      erase_account: { Args: { p_customer_id: string }; Returns: undefined };
       facebook_done: {
         Args: { p_listing_id: string };
         Returns: {
@@ -2330,6 +2418,15 @@ export type Database = {
           p_reason: string;
         };
         Returns: string;
+      };
+      publish_legal_document: {
+        Args: {
+          p_body: string;
+          p_draft: boolean;
+          p_kind: Database['public']['Enums']['legal_kind'];
+          p_title: string;
+        };
+        Returns: number;
       };
       pull_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_shelf_code: string };
@@ -2740,6 +2837,7 @@ export type Database = {
           card_brand: string | null;
           card_last4: string | null;
           created_at: string;
+          deleted_at: string | null;
           email: string | null;
           full_name: string | null;
           id: string;
@@ -2845,6 +2943,7 @@ export type Database = {
         | 'ready'
         | 'returned';
       label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot';
+      legal_kind: 'agreement' | 'privacy';
       ledger_type:
         | 'storage'
         | 'intake'
@@ -3009,6 +3108,7 @@ export const Constants = {
         'returned',
       ],
       label_target: ['bin', 'item', 'bag', 'shelf', 'spot'],
+      legal_kind: ['agreement', 'privacy'],
       ledger_type: [
         'storage',
         'intake',

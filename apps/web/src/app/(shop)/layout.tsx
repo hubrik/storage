@@ -19,6 +19,17 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <Suspense>
           <FooterReturns />
         </Suspense>
+        <nav aria-label="About Storage.ai" className="mt-3 flex flex-wrap gap-x-5">
+          {[
+            { href: '/terms', label: 'Storage agreement' },
+            { href: '/privacy', label: 'Privacy policy' },
+            { href: '/delete-account', label: 'Delete your account' },
+          ].map((l) => (
+            <Link key={l.href} href={l.href} className="flex min-h-11 items-center underline">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
       </footer>
     </>
   );

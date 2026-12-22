@@ -253,9 +253,24 @@ export default function Account() {
             onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
           />
           <Button
+            label="Storage agreement"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/legal', params: { kind: 'agreement' } })}
+          />
+          <Button
+            label="Privacy policy"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/legal', params: { kind: 'privacy' } })}
+          />
+          <Button
             label="Sign out"
             variant="secondary"
             onPress={() => void supabase.auth.signOut()}
+          />
+          <Button
+            label="Delete my account"
+            variant="secondary"
+            onPress={() => router.push('/delete-account')}
           />
         </Screen>
       </ScrollView>

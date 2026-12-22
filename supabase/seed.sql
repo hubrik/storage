@@ -120,6 +120,10 @@ from public.items i join public.locations l on l.id = i.location_id;
 -- The rules themselves are tested in 19_protect_the_money.test.sql.
 update public.settings set minimum_price_cents = 100, card_required = false;
 
+-- Seeded customers have accepted the storage agreement (tested in 20_agreement_and_accounts.test.sql).
+insert into public.agreement_acceptances (customer_id, version)
+select id, 1 from public.profiles where role = 'customer';
+
 -- Phase 4: collection times over the next week, and a booked pickup for Jordan on the next pickup day.
 insert into public.collection_windows (starts_at, ends_at, capacity)
 select ((private.local_today() + d)::timestamp + interval '10 hours') at time zone 'America/Vancouver',

@@ -84,6 +84,9 @@ export class StripeStandIn {
     if (method === 'POST' && (m = path.match(/^\/v1\/customers\/([^/]+)$/)))
       return ok({ id: m[1], object: 'customer' });
 
+    if (method === 'DELETE' && (m = path.match(/^\/v1\/customers\/([^/]+)$/)))
+      return ok({ id: m[1], object: 'customer', deleted: true });
+
     if (method === 'POST' && path === '/v1/checkout/sessions' && body.mode === 'payment') {
       const id = this.id('cs');
       const metadata: Record<string, string> = {};

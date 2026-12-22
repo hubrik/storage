@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/admin/listings', label: 'Listings' },
   { href: '/admin/feedback', label: 'Feedback' },
   { href: '/admin/billing', label: 'Billing' },
+  { href: '/admin/legal', label: 'Agreement' },
   { href: '/admin/settings', label: 'Settings' },
 ];
 

@@ -304,6 +304,7 @@ export const settingsSchema = z.object({
   facebook_enabled: z.boolean(),
   minimum_price_cents: z.number().int().min(100),
   card_required: z.boolean(),
+  privacy_email: z.email().nullable(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -311,7 +312,7 @@ export async function getSettings(db: StorageClient): Promise<Settings> {
   const { data, error } = await db
     .from('settings')
     .select(
-      'bin_price_cents, oversized_price_cents, intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required',
+      'bin_price_cents, oversized_price_cents, intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email',
     )
     .single();
   if (error) fail(error);

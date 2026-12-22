@@ -173,6 +173,17 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
           />
           Customers save a card before booking a pickup
         </label>
+        <Field
+          label="Email for privacy questions"
+          hint="Shown on the privacy policy. The law asks for someone to write to."
+        >
+          <input
+            name="privacy_email"
+            type="email"
+            defaultValue={s.privacy_email ?? ''}
+            className={`${input} w-64`}
+          />
+        </Field>
       </fieldset>
       {editable && (
         <div className="flex items-center gap-3">

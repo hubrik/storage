@@ -10,8 +10,9 @@ import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 
 function RootStack() {
-  const { loading, session, profile } = useSession();
+  const { loading, session, profile, agreement } = useSession();
   const needsWelcome = !!session && !!profile && !profile.onboarded_at;
+  const needsAgreement = !!session && !needsWelcome && !!agreement;
   usePushNotifications(!!session);
   if (loading) {
     return (
@@ -32,14 +33,19 @@ function RootStack() {
       <Stack.Protected guard={needsWelcome}>
         <Stack.Screen name="welcome" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session && !needsWelcome}>
+      <Stack.Protected guard={needsAgreement}>
+        <Stack.Screen name="agreement" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session && !needsWelcome && !needsAgreement}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
+      <Stack.Screen name="legal" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

@@ -13,5 +13,6 @@ export const settingsSchema = z.object({
   sales_tax_rate_bps: z.number().int().min(0).max(10000),
   minimum_price_cents: z.number().int().min(100),
   card_required: z.boolean(),
+  privacy_email: z.email().nullable(),
 });
 export type Settings = z.infer<typeof settingsSchema>;

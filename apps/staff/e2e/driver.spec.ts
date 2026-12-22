@@ -62,6 +62,7 @@ async function todaysPickup() {
     auth: { persistSession: false },
   });
   await customer.auth.signInWithPassword({ email, password: 'password123' });
+  await customer.rpc('accept_agreement', { p_version: 1 });
   const { data: days } = await customer.rpc('pickup_dates', { p_count: 1 });
   const pickupId = randomUUID();
   const things = [

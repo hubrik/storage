@@ -10,6 +10,7 @@ import {
   approvePayout,
   assignPickup,
   bookCollection,
+  acceptAgreement,
   bookPickup,
   bindLabel,
   createCollectionWindow,
@@ -23,6 +24,7 @@ import {
   getPayoutSummary,
   getPickList,
   getPickupDates,
+  getLegalDocument,
   getSettings,
   getStops,
   handOver,
@@ -160,7 +162,8 @@ describe('pilot dry run', () => {
     });
     expect(await getMyCard(dee, profile.id)).toEqual({ brand: 'visa', last4: '4242' });
 
-    // --- They book a pickup with three things.
+    // --- They read and accept the storage agreement, then book a pickup with three things.
+    await acceptAgreement(dee, (await getLegalDocument(dee, 'agreement')).version);
     const [date] = await getPickupDates(dee);
     const pickupId = randomUUID();
     const [skis, chair, kayak] = [randomUUID(), randomUUID(), randomUUID()];

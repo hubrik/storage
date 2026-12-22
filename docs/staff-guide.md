@@ -89,6 +89,13 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 - **Payouts**: customers ask to be paid their available credit. Check the request, then **Approve**. The money goes to their bank through Stripe.
 - **Cards**: customers must save a card before their first pickup. **Settings** can turn that off.
 
+## The storage agreement and privacy
+
+- Customers accept the storage agreement in the app before their first pickup. If staff add a customer at the unit, ask them to sign in on their phone and accept it before you store anything.
+- **Back office → Agreement** shows the agreement and the privacy policy. To change one, an admin pastes the full new text and presses **Publish**. A new agreement is shown to every customer to accept again.
+- Set **Email for privacy questions** in **Back office → Settings**.
+- Customers delete their own account in the app, under **Account**, or on the website at `/delete-account`. It tells them what has to finish first, such as things still with us or an unpaid bill.
+
 ## Feedback
 
 **Back office → Feedback** shows what customers send from the app. Reply by email when they asked something, then tap **Mark handled**.
