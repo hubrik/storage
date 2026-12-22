@@ -129,7 +129,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
   await page.getByRole('button', { name: 'Yes, book it' }).click();
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
   await page.getByRole('button', { name: /^Coming home · / }).click();
-  await page.getByRole('button', { name: new RegExp(name) }).click();
+  await page.getByRole('button', { name }).click(); // A name can hold brackets.
 
   await page.getByRole('button', { name: 'Change time' }).click();
   await page
