@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   centsFromEbay,
+  ebayDescription,
   ebayTitle,
   inventoryItemBody,
   offerBody,
@@ -13,13 +14,14 @@ const item = {
   description: '16 inch wheels.',
   price: 6050,
   photoUrls: ['https://x.test/a.jpg'],
+  city: 'Nelson',
+  locationKey: 'nelson-unit',
 };
 const config = {
   categoryId: null,
   fulfillmentPolicyId: 'f',
   paymentPolicyId: 'p',
   returnPolicyId: 'r',
-  merchantLocationKey: 'nelson-unit',
 };
 
 describe('eBay mapping', () => {
@@ -52,6 +54,16 @@ describe('eBay mapping', () => {
       listingDuration: 'GTC',
       categoryId: '123',
       listingPolicies: { fulfillmentPolicyId: 'f', paymentPolicyId: 'p', returnPolicyId: 'r' },
+    });
+  });
+
+  it('says where to pick it up, from the site it is at', () => {
+    expect(ebayDescription(item)).toBe('16 inch wheels.\n\nPick up in Nelson.');
+    expect(ebayDescription({ ...item, city: null })).toBe('16 inch wheels.');
+    const halifax = { ...item, city: 'Halifax', locationKey: 'halifax-unit' };
+    expect(offerBody(halifax, config, '1')).toMatchObject({
+      merchantLocationKey: 'halifax-unit',
+      listingDescription: '16 inch wheels.\n\nPick up in Halifax.',
     });
   });
 

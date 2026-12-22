@@ -15,6 +15,9 @@ import {
 import { StripeStandIn } from '../../../packages/api/integration/stripe-stand-in';
 import { signIn } from './auth';
 
+/** The seeded site. */
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
+
 // Local only: matches supabase/config.jsonc.
 const WEBHOOK_SECRET = 'whsec_local_stand_in';
 const status = JSON.parse(
@@ -222,6 +225,7 @@ test.describe('the shop', () => {
     const { data: win } = await svc
       .from('collection_windows')
       .insert({
+        site_id: SITE_ID,
         starts_at: start.toISOString(),
         ends_at: new Date(start.getTime() + 7_200_000).toISOString(),
         capacity: 5,

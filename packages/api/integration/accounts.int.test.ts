@@ -10,18 +10,11 @@ import {
   startCardSetup,
 } from '../src';
 import { randomUUID } from 'node:crypto';
+import { accept, addPhoto, listedThing, newCustomer } from './customers';
 import { anonClient, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
 const stripe = new StripeStandIn();
-
-async function newCustomer(name: string) {
-  const staff = await signedIn('staff@storage.test');
-  const email = `account-${name.toLowerCase()}-${Date.now()}@storage.test`;
-  const { profile } = await createCustomer(staff, { email, full_name: name });
-  await serviceClient().auth.admin.updateUserById(profile.id, { password: 'password123' });
-  return { id: profile.id, email, db: await signedIn(email) };
-}
 
 describe('accounts', () => {
   beforeAll(() => stripe.start());
@@ -47,18 +40,10 @@ describe('accounts', () => {
       .single();
     await sendFeedback(db, { id: randomUUID(), message: 'Goodbye' });
 
-    // A thing that has already gone home, with a photo.
-    const itemId = randomUUID();
-    const path = `${itemId}/${randomUUID()}.jpg`;
-    const { error: itemError } = await svc
-      .from('items')
-      .insert({ id: itemId, owner_id: id, status: 'returned', title: 'Lamp', description: 'Mine' });
-    expect(itemError).toBeNull();
-    const up = await svc.storage
-      .from('item-photos')
-      .upload(path, new TextEncoder().encode('jpeg'), { contentType: 'image/jpeg' });
-    expect(up.error).toBeNull();
-    await svc.from('item_photos').insert({ item_id: itemId, storage_path: path, kind: 'intake' });
+    // A thing that never came to us, with a photo.
+    await accept(db);
+    const itemId = await listedThing(db, 'Lamp');
+    const path = await addPhoto(itemId, 'intake', 'jpeg');
 
     expect(await getDeletionBlockers(db)).toEqual([]);
     await deleteAccount(db);

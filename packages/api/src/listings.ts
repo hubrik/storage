@@ -24,6 +24,7 @@ export const listingRowSchema = z.object({
       description: z.string().nullable(),
       list_price: z.number().int().nullable(),
       status: z.string(),
+      location_id: z.string().nullable(),
       item_photos: z.array(
         z.object({ storage_path: z.string(), published_at: z.string().nullable() }),
       ),
@@ -37,7 +38,7 @@ export async function listListings(db: StorageClient): Promise<ListingRow[]> {
   const { data, error } = await db
     .from('listings')
     .select(
-      'id, channel, goal, status, url, external_id, attempts, last_error, last_synced_at, updated_at, item:items(id, title, description, list_price, status, item_photos(storage_path, published_at))',
+      'id, channel, goal, status, url, external_id, attempts, last_error, last_synced_at, updated_at, item:items(id, title, description, list_price, status, location_id, item_photos(storage_path, published_at))',
     )
     .neq('status', 'ended')
     .order('updated_at', { ascending: false })

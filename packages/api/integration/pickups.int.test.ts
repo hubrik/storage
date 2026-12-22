@@ -28,6 +28,8 @@ const newCode = () =>
   Array.from({ length: 8 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
 const jpeg = async () => new TextEncoder().encode('jpeg').buffer as ArrayBuffer;
 const DRIVER_ID = '00000000-0000-4000-a000-000000000003';
+/** The seeded site. */
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
 const vancouverDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
 
 async function freeLabels(n: number): Promise<string[]> {
@@ -70,12 +72,13 @@ describe('pickup to collection, end to end', () => {
     await acceptAgreement(customer, (await getLegalDocument(customer, 'agreement')).version);
 
     // Book
-    const [date] = await getPickupDates(customer);
+    const [date] = await getPickupDates(customer, SITE_ID);
     const pickupId = randomUUID();
     const skis = randomUUID();
     const chair = randomUUID();
     await bookPickup(customer, {
       pickupId,
+      siteId: SITE_ID,
       date: date!,
       address: '5 Hall St, Nelson',
       things: [
@@ -147,11 +150,12 @@ describe('pickup to collection, end to end', () => {
     const start = new Date(Date.now() + 3 * 86_400_000);
     start.setUTCMinutes(0, 0, 0);
     await createCollectionWindow(admin, {
+      siteId: SITE_ID,
       startsAt: start.toISOString(),
       endsAt: new Date(start.getTime() + 2 * 3_600_000).toISOString(),
       capacity: 20,
     });
-    const slot = (await getCollectionSlots(customer)).find(
+    const slot = (await getCollectionSlots(customer, skis)).find(
       (s) => s.starts_at && new Date(s.starts_at).getTime() === start.getTime(),
     );
     expect(slot?.spots_left).toBeGreaterThan(0);
@@ -160,7 +164,7 @@ describe('pickup to collection, end to end', () => {
     expect((await getMyItem(customer, chair)).status).toBe('return_requested');
 
     // Pick list for that day has exactly these two for this booking, grouped by locker and shelf.
-    const list = await getPickList(staff, vancouverDate(start));
+    const list = await getPickList(staff, SITE_ID, vancouverDate(start));
     const mine = list.filter((r) => r.booking_id === bookingId);
     expect(mine.map((r) => r.item_id).sort()).toEqual([skis, chair].sort());
     expect(groupPickList(mine)[0]?.shelves[0]?.shelf).toBe('C1');

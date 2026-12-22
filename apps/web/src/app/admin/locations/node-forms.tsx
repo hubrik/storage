@@ -1,5 +1,6 @@
 'use client';
 import { useActionState } from 'react';
+import { CANADIAN_TIME_ZONES } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { addLocation, deleteLocation, editLocation } from './actions';
 
@@ -8,7 +9,13 @@ type SiteDetails = {
   city: string | null;
   phone: string | null;
   email: string | null;
+  timezone: string | null;
+  pickup_weekday: number | null;
+  pickup_notice_days: number | null;
+  ebay_location_key: string | null;
 };
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 type Kind = 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
 
 const CHILD_KINDS: Record<Kind, Kind[]> = {
@@ -130,6 +137,58 @@ export function NodeForms({
                   type="email"
                   defaultValue={site.email ?? ''}
                   maxLength={200}
+                  autoComplete="off"
+                  className={input}
+                />
+              </label>
+              <p className="basis-full text-muted">
+                Customers can use the site once it has a time zone. Collection times are set on the
+                clock there.
+              </p>
+              <label className="flex flex-col gap-1 font-semibold">
+                Time zone
+                <select name="timezone" defaultValue={site.timezone ?? ''} className={input}>
+                  {!site.timezone && <option value="">Pick one</option>}
+                  {CANADIAN_TIME_ZONES.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 font-semibold">
+                Pickup day
+                <select
+                  name="pickup_weekday"
+                  defaultValue={site.pickup_weekday ?? ''}
+                  className={input}
+                >
+                  <option value="">No pickups</option>
+                  {WEEKDAYS.map((day, i) => (
+                    <option key={day} value={i}>
+                      {day}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 font-semibold">
+                Days ahead to book
+                <input
+                  name="pickup_notice_days"
+                  type="number"
+                  min={0}
+                  max={30}
+                  required
+                  defaultValue={site.pickup_notice_days ?? 1}
+                  className={`${input} w-24`}
+                />
+              </label>
+              <label className="flex flex-col gap-1 font-semibold">
+                eBay location key
+                <input
+                  name="ebay_location_key"
+                  defaultValue={site.ebay_location_key ?? ''}
+                  maxLength={36}
                   autoComplete="off"
                   className={input}
                 />

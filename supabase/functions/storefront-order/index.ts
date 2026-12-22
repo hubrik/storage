@@ -40,7 +40,7 @@ serve('storefront-order', async (req) => {
   const state = (order.data as { state: string }).state;
   let slots: unknown[] = [];
   if (state === 'paid') {
-    const open = await db.rpc('buyer_collection_slots');
+    const open = await db.rpc('buyer_collection_slots', { p_token: token });
     if (open.error) return errorResponse('Could not load collection times', 500);
     slots = open.data as unknown[];
   }

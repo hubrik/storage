@@ -35,8 +35,11 @@ where u.email like '%@storage.test';
 -- Location tree
 -- ---------------------------------------------------------------------------
 insert into public.locations (id, parent_id, kind, name) values
-  ('10000000-0000-4000-a000-000000000001', null, 'region', 'Kootenays'),
-  ('10000000-0000-4000-a000-000000000002', '10000000-0000-4000-a000-000000000001', 'site', 'Nelson unit');
+  ('10000000-0000-4000-a000-000000000001', null, 'region', 'Kootenays');
+insert into public.locations
+  (id, parent_id, kind, name, city, timezone, pickup_weekday, pickup_notice_days, ebay_location_key) values
+  ('10000000-0000-4000-a000-000000000002', '10000000-0000-4000-a000-000000000001', 'site', 'Nelson unit',
+   'Nelson', 'America/Vancouver', 6, 1, 'nelson-unit');
 
 -- Locker A holds the front pick shelf and the collection shelf; B and C are back storage.
 insert into public.locations (id, parent_id, kind, name) values
@@ -125,14 +128,16 @@ insert into public.agreement_acceptances (customer_id, version)
 select id, 1 from public.profiles where role = 'customer';
 
 -- Phase 4: collection times over the next week, and a booked pickup for Jordan on the next pickup day.
-insert into public.collection_windows (starts_at, ends_at, capacity)
-select ((private.local_today() + d)::timestamp + interval '10 hours') at time zone 'America/Vancouver',
-       ((private.local_today() + d)::timestamp + interval '12 hours') at time zone 'America/Vancouver', 6
-from (values (1), (3), (6)) v(d);
+insert into public.collection_windows (site_id, starts_at, ends_at, capacity)
+select s.id, ((private.site_today(s.id) + d)::timestamp + interval '10 hours') at time zone s.timezone,
+       ((private.site_today(s.id) + d)::timestamp + interval '12 hours') at time zone s.timezone, 6
+from public.locations s, (values (1), (3), (6)) v(d)
+where s.id = '10000000-0000-4000-a000-000000000002';
 
-insert into public.pickups (id, customer_id, pickup_date, address, notes)
-values ('30000000-0000-4000-a000-0000000000aa', '00000000-0000-4000-a000-000000000012',
-  (select min(d) from public.pickup_dates(1) d), '401 Victoria St, Nelson', 'Side door, by the shed');
+insert into public.pickups (id, site_id, customer_id, pickup_date, address, notes)
+values ('30000000-0000-4000-a000-0000000000aa', '10000000-0000-4000-a000-000000000002',
+  '00000000-0000-4000-a000-000000000012',
+  (select min(d) from public.pickup_dates('10000000-0000-4000-a000-000000000002', 1) d), '401 Victoria St, Nelson', 'Side door, by the shed');
 select private.create_item('00000000-0000-4000-a000-000000000012', 'expected', null, 'large', 'Kayak paddles',
   '20000000-0000-4000-a000-0000000000a1');
 select private.create_item('00000000-0000-4000-a000-000000000012', 'expected', null, 'medium', 'Box of records',

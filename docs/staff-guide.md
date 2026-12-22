@@ -39,6 +39,14 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 
 **Back office → Locations → Edit** on the site (such as "Nelson unit"): fill in its street address, city, phone and email. Buyers see the address and who to contact on their order page and receipt, for the site their thing is kept at. The shop shows the city. Until these are filled in, buyers see no address.
 
+Then set how it runs:
+
+- **Time zone.** Customers can use the site once this is set. Collection times are typed on the clock there.
+- **Pickup day** and **Days ahead to book**. Choose "No pickups" if drivers do not go out from this site.
+- **eBay location key**, if you sell on eBay: the key of the site's inventory location in the eBay account.
+
+With more than one site, **Collection** and the **Pick list** show a button for each. A thing with a collection booked cannot move to another site until the booking is cancelled.
+
 ## Moving things
 
 - Scan a bin, then a shelf: the bin and everything in it moves.

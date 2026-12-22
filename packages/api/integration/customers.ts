@@ -1,0 +1,62 @@
+import { randomUUID } from 'node:crypto';
+import {
+  acceptAgreement,
+  bookPickup,
+  cancelPickup,
+  createCustomer,
+  getLegalDocument,
+  getPickupDates,
+  type StorageClient,
+} from '../src';
+import { serviceClient, signedIn } from './setup';
+
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
+
+/** A new customer, signed in. */
+export async function newCustomer(name: string) {
+  const staff = await signedIn('staff@storage.test');
+  const email = `${name.toLowerCase()}-${Date.now()}@storage.test`;
+  const { profile } = await createCustomer(staff, { email, full_name: name });
+  await serviceClient().auth.admin.updateUserById(profile.id, { password: 'password123' });
+  return { id: profile.id, email, db: await signedIn(email) };
+}
+
+/**
+ * A thing on a customer's list that is not in storage: they book a pickup for it, then cancel.
+ * They must have accepted the agreement (see `accept`).
+ */
+export async function listedThing(db: StorageClient, title: string) {
+  const id = randomUUID();
+  const pickupId = randomUUID();
+  const [date] = await getPickupDates(db, SITE_ID);
+  await bookPickup(db, {
+    pickupId,
+    siteId: SITE_ID,
+    date: date!,
+    address: '5 Hall St, Nelson',
+    things: [{ id, title, size: 'medium' }],
+  });
+  await cancelPickup(db, pickupId);
+  return id;
+}
+
+export async function accept(db: StorageClient) {
+  await acceptAgreement(db, (await getLegalDocument(db, 'agreement')).version);
+}
+
+/** Puts a photo on a thing. Returns where it is stored. */
+export async function addPhoto(
+  itemId: string,
+  kind: 'intake' | 'door_verification',
+  bytes: string,
+) {
+  const svc = serviceClient();
+  const path = `${itemId}/${randomUUID()}.jpg`;
+  const up = await svc.storage
+    .from('item-photos')
+    .upload(path, new TextEncoder().encode(bytes), { contentType: 'image/jpeg' });
+  if (up.error) throw up.error;
+  const row = await svc.from('item_photos').insert({ item_id: itemId, storage_path: path, kind });
+  if (row.error) throw row.error;
+  return path;
+}

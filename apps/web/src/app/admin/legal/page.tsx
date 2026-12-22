@@ -1,7 +1,7 @@
 import { getLegalDocument, type LegalDocument } from '@storage/api';
 import Link from 'next/link';
 import { requireTeam } from '@/lib/auth';
-import { UNIT_TZ } from '@/lib/time';
+import { OFFICE_TZ } from '@storage/core';
 import { PublishForm } from './form';
 
 export const metadata = { title: 'Agreement and privacy' };
@@ -14,7 +14,7 @@ function Current({ doc, href, editable }: { doc: LegalDocument; href: string; ed
         Version {doc.version}, published{' '}
         {new Date(doc.published_at).toLocaleDateString('en-CA', {
           dateStyle: 'long',
-          timeZone: UNIT_TZ,
+          timeZone: OFFICE_TZ,
         })}
         .{' '}
         <Link href={href} className="font-semibold underline">
