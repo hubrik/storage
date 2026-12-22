@@ -15,7 +15,7 @@ import {
   sendQueueOp,
   updateMyItem,
 } from '../src';
-import { putInShop } from './customers';
+import { addPhoto, putInShop } from './customers';
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
@@ -124,6 +124,7 @@ async function thingForSale(title: string) {
   const seller = await signedIn(email);
   await updateMyItem(seller, itemId, { title, description: 'Good shape' });
   await sellItem(seller, itemId, { listPrice: 12000, floorPrice: 10000 });
+  await addPhoto(itemId, 'intake', 'jpeg');
   await putInShop(itemId);
   return { itemId, ownerId: profile.id, email };
 }
@@ -518,7 +519,8 @@ describe('storefront', () => {
       .select('photos')
       .eq('id', itemId)
       .single();
-    expect(shown!.photos).toHaveLength(1);
+    // The one from intake, and this one.
+    expect(shown!.photos).toHaveLength(2);
     const url = `${API_URL}/storage/v1/object/public/listing-photos/${shown!.photos[0]}`;
     expect((await fetch(url)).status).toBe(200);
     // The private original stays private.

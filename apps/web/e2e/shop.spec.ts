@@ -93,6 +93,15 @@ async function thingForSale(title: string): Promise<string> {
 
 /** Staff check it and put it in the shop, as the back office does. */
 async function putInShop(itemId: string, title: string) {
+  const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const path = `${itemId}/${randomUUID()}.jpg`;
+  const up = await svc.storage
+    .from('item-photos')
+    .upload(path, new TextEncoder().encode('jpeg'), { contentType: 'image/jpeg' });
+  if (up.error) throw up.error;
+  await svc.from('item_photos').insert({ item_id: itemId, storage_path: path, kind: 'intake' });
   const staff = await as('staff@storage.test');
   await saveListingDetails(staff, itemId, {
     title,
@@ -160,7 +169,7 @@ test.describe('the shop', () => {
     const office = await context.newPage();
     await signIn(office, 'admin@storage.test', '/admin/to-list');
     const row = office.getByRole('link', { name: new RegExp(title) });
-    await expect(row).toContainText('Needs a category, its condition');
+    await expect(row).toContainText('Needs a shop photo, a category, its condition');
     await row.click();
     await office.getByLabel('Notes for buyers').fill('Folds flat.');
     await office.getByLabel('Width').fill('120');
@@ -172,8 +181,10 @@ test.describe('the shop', () => {
     await office.getByRole('radio', { name: /^Good/ }).check();
     await office.getByLabel('Marks, faults and missing parts').fill('One leg is scratched.');
     await office.getByLabel('Brand, if it has one').fill('Acme');
-    await office.getByLabel('Shop photo', { exact: true }).setInputFiles(await picture(office));
-    await expect(office.getByAltText('Shop photo 2')).toBeVisible();
+    for (const n of [1, 2]) {
+      await office.getByLabel('Shop photo', { exact: true }).setInputFiles(await picture(office));
+      await expect(office.getByAltText(`Shop photo ${n}`)).toBeVisible();
+    }
     // Adding a photo refreshes the page; what was typed is still there.
     await expect(office.getByLabel('Brand, if it has one')).toHaveValue('Acme');
     await office.getByRole('button', { name: 'Put it in the shop' }).click();
@@ -397,18 +408,19 @@ test.describe('the shop', () => {
     expect(after).toEqual({ status: 'stored', location_id: item!.location_id });
 
     // One more from the item page. Both are shop photos, shrunk to 1600 px.
-    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(2);
     await page.getByLabel('Shop photo', { exact: true }).setInputFiles(await picture(page));
     await expect(page.getByText(/Photo added\. It shows in the shop once/)).toBeVisible();
-    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(2);
+    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(3);
     const { data: photos } = await svc
       .from('item_photos')
       .select('kind, storage_path')
-      .eq('item_id', itemId);
-    expect(photos!.map((p) => p.kind)).toEqual(['listing', 'listing']);
-    const file = await svc.storage.from('item-photos').download(photos![0]!.storage_path);
+      .eq('item_id', itemId)
+      .order('created_at');
+    expect(photos!.map((p) => p.kind)).toEqual(['intake', 'listing', 'listing']);
+    const file = await svc.storage.from('item-photos').download(photos![1]!.storage_path);
     expect(file.data?.type).toBe('image/jpeg');
-    const width = await page.getByAltText('Shop photo 1').evaluate(async (img) => {
+    const width = await page.getByAltText('Shop photo 2').evaluate(async (img) => {
       await (img as HTMLImageElement).decode();
       return (img as HTMLImageElement).naturalWidth;
     });
