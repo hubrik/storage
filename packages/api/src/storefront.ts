@@ -1,0 +1,165 @@
+import { z } from 'zod';
+import type { StorageClient } from './client';
+import { invoke } from './billing';
+
+// ---------------------------------------------------------------------------------------------
+// The public shop: things for sale, never their owner or location.
+// ---------------------------------------------------------------------------------------------
+export const storefrontItemSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string(),
+  description: z.string().nullable(),
+  price: z.number().int(),
+  size_category: z.string().nullable(),
+  updated_at: z.string(),
+  photos: z.array(z.string()),
+  pickup_city: z.string().nullish(),
+});
+export type StorefrontItem = z.infer<typeof storefrontItemSchema>;
+
+const UUID = z.string().uuid();
+
+export async function listStorefront(db: StorageClient): Promise<StorefrontItem[]> {
+  const { data, error } = await db
+    .from('storefront_items')
+    .select('*')
+    .order('updated_at', { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return z.array(storefrontItemSchema).parse(data);
+}
+
+export async function getStorefrontItem(
+  db: StorageClient,
+  id: string,
+): Promise<StorefrontItem | null> {
+  if (!UUID.safeParse(id).success) return null;
+  const { data, error } = await db.from('storefront_items').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? storefrontItemSchema.parse(data) : null;
+}
+
+/** How many days a buyer has to return a thing, from Settings. */
+export async function getReturnWindowDays(db: StorageClient): Promise<number> {
+  const { data, error } = await db
+    .from('storefront_settings')
+    .select('return_window_days')
+    .single();
+  if (error) throw error;
+  return z.number().int().min(0).parse(data.return_window_days);
+}
+
+/** A listing photo's public address. */
+export function listingPhotoUrl(supabaseUrl: string, path: string): string {
+  return `${supabaseUrl}/storage/v1/object/public/listing-photos/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+/** Start paying for a thing: returns Stripe's Checkout page. */
+export async function startCheckout(db: StorageClient, itemId: string): Promise<string> {
+  return z
+    .object({ url: z.string().url() })
+    .parse(await invoke(db, 'storefront-checkout', { item_id: itemId })).url;
+}
+
+// ---------------------------------------------------------------------------------------------
+// A buyer's order page, by the token in their order link.
+// ---------------------------------------------------------------------------------------------
+const bookingSchema = z.object({
+  id: z.string(),
+  window_id: z.string(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+});
+/** Where to collect, from the site the thing is kept at. Any part can still be missing. */
+export const pickupSiteSchema = z.object({
+  address: z.string().nullable(),
+  city: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+});
+export type PickupSite = z.infer<typeof pickupSiteSchema>;
+export const buyerOrderSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('pending') }),
+  z.object({
+    state: z.literal('refunded'),
+    amount: z.number().int().optional(),
+    title: z.string().nullable().optional(),
+    why: z.enum(['already_sold', 'returned', 'cancelled']).nullish(),
+    site: pickupSiteSchema.nullish(),
+  }),
+  z.object({
+    state: z.enum(['paid', 'handed_over']),
+    order_id: z.string(),
+    title: z.string().nullable(),
+    amount: z.number().int(),
+    buyer_name: z.string().nullable(),
+    return_window_ends_at: z.string(),
+    booking: bookingSchema.nullable(),
+    site: pickupSiteSchema.nullish(),
+  }),
+]);
+export type BuyerOrder = z.infer<typeof buyerOrderSchema>;
+export const buyerSlotSchema = z.object({
+  window_id: z.string(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+  spots_left: z.number().int(),
+});
+export type BuyerSlot = z.infer<typeof buyerSlotSchema>;
+const buyerViewSchema = z.object({ order: buyerOrderSchema, slots: z.array(buyerSlotSchema) });
+export type BuyerView = z.infer<typeof buyerViewSchema>;
+
+export async function getBuyerOrder(db: StorageClient, token: string): Promise<BuyerView | null> {
+  if (!UUID.safeParse(token).success) return null;
+  return buyerViewSchema.parse(await invoke(db, 'storefront-order', { token }));
+}
+
+export async function bookBuyerCollection(
+  db: StorageClient,
+  token: string,
+  windowId: string,
+): Promise<BuyerView> {
+  return buyerViewSchema.parse(
+    await invoke(db, 'storefront-order', { token, window_id: windowId }),
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Back office
+// ---------------------------------------------------------------------------------------------
+export const orderRowSchema = z.object({
+  id: z.string(),
+  channel: z.string(),
+  status: z.enum(['paid', 'handed_over', 'refunded']),
+  sale_price: z.number().int(),
+  buyer_name: z.string().nullable(),
+  buyer_email: z.string().nullable(),
+  buyer_phone: z.string().nullable(),
+  created_at: z.string(),
+  return_window_ends_at: z.string(),
+  refund_reason: z.string().nullable(),
+  returned_at: z.string().nullable(),
+  buyer_token: z.string(),
+  item: z.object({ id: z.string(), title: z.string().nullable() }).nullable(),
+});
+export type OrderRow = z.infer<typeof orderRowSchema>;
+
+export async function listOrders(db: StorageClient, limit = 100): Promise<OrderRow[]> {
+  const { data, error } = await db
+    .from('orders')
+    .select(
+      'id, channel, status, sale_price, buyer_name, buyer_email, buyer_phone, created_at, return_window_ends_at, refund_reason, returned_at, buyer_token, item:items(id, title)',
+    )
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return z.array(orderRowSchema).parse(data);
+}
+
+export async function cancelOrder(
+  db: StorageClient,
+  orderId: string,
+  reason: string,
+): Promise<void> {
+  await invoke(db, 'cancel-order', { order_id: orderId, reason });
+}

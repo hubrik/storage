@@ -1,0 +1,3007 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      channel_cursors: {
+        Row: {
+          channel: Database['public']['Enums']['sales_channel'];
+          polled_until: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database['public']['Enums']['sales_channel'];
+          polled_until: string;
+        };
+        Update: {
+          channel?: Database['public']['Enums']['sales_channel'];
+          polled_until?: string;
+        };
+        Relationships: [];
+      };
+      channel_orders: {
+        Row: {
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_order_id: string;
+          item_id: string | null;
+          order_id: string | null;
+          outcome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_order_id: string;
+          item_id?: string | null;
+          order_id?: string | null;
+          outcome: string;
+        };
+        Update: {
+          channel?: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_order_id?: string;
+          item_id?: string | null;
+          order_id?: string | null;
+          outcome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'channel_orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'channel_orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'channel_orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'channel_orders_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      collection_booking_items: {
+        Row: {
+          booking_id: string;
+          item_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          booking_id: string;
+          item_id: string;
+        };
+        Update: {
+          booking_id?: string;
+          item_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'collection_booking_items_booking_id_fkey';
+            columns: ['booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'collection_bookings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_booking_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_booking_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_booking_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      collection_bookings: {
+        Row: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          customer_id?: string | null;
+          id?: string;
+          order_id?: string | null;
+          status?: Database['public']['Enums']['booking_status'];
+          updated_at?: string;
+          window_id: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string | null;
+          id?: string;
+          order_id?: string | null;
+          status?: Database['public']['Enums']['booking_status'];
+          updated_at?: string;
+          window_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'collection_bookings_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_bookings_order_fk';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'collection_bookings_window_id_fkey';
+            columns: ['window_id'];
+            isOneToOne: false;
+            referencedRelation: 'collection_windows';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      collection_windows: {
+        Row: {
+          capacity: number;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          starts_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity?: number;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          starts_at: string;
+          updated_at?: string;
+        };
+        Update: {
+          capacity?: number;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          starts_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      emails: {
+        Row: {
+          body: string;
+          created_at: string;
+          error: string | null;
+          id: string;
+          order_id: string | null;
+          sent_at: string | null;
+          subject: string;
+          to_email: string;
+          to_name: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          order_id?: string | null;
+          sent_at?: string | null;
+          subject: string;
+          to_email: string;
+          to_name?: string | null;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          order_id?: string | null;
+          sent_at?: string | null;
+          subject?: string;
+          to_email?: string;
+          to_name?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'emails_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      feedback: {
+        Row: {
+          app_version: string | null;
+          created_at: string;
+          customer_id: string;
+          handled_at: string | null;
+          handled_by: string | null;
+          id: string;
+          message: string;
+          screen: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          app_version?: string | null;
+          created_at?: string;
+          customer_id: string;
+          handled_at?: string | null;
+          handled_by?: string | null;
+          id: string;
+          message: string;
+          screen?: string | null;
+        };
+        Update: {
+          app_version?: string | null;
+          created_at?: string;
+          customer_id?: string;
+          handled_at?: string | null;
+          handled_by?: string | null;
+          id?: string;
+          message?: string;
+          screen?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'feedback_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feedback_handled_by_fkey';
+            columns: ['handled_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      item_photos: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          item_id: string;
+          kind: Database['public']['Enums']['photo_kind'];
+          published_at: string | null;
+          storage_path: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          item_id: string;
+          kind: Database['public']['Enums']['photo_kind'];
+          published_at?: string | null;
+          storage_path: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          item_id?: string;
+          kind?: Database['public']['Enums']['photo_kind'];
+          published_at?: string | null;
+          storage_path?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'item_photos_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_photos_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_photos_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_photos_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      items: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          floor_price?: number | null;
+          id?: string;
+          label_id?: string | null;
+          list_price?: number | null;
+          location_id?: string | null;
+          owner_id: string;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          floor_price?: number | null;
+          id?: string;
+          label_id?: string | null;
+          list_price?: number | null;
+          location_id?: string | null;
+          owner_id?: string;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          status?: Database['public']['Enums']['item_status'];
+          title?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'items_label_id_fkey';
+            columns: ['label_id'];
+            isOneToOne: true;
+            referencedRelation: 'labels';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'items_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'items_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      label_batches: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          label_count: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label_count: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label_count?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'label_batches_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      labels: {
+        Row: {
+          assigned_at: string | null;
+          batch_id: string | null;
+          code: string;
+          created_at: string;
+          id: string;
+          retired_at: string | null;
+          target_id: string | null;
+          target_type: Database['public']['Enums']['label_target'] | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_at?: string | null;
+          batch_id?: string | null;
+          code: string;
+          created_at?: string;
+          id?: string;
+          retired_at?: string | null;
+          target_id?: string | null;
+          target_type?: Database['public']['Enums']['label_target'] | null;
+          updated_at?: string;
+        };
+        Update: {
+          assigned_at?: string | null;
+          batch_id?: string | null;
+          code?: string;
+          created_at?: string;
+          id?: string;
+          retired_at?: string | null;
+          target_id?: string | null;
+          target_type?: Database['public']['Enums']['label_target'] | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'labels_batch_id_fkey';
+            columns: ['batch_id'];
+            isOneToOne: false;
+            referencedRelation: 'label_batches';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      ledger_entries: {
+        Row: {
+          amount: number;
+          available_at: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          description: string;
+          id: string;
+          idempotency_key: string | null;
+          ref_id: string | null;
+          ref_table: string | null;
+          type: Database['public']['Enums']['ledger_type'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          available_at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          description: string;
+          id?: string;
+          idempotency_key?: string | null;
+          ref_id?: string | null;
+          ref_table?: string | null;
+          type: Database['public']['Enums']['ledger_type'];
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          available_at?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          description?: string;
+          id?: string;
+          idempotency_key?: string | null;
+          ref_id?: string | null;
+          ref_table?: string | null;
+          type?: Database['public']['Enums']['ledger_type'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ledger_entries_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ledger_entries_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      listings: {
+        Row: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_id?: string | null;
+          goal?: Database['public']['Enums']['listing_goal'];
+          id?: string;
+          item_id: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          next_attempt_at?: string | null;
+          offer_id?: string | null;
+          status?: Database['public']['Enums']['listing_status'];
+          synced_version?: number | null;
+          updated_at?: string;
+          url?: string | null;
+          version?: number;
+        };
+        Update: {
+          attempts?: number;
+          channel?: Database['public']['Enums']['sales_channel'];
+          created_at?: string;
+          external_id?: string | null;
+          goal?: Database['public']['Enums']['listing_goal'];
+          id?: string;
+          item_id?: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          next_attempt_at?: string | null;
+          offer_id?: string | null;
+          status?: Database['public']['Enums']['listing_status'];
+          synced_version?: number | null;
+          updated_at?: string;
+          url?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      locations: {
+        Row: {
+          address: string | null;
+          city: string | null;
+          created_at: string;
+          email: string | null;
+          id: string;
+          kind: Database['public']['Enums']['location_kind'];
+          name: string;
+          parent_id: string | null;
+          phone: string | null;
+          updated_at: string;
+          zone: Database['public']['Enums']['location_zone'] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          city?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['location_kind'];
+          name: string;
+          parent_id?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          zone?: Database['public']['Enums']['location_zone'] | null;
+        };
+        Update: {
+          address?: string | null;
+          city?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['location_kind'];
+          name?: string;
+          parent_id?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          zone?: Database['public']['Enums']['location_zone'] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'locations_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          body: string;
+          created_at: string;
+          devices: number | null;
+          error: string | null;
+          id: string;
+          item_id: string | null;
+          kind: Database['public']['Enums']['notification_kind'];
+          sent_at: string | null;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          devices?: number | null;
+          error?: string | null;
+          id?: string;
+          item_id?: string | null;
+          kind: Database['public']['Enums']['notification_kind'];
+          sent_at?: string | null;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          devices?: number | null;
+          error?: string | null;
+          id?: string;
+          item_id?: string | null;
+          kind?: Database['public']['Enums']['notification_kind'];
+          sent_at?: string | null;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      orders: {
+        Row: {
+          buyer_email: string | null;
+          buyer_name: string | null;
+          buyer_phone: string | null;
+          buyer_token: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees: number;
+          created_at: string;
+          external_order_id: string | null;
+          id: string;
+          item_id: string;
+          refund_reason: string | null;
+          refunded_at: string | null;
+          return_window_ends_at: string;
+          returned_at: string | null;
+          sale_price: number;
+          status: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          buyer_email?: string | null;
+          buyer_name?: string | null;
+          buyer_phone?: string | null;
+          buyer_token?: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees?: number;
+          created_at?: string;
+          external_order_id?: string | null;
+          id?: string;
+          item_id: string;
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+          return_window_ends_at: string;
+          returned_at?: string | null;
+          sale_price: number;
+          status?: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          buyer_email?: string | null;
+          buyer_name?: string | null;
+          buyer_phone?: string | null;
+          buyer_token?: string;
+          channel?: Database['public']['Enums']['sales_channel'];
+          channel_fees?: number;
+          created_at?: string;
+          external_order_id?: string | null;
+          id?: string;
+          item_id?: string;
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+          return_window_ends_at?: string;
+          returned_at?: string | null;
+          sale_price?: number;
+          status?: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payouts: {
+        Row: {
+          amount: number;
+          created_at: string;
+          customer_id: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          customer_id: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          status?: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          customer_id?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          status?: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payouts_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payouts_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      pickup_items: {
+        Row: {
+          item_id: string;
+          pickup_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          item_id: string;
+          pickup_id: string;
+        };
+        Update: {
+          item_id?: string;
+          pickup_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pickup_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_items_pickup_id_fkey';
+            columns: ['pickup_id'];
+            isOneToOne: false;
+            referencedRelation: 'pickups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      pickups: {
+        Row: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address: string;
+          collected_count?: number | null;
+          created_at?: string;
+          customer_id: string;
+          driver_id?: string | null;
+          id?: string;
+          notes?: string | null;
+          pickup_date: string;
+          signed_off_at?: string | null;
+          signed_off_name?: string | null;
+          status?: Database['public']['Enums']['pickup_status'];
+          updated_at?: string;
+        };
+        Update: {
+          address?: string;
+          collected_count?: number | null;
+          created_at?: string;
+          customer_id?: string;
+          driver_id?: string | null;
+          id?: string;
+          notes?: string | null;
+          pickup_date?: string;
+          signed_off_at?: string | null;
+          signed_off_name?: string | null;
+          status?: Database['public']['Enums']['pickup_status'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pickups_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickups_driver_id_fkey';
+            columns: ['driver_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          card_brand: string | null;
+          card_last4: string | null;
+          created_at: string;
+          email: string | null;
+          full_name: string | null;
+          id: string;
+          intake_fee_waived: boolean;
+          onboarded_at: string | null;
+          payouts_ready: boolean;
+          phone: string | null;
+          role: Database['public']['Enums']['user_role'];
+          stripe_connect_account_id: string | null;
+          stripe_customer_id: string | null;
+          stripe_payment_method_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          card_brand?: string | null;
+          card_last4?: string | null;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id: string;
+          intake_fee_waived?: boolean;
+          onboarded_at?: string | null;
+          payouts_ready?: boolean;
+          phone?: string | null;
+          role?: Database['public']['Enums']['user_role'];
+          stripe_connect_account_id?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_payment_method_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          card_brand?: string | null;
+          card_last4?: string | null;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id?: string;
+          intake_fee_waived?: boolean;
+          onboarded_at?: string | null;
+          payouts_ready?: boolean;
+          phone?: string | null;
+          role?: Database['public']['Enums']['user_role'];
+          stripe_connect_account_id?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_payment_method_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      push_tokens: {
+        Row: {
+          created_at: string;
+          platform: string;
+          token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          platform: string;
+          token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          platform?: string;
+          token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      rentals: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          ended_at: string | null;
+          id: string;
+          kind: Database['public']['Enums']['rental_kind'];
+          location_id: string;
+          started_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          ended_at?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['rental_kind'];
+          location_id: string;
+          started_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          ended_at?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['rental_kind'];
+          location_id?: string;
+          started_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'rentals_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rentals_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      scan_events: {
+        Row: {
+          action: Database['public']['Enums']['scan_action'];
+          actor_id: string | null;
+          created_at: string;
+          from_location_id: string | null;
+          from_status: Database['public']['Enums']['item_status'] | null;
+          id: string;
+          item_id: string | null;
+          label_id: string | null;
+          note: string | null;
+          occurred_at: string;
+          photo_id: string | null;
+          subject_location_id: string | null;
+          to_location_id: string | null;
+          to_status: Database['public']['Enums']['item_status'] | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: Database['public']['Enums']['scan_action'];
+          actor_id?: string | null;
+          created_at?: string;
+          from_location_id?: string | null;
+          from_status?: Database['public']['Enums']['item_status'] | null;
+          id?: string;
+          item_id?: string | null;
+          label_id?: string | null;
+          note?: string | null;
+          occurred_at?: string;
+          photo_id?: string | null;
+          subject_location_id?: string | null;
+          to_location_id?: string | null;
+          to_status?: Database['public']['Enums']['item_status'] | null;
+          updated_at?: string;
+        };
+        Update: {
+          action?: Database['public']['Enums']['scan_action'];
+          actor_id?: string | null;
+          created_at?: string;
+          from_location_id?: string | null;
+          from_status?: Database['public']['Enums']['item_status'] | null;
+          id?: string;
+          item_id?: string | null;
+          label_id?: string | null;
+          note?: string | null;
+          occurred_at?: string;
+          photo_id?: string | null;
+          subject_location_id?: string | null;
+          to_location_id?: string | null;
+          to_status?: Database['public']['Enums']['item_status'] | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scan_events_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_from_location_id_fkey';
+            columns: ['from_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_label_id_fkey';
+            columns: ['label_id'];
+            isOneToOne: false;
+            referencedRelation: 'labels';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_photo_id_fkey';
+            columns: ['photo_id'];
+            isOneToOne: false;
+            referencedRelation: 'item_photos';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_subject_location_id_fkey';
+            columns: ['subject_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scan_events_to_location_id_fkey';
+            columns: ['to_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      settings: {
+        Row: {
+          bin_price_cents: number;
+          commission_rate_bps: number;
+          created_at: string;
+          ebay_enabled: boolean;
+          facebook_enabled: boolean;
+          id: boolean;
+          intake_fee_cents: number;
+          oversized_price_cents: number;
+          payment_retry_days: number[];
+          payout_minimum_cents: number;
+          pickup_notice_days: number;
+          pickup_weekday: number;
+          prorate_rentals: boolean;
+          return_window_days: number;
+          sales_tax_rate_bps: number;
+          storage_tax_rate_bps: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bin_price_cents?: number;
+          commission_rate_bps?: number;
+          created_at?: string;
+          ebay_enabled?: boolean;
+          facebook_enabled?: boolean;
+          id?: boolean;
+          intake_fee_cents?: number;
+          oversized_price_cents?: number;
+          payment_retry_days?: number[];
+          payout_minimum_cents?: number;
+          pickup_notice_days?: number;
+          pickup_weekday?: number;
+          prorate_rentals?: boolean;
+          return_window_days?: number;
+          sales_tax_rate_bps?: number;
+          storage_tax_rate_bps?: number;
+          updated_at?: string;
+        };
+        Update: {
+          bin_price_cents?: number;
+          commission_rate_bps?: number;
+          created_at?: string;
+          ebay_enabled?: boolean;
+          facebook_enabled?: boolean;
+          id?: boolean;
+          intake_fee_cents?: number;
+          oversized_price_cents?: number;
+          payment_retry_days?: number[];
+          payout_minimum_cents?: number;
+          pickup_notice_days?: number;
+          pickup_weekday?: number;
+          prorate_rentals?: boolean;
+          return_window_days?: number;
+          sales_tax_rate_bps?: number;
+          storage_tax_rate_bps?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      statement_entries: {
+        Row: {
+          entry_id: string;
+          statement_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          entry_id: string;
+          statement_id: string;
+        };
+        Update: {
+          entry_id?: string;
+          statement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'statement_entries_entry_id_fkey';
+            columns: ['entry_id'];
+            isOneToOne: true;
+            referencedRelation: 'ledger_entries';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'statement_entries_statement_id_fkey';
+            columns: ['statement_id'];
+            isOneToOne: false;
+            referencedRelation: 'statements';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      statements: {
+        Row: {
+          adjustments: number;
+          amount_due: number;
+          attempts: number;
+          carried_in: number;
+          claimed_at: string | null;
+          commission: number;
+          created_at: string;
+          credit_applied: number;
+          customer_id: string;
+          id: string;
+          intake: number;
+          last_error: string | null;
+          next_attempt_at: string | null;
+          paid_at: string | null;
+          period: string;
+          sales: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage: number;
+          stripe_payment_intent_id: string | null;
+          tax: number;
+          total_charges: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adjustments?: number;
+          amount_due: number;
+          attempts?: number;
+          carried_in?: number;
+          claimed_at?: string | null;
+          commission?: number;
+          created_at?: string;
+          credit_applied: number;
+          customer_id: string;
+          id?: string;
+          intake?: number;
+          last_error?: string | null;
+          next_attempt_at?: string | null;
+          paid_at?: string | null;
+          period: string;
+          sales?: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage?: number;
+          stripe_payment_intent_id?: string | null;
+          tax?: number;
+          total_charges: number;
+          updated_at?: string;
+        };
+        Update: {
+          adjustments?: number;
+          amount_due?: number;
+          attempts?: number;
+          carried_in?: number;
+          claimed_at?: string | null;
+          commission?: number;
+          created_at?: string;
+          credit_applied?: number;
+          customer_id?: string;
+          id?: string;
+          intake?: number;
+          last_error?: string | null;
+          next_attempt_at?: string | null;
+          paid_at?: string | null;
+          period?: string;
+          sales?: number;
+          status?: Database['public']['Enums']['statement_status'];
+          storage?: number;
+          stripe_payment_intent_id?: string | null;
+          tax?: number;
+          total_charges?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'statements_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      storefront_payments: {
+        Row: {
+          amount: number;
+          buyer_token: string;
+          created_at: string;
+          item_id: string;
+          order_id: string | null;
+          outcome: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          buyer_token: string;
+          created_at?: string;
+          item_id: string;
+          order_id?: string | null;
+          outcome: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+        };
+        Update: {
+          amount?: number;
+          buyer_token?: string;
+          created_at?: string;
+          item_id?: string;
+          order_id?: string | null;
+          outcome?: string;
+          stripe_checkout_session_id?: string;
+          stripe_payment_intent_id?: string | null;
+          stripe_refund_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'storefront_payments_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'storefront_payments_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'storefront_payments_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'storefront_payments_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      stripe_events: {
+        Row: {
+          id: string;
+          received_at: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          received_at?: string;
+          type: string;
+        };
+        Update: {
+          id?: string;
+          received_at?: string;
+          type?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      inventory: {
+        Row: {
+          bin_label_code: string | null;
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_code: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          location_kind: Database['public']['Enums']['location_kind'] | null;
+          location_name: string | null;
+          owner_email: string | null;
+          owner_id: string;
+          owner_name: string | null;
+          parent_location_name: string | null;
+          search_text: string | null;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'items_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'items_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      storefront_items: {
+        Row: {
+          description: string | null;
+          id: string;
+          photos: string[];
+          pickup_city: string | null;
+          price: number | null;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          title: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          id?: string | null;
+          photos?: never;
+          pickup_city?: never;
+          price?: number | null;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          title?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          description?: string | null;
+          id?: string | null;
+          photos?: never;
+          pickup_city?: never;
+          price?: number | null;
+          size_category?: Database['public']['Enums']['size_category'] | null;
+          title?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [];
+      };
+      storefront_settings: {
+        Row: {
+          return_window_days: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          return_window_days?: number | null;
+        };
+        Update: {
+          return_window_days?: number | null;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      assign_pickup: {
+        Args: { p_driver_id: string; p_pickup_id: string };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      begin_payout: {
+        Args: { p_admin_id: string; p_payout_id: string };
+        Returns: {
+          amount: number;
+          payout_id: string;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_account_id: string;
+        }[];
+      };
+      bill_preview: { Args: { p_at?: string; p_customer_id?: string }; Returns: Json };
+      bind_label: {
+        Args: {
+          p_code: string;
+          p_target_id: string;
+          p_target_type: Database['public']['Enums']['label_target'];
+        };
+        Returns: {
+          assigned_at: string | null;
+          batch_id: string | null;
+          code: string;
+          created_at: string;
+          id: string;
+          retired_at: string | null;
+          target_id: string | null;
+          target_type: Database['public']['Enums']['label_target'] | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'labels';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      book_buyer_collection: {
+        Args: { p_token: string; p_window_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      book_collection: {
+        Args: { p_booking_id: string; p_item_ids: string[]; p_window_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      book_pickup: {
+        Args: {
+          p_address: string;
+          p_date: string;
+          p_items: Json;
+          p_notes?: string;
+          p_pickup_id: string;
+        };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      bring_home: {
+        Args: { p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      buyer_collection_slots: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ends_at: string;
+          spots_left: number;
+          starts_at: string;
+          window_id: string;
+        }[];
+      };
+      buyer_order: { Args: { p_token: string }; Returns: Json };
+      cancel_collection: {
+        Args: { p_booking_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      cancel_order: {
+        Args: { p_order_id: string; p_reason: string; p_refund_id: string };
+        Returns: {
+          buyer_email: string | null;
+          buyer_name: string | null;
+          buyer_phone: string | null;
+          buyer_token: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees: number;
+          created_at: string;
+          external_order_id: string | null;
+          id: string;
+          item_id: string;
+          refund_reason: string | null;
+          refunded_at: string | null;
+          return_window_ends_at: string;
+          returned_at: string | null;
+          sale_price: number;
+          status: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      cancel_pickup: {
+        Args: { p_pickup_id: string };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      channel_cursor: {
+        Args: { p_channel: Database['public']['Enums']['sales_channel'] };
+        Returns: string;
+      };
+      claim_emails: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          created_at: string;
+          error: string | null;
+          id: string;
+          order_id: string | null;
+          sent_at: string | null;
+          subject: string;
+          to_email: string;
+          to_name: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'emails';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      claim_listing_work: {
+        Args: { p_channel: Database['public']['Enums']['sales_channel']; p_limit?: number };
+        Returns: {
+          description: string;
+          external_id: string;
+          goal: Database['public']['Enums']['listing_goal'];
+          item_id: string;
+          listing_id: string;
+          offer_id: string;
+          photos: string[];
+          price: number;
+          size_category: Database['public']['Enums']['size_category'];
+          title: string;
+          version: number;
+        }[];
+      };
+      claim_notifications: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          created_at: string;
+          devices: number | null;
+          error: string | null;
+          id: string;
+          item_id: string | null;
+          kind: Database['public']['Enums']['notification_kind'];
+          sent_at: string | null;
+          title: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'notifications';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      claim_statement_charges: {
+        Args: { p_limit?: number };
+        Returns: {
+          amount_due: number;
+          attempt: number;
+          customer_id: string;
+          period: string;
+          statement_id: string;
+          stripe_customer_id: string;
+          stripe_payment_method_id: string;
+        }[];
+      };
+      collection_slots: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          capacity: number;
+          ends_at: string;
+          id: string;
+          spots_left: number;
+          starts_at: string;
+        }[];
+      };
+      complete_payout: {
+        Args: { p_payout_id: string; p_transfer_id: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          customer_id: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'payouts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_label_batch: {
+        Args: { p_count: number };
+        Returns: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          label_count: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'label_batches';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      door_scan: {
+        Args: {
+          p_item_id: string;
+          p_label_code: string;
+          p_pickup_id: string;
+          p_size?: Database['public']['Enums']['size_category'];
+          p_title?: string;
+        };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      email_failed: { Args: { p_email_id: string; p_error: string }; Returns: undefined };
+      facebook_done: {
+        Args: { p_listing_id: string };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      facebook_posted: {
+        Args: { p_listing_id: string; p_url: string };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
+      finish_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
+      forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
+      hand_over: {
+        Args: { p_item_code: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      handle_feedback: {
+        Args: { p_id: string };
+        Returns: {
+          app_version: string | null;
+          created_at: string;
+          customer_id: string;
+          handled_at: string | null;
+          handled_by: string | null;
+          id: string;
+          message: string;
+          screen: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'feedback';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      handover_check: { Args: { p_item_code: string }; Returns: Json };
+      hit_rate_limit: {
+        Args: { p_key: string; p_max: number; p_seconds: number };
+        Returns: boolean;
+      };
+      intake_item: {
+        Args: {
+          p_container_code: string;
+          p_item_id: string;
+          p_item_label_code?: string;
+          p_owner_id: string;
+          p_size: Database['public']['Enums']['size_category'];
+          p_title?: string;
+        };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      keep_stored: {
+        Args: { p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      listing_failed: {
+        Args: { p_error: string; p_listing_id: string; p_offer_id?: string; p_version: number };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      listing_photo_work: {
+        Args: { p_limit?: number };
+        Returns: {
+          action: string;
+          photo_id: string;
+          storage_path: string;
+        }[];
+      };
+      listing_synced: {
+        Args: {
+          p_external_id: string;
+          p_listing_id: string;
+          p_offer_id: string;
+          p_url: string;
+          p_version: number;
+        };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      lookup_label: { Args: { p_code: string }; Returns: Json };
+      mark_listing_photo: {
+        Args: { p_photo_id: string; p_published: boolean };
+        Returns: undefined;
+      };
+      move_bin_to_shelf: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
+      move_collection: {
+        Args: { p_booking_id: string; p_window_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      move_item: {
+        Args: { p_item_id: string; p_new_label_code?: string; p_to_location_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
+      pick_list: {
+        Args: { p_date: string };
+        Returns: {
+          booking_id: string;
+          item_id: string;
+          label_code: string;
+          locker: string;
+          owner_name: string;
+          place: string;
+          place_kind: Database['public']['Enums']['location_kind'];
+          shelf: string;
+          size_category: Database['public']['Enums']['size_category'];
+          status: Database['public']['Enums']['item_status'];
+          title: string;
+          window_starts_at: string;
+        }[];
+      };
+      pickup_dates: { Args: { p_count?: number }; Returns: string[] };
+      post_adjustment: {
+        Args: {
+          p_adjustment_id: string;
+          p_amount: number;
+          p_customer_id: string;
+          p_reason: string;
+        };
+        Returns: string;
+      };
+      pull_item: {
+        Args: { p_item_id: string; p_new_label_code?: string; p_shelf_code: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      put_back_item: {
+        Args: { p_container_code: string; p_item_id: string; p_new_label_code?: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      receive_item: {
+        Args: { p_container_code: string; p_item_code: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_card_reversal: {
+        Args: {
+          p_amount: number;
+          p_description: string;
+          p_reference: string;
+          p_stripe_customer_id: string;
+        };
+        Returns: undefined;
+      };
+      record_ebay_order: {
+        Args: {
+          p_buyer_email: string;
+          p_buyer_name: string;
+          p_fees: number;
+          p_item_id: string;
+          p_order_id: string;
+          p_price: number;
+        };
+        Returns: {
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_order_id: string;
+          item_id: string | null;
+          order_id: string | null;
+          outcome: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'channel_orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_facebook_sale: {
+        Args: {
+          p_buyer_name: string;
+          p_buyer_phone: string;
+          p_item_id: string;
+          p_price: number;
+          p_sale_id: string;
+        };
+        Returns: {
+          buyer_email: string | null;
+          buyer_name: string | null;
+          buyer_phone: string | null;
+          buyer_token: string;
+          channel: Database['public']['Enums']['sales_channel'];
+          channel_fees: number;
+          created_at: string;
+          external_order_id: string | null;
+          id: string;
+          item_id: string;
+          refund_reason: string | null;
+          refunded_at: string | null;
+          return_window_ends_at: string;
+          returned_at: string | null;
+          sale_price: number;
+          status: Database['public']['Enums']['order_status'];
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_statement_failure: {
+        Args: {
+          p_attempt?: number;
+          p_error: string;
+          p_payment_intent_id: string;
+          p_statement_id: string;
+        };
+        Returns: {
+          adjustments: number;
+          amount_due: number;
+          attempts: number;
+          carried_in: number;
+          claimed_at: string | null;
+          commission: number;
+          created_at: string;
+          credit_applied: number;
+          customer_id: string;
+          id: string;
+          intake: number;
+          last_error: string | null;
+          next_attempt_at: string | null;
+          paid_at: string | null;
+          period: string;
+          sales: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage: number;
+          stripe_payment_intent_id: string | null;
+          tax: number;
+          total_charges: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'statements';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_statement_payment: {
+        Args: { p_amount: number; p_payment_intent_id: string; p_statement_id: string };
+        Returns: {
+          adjustments: number;
+          amount_due: number;
+          attempts: number;
+          carried_in: number;
+          claimed_at: string | null;
+          commission: number;
+          created_at: string;
+          credit_applied: number;
+          customer_id: string;
+          id: string;
+          intake: number;
+          last_error: string | null;
+          next_attempt_at: string | null;
+          paid_at: string | null;
+          period: string;
+          sales: number;
+          status: Database['public']['Enums']['statement_status'];
+          storage: number;
+          stripe_payment_intent_id: string | null;
+          tax: number;
+          total_charges: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'statements';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_storefront_payment: {
+        Args: {
+          p_amount: number;
+          p_buyer_email: string;
+          p_buyer_name: string;
+          p_buyer_phone: string;
+          p_buyer_token: string;
+          p_item_id: string;
+          p_payment_intent_id: string;
+          p_session_id: string;
+        };
+        Returns: {
+          amount: number;
+          buyer_token: string;
+          created_at: string;
+          item_id: string;
+          order_id: string | null;
+          outcome: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'storefront_payments';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_storefront_refund: {
+        Args: { p_refund_id: string; p_session_id: string };
+        Returns: undefined;
+      };
+      register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
+      reject_payout: { Args: { p_note: string; p_payout_id: string }; Returns: undefined };
+      request_payout: {
+        Args: { p_payout_id: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          customer_id: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          status: Database['public']['Enums']['payout_status'];
+          stripe_transfer_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'payouts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      retry_listing: {
+        Args: { p_listing_id: string };
+        Returns: {
+          attempts: number;
+          channel: Database['public']['Enums']['sales_channel'];
+          created_at: string;
+          external_id: string | null;
+          goal: Database['public']['Enums']['listing_goal'];
+          id: string;
+          item_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          next_attempt_at: string | null;
+          offer_id: string | null;
+          status: Database['public']['Enums']['listing_status'];
+          synced_version: number | null;
+          updated_at: string;
+          url: string | null;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'listings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      run_statements: { Args: { p_period?: string }; Returns: number };
+      save_card: {
+        Args: {
+          p_brand: string;
+          p_last4: string;
+          p_payment_method_id: string;
+          p_stripe_customer_id: string;
+        };
+        Returns: string;
+      };
+      scan_item_into_bin: {
+        Args: { p_bin_code: string; p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      sell_item: {
+        Args: { p_floor_price: number; p_item_id: string; p_list_price: number };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      send_feedback: {
+        Args: { p_app_version: string; p_id: string; p_message: string; p_screen: string };
+        Returns: {
+          app_version: string | null;
+          created_at: string;
+          customer_id: string;
+          handled_at: string | null;
+          handled_by: string | null;
+          id: string;
+          message: string;
+          screen: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'feedback';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_channel_cursor: {
+        Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
+        Returns: undefined;
+      };
+      set_payout_account: {
+        Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
+        Returns: undefined;
+      };
+      set_stripe_customer: {
+        Args: { p_customer_id: string; p_stripe_customer_id: string };
+        Returns: undefined;
+      };
+      set_user_role: {
+        Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
+        Returns: {
+          card_brand: string | null;
+          card_last4: string | null;
+          created_at: string;
+          email: string | null;
+          full_name: string | null;
+          id: string;
+          intake_fee_waived: boolean;
+          onboarded_at: string | null;
+          payouts_ready: boolean;
+          phone: string | null;
+          role: Database['public']['Enums']['user_role'];
+          stripe_connect_account_id: string | null;
+          stripe_customer_id: string | null;
+          stripe_payment_method_id: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'profiles';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      sign_off_pickup: {
+        Args: { p_count: number; p_name: string; p_pickup_id: string };
+        Returns: {
+          address: string;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
+      stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
+      update_my_item: {
+        Args: { p_description: string; p_item_id: string; p_title: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      withdraw_item: {
+        Args: { p_item_id: string };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+    };
+    Enums: {
+      booking_status: 'booked' | 'completed' | 'cancelled';
+      item_status:
+        | 'expected'
+        | 'in_transit'
+        | 'stored'
+        | 'for_sale'
+        | 'sold'
+        | 'handed_over'
+        | 'return_requested'
+        | 'ready'
+        | 'returned';
+      label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot';
+      ledger_type:
+        | 'storage'
+        | 'intake'
+        | 'sale_credit'
+        | 'commission'
+        | 'payment'
+        | 'payout'
+        | 'adjustment'
+        | 'tax';
+      listing_goal: 'listed' | 'ended';
+      listing_status: 'pending' | 'active' | 'ended' | 'failed';
+      location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
+      location_zone: 'front' | 'back';
+      notification_kind:
+        | 'item_arrived'
+        | 'item_sold'
+        | 'item_ready'
+        | 'statement_issued'
+        | 'payment_failed'
+        | 'payout_sent'
+        | 'take_down';
+      order_status: 'paid' | 'handed_over' | 'refunded';
+      payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
+      photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
+      pickup_status: 'booked' | 'collected' | 'cancelled';
+      rental_kind: 'bin' | 'oversized';
+      sales_channel: 'storefront' | 'ebay' | 'facebook';
+      scan_action:
+        | 'label_bound'
+        | 'created'
+        | 'scanned_into_bin'
+        | 'bin_moved'
+        | 'moved_with_bin'
+        | 'item_moved'
+        | 'status_changed'
+        | 'picked_up'
+        | 'handed_over';
+      size_category: 'small' | 'medium' | 'large' | 'oversized';
+      statement_status: 'settled' | 'due' | 'processing' | 'paid' | 'failed' | 'carried_over';
+      user_role: 'customer' | 'staff' | 'driver' | 'admin';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      booking_status: ['booked', 'completed', 'cancelled'],
+      item_status: [
+        'expected',
+        'in_transit',
+        'stored',
+        'for_sale',
+        'sold',
+        'handed_over',
+        'return_requested',
+        'ready',
+        'returned',
+      ],
+      label_target: ['bin', 'item', 'bag', 'shelf', 'spot'],
+      ledger_type: [
+        'storage',
+        'intake',
+        'sale_credit',
+        'commission',
+        'payment',
+        'payout',
+        'adjustment',
+        'tax',
+      ],
+      listing_goal: ['listed', 'ended'],
+      listing_status: ['pending', 'active', 'ended', 'failed'],
+      location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
+      location_zone: ['front', 'back'],
+      notification_kind: [
+        'item_arrived',
+        'item_sold',
+        'item_ready',
+        'statement_issued',
+        'payment_failed',
+        'payout_sent',
+        'take_down',
+      ],
+      order_status: ['paid', 'handed_over', 'refunded'],
+      payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],
+      photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],
+      pickup_status: ['booked', 'collected', 'cancelled'],
+      rental_kind: ['bin', 'oversized'],
+      sales_channel: ['storefront', 'ebay', 'facebook'],
+      scan_action: [
+        'label_bound',
+        'created',
+        'scanned_into_bin',
+        'bin_moved',
+        'moved_with_bin',
+        'item_moved',
+        'status_changed',
+        'picked_up',
+        'handed_over',
+      ],
+      size_category: ['small', 'medium', 'large', 'oversized'],
+      statement_status: ['settled', 'due', 'processing', 'paid', 'failed', 'carried_over'],
+      user_role: ['customer', 'staff', 'driver', 'admin'],
+    },
+  },
+} as const;

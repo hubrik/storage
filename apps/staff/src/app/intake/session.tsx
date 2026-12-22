@@ -1,0 +1,344 @@
+// The intake loop on one screen: scan a bin, add items (photo, size, confirm), scan the shelf.
+import {
+  SIZE_LABELS,
+  intakeReducer,
+  newIntakeSession,
+  sizesFor,
+  type ContainerKind,
+  type SizeCategory,
+} from '@storage/core';
+import { colors, radii, touch } from '@storage/ui';
+import { CameraView } from 'expo-camera';
+import * as Crypto from 'expo-crypto';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useReducer, useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
+import { Scanner } from '@/components/scanner';
+import { SyncBanner } from '@/components/sync-banner';
+import { checkLabel } from '@/lib/check-label';
+import { useFeedback } from '@/lib/feedback';
+import { keepPhoto } from '@/lib/photos';
+import { useQueue } from '@/lib/queue';
+
+type Photo = { id: string; uri: string };
+
+export default function IntakeSession() {
+  const { customerId, name } = useLocalSearchParams<{ customerId: string; name?: string }>();
+  const [state, dispatch] = useReducer(intakeReducer, undefined, newIntakeSession);
+  const [containerName, setContainerName] = useState<string>();
+  const [unknownCode, setUnknownCode] = useState<string>();
+  const [checking, setChecking] = useState(false);
+  const [message, setMessage] = useState<string>();
+  const queue = useQueue();
+  const feedback = useFeedback();
+
+  async function onContainer(code: string) {
+    setChecking(true);
+    setMessage(undefined);
+    const label = await checkLabel(code);
+    setChecking(false);
+    if (label === null) {
+      // No signal: staff say what it is; the server checks when the queue sends.
+      feedback.ok();
+      setUnknownCode(code);
+      return;
+    }
+    if (!label.found || (label.target_type !== 'bin' && label.target_type !== 'spot')) {
+      feedback.error();
+      setMessage(
+        label.found
+          ? `That is a ${label.target_type ?? 'blank'} label. Scan a bin or a floor spot.`
+          : 'Not a Storage.ai label.',
+      );
+      return;
+    }
+    feedback.ok();
+    setContainerName(label.location_name ?? code);
+    dispatch({ type: 'container_scanned', code, kind: label.target_type, checked: true });
+  }
+
+  function chooseKind(kind: ContainerKind) {
+    if (!unknownCode) return;
+    setContainerName(unknownCode);
+    dispatch({ type: 'container_scanned', code: unknownCode, kind, checked: false });
+    setUnknownCode(undefined);
+  }
+
+  async function onShelf(code: string) {
+    if (!state.container) return;
+    if (code === state.container.code) {
+      // The bin's own label, caught again: easy to do, and the server would refuse it later.
+      feedback.error();
+      setMessage(`That is ${containerName ?? 'the bin'} again. Scan the shelf label.`);
+      return;
+    }
+    setChecking(true);
+    const label = await checkLabel(code);
+    setChecking(false);
+    if (label && (!label.found || label.target_type !== 'shelf')) {
+      feedback.error();
+      setMessage('That is not a shelf label. Scan the shelf this bin goes on.');
+      return;
+    }
+    queue.add({ kind: 'move_bin', binCode: state.container.code, shelfCode: code });
+    feedback.done();
+    setMessage(
+      `${containerName ?? 'Bin'} is on ${label?.location_name ?? 'the shelf'}. Scan the next bin.`,
+    );
+    dispatch({ type: 'shelf_scanned' });
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
+      <View style={styles.page}>
+        <View style={styles.header}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.customer}>{name || 'Customer'}</Text>
+            <Text style={styles.count}>
+              {state.totalItems} {state.totalItems === 1 ? 'item' : 'items'} · {state.containers}{' '}
+              done
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.finish}>
+            <Text style={styles.finishText}>Finish</Text>
+          </Pressable>
+        </View>
+        <SyncBanner />
+
+        {state.step === 'container' && !unknownCode && (
+          <>
+            <Scanner
+              prompt="Scan a bin or spot"
+              onScan={(c) => void onContainer(c)}
+              paused={checking}
+            />
+            {message && <Body>{message}</Body>}
+          </>
+        )}
+
+        {state.step === 'container' && unknownCode && (
+          <View style={{ gap: 14 }}>
+            <Heading>No signal</Heading>
+            <Body>Label {unknownCode} saved. Is it a bin or a floor spot?</Body>
+            <Button label="A bin" variant="go" onPress={() => chooseKind('bin')} />
+            <Button label="A floor spot (oversized)" onPress={() => chooseKind('spot')} />
+            <Button
+              label="Scan again"
+              variant="secondary"
+              onPress={() => setUnknownCode(undefined)}
+            />
+          </View>
+        )}
+
+        {state.step === 'items' && state.container && (
+          <ItemStep
+            containerName={containerName ?? state.container.code}
+            kind={state.container.kind}
+            count={state.itemsInContainer}
+            onAdd={(size, title, photo) => {
+              const itemId = Crypto.randomUUID();
+              queue.add({
+                kind: 'intake',
+                itemId,
+                containerCode: state.container!.code,
+                ownerId: customerId,
+                size,
+                title: title || undefined,
+              });
+              queue.add({ kind: 'photo', itemId, photoId: photo.id, uri: photo.uri });
+              feedback.ok();
+              dispatch({ type: 'item_added' });
+            }}
+            onDone={() => {
+              setMessage(undefined);
+              if (state.container?.kind === 'spot' && state.itemsInContainer > 0) feedback.done();
+              dispatch({ type: 'container_done' });
+            }}
+          />
+        )}
+
+        {state.step === 'shelf' && (
+          <>
+            <Scanner
+              prompt={`Scan the shelf for ${containerName}`}
+              onScan={(c) => void onShelf(c)}
+              paused={checking}
+            />
+            {message && <ErrorText>{message}</ErrorText>}
+            <Button
+              label="Add one more item"
+              variant="secondary"
+              onPress={() => dispatch({ type: 'cancel_container' })}
+            />
+          </>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function ItemStep({
+  containerName,
+  kind,
+  count,
+  onAdd,
+  onDone,
+}: {
+  containerName: string;
+  kind: ContainerKind;
+  count: number;
+  onAdd: (size: SizeCategory, title: string, photo: Photo) => void;
+  onDone: () => void;
+}) {
+  const camera = useRef<CameraView>(null);
+  const [photo, setPhoto] = useState<Photo>();
+  const [size, setSize] = useState<SizeCategory>();
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function takePhoto() {
+    if (!camera.current || !ready) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const shot = await camera.current.takePictureAsync({ quality: 0.8 });
+      const id = Crypto.randomUUID();
+      const uri = await keepPhoto(shot.uri, id, shot.width, shot.height);
+      setPhoto({ id, uri });
+    } catch (e) {
+      if (__DEV__) console.warn('photo failed', e);
+      setError('The photo did not save. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function add() {
+    if (!photo || !size) return;
+    onAdd(size, title.trim(), photo);
+    setReady(false);
+    setPhoto(undefined);
+    setSize(undefined);
+    setTitle('');
+  }
+
+  return (
+    <ScrollView
+      contentContainerStyle={{ gap: 14 }}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
+      <Text style={styles.container}>
+        {kind === 'bin' ? 'Bin' : 'Spot'} {containerName} · {count} in it
+      </Text>
+      <View style={styles.cameraBox}>
+        {photo ? (
+          <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        ) : (
+          <CameraView
+            ref={camera}
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            onCameraReady={() => setReady(true)}
+          />
+        )}
+      </View>
+      {photo ? (
+        <Button
+          label="Retake photo"
+          variant="secondary"
+          onPress={() => {
+            setReady(false);
+            setPhoto(undefined);
+          }}
+        />
+      ) : (
+        <Button
+          label={ready ? 'Take photo' : 'Camera starting…'}
+          busy={busy}
+          onPress={() => void takePhoto()}
+        />
+      )}
+      {error && <ErrorText>{error}</ErrorText>}
+      <View style={styles.sizes} accessibilityRole="radiogroup">
+        {sizesFor(kind).map((s) => (
+          <Pressable
+            key={s}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: size === s }}
+            onPress={() => setSize(s)}
+            style={[styles.size, size === s && styles.sizeOn]}
+          >
+            <Text style={[styles.sizeText, size === s && { color: colors.white }]}>
+              {SIZE_LABELS[s]}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Field
+        label="What is it? (optional)"
+        value={title}
+        onChangeText={setTitle}
+        returnKeyType="done"
+      />
+      <Button
+        label={photo && size ? 'Add item' : 'Photo and size first'}
+        variant="go"
+        onPress={add}
+      />
+      <Button
+        label={
+          count === 0
+            ? 'Wrong bin? Scan again'
+            : kind === 'bin'
+              ? `Done with ${containerName}: scan shelf`
+              : `Done with ${containerName}`
+        }
+        variant="secondary"
+        onPress={onDone}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, padding: 16, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  customer: { fontSize: 22, fontWeight: '700', color: colors.ink },
+  count: { fontSize: 16, color: colors.muted },
+  finish: {
+    minHeight: touch.staff,
+    minWidth: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.white,
+  },
+  finishText: { fontSize: 17, fontWeight: '700', color: colors.ink },
+  container: { fontSize: 20, fontWeight: '700', color: colors.ink },
+  cameraBox: {
+    height: 300,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.ink,
+  },
+  sizes: { flexDirection: 'row', gap: 10 },
+  size: {
+    flex: 1,
+    minHeight: touch.staff,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.md,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.white,
+  },
+  sizeOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  sizeText: { fontSize: 18, fontWeight: '700', color: colors.ink },
+});

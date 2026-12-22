@@ -1,0 +1,311 @@
+import { createHmac, randomUUID } from 'node:crypto';
+import { execSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  bookBuyerCollection,
+  createCustomer,
+  createStorageClient,
+  handOver,
+  pullItem,
+  sellItem,
+  sendQueueOp,
+  updateMyItem,
+  type StorageClient,
+} from '@storage/api';
+import { StripeStandIn } from '../../../packages/api/integration/stripe-stand-in';
+import { signIn } from './auth';
+
+// Local only: matches supabase/config.jsonc.
+const WEBHOOK_SECRET = 'whsec_local_stand_in';
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
+const stripe = new StripeStandIn();
+
+async function as(email: string): Promise<StorageClient> {
+  const db = createStorageClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  const { error } = await db.auth.signInWithPassword({ email, password: 'password123' });
+  if (error) throw error;
+  return db;
+}
+
+/** A picture bigger than the shop needs, as a phone would take it. */
+async function picture(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 1800;
+    const draw = canvas.getContext('2d')!;
+    draw.fillStyle = '#2f6f57';
+    draw.fillRect(0, 0, 2400, 1800);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  return { name: 'board.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
+}
+
+/** A fresh household with one thing for sale at $45. */
+async function thingForSale(title: string): Promise<string> {
+  const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const staff = await as('staff@storage.test');
+  const email = `shop-e2e-${Date.now()}@storage.test`;
+  const { profile } = await createCustomer(staff, { email, full_name: 'Shay Seller' });
+  await svc.auth.admin.updateUserById(profile.id, { password: 'password123' });
+  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Locker C').single();
+  const { data: spot } = await svc
+    .from('locations')
+    .insert({ parent_id: locker!.id, kind: 'spot', name: `E-${Date.now().toString(36)}` })
+    .select()
+    .single();
+  const code = Array.from(
+    { length: 8 },
+    () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)],
+  ).join('');
+  await svc.from('labels').insert({
+    code,
+    target_type: 'spot',
+    target_id: spot!.id,
+    assigned_at: new Date().toISOString(),
+  });
+  const itemId = randomUUID();
+  const sent = await sendQueueOp(
+    staff,
+    { kind: 'intake', itemId, containerCode: code, ownerId: profile.id, size: 'oversized' },
+    async () => new TextEncoder().encode('jpeg').buffer as ArrayBuffer,
+  );
+  expect(sent).toEqual({ ok: true });
+  const seller = await as(email);
+  await updateMyItem(seller, itemId, { title, description: 'Light and sturdy.' });
+  await sellItem(seller, itemId, { listPrice: 4500, floorPrice: 4000 });
+  return itemId;
+}
+
+/** Stripe telling us a Checkout session was paid, signed the way Stripe signs it. */
+async function stripeSaysPaid(session: {
+  id: string;
+  amount: number;
+  metadata: Record<string, string>;
+}) {
+  const payload = JSON.stringify({
+    id: `evt_${randomUUID()}`,
+    object: 'event',
+    api_version: '2026-11-18.endive',
+    created: 0,
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        id: session.id,
+        object: 'checkout.session',
+        mode: 'payment',
+        payment_status: 'paid',
+        amount_total: session.amount,
+        payment_intent: `pi_${session.id}`,
+        metadata: session.metadata,
+        customer_details: { name: 'Pat Buyer', email: 'pat@buyer.test', phone: '250-555-0199' },
+      },
+    },
+  });
+  const t = Math.floor(Date.now() / 1000);
+  const v1 = createHmac('sha256', WEBHOOK_SECRET).update(`${t}.${payload}`).digest('hex');
+  const res = await fetch(`${status.API_URL}/functions/v1/stripe-webhook`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'stripe-signature': `t=${t},v1=${v1}` },
+    body: payload,
+  });
+  expect(res.status).toBe(200);
+}
+
+test.describe('the shop', () => {
+  test.beforeAll(() => stripe.start());
+  test.afterAll(() => stripe.stop());
+
+  test('a visitor buys a thing, it leaves the shop, they book a collection time', async ({
+    page,
+    browser,
+  }) => {
+    const title = `Camp chair ${Date.now().toString(36)}`;
+    const itemId = await thingForSale(title);
+    // Never leave this machine: Stripe's page is stubbed.
+    await page.route('https://checkout.stripe.com/**', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<title>Stripe test checkout</title><h1>Pay</h1>',
+      }),
+    );
+
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Local finds from Nelson' })).toBeVisible();
+    await page.getByRole('link', { name: new RegExp(title) }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(title));
+    // The return period comes from Settings (14 days in the seed).
+    await expect(page.getByText('Return it within 14 days for a full refund.')).toBeVisible();
+    await expect(page.getByText(/Returns within 14 days\./)).toBeVisible();
+    const jsonLd = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}',
+    );
+    expect(jsonLd).toMatchObject({
+      '@type': 'Product',
+      name: title,
+      offers: { price: '45.00', priceCurrency: 'CAD' },
+    });
+
+    await page.getByRole('button', { name: 'Buy for $45' }).click();
+    await expect(page).toHaveURL(/^https:\/\/checkout\.stripe\.com\//);
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    expect(session.amount).toBe(4500);
+    await stripeSaysPaid(session);
+
+    await page.goto(`/orders/${session.metadata.buyer_token}?paid=1`);
+    await expect(page.getByRole('heading', { name: 'Thanks, Pat!' })).toBeVisible();
+    await expect(page.getByText(`You paid $45 for ${title}`)).toBeVisible();
+    await page.getByRole('radio').first().check();
+    await page.getByRole('button', { name: 'Book this time' }).click();
+    await expect(page.getByText('Booked. See you then.')).toBeVisible();
+    await expect(page.getByText(/^Booked: /)).toBeVisible();
+
+    // Gone from the shop at once.
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
+    await page.goto(`/items/${itemId}`);
+    await expect(page.getByRole('heading', { name: 'This one has sold' })).toBeVisible();
+
+    // Staff see the order to collect.
+    const context = await browser.newContext();
+    const admin = await context.newPage();
+    await signIn(admin, 'admin@storage.test', '/admin/orders');
+    const row = admin.getByRole('row', { name: new RegExp(title) });
+    await expect(row).toContainText('To collect');
+    await expect(row).toContainText('Pat Buyer');
+    await context.close();
+  });
+
+  test('a buyer returns a collected thing: an admin takes it back, staff put it away', async ({
+    page,
+  }) => {
+    const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+      auth: { persistSession: false },
+    });
+    const newLabel = async () => {
+      const code = Array.from(
+        { length: 8 },
+        () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)],
+      ).join('');
+      await svc.from('labels').insert({ code });
+      return code;
+    };
+    const title = `Paddle board ${Date.now().toString(36)}`;
+    const itemId = await thingForSale(title);
+    const { data: item } = await svc.from('items').select('location_id').eq('id', itemId).single();
+    const { data: spotLabel } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_id', item!.location_id!)
+      .single();
+
+    // Bought, collected and handed over (set up through the API).
+    const checkout = await fetch(`${status.API_URL}/functions/v1/storefront-checkout`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ item_id: itemId }),
+    });
+    expect(checkout.status).toBe(200);
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    await stripeSaysPaid(session);
+    const start = new Date(Date.now() + 2 * 86_400_000);
+    const { data: win } = await svc
+      .from('collection_windows')
+      .insert({
+        starts_at: start.toISOString(),
+        ends_at: new Date(start.getTime() + 7_200_000).toISOString(),
+        capacity: 5,
+      })
+      .select()
+      .single();
+    const anon = createStorageClient(status.API_URL, status.PUBLISHABLE_KEY, {
+      auth: { persistSession: false },
+    });
+    await bookBuyerCollection(anon, session.metadata.buyer_token!, win!.id);
+    const { data: shelf } = await svc
+      .from('locations')
+      .select('id')
+      .eq('name', 'A2 collection')
+      .single();
+    const { data: shelfLabel } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_id', shelf!.id)
+      .is('retired_at', null)
+      .single();
+    const staff = await as('staff@storage.test');
+    const tag = await newLabel();
+    await pullItem(staff, itemId, shelfLabel!.code, tag);
+    await handOver(staff, tag);
+
+    // The admin takes it back.
+    await signIn(page, 'admin@storage.test', '/admin/orders');
+    const row = page.getByRole('row', { name: new RegExp(title) });
+    await expect(row).toContainText('Collected');
+    await row.getByLabel(`Why the buyer returned ${title}`).fill('Too big for the car');
+    await row.getByRole('button', { name: 'Take back and refund' }).click();
+    await expect(row).toContainText('Returned');
+    await expect(row).toContainText('Too big for the car');
+
+    // Staff put it away with a new label; it is stored again.
+    await row.getByRole('link', { name: /Put it back in storage/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/inventory/${itemId}$`));
+    await expect(page.getByRole('heading', { name: 'Put back in storage' })).toBeVisible();
+    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await page.getByLabel('New photo of it').setInputFiles(await picture(page));
+    // A wrong code after the photo went up: the second try does not add it twice.
+    await page.getByLabel('Bin or spot label').fill('22222222');
+    await page.getByRole('button', { name: 'Put back' }).click();
+    await expect(page.getByText('Scan a bin or spot label. The photo is saved.')).toBeVisible();
+    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await page.getByRole('button', { name: 'Put back' }).click();
+    await expect(page.getByText(/on Locker C · label [A-Z0-9]{8}/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Put back in storage' })).toHaveCount(0);
+    const { data: after } = await svc
+      .from('items')
+      .select('status, location_id')
+      .eq('id', itemId)
+      .single();
+    expect(after).toEqual({ status: 'stored', location_id: item!.location_id });
+
+    // One more from the item page. Both are shop photos, shrunk to 1600 px.
+    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(1);
+    await page.getByLabel('Shop photo', { exact: true }).setInputFiles(await picture(page));
+    await expect(page.getByText(/Photo added\. It shows in the shop once/)).toBeVisible();
+    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(2);
+    const { data: photos } = await svc
+      .from('item_photos')
+      .select('kind, storage_path')
+      .eq('item_id', itemId);
+    expect(photos!.map((p) => p.kind)).toEqual(['listing', 'listing']);
+    const file = await svc.storage.from('item-photos').download(photos![0]!.storage_path);
+    expect(file.data?.type).toBe('image/jpeg');
+    const width = await page.getByAltText('Shop photo 1').evaluate(async (img) => {
+      await (img as HTMLImageElement).decode();
+      return (img as HTMLImageElement).naturalWidth;
+    });
+    expect(width).toBe(1600);
+  });
+
+  test('search engines get a sitemap of things for sale and no private pages', async ({
+    request,
+  }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    expect(sitemap).toContain('/items/');
+    const robots = await (await request.get('/robots.txt')).text();
+    expect(robots).toContain('Disallow: /admin');
+    expect(robots).toContain('Disallow: /orders/');
+  });
+});

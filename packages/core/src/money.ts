@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+/** All money is integer cents in CAD. */
+export const centsSchema = z.number().int();
+export type Cents = number;
+
+export function formatCents(cents: Cents): string {
+  const sign = cents < 0 ? '−' : '';
+  const abs = Math.abs(cents);
+  const dollars = Math.floor(abs / 100);
+  const rest = abs % 100;
+  return `${sign}$${dollars.toLocaleString('en-CA')}${rest ? '.' + String(rest).padStart(2, '0') : ''}`;
+}
+
+/** Parse a user-typed dollar amount ("12", "12.5", "$12.50") into cents. */
+export function parseDollars(input: string): Cents | null {
+  const m = /^\s*\$?\s*(\d+)(?:\.(\d{1,2}))?\s*$/.exec(input);
+  if (!m) return null;
+  const whole = Number(m[1]);
+  const frac = m[2] ? Number(m[2].padEnd(2, '0')) : 0;
+  return whole * 100 + frac;
+}

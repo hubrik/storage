@@ -1,0 +1,387 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
+import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+
+const MAILPIT = 'http://127.0.0.1:55324';
+const DRIVER = 'driver@storage.test';
+const DRIVER_ID = '00000000-0000-4000-a000-000000000003';
+const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const newCode = () =>
+  Array.from({ length: 8 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
+
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
+const admin = () =>
+  createClient(status.API_URL, status.SECRET_KEY, { auth: { persistSession: false } });
+
+async function latestCode(email: string): Promise<string> {
+  for (let i = 0; i < 40; i++) {
+    const list = (await (await fetch(`${MAILPIT}/api/v1/messages`)).json()) as {
+      messages: { ID: string; To: { Address: string }[] }[];
+    };
+    const msg = list.messages.find((m) => m.To.some((t) => t.Address === email));
+    if (msg) {
+      const body = (await (await fetch(`${MAILPIT}/api/v1/message/${msg.ID}`)).json()) as {
+        Text: string;
+      };
+      const code = /\b(\d{6})\b/.exec(body.Text)?.[1];
+      if (code) return code;
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('No sign-in code arrived');
+}
+
+async function signIn(page: Page, email: string) {
+  await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
+  await page.goto('/');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send me a code' }).click();
+  await page.getByLabel('6-digit code').fill(await latestCode(email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** A pickup of two things for a new customer, today, given to the driver. */
+async function todaysPickup() {
+  const svc = admin();
+  const name = `Door ${Date.now().toString(36)}`;
+  const email = `${name.replace(' ', '-').toLowerCase()}@storage.test`;
+  const { error: userError } = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: name },
+  });
+  if (userError) throw userError;
+  const customer = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  await customer.auth.signInWithPassword({ email, password: 'password123' });
+  const { data: days } = await customer.rpc('pickup_dates', { p_count: 1 });
+  const pickupId = randomUUID();
+  const things = [
+    { id: randomUUID(), title: 'Snowshoes', size: 'medium' },
+    { id: randomUUID(), title: 'Camp chairs', size: 'large' },
+  ];
+  const { error } = await customer.rpc('book_pickup', {
+    p_pickup_id: pickupId,
+    p_date: (days as string[])[0],
+    p_address: '401 Victoria St, Nelson',
+    p_items: things,
+    p_notes: '',
+  });
+  if (error) throw error;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+  await svc.from('pickups').update({ pickup_date: today, driver_id: DRIVER_ID }).eq('id', pickupId);
+  const codes = [newCode(), newCode()];
+  await svc.from('labels').insert(codes.map((code) => ({ code })));
+  return { pickupId, things, codes, name, email };
+}
+
+test('the driver labels, photographs and signs off a pickup at the door', async ({ page }) => {
+  const { pickupId, things, codes, name } = await todaysPickup();
+  await signIn(page, DRIVER);
+  await page.getByRole('button', { name: "Today's pickups" }).click();
+  await page.getByRole('button', { name: new RegExp(name) }).click();
+  await expect(page.getByText('0 OF 2 SCANNED', { exact: true })).toBeVisible();
+
+  for (const [i, thing] of things.entries()) {
+    await page.getByRole('button', { name: `${thing.title}, label and scan` }).click();
+    await page.getByRole('button', { name: 'Type the code instead' }).click();
+    await page.getByLabel('Label code').fill(codes[i]!);
+    await page.getByRole('button', { name: 'Use this code' }).click();
+    await page.getByRole('button', { name: 'Take photo' }).click();
+    await expect(page.getByText(`${i + 1} OF 2 SCANNED`, { exact: true })).toBeVisible();
+  }
+
+  await page.getByRole('button', { name: 'Customer sign-off: 2 things' }).click();
+  await page.getByLabel('Your name').fill('Jordan');
+  await page.getByRole('button', { name: 'I confirm 2 things' }).click();
+  await expect(page.getByRole('heading', { name: "Today's pickups" })).toBeVisible();
+
+  const svc = admin();
+  await expect
+    .poll(
+      async () =>
+        (await svc.from('pickups').select('status').eq('id', pickupId).single()).data?.status,
+      { timeout: 30_000 },
+    )
+    .toBe('collected');
+  const { data: items } = await svc
+    .from('items')
+    .select('status')
+    .in(
+      'id',
+      things.map((t) => t.id),
+    );
+  expect(items?.map((i) => i.status)).toEqual(['in_transit', 'in_transit']);
+  const { count } = await svc
+    .from('item_photos')
+    .select('id', { count: 'exact', head: true })
+    .in(
+      'item_id',
+      things.map((t) => t.id),
+    )
+    .eq('kind', 'door_verification');
+  expect(count).toBe(2);
+});
+
+async function typeCode(page: Page, code: string) {
+  await page.getByRole('button', { name: 'Type the code instead' }).click();
+  await page.getByLabel('Label code').fill(code);
+  const use = page.getByRole('button', { name: 'Use this code' });
+  // On a phone this size the keyboard covers everything below about 540.
+  const box = await use.boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(500);
+  await use.click();
+}
+
+/** These tests type every code, so the fake camera's labels must not be scanned in between. */
+async function ignoreCameraLabels(page: Page) {
+  await page.addInitScript(() => {
+    Object.assign(globalThis, {
+      BarcodeDetector: class {
+        detect() {
+          return Promise.resolve([]);
+        }
+      },
+    });
+  });
+}
+
+test('staff label a new bin, receive a pickup into it and take the shop photo', async ({
+  page,
+}) => {
+  const { pickupId, things, codes, name } = await todaysPickup();
+  const svc = admin();
+  const driver = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  await driver.auth.signInWithPassword({ email: DRIVER, password: 'password123' });
+  for (const [i, thing] of things.entries()) {
+    const { error } = await driver.rpc('door_scan', {
+      p_pickup_id: pickupId,
+      p_item_id: thing.id,
+      p_label_code: codes[i],
+    });
+    if (error) throw error;
+  }
+  const signed = await driver.rpc('sign_off_pickup', {
+    p_pickup_id: pickupId,
+    p_name: name,
+    p_count: 2,
+  });
+  if (signed.error) throw signed.error;
+
+  const binName = `N-${Date.now().toString(36)}`;
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const { data: bin } = await svc
+    .from('locations')
+    .insert({ parent_id: shelf!.id, kind: 'bin', name: binName })
+    .select()
+    .single();
+  const binCode = newCode();
+  await svc.from('labels').insert({ code: binCode });
+
+  await ignoreCameraLabels(page);
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: 'Label a bin or shelf' }).click();
+  await page.getByLabel('Find a bin, shelf or spot').fill(binName);
+  await page.getByRole('button', { name: new RegExp(binName) }).click();
+  await typeCode(page, binCode);
+  await expect(page.getByText(`Bin ${binName} is now ${binCode}.`)).toBeVisible();
+  await page.getByRole('button', { name: 'Home' }).click();
+
+  await page.getByRole('button', { name: 'Receive a pickup' }).click();
+  // A slip says so and keeps the form open; the camera is one tap away.
+  await page.getByRole('button', { name: 'Type the code instead' }).click();
+  await page.getByLabel('Label code').fill('ABC');
+  await page.getByRole('button', { name: 'Use this code' }).click();
+  await expect(page.getByText(/That is not a label code/)).toBeVisible();
+  await page.getByRole('button', { name: 'Use the camera instead' }).click();
+  await typeCode(page, binCode);
+  await expect(page.getByRole('heading', { name: `Into ${binName}` })).toBeVisible();
+  // The first with its photo; the second without, then again to add one.
+  await typeCode(page, codes[0]!);
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByText('1 scanned in')).toBeVisible();
+  await typeCode(page, codes[1]!);
+  await page.getByRole('button', { name: 'Store it without a photo' }).click();
+  await expect(page.getByText('2 scanned in')).toBeVisible();
+
+  const ids = things.map((t) => t.id);
+  await expect
+    .poll(
+      async () =>
+        (await svc.from('items').select('status, location_id').in('id', ids)).data?.filter(
+          (i) => i.status === 'stored' && i.location_id === bin!.id,
+        ).length,
+      { timeout: 30_000 },
+    )
+    .toBe(2);
+  // The app leaves a thing it just finished alone for five seconds.
+  await page.waitForTimeout(5_500);
+  await typeCode(page, codes[1]!);
+  await expect(page.getByText(/Already stored/)).toBeVisible();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect
+    .poll(
+      async () =>
+        (
+          await svc
+            .from('item_photos')
+            .select('id', { count: 'exact', head: true })
+            .in('item_id', ids)
+            .eq('kind', 'intake')
+        ).count,
+      { timeout: 30_000 },
+    )
+    .toBe(2);
+});
+
+test('look up says where a thing is and whose; hand over asks before it goes', async ({ page }) => {
+  const { pickupId, things, codes, name, email } = await todaysPickup();
+  const svc = admin();
+  const as = async (who: string) => {
+    const db = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+      auth: { persistSession: false },
+    });
+    const { error } = await db.auth.signInWithPassword({ email: who, password: 'password123' });
+    if (error) throw error;
+    return async (fn: string, args: object) => {
+      const { error } = await db.rpc(fn, args);
+      if (error) throw error;
+    };
+  };
+  const labelOf = async (place: string) => {
+    const { data: location } = await svc.from('locations').select('id').eq('name', place).single();
+    const { data } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_id', location!.id)
+      .is('retired_at', null)
+      .single();
+    return data!.code as string;
+  };
+
+  // Collected at the door, stored in a bin, then asked for and pulled to the collection shelf.
+  const driver = await as(DRIVER);
+  for (const [i, thing] of things.entries())
+    await driver('door_scan', {
+      p_pickup_id: pickupId,
+      p_item_id: thing.id,
+      p_label_code: codes[i],
+    });
+  await driver('sign_off_pickup', { p_pickup_id: pickupId, p_name: name, p_count: 2 });
+  const staff = await as('staff@storage.test');
+  // A bin of its own: a bin that someone else rents is refused.
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const { data: bin } = await svc
+    .from('locations')
+    .insert({ parent_id: shelf!.id, kind: 'bin', name: `H-${Date.now().toString(36)}` })
+    .select()
+    .single();
+  const binCode = newCode();
+  await svc.from('labels').insert({
+    code: binCode,
+    target_type: 'bin',
+    target_id: bin!.id,
+    assigned_at: new Date().toISOString(),
+  });
+  await staff('receive_item', { p_container_code: binCode, p_item_code: codes[0] });
+  const start = new Date(Date.now() + 48 * 3_600_000);
+  const { data: win } = await svc
+    .from('collection_windows')
+    .insert({
+      starts_at: start.toISOString(),
+      ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
+      capacity: 1,
+    })
+    .select()
+    .single();
+  const customer = await as(email);
+  await customer('book_collection', {
+    p_booking_id: randomUUID(),
+    p_window_id: win!.id,
+    p_item_ids: [things[0]!.id],
+  });
+  await staff('pull_item', {
+    p_item_id: things[0]!.id,
+    p_shelf_code: await labelOf('A2 collection'),
+  });
+
+  await ignoreCameraLabels(page);
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await typeCode(page, codes[0]!);
+  await expect(page.getByText(`Belongs to ${name}`)).toBeVisible();
+  await expect(page.getByText(/^Where: Shelf A2 collection, Locker A, /)).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await page.getByRole('button', { name: 'Hand over' }).click();
+  await typeCode(page, codes[0]!);
+  await expect(page.getByText(things[0]!.title, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Belongs to ${name}`)).toBeVisible();
+  await expect(page.getByText('Nothing to pay.')).toBeVisible();
+  const itemStatus = async () =>
+    (await svc.from('items').select('status').eq('id', things[0]!.id).single()).data?.status;
+  // Scanning alone hands nothing over.
+  expect(await itemStatus()).toBe('ready');
+  await page.getByRole('button', { name: 'Hand over' }).click();
+  await expect(page.getByText(`Handed over: ${things[0]!.title}`)).toBeVisible();
+  expect(await itemStatus()).toBe('returned');
+});
+
+test('a sold thing can be pulled from the pick list', async ({ page }) => {
+  const svc = admin();
+  const title = "Kids' bike";
+  const { data: item } = await svc.from('items').select('id').eq('title', title).single();
+  // Bought through the shop's own sale path, then booked for tomorrow.
+  const token = randomUUID();
+  const paid = await svc.rpc('record_storefront_payment', {
+    p_session_id: `cs_${token}`,
+    p_payment_intent_id: `pi_${token}`,
+    p_item_id: item!.id,
+    p_amount: 6000,
+    p_buyer_token: token,
+    p_buyer_name: 'Pat',
+    p_buyer_email: 'pat@buyer.test',
+    p_buyer_phone: '250-555-0199',
+  });
+  if (paid.error) throw paid.error;
+  const start = new Date(Date.now() + 24 * 3_600_000);
+  const { data: win } = await svc
+    .from('collection_windows')
+    .insert({
+      starts_at: start.toISOString(),
+      ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
+      capacity: 1,
+    })
+    .select()
+    .single();
+  const booked = await svc.rpc('book_buyer_collection', { p_token: token, p_window_id: win!.id });
+  if (booked.error) throw booked.error;
+
+  await ignoreCameraLabels(page);
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: 'Pick list' }).click();
+  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  const row = page.getByRole('button', { name: new RegExp(title) });
+  await expect(row).not.toContainText('pulled');
+  await row.click();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+  // Put it back on sale for the next run.
+  const { data: order } = await svc.from('orders').select('id').eq('buyer_token', token).single();
+  const undone = await svc.rpc('cancel_order', {
+    p_order_id: order!.id,
+    p_refund_id: `re_${token}`,
+    p_reason: 'Test',
+  });
+  expect(undone.error).toBeNull();
+});

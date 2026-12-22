@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test';
+import { STAFF_STATE } from './auth';
+
+test.describe('back office inventory', () => {
+  test.use({ storageState: STAFF_STATE });
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/admin');
+  });
+
+  test('search finds an item and shows its scan history', async ({ page }) => {
+    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.getByLabel('Search').fill('sea kayak');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByText('1 item')).toBeVisible();
+    await page.getByRole('link', { name: 'Sea kayak' }).click();
+    await expect(page.getByRole('heading', { name: 'Sea kayak' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Scan history' })).toBeVisible();
+    await expect(page.getByText('Added')).toBeVisible();
+  });
+
+  test('search matches customers and bins', async ({ page }) => {
+    await page.goto('/admin/inventory?q=jordan');
+    // His stored things and the ones waiting for his booked pickup (seed); other tests may add more.
+    await expect(page.getByText(/^\d+ items$/)).toBeVisible();
+    await expect(page.getByText('Camping stove')).toBeVisible();
+    await page.goto('/admin/inventory?q=B-21');
+    await expect(page.getByText('3 items')).toBeVisible();
+  });
+
+  test('staff edit item details', async ({ page }) => {
+    await page.goto('/admin/inventory?q=board games');
+    await page.getByRole('link', { name: 'Board games' }).click();
+    await page.getByLabel('Description').fill('Catan and Ticket to Ride.');
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  });
+
+  test('a label batch prints as a PDF', async ({ page, playwright, baseURL }) => {
+    await page.getByRole('link', { name: 'Labels' }).click();
+    await page.getByLabel('Number of labels').fill('3');
+    await page.getByRole('button', { name: 'Make labels' }).click();
+    await expect(page.getByText('Made 3 new labels.')).toBeVisible();
+    const href = await page
+      .getByRole('link', { name: 'Print on 2-inch labels' })
+      .getAttribute('href');
+    const res = await page.request.get(href!);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toBe('application/pdf');
+    // Signed-out requests are refused.
+    const anonymous = await playwright.request.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
+    const denied = await anonymous.get(href!, { maxRedirects: 0 });
+    expect(denied.status()).toBe(307);
+    expect(denied.headers()['location']).toContain('/sign-in');
+    await anonymous.dispose();
+  });
+
+  test('the location tree adds a run of bins', async ({ page }) => {
+    const suffix = String(Date.now()).slice(-4);
+    await page.getByRole('link', { name: 'Locations' }).click();
+    await page.getByText('Edit B1', { exact: true }).click();
+    const form = page.locator('details[open]');
+    await form.getByLabel('Name', { exact: true }).last().fill(`T${suffix}-1`);
+    await form.getByLabel('How many').fill('2');
+    await form.getByRole('button', { name: 'Add' }).click();
+    await expect(form.getByText(`Added T${suffix}-1 to T${suffix}-2.`)).toBeVisible();
+    await expect(page.getByText(`T${suffix}-2`, { exact: true })).toBeVisible();
+  });
+
+  test('a region can be added with nothing above it, then a site inside it', async ({ page }) => {
+    const name = `Region ${Date.now().toString(36)}`;
+    await page.getByRole('link', { name: 'Locations' }).click();
+    await page.getByLabel('New region').fill(name);
+    await page.getByRole('button', { name: 'Add region' }).click();
+    await expect(page.getByText(`Added ${name}.`)).toBeVisible();
+    await page.getByText(`Edit ${name}`, { exact: true }).click();
+    const form = page.locator('details[open]');
+    await form.getByLabel('Name', { exact: true }).last().fill('Test site');
+    await form.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(form.getByText('Added Test site.')).toBeVisible();
+    await page.getByLabel('New region').fill(name);
+    await page.getByRole('button', { name: 'Add region' }).click();
+    await expect(page.getByText('That name is already used here.')).toBeVisible();
+  });
+});
+
+test('a scanned label opens a useful page for anyone', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/l/ABCDEFGH');
+  await expect(page.getByRole('heading', { name: 'This is a Storage.ai label' })).toBeVisible();
+});

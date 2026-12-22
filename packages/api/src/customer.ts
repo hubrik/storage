@@ -1,0 +1,165 @@
+import { itemStatusSchema } from '@storage/core';
+import { z } from 'zod';
+import type { StorageClient } from './client';
+import { PHOTO_BUCKET } from './intake';
+
+/** One of the customer's things, with where it is and its photos. */
+export const myItemSchema = z.object({
+  id: z.uuid(),
+  title: z.string().nullable(),
+  description: z.string().nullable(),
+  status: itemStatusSchema,
+  size_category: z.enum(['small', 'medium', 'large', 'oversized']).nullable(),
+  floor_price: z.number().int().nullable(),
+  list_price: z.number().int().nullable(),
+  created_at: z.string(),
+  location: z.object({ name: z.string(), kind: z.string() }).nullable(),
+  photos: z.array(
+    z.object({ id: z.uuid(), storage_path: z.string(), kind: z.string(), created_at: z.string() }),
+  ),
+});
+export type MyItem = z.infer<typeof myItemSchema>;
+
+const ITEM_SELECT =
+  'id, title, description, status, size_category, floor_price, list_price, created_at, location:locations(name, kind), photos:item_photos(id, storage_path, kind, created_at)';
+
+/** The signed-in customer's things. RLS also refuses anyone else's. */
+export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {
+  const { data, error } = await db
+    .from('items')
+    .select(ITEM_SELECT)
+    .eq('owner_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return z.array(myItemSchema).parse(data).map(sortPhotos);
+}
+
+export async function getMyItem(db: StorageClient, id: string): Promise<MyItem> {
+  const { data, error } = await db.from('items').select(ITEM_SELECT).eq('id', id).single();
+  if (error) throw error;
+  return sortPhotos(myItemSchema.parse(data));
+}
+
+function sortPhotos(item: MyItem): MyItem {
+  return {
+    ...item,
+    photos: [...item.photos].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+  };
+}
+
+/** Short-lived links to show photos. Paths the customer may not read are skipped. */
+export async function photoUrls(
+  db: StorageClient,
+  paths: string[],
+  expiresIn = 3600,
+): Promise<Record<string, string>> {
+  if (paths.length === 0) return {};
+  const { data, error } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(paths, expiresIn);
+  if (error) throw error;
+  const out: Record<string, string> = {};
+  for (const row of data) if (row.path && row.signedUrl) out[row.path] = row.signedUrl;
+  return out;
+}
+
+export const itemDetailsSchema = z.object({
+  title: z.string().trim().min(1, 'Give it a name').max(120),
+  description: z.string().trim().max(2000).optional(),
+});
+
+export async function updateMyItem(
+  db: StorageClient,
+  id: string,
+  input: z.input<typeof itemDetailsSchema>,
+) {
+  const parsed = itemDetailsSchema.parse(input);
+  const { error } = await db.rpc('update_my_item', {
+    p_item_id: id,
+    p_title: parsed.title,
+    p_description: parsed.description ?? '',
+  });
+  if (error) throw new Error(error.message);
+}
+
+export const sellSchema = z
+  .object({ listPrice: z.number().int().min(100), floorPrice: z.number().int().min(100) })
+  .refine((v) => v.listPrice >= v.floorPrice, {
+    message: 'The asking price cannot be below your lowest price',
+  });
+
+export async function sellItem(db: StorageClient, id: string, prices: z.input<typeof sellSchema>) {
+  const p = sellSchema.parse(prices);
+  const { error } = await db.rpc('sell_item', {
+    p_item_id: id,
+    p_list_price: p.listPrice,
+    p_floor_price: p.floorPrice,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function withdrawItem(db: StorageClient, id: string) {
+  const { error } = await db.rpc('withdraw_item', { p_item_id: id });
+  if (error) throw new Error(error.message);
+}
+
+export async function bringHome(db: StorageClient, id: string) {
+  const { error } = await db.rpc('bring_home', { p_item_id: id });
+  if (error) throw new Error(error.message);
+}
+
+/** Add a photo the customer took. The caller supplies the bytes and a new id. */
+export async function addMyPhoto(
+  db: StorageClient,
+  itemId: string,
+  photoId: string,
+  bytes: ArrayBuffer,
+) {
+  const path = `${itemId}/${photoId}.jpg`;
+  const upload = await db.storage
+    .from(PHOTO_BUCKET)
+    .upload(path, bytes, { contentType: 'image/jpeg' });
+  if (upload.error) throw new Error(upload.error.message);
+  const { error } = await db
+    .from('item_photos')
+    .insert({ id: photoId, item_id: itemId, storage_path: path, kind: 'customer_pre' });
+  if (error) throw new Error(error.message);
+}
+
+export const billSchema = z.object({
+  month_start: z.string(),
+  month_end: z.string(),
+  bins: z.number().int(),
+  oversized_spots: z.number().int(),
+  bin_price: z.number().int(),
+  oversized_price: z.number().int(),
+  intake_fee: z.number().int(),
+  commission_rate_bps: z.number().int(),
+  storage: z.number().int(),
+  intake: z.number().int(),
+  charges: z.number().int(),
+  sales: z.number().int(),
+  commission: z.number().int(),
+  credit: z.number().int(),
+  due: z.number().int(),
+  left_over: z.number().int(),
+});
+export type BillPreview = z.infer<typeof billSchema>;
+
+export async function getMyBill(db: StorageClient): Promise<BillPreview> {
+  const { data, error } = await db.rpc('bill_preview', {});
+  if (error) throw error;
+  return billSchema.parse(data);
+}
+
+/** What the customer keeps from a sale at this price, given the selling fee. */
+export function sellerShare(priceCents: number, commissionBps: number): number {
+  return priceCents - Math.round((priceCents * commissionBps) / 10_000);
+}
+
+export async function registerPushToken(
+  db: StorageClient,
+  token: string,
+  platform: 'ios' | 'android' | 'web',
+) {
+  const { error } = await db.rpc('register_push_token', { p_token: token, p_platform: platform });
+  if (error) throw error;
+}

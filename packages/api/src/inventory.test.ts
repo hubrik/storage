@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildLocationTree,
+  labelPlaces,
+  parseLabelCode,
+  placePath,
+  type Location,
+} from './inventory';
+
+const loc = (id: string, parent_id: string | null, name: string): Location => ({
+  id,
+  parent_id,
+  name,
+  kind: 'bin',
+  zone: null,
+  address: null,
+  city: null,
+  phone: null,
+  email: null,
+  created_at: '',
+  updated_at: '',
+});
+
+describe('parseLabelCode', () => {
+  it('reads bare codes and URLs', () => {
+    expect(parseLabelCode('abcdefgh')).toBe('ABCDEFGH');
+    expect(parseLabelCode('https://storage.ai/l/K7MPQ2XZ')).toBe('K7MPQ2XZ');
+    expect(parseLabelCode(' k7mpq2xz \n')).toBe('K7MPQ2XZ');
+  });
+  it('rejects codes with look-alike characters or the wrong length', () => {
+    expect(parseLabelCode('ABCDEFG0')).toBeNull();
+    expect(parseLabelCode('ABC')).toBeNull();
+    expect(parseLabelCode('https://example.com/other')).toBeNull();
+  });
+});
+
+describe('buildLocationTree', () => {
+  it('nests children and sorts names naturally', () => {
+    const tree = buildLocationTree([
+      loc('s', null, 'Shelf'),
+      loc('b10', 's', 'B-10'),
+      loc('b2', 's', 'B-2'),
+      loc('orphan', 'missing', 'Orphan'),
+    ]);
+    expect(tree.map((n) => n.name)).toEqual(['Orphan', 'Shelf']);
+    expect(tree[1]?.children.map((n) => n.name)).toEqual(['B-2', 'B-10']);
+  });
+});
+
+describe('labelPlaces', () => {
+  it('lists bins, shelves and spots, the unlabelled ones first, with where they are', () => {
+    const places = labelPlaces(
+      [
+        { id: 'r', parent_id: null, kind: 'region', name: 'Kootenays' },
+        { id: 's', parent_id: 'r', kind: 'site', name: 'Nelson unit' },
+        { id: 'l', parent_id: 's', kind: 'locker', name: 'Lockers A' },
+        { id: 'a1', parent_id: 'l', kind: 'shelf', name: 'A1' },
+        { id: 'b10', parent_id: 'a1', kind: 'bin', name: 'B-10' },
+        { id: 'b2', parent_id: 'a1', kind: 'bin', name: 'B-2' },
+      ],
+      [{ code: 'K7MPQ2XZ', target_id: 'a1' }],
+    );
+    expect(places.map((p) => [p.name, p.code])).toEqual([
+      ['B-2', null],
+      ['B-10', null],
+      ['A1', 'K7MPQ2XZ'],
+    ]);
+    expect(places[0]?.within).toBe('Nelson unit, Lockers A, A1');
+  });
+});
+
+describe('placePath', () => {
+  it('says where a thing is, nearest place first', () => {
+    expect(
+      placePath([
+        { kind: 'bin', name: 'B-14' },
+        { kind: 'shelf', name: 'A1' },
+        { kind: 'locker', name: 'Locker A' },
+        { kind: 'site', name: 'Nelson unit' },
+      ]),
+    ).toBe('Bin B-14, Shelf A1, Locker A, Nelson unit');
+  });
+  it('is null when a thing has no place', () => {
+    expect(placePath([])).toBeNull();
+    expect(placePath(undefined)).toBeNull();
+  });
+});

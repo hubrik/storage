@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+/* Tokens from packages/ui, mirrored for Tailwind. Keep in step with packages/ui/src/index.ts. */
+@theme {
+  --color-green: #1f6f54;
+  --color-green-dark: #174f3c;
+  --color-green-light: #7fd1a8;
+  --color-green-tint: #ddefe5;
+  --color-ink: #1b1f1d;
+  --color-ink-soft: #3a403c;
+  --color-muted: #5c625e;
+  --color-paper: #f6f5f1;
+  --color-line: #e3e0d8;
+  --color-line-strong: #d9d6ce;
+  --color-sale: #9a4a12;
+  --color-sale-tint: #fbeadb;
+  --color-danger: #a3271f;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}

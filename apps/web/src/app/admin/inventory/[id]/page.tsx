@@ -1,0 +1,154 @@
+import { getItem } from '@storage/api';
+import { CUSTOMER_STATUS_LABELS, formatCents } from '@storage/core';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { StatusBadge } from '@/components/status-badge';
+import { requireTeam } from '@/lib/auth';
+import { AddShopPhoto } from './add-photo';
+import { DetailsForm } from './details-form';
+import { PutBackForm } from './put-back-form';
+
+const ACTION_LABELS: Record<string, string> = {
+  label_bound: 'Label put on',
+  created: 'Added',
+  scanned_into_bin: 'Scanned into bin',
+  bin_moved: 'Bin moved',
+  moved_with_bin: 'Moved with its bin',
+  item_moved: 'Moved',
+  status_changed: 'Status changed',
+  picked_up: 'Picked up',
+  handed_over: 'Handed over',
+};
+
+const PHOTO_LABELS: Record<string, string> = {
+  customer_pre: 'From the owner, private',
+  door_verification: 'At the door, private',
+  intake: 'Shop photo',
+  listing: 'Shop photo',
+};
+
+const when = new Intl.DateTimeFormat('en-CA', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'America/Vancouver',
+});
+
+export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { supabase } = await requireTeam();
+  const data = await getItem(supabase, id);
+  if (!data) notFound();
+  const { item, photos, history } = data;
+
+  const signed = photos.length
+    ? await supabase.storage.from('item-photos').createSignedUrls(
+        photos.map((p) => p.storage_path),
+        600,
+      )
+    : { data: [] };
+
+  return (
+    <>
+      <Link href="/admin/inventory" className="text-sm text-muted underline">
+        ← Inventory
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-3xl font-bold">{item.title ?? 'Untitled item'}</h1>
+        {item.status && <StatusBadge status={item.status} />}
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        {item.owner_name ?? item.owner_email} · {item.location_name ?? 'no location'}
+        {item.parent_location_name && ` on ${item.parent_location_name}`} · label{' '}
+        <span className="font-mono">
+          {item.label_code ??
+            (item.bin_label_code ? `${item.bin_label_code} (${item.location_kind})` : 'none')}
+        </span>
+        {item.status && ` · customer sees “${CUSTOMER_STATUS_LABELS[item.status]}”`}
+      </p>
+
+      {item.status === 'stored' && !item.location_id && (
+        <section aria-labelledby="put-back" className="mt-6 max-w-md">
+          <h2 id="put-back" className="font-display text-xl font-bold">
+            Put back in storage
+          </h2>
+          <div className="mt-3 rounded-xl border border-line bg-white p-4">
+            <PutBackForm id={item.id!} />
+          </div>
+        </section>
+      )}
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-2">
+        <section aria-labelledby="details">
+          <h2 id="details" className="font-display text-xl font-bold">
+            Details
+          </h2>
+          <div className="mt-3 rounded-xl border border-line bg-white p-4">
+            <DetailsForm
+              id={item.id!}
+              title={item.title}
+              description={item.description}
+              size={item.size_category}
+            />
+            <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+              <dt className="text-muted">Floor price</dt>
+              <dd>{item.floor_price != null ? formatCents(item.floor_price) : '—'}</dd>
+              <dt className="text-muted">List price</dt>
+              <dd>{item.list_price != null ? formatCents(item.list_price) : '—'}</dd>
+            </dl>
+          </div>
+
+          <h2 className="mt-6 font-display text-xl font-bold">Photos</h2>
+          {photos.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">No photos yet.</p>
+          ) : (
+            <ul className="mt-3 grid grid-cols-3 gap-2">
+              {photos.map((p, i) => (
+                <li key={p.id}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- signed, short-lived URLs */}
+                  <img
+                    src={signed.data?.[i]?.signedUrl ?? ''}
+                    alt={`${PHOTO_LABELS[p.kind] ?? p.kind} ${i + 1}`}
+                    className="aspect-square w-full rounded-lg object-cover"
+                  />
+                  <p className="mt-1 text-xs text-muted">{PHOTO_LABELS[p.kind] ?? p.kind}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(item.status === 'stored' || item.status === 'for_sale') && (
+            <AddShopPhoto itemId={item.id!} forSale={item.status === 'for_sale'} />
+          )}
+        </section>
+
+        <section aria-labelledby="history">
+          <h2 id="history" className="font-display text-xl font-bold">
+            Scan history
+          </h2>
+          <ol className="mt-3 flex flex-col gap-2">
+            {history.map((e) => (
+              <li key={e.id} className="rounded-xl border border-line bg-white p-3 text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="font-semibold">{ACTION_LABELS[e.action] ?? e.action}</span>
+                  <time dateTime={e.occurred_at} className="text-muted">
+                    {when.format(new Date(e.occurred_at))}
+                  </time>
+                </div>
+                <div className="mt-1 text-muted">
+                  {e.from_location?.name && `${e.from_location.name} → `}
+                  {e.to_location?.name}
+                  {e.from_status &&
+                    e.to_status &&
+                    e.from_status !== e.to_status &&
+                    ` · ${e.from_status} → ${e.to_status}`}
+                  {e.label?.code && ` · label ${e.label.code}`}
+                  {e.actor?.full_name && ` · ${e.actor.full_name}`}
+                  {e.note && ` · ${e.note}`}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </>
+  );
+}

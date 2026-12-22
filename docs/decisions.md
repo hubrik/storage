@@ -1,0 +1,298 @@
+# Decisions
+
+A log of choices made during the build. Newest at the bottom of each phase.
+
+## Phase 0: Foundation
+
+- **TypeScript 6.0, not 7.** TypeScript 7.1 (the native compiler) is `latest` on npm, but Expo SDK 58's template pins `~6.0.3` and the lint toolchain uses the TypeScript JS API. The whole repo uses `~6.0.3` so the apps and packages agree. Revisit when Expo moves to 7.
+- **One React version.** Expo SDK 58 pins React 19.3.0; Next 16.5 accepts any React 19. The web app and a root `pnpm.overrides` pin React and React DOM to 19.3.0 so only one copy is installed.
+- **pnpm `node-linker=hoisted`.** Expo supports isolated installs since SDK 54, but hoisted is its documented fallback and avoids Metro and native module resolution problems. Revisit if it causes phantom dependency issues.
+- **ESLint.** The web app and the packages use ESLint 10. The Expo apps use ESLint 9, because `eslint-config-expo` 58 bundles an `eslint-plugin-react` that fails on ESLint 10.
+- **Local Supabase ports 553xx.** Another local Supabase project on this machine already uses the default 543xx ports, so this project uses 55321 (API), 55322 (DB), 55323 (Studio) and 55324 (Mailpit).
+- **`locations` is created in Phase 0**, not Phase 1, because the Phase 0 seed has to create the region, site, lockers, shelves and 40 bins. Phase 1 adds the rest of the inventory tables.
+- **Role helpers live in a `private` schema** (`private.user_role()`, `is_staff()`, `is_admin()`, `is_driver()`) that the API does not expose. They are `security definer` so policies on `profiles` do not recurse.
+- **Roles change only through `set_user_role`** (admins only). Column privileges let people edit only `full_name` and `phone` on their own profile. Invited team members get their role from `app_metadata`, which only the service role can set.
+- **"Staff see their site."** The pilot has one site, so staff and admins currently see all operational data. Site scoping can be added with a `site_id` on profiles when there is a second site.
+- **Sign-in.** Customers sign in with an email one-time code and may self-register. The staff app and the back office use `shouldCreateUser: false`, so only invited people can sign in there. The local email template shows the 6-digit code.
+- **Next.js `cacheComponents` is off.** The scaffold turns it on by default; the back office reads auth cookies on every request, so it is left off until the storefront phase, when cached public pages are worth it.
+- **Bundle identifiers** `ai.storage.customer` and `ai.storage.staff` are placeholders until the domain and developer accounts are settled (open decision, Phase 0 for the domain, Phase 8 for stores).
+- **Mockup vs plan.** The customer mockup shows home delivery with a delivery day. The plan leaves delivery out of the pilot and uses collection windows at the unit, so the app will follow the plan: "Bring home" books a collection window.
+
+## Phase 1: Inventory core and labels
+
+- **Supabase CLI pinned in the repo** (`supabase` dev dependency, 3.7). The globally installed CLI 2.75 left the gateway pointing at a stale storage container after `db reset`, which made the reset exit with a 502. CLI 3 fixes that but replaces `config.toml` with `config.jsonc`, so the config was ported to the v3 format with the same ports and settings. All scripts and CI call the pinned CLI.
+- **Shelves and spots get QR labels too.** The plan lists bin, item and bag labels, but the intake loop ends with "scan the shelf", so `label_target` also has `shelf` and `spot`.
+- **`transition_item` is in the `private` schema**, so clients cannot call it directly; every RPC checks permissions and then calls it. A trigger on `items` refuses status changes outside `transition_item`, and location or label changes outside the scan RPCs, so nothing can skip the rules or the scan trail. Items can only be created through internal functions.
+- **Moving a bin** changes the bin's parent shelf. Items keep pointing at the bin, so they move with it through the tree. The move writes one `bin_moved` event for the bin and one `moved_with_bin` event per item, so each item's history shows it.
+- **A bin belongs to one customer at a time.** Scanning another customer's item into a bin with an open rental is refused. The first item into an empty bin or spot opens a rental for its owner.
+- **Oversized items** cannot go into bins; they are stored in a spot with `move_item`, which also takes arriving (`in_transit`) items to `stored`.
+- **A small item that leaves its bin** for anywhere that is not a bin must get its own label in the same call (`move_item` with `p_new_label_code`); otherwise it is refused with hint `needs_label`, which the staff app uses to prompt for a label.
+- **Label codes** are 8 characters from an alphabet without look-alike characters (no 0/O, 1/I/L). Scanning accepts the bare code or the full `/l/<code>` URL, in any case.
+- **`inventory` view** (`security_invoker`) joins owner, location, shelf and label codes for searching, and still obeys RLS.
+- **Customers can read the locations that hold their own items**, so the app can show "Bin B-14". They cannot see the rest of the tree.
+
+## Security review (after Phase 1)
+
+An independent review of the Phase 0–1 SQL found nothing critical: no path let a customer or anonymous caller escalate a role, read another customer's rows, or change an item's status, place, label or owner. Fixed in `20261220021000_privilege_hardening.sql`, with tests in `07_hardening.test.sql`:
+
+- **Functions are closed until granted.** Every `private` function had Postgres's default EXECUTE for PUBLIC. They were not reachable through the API (only `public` is exposed), but they would be the moment anything exposed them. Now only the role checks RLS needs, and pure helpers that read no data, are executable, and new functions start closed.
+- **Staff can no longer move a bin by editing `locations.parent_id`.** That skipped the scan log. Staff can rename and re-zone; moves go through `move_bin_to_shelf`.
+- **Oversized items cannot be put in a bin by editing the size.** A trigger checks it.
+- **Photo records** always record the signed-in user as the uploader, must point into the item's folder, and staff can add intake, listing and door photos (staff and admins sometimes do the pickup themselves).
+- **Drivers no longer read the location tree.** Phase 4 gives them their pickups only.
+- **A retired item label no longer opens the owner's item.**
+- The `inventory` view is select-only for clients.
+
+Accepted for the pilot, not changed:
+
+- Staff see every site's data. The plan says "their site", but there is one site. Add a site scope before a second site opens.
+- `lookup_label` tells any signed-in user whether a code exists. Codes have about 40 bits of entropy (31^8), so guessing is impractical. `/l/<code>` should get a rate limit with the rest of the public pages in Phase 8.
+- A location or item that appears in the scan history cannot be deleted, because history is append-only. Admins will see an error; retiring locations comes later if it is needed.
+
+## Phase 2: Staff intake app
+
+- **The phone chooses the ids.** Each new item and photo gets its id on the phone. `intake_item` with an id that already exists returns that item, so a call replayed from the offline queue changes nothing. A bin already on the scanned shelf is left alone, and re-binding the same label is a no-op. Together these make every queued step safe to send twice.
+- **The offline queue** (`packages/core/src/queue.ts`) is kept on the phone and sent oldest first. It stops at the first step that cannot be sent yet, so a photo or a shelf move never overtakes the item it depends on. A step the server refuses (an unknown label, an oversized item in a bin) is parked with everything later for the same item, and staff see it under "need a look". Retry or refuse is decided by the Postgres error code, not the HTTP status: PostgREST returns 500 for a raised `P0002`.
+- **No signal at the bin.** Staff say whether the label is a bin or a floor spot, and the server checks when the queue sends. At the shelf step, the bin's own label is refused on the phone, because the server would refuse it later.
+- **Recent customers are kept on the phone** (the last 20), so intake can start without signal. Search and adding a customer need a connection.
+- **Adding a customer is an edge function** (`create-customer`), because creating a sign-in needs the admin API. It checks the caller's token itself (`verify_jwt: false` in config, `getClaims` in code), returns the existing customer for a known email, and refuses an email that belongs to a team member.
+- **Intake fee.** A ledger is needed now for the intake fee, so `ledger_entries` arrives in this phase, not Phase 5. A positive amount is owed by the customer and a negative one is in their favour. An idempotency key stops double posting, and the table is append-only. A trigger posts the fee the first time an item becomes `stored` (`intake:<item id>`). Admins can waive it per household (`profiles.intake_fee_waived`), for the pilot. The amount comes from `settings.intake_fee_cents`.
+- **Item labels at intake are optional and not in the app loop.** Items sit in a labelled bin; `move_item` asks for a label when a small item leaves its bin (Phase 1).
+- **Photos** are shrunk to at most 1600 px (JPEG 70%) and kept in the app's document folder until they upload, so they survive the app closing. They upload to `item-photos/<item id>/<photo id>.jpg`.
+- **Sizes offered** follow the container: small, medium or large for a bin; large or oversized for a floor spot.
+- **The staff app's web build is a test harness.** Playwright runs it with Chromium's fake camera playing a video of real label QR codes, which tests scanning, the loop and offline sync in CI. The native app is the product; the web build keeps photos in memory.
+
+## Phase 3: Customer app
+
+- **Customer actions are four RPCs**: `update_my_item`, `sell_item`, `withdraw_item` and `bring_home`. Each locks the item, checks that the caller owns it, and moves it through `transition_item`, writing a `status_changed` scan event in the same transaction. Selling needs a name, a lowest price of at least $1, and an asking price no lower than it. Changing the price of an item already for sale is the same call. Taking an item off sale keeps its prices, so selling it again starts from them.
+- **The lowest price is the customer's.** The mockup shows only "Your price". The plan also asks for a floor, so the sell panel has a second stepper, "Lowest price you would take", that starts at $40 against a starting asking price of $50 and can never be above the asking price.
+- **Bring it home requests the return now.** The item goes to `return_requested`; booking a collection window arrives with pickups in Phase 4. The mockup's delivery-day picker is not built: the plan says customers collect at the unit.
+- **The bill card is a preview, not a statement.** `bill_preview()` works out this month in Nelson time (America/Vancouver): storage for each rental that overlaps the month at the prices in `settings` (prorated only if `settings.prorate_rentals`), plus this month's intake fees, minus this month's sale credit less the selling fee. Statements and payment come in Phase 5. Staff can preview any customer's bill; customers only their own.
+- **Customer photos reuse the `customer_pre` photo kind.** Owners can add photos to their own items until they are sold, into the item's folder. A separate kind was not worth a second enum value.
+- **Notifications go through an outbox.** A trigger on items writes a row to `notifications` when something arrives, sells or is ready to collect (statements will add theirs in Phase 5). The `send-notifications` edge function claims a batch (`claim_notifications`, service role only, `skip locked`), sends it through Expo's push service, records the result, and forgets phones Expo reports as gone. It runs with the service key only. In production a `pg_cron` job will call it every minute; locally, `EXPO_PUSH_URL` points at a stub the integration test runs, so nothing leaves the machine.
+- **Push tokens** belong to whoever signed in on that phone last (`register_push_token` upserts). Registering needs the EAS project id, which exists only once the app is built with EAS; until then the app skips registration quietly.
+- **Accessibility checks run in CI**: the customer app's web build goes through axe (WCAG 2.1 AA, including contrast) and a 44-pixel touch-target check on the gallery and the item screen.
+
+## Phase 4: Pickups and collection
+
+- **Pickup day is a setting.** `settings.pickup_weekday` (0 = Sunday … 6 = Saturday; Saturday by default) and `settings.pickup_notice_days` (book at least a day ahead). The app offers the next four pickup days. One open pickup per customer at a time; a customer with more to send cancels and rebooks, or the driver adds things at the door.
+- **Booking a pickup creates the items** as `expected`, with ids chosen on the phone, so sending it twice changes nothing. The customer can add photos (`customer_pre`) once booked. Cancelling a pickup leaves its things `expected` ("Awaiting pickup"), because the status table has no way back from `expected`; they can go on the next pickup.
+- **At the door** the driver puts a new label on each thing, scans it and takes a verification photo (`door_scan`, photo kind `door_verification`). That binds the label and moves the thing to `in_transit`. A thing the customer forgot to list is added at the door with a name and size. The customer then confirms the count on the driver's phone (`sign_off_pickup`): the count must equal the things scanned, and anything not scanned stays "Awaiting pickup". Door scans, photos and sign-off go through the staff app's offline queue, in that order. Drivers see only the pickups given to them, and the things, photos and customer names on those.
+- **Labels can be typed.** Every scanner in the staff app has "Type the code instead", for torn or wet labels. The code form replaces the camera at the top of the screen, because the phone's keyboard covers anything below it. The binding logic moved to `private.bind_label_internal` so a driver's door scan can bind without the staff check; `bind_label` keeps it.
+- **Only a scan into a bin or spot stores a thing.** `receive_item` (bin or spot label, then the thing's label) is the only way from `in_transit` to `stored`; it reuses `move_item`, so rentals open as at intake. Sign-off does not store anything.
+- **Collection windows** are set by admins in the back office, with a number of bookings each (a household is one booking, whatever it collects). Customers pick a window when they tap Bring it home; that books it and moves the things to "Coming home" in one step. A thing already coming home (from Phase 3) can book a time from its screen. Buyers' bookings arrive with orders in Phase 6 (`collection_bookings.order_id`, foreign key added then). Cancelling a booking leaves things "Coming home" so another time can be booked.
+- **The pick list** (`pick_list(date)`) is every thing on a booking whose window starts that day at the unit, sorted by locker, shelf and bin or spot; the staff app and the back office both group it that way. Pulling a thing (`pull_item`) moves it to the collection shelf and marks it ready (the "ready to collect" notification follows). A small thing that shares its bin's label gets its own label as it leaves the bin.
+- **Handover needs a booking.** `hand_over` refuses anything without an active booking (hint `not_booked`, shown as "Not booked. Do not hand this over."). The owner's ready thing becomes `returned`; a buyer's sold thing becomes `handed_over` once orders exist. The label is retired, and the booking is completed when everything on it has gone.
+- **Not yet:** a rental does not end when its bin empties. Billing (Phase 5) decides when a bin stops being charged.
+
+## Phase 5: Billing, credit and payouts
+
+- **Stripe test mode only, through a stand-in locally.** No Stripe account was connected during the build. Locally and in tests the edge functions talk to a small stand-in for the Stripe API (`packages/api/integration/stripe-stand-in.ts`, port 55398) with a made-up `sk_test_` key, configured in `supabase/config.jsonc`. The shared Stripe client refuses `sk_live_` and `rk_live_` keys unless `STRIPE_ALLOW_LIVE=yes` is set on purpose. To try a real Stripe sandbox, put its test key and webhook secret in the edge function secrets and leave `STRIPE_API_URL` empty. Stripe SDK 23, API version `2026-11-18.endive`.
+- **Card on file: Stripe Checkout in setup mode.** The app asks the `billing-card` function for a Checkout page (`mode: setup`, CAD, no `payment_method_types` so the dashboard decides) and opens it in the in-app browser. The card is recorded only when the `checkout.session.completed` webhook arrives: the function fetches the SetupIntent's card, makes it the customer's default, and stores the brand and last four digits. Stripe's pages send people to `/app-return` on the web app, which tells them to close the page; the app reloads when the browser closes.
+- **Statements: the ledger decides, Stripe moves the money.** On the 1st (pg_cron, 01:00 at the unit) `run_statements` posts each rental's storage for the month just ended as a ledger entry, then gathers every entry not yet on a statement (storage, intake, adjustments, sales, commission, payments) onto one statement per customer. The amount due is the customer's ledger balance, if positive, so credit is always applied first; `credit_applied` and `carried_in` show how. Admins can also make a month's statements from the dashboard; making them twice changes nothing.
+- **Part months are prorated by day** (setting `prorate_rentals`, on): a bin is charged for each day it is open, the first and last days included, divided by the days in the month. Rounded to the cent. The running bill in the app uses the same rule.
+- **Tax is a ledger entry** (`tax`) on storage and intake, at `storage_tax_rate_bps`, which stays 0 until an accountant confirms. Sales tax is a setting for Phase 6 orders.
+- **Charging:** the `charge-statements` function (daily at 09:00 at the unit, or "Charge bills due now" in the dashboard) claims due statements, marking them `processing` so two runs never charge one, and makes an off-session PaymentIntent with the saved card. The idempotency key is the statement and attempt number. The outcome is recorded from the response and again from the webhook; both paths are idempotent (the payment ledger entry is keyed on the PaymentIntent id).
+- **Failed payments** retry after the days in `settings.payment_retry_days` (3, 5, 7), then stop, and show in the dashboard. The customer gets a push each time and can change their card, which tries again straight away. An unpaid statement is carried into the next month's statement, not charged twice.
+- **Webhooks:** one function, `stripe-webhook`, verifies the signature, stores the event id and ignores repeats. If a handler fails the id is forgotten so Stripe's retry runs it again. Handled: `checkout.session.completed`, `payment_intent.succeeded`, `payment_intent.payment_failed`.
+- **Sale credit** is posted by `private.post_sale` (called by orders in Phase 6): the sale price as credit and 30% commission as a debit, both with `available_at` at the end of the 14-day return window. It counts toward the bill at once. What can be paid out is the credit left after everything owed, counting only entries past their window. Card and eBay fees on a sale are absorbed by Storage.ai out of its 30% (open decision default), so they are not charged to the customer.
+- **Payouts use Stripe Connect with Accounts v2:** a recipient configuration with `stripe_transfers`, the Express dashboard, and fees and losses collected by the platform. Money moves as separate charges and transfers, since a payout is credit from many sales, not one charge. The first payout request sends the customer through Stripe-hosted onboarding (v2 account link). The app checks the account's `stripe_transfers` capability when they come back. A request is for everything payable, at least the $25 minimum, one open request at a time. An admin approves it in the dashboard: the database checks the credit is still past its window, the function checks the capability is active, makes the transfer (idempotency key `payout:<id>`), and posts the `payout` ledger entry once. If Stripe gives no answer the payout stays approved, and approving again repeats the same transfer request. It is never marked failed when the money may have moved.
+- **Card customers are v1 Customer objects**, not v2 accounts with a customer configuration. Most customers never sell, and Checkout setup mode works with Customers directly. A customer who also gets paid out has both a Customer and a connected account.
+- **Settings page.** Prices and rules were editable only in the database until now. `/admin/settings` lets admins change prices, commission, return window, payout minimum, tax rates and retry days. Staff can see it but not change it.
+- **Scheduled jobs need two Vault secrets per environment:** `project_url` and `service_key`. Without them the charge and push jobs do nothing (the statements job is plain SQL and always runs). They are not set locally; use the dashboard buttons there.
+- **The checks used five customers made in the test** (`supabase/tests/10_billing.test.sql`), with dates in November 2026: whole-month bins and spots, a bin from mid-month with intake fees, a sale covering the bill, a bin emptied mid-month with a goodwill credit, and a failed October bill carried forward. Each statement is compared with the hand calculation written in the test.
+- **Security review fixes (before commit).** An independent review found no way for a customer, staff member or driver to change what they owe, but found failure-path risks, now fixed:
+  - **Charges are capped.** A charge is never more than the customer owes at the moment of charging. If credit or a payment arrived after the statement, the charge is lower, or the statement is settled.
+  - **Stuck charges are retried safely.** A charge stuck in `processing` for an hour is claimed again with the same attempt number, so Stripe sees the same idempotency key.
+  - **Unclear Stripe errors are not failures.** No answer, or a 5xx, leaves the statement in `processing` instead of marking a failure and charging again under a new key.
+  - **Late reports don't override.** A late failure report for an earlier attempt does not override the attempt in flight.
+  - **The webhook checks who an event is about.** It ignores events from connected accounts and checks the PaymentIntent's Stripe customer owns the statement. Refunds (`refund.created`) and disputes (`charge.dispute.created`) on bill payments put the amount back on the customer's balance, once each.
+  - **Payouts can't transfer twice.** Each payout's transfer carries `transfer_group: payout:<id>`, and approval looks for an existing transfer in that group before making one, so re-approving after a day cannot transfer twice. A payout is marked failed only on a clear refusal from Stripe, never on an idempotency conflict.
+  - **Narrower access.** `claim_statement_charges` is callable only with the service key. A scheduled job counts as the service only in a direct `postgres` session. Clients lose access to the `net` schema, where queued job requests carry the service key in their headers.
+  - **Left as is:** staff can see any customer's running bill (`bill_preview`), as in Phase 3, so they can answer questions at the unit; the ledger itself stays admin-only.
+
+## Phase 6: Storefront
+
+- **What the shop shows.** The shop reads one public view, `storefront_items`: for-sale things that have a price and a name. It has title, description, price, size and listing photos, and never the owner or the location. The view runs with its owner's rights on purpose; visitors (`anon`) have no other way to read items.
+- **Which photos are public.** Only staff intake and listing photos of things for sale. Owners' own photos taken at home are never published, because they may show the inside of a home. The `publish-listing-photos` job runs every minute: it copies photos into the public `listing-photos` bucket while a thing is for sale and removes them once it sells or is withdrawn. The shop view hides a sold thing at once; its photo files go within a minute.
+- **No hold at checkout.** Opening Checkout reserves nothing. The sale is decided when Stripe reports the payment: `record_storefront_payment` locks the item row. The first paid buyer gets the order, the item becomes sold, and the owner's credit goes through `private.post_sale`, all in one transaction. Anyone who paid a moment later is refunded automatically, with one refund per Checkout session (idempotency key `storefront-refund:<session>`); every payment is recorded once in `storefront_payments`. I chose this over holding the item during checkout: it keeps a buyer who leaves the checkout page from blocking a sale, and refunds should be rare at pilot volume. Checkout sessions expire after 30 minutes.
+- **Lowest price.** A payment below the owner's lowest price is refunded rather than sold. That covers a price lowered after the page was opened.
+- **Buyer accounts.** Buyers don't sign in. The order link in their receipt carries a random secret (`/orders/<token>`). On that page they see the order and book or move a collection time; it goes through the `storefront-order` edge function, and the page is kept out of search engines. Buyer bookings use the same collection windows and capacity as customers. `collection_bookings.order_id` now has its foreign key.
+- **Collection of a sold thing.** Staff pull a sold thing to the collection shelf and it stays `sold`. Handover moves it to `handed_over`, and the order is marked collected in the same transaction.
+- **Cancelling an order.** An admin can cancel and refund an order before handover. The full payment is refunded, the owner's credit and the commission are reversed, and the thing goes back on sale. Returns after handover are not built yet; they need the item checked back in, and are planned with the Phase 8 staff guide.
+- **Card fees.** Card and channel fees are kept on the order (`channel_fees`) and absorbed by Storage.ai, per the open-decision default. The fee is not yet filled in for storefront orders; Stripe's balance transaction has it, and recording it is left for the eBay work in Phase 7.
+- **Email.** The database queues emails in `emails`, and `send-emails` sends them every minute. Locally it posts to Mailpit's send API, so nothing leaves the machine. In production it will use Resend: set `EMAIL_API_URL=https://api.resend.com/emails`, `RESEND_API_KEY` and `EMAIL_FROM`. Emails are plain text, with no tracking.
+- **Search engines.** Pages are server-rendered on each request, so a sold thing disappears at once. Item pages carry schema.org `Product` data (used condition, CAD, in-store pickup), a canonical address and Open Graph data. There is a sitemap of things for sale, and robots.txt keeps out /admin, /orders, /l and sign-in.
+- **Abuse.** The Checkout and order functions are public. Rate limiting is planned for Phase 8, with the one for /l/.
+- **Test runs.** Integration test files now run one at a time, because two of them start the Stripe stand-in on the same port. The web end-to-end test runs the stand-in too and stubs Stripe's hosted page in the browser, so it never reaches stripe.com.
+
+## Phase 7: Cross-listing
+
+- **One listing row per item per channel.** `listings` stores two things: what the item says the listing should be (`goal`: listed or ended) and what the channel has (`status`: pending, active, ended or failed). A trigger on items keeps the goal up to date:
+  - putting a thing up for sale queues it on every enabled channel;
+  - a change to price, title or description re-queues it;
+  - leaving `for_sale` (sold anywhere, withdrawn, coming home) pulls every listing.
+
+  Each change raises a version number. A sync that raced a newer change leaves the listing pending, so nothing is lost.
+
+- **Where the channel adapters live.** The plan puts the channel interface (`publish`, `update`, `end`, `handleSale`) in `packages/core`. It is in `supabase/functions/_shared/channels/` instead, because the sync runs in Deno edge functions, and those cannot import the Node workspace packages without a build step. The pure eBay mapping (`ebay-mapping.ts`) has no imports, so the vitest unit tests in `packages/api` run it directly. In the interface, `handleSale` became `ordersSince`: the channel reports paid orders, and one database sale path (`private.record_sale`) handles them.
+- **One sale path.** An eBay order and a staff-recorded Facebook sale go through `private.record_sale`. It locks the item, creates the order with the channel's fees, marks the item sold, posts the credit and commission (`post_sale`) and emails the owner, all once per channel order id (`channel_orders`). Storefront payments keep their own entry point, because of the automatic refund, but lock the same row. Marking the item sold pulls every other listing through the trigger; the storefront view hides it at once.
+- **An eBay order for a thing that already sold elsewhere** is not a second sale. It is recorded as a conflict, and the eBay listing shows as a sync problem that names the order: staff cancel and refund it in Seller Hub. An automatic eBay cancellation was left out until the sandbox confirms the cancellation API.
+- **Sync timing.**
+  - `sync-listings` runs every minute (pg_cron). A change to an item also triggers a run at once through pg_net when the Vault secrets are set.
+  - Each run publishes listing photos first, then reads eBay orders, then works through the listings. Reading orders first means a thing just sold on eBay is never relisted.
+  - A storefront sale therefore ends the eBay listing within a minute.
+- **Failures and retries.** A failed sync retries automatically after 1, 4 and 9 minutes. After that it stays failed, with eBay's message, in the Listings page under "Sync problems", with a Retry button. An offer that eBay created before publishing failed is kept and reused, never duplicated.
+- **eBay orders are found by polling.** The poll reads `getOrders` filtered by last-modified time, every minute, with a 2-minute overlap; repeats are ignored. The plan's push notifications are not built: I could not confirm an order notification topic in eBay's current docs (the Fulfillment and Notification pages refused automated reading). Polling every minute meets the backstop requirement on its own. Adding notifications is a follow-up once the sandbox account exists.
+- **What was checked against eBay's docs.** These were checked in eBay's published Inventory and Taxonomy API specs:
+  - the inventory item, offer, publish and withdraw calls, and the Content-Language header;
+  - the condition `USED_GOOD`;
+  - listing duration `GTC`, which is the only duration eBay supports for fixed-price listings;
+  - category suggestions on tree `2` (eBay Canada).
+
+  These were not, and must be checked in the sandbox:
+  - the Fulfillment order fields (`orderPaymentStatus`, `lineItems[].sku` and `total`, `totalMarketplaceFee`, `buyer`);
+  - the sandbox host `api.sandbox.ebay.com`;
+  - the refresh-token flow.
+
+  The eBay address is a setting (`EBAY_API_URL`). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
+
+- **Categories.** In production a thing's category comes from eBay's category suggestions for its title. eBay says suggestions return boilerplate in the sandbox, so `EBAY_CATEGORY_ID` sets one category for every listing there. Categories that require item specifics (such as Brand) will fail to publish and show as sync problems with eBay's reason.
+- **Photos.** Only published listing photos are sent to eBay, as public URLs, so `PUBLIC_SUPABASE_URL` must be set. A thing with no listing photo is held back with "Needs a listing photo" rather than listed without one.
+- **Pickup or shipping on eBay: for you to decide.** The plan asks to confirm eBay's local-pickup requirements before choosing. eBay's in-store pickup page returned 404 and the fulfillment policy rules could not be read, so I could not confirm them. The code doesn't depend on the choice: it uses whatever fulfillment policy `EBAY_FULFILLMENT_POLICY_ID` names. The open-decision default (local pickup only) means making a pickup-only fulfillment policy in Seller Hub. **Confirm it is allowed for these categories on eBay Canada before going live.**
+- **eBay setup, done once by hand in Seller Hub (sandbox first):**
+  - opt in to business policies;
+  - create the payment, return and fulfillment policies;
+  - create the inventory location `nelson-unit`;
+  - set the edge secrets: `EBAY_API_URL`, `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_REFRESH_TOKEN`, the three `EBAY_*_POLICY_ID`, `EBAY_LOCATION_KEY` and `PUBLIC_SUPABASE_URL`;
+  - turn on "List things for sale on eBay" in Settings.
+
+  eBay listing is off by default (`settings.ebay_enabled`).
+
+- **Facebook Marketplace.** As the plan says, there is no automation (Meta's listing API is partner-only).
+  - Things for sale queue under "Post on Facebook" on the Listings page, with buttons to copy the title, price and description and links to download the photos.
+  - Staff post by hand and paste the post's address back; only facebook.com addresses are accepted.
+  - A change in price or details asks staff to update the post.
+  - When a thing leaves sale, staff get a "Take down on Facebook" task and a push notification (`take_down`).
+  - A Facebook sale is recorded by staff ("Record Facebook sale", paid at handover) and runs the same sale path. Its fees are 0.
+- **Fees.** eBay's marketplace fee for the order is recorded in `orders.channel_fees`. Storage.ai absorbs it, per the open-decision default; the owner's credit is the sale price less the 30% commission.
+- **Tests.** An eBay stand-in on port 55397 (`packages/api/integration/ebay-stand-in.ts`) answers the calls the sync makes. The integration tests cover:
+  - listing, then a price change;
+  - a storefront sale ending the eBay listing;
+  - an eBay sale marking the item sold and pulling the storefront listing and the Facebook post, recorded once over repeated polls;
+  - a late eBay order showing as a problem;
+  - a failure retried by staff.
+
+## Phase 8: Pilot hardening
+
+- **Error tracking (Sentry).**
+  - Back office and shop: `@sentry/nextjs`. Set up through `instrumentation.ts`, `instrumentation-client.ts` and `app/global-error.tsx`, following Sentry's Next.js manual setup.
+  - Both Expo apps: `@sentry/react-native`, with its config plugin, Metro config and `Sentry.wrap` on the root layout.
+  - Every edge function: a shared `serve()` wrapper (`_shared/sentry.ts`) that reports unhandled errors and answers with a plain 500.
+
+  How it is configured:
+  - Nothing is sent without a DSN: `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN`, and the `SENTRY_DSN` edge secret. Local runs and tests send nothing.
+  - `sendDefaultPii` is off, and Session Replay is left out, so customers' names, addresses and screens stay out of reports.
+  - Traces are sampled at 10%.
+  - Source maps upload only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are set.
+  - The edge functions use the Deno SDK with default integrations off and one scope per error, as Supabase's guide advises: the SDK cannot separate requests that share a worker.
+
+- **Backups verified by a test restore.** `pnpm db:restore-check` dumps the whole database, the way a Supabase backup does, and restores it into a scratch database on the local stack. It then compares:
+  - the row count of every table in public, private, auth and storage;
+  - the ledger total;
+  - that every item still has its owner.
+
+  It uses the Postgres 17 tools inside the local database container. Given a dump file (`pnpm db:restore-check <file>`), for example one downloaded from a staging or production backup, it restores that file instead and runs the same checks. It never writes anywhere but the local scratch database. pg_restore reports errors on platform-owned objects (realtime functions, extension internals); those exist on any Supabase stack and do not affect the data. Supabase's daily backups (and PITR, if bought) are the backup itself; this script is the check that one restores. Run it on a real backup before the pilot (it is in the dry-run list).
+
+- **App store builds.** Each app has an `eas.json` with three build profiles:
+  - `development`: a development client;
+  - `preview`: internal distribution, for testers' phones;
+  - `production`: store builds, with the build number set remotely and incremented.
+
+  Each profile uses EAS environment variables of the same name. `eas submit` sends Android builds to the internal testing track as drafts. iOS goes to TestFlight once the App Store Connect app exists.
+  - EAS projects (decided in review: Expo account `hubrik`): `@hubrik/storage-customer` and `@hubrik/storage-staff`. `owner` and `projectId` are in each app.json. Android signing keys were generated by EAS and are kept on Expo's servers.
+  - The `channel` settings were removed from `eas.json`: they need `expo-updates`, which the plan does not use.
+  - A build without `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` shows "This test build is not connected yet" instead of crashing. Set both (and `EXPO_PUBLIC_SENTRY_DSN`) as EAS environment variables for the staging project before builds go to testers.
+  - iOS builds need an Apple developer account. EAS asks for an Apple sign-in to make the certificates, and that only works interactively (`eas build -p ios` in a terminal).
+  - The bundle identifiers are still the `ai.storage.*` placeholders; change them before the first store upload if you want others.
+
+- **Rate limits.** A fixed-window counter in Postgres (`private.rate_limits`), cleared hourly by cron. The limits:
+  - Label lookups (`/l/<code>` and the customer app): 60 a minute per signed-in customer. Staff are not limited, because the staff app looks up every label it scans.
+  - Shop checkout: 60 a caller per 10 minutes, by IP.
+  - Buyer order page: 60 a caller a minute, by IP.
+  - Customer feedback: 10 an hour per person.
+
+  The edge functions read the caller's address from `cf-connecting-ip`, which Cloudflare sets in front of hosted Supabase and which a client cannot forge; `x-forwarded-for` (client-settable) is only the local fallback. Check on staging that `cf-connecting-ip` arrives; if it does not, the limit can be dodged by a determined caller. If counting fails, the request goes through ("fails open"): a broken counter should not take the shop down.
+
+- **Onboarding.** A new customer sees a three-step welcome once, after first sign-in: how storing works, selling, and bringing things home. `profiles.onboarded_at` records it. Existing and seeded people are marked as having seen it.
+- **Feedback.** "Send us feedback" on the Account screen opens a short form. The message is stored with the screen it came from and the app version. Sending twice keeps one (client id). Staff read it under **Back office → Feedback** and mark it handled.
+- **Staff guide** is `docs/staff-guide.md`. It is plain language, matches the button names in the apps, and is meant to be printed. **Dry-run checklist** is `docs/pilot-dry-run.md`.
+- **Returns after handover: built (decided in review).** You chose to add the rule. The plan's status table now has `handed_over → stored`, and `docs/build-plan.md`, `packages/core` and pgTAP 03 all say so.
+  - An admin presses **Take back and refund** on a collected order. It only shows inside the return window, and the database refuses outside it.
+  - The same `cancel-order` function refunds the buyer: Stripe for a shop order; eBay and Facebook refunds stay manual. It reverses the owner's credit and the commission, puts the thing back to stored with no location and no label, and emails the owner.
+  - `orders.returned_at` marks a return, as distinct from a cancel.
+  - The order then shows **Returned**, with a link to the item. There **Put back in storage** takes the bin or spot label, plus a new label for a spot. It calls `put_back_item`, a staff-only RPC that only accepts a returned thing with no place. That RPC hands off to `move_item`, which binds the label, starts the rental and writes the scan event.
+  - Tests: pgTAP `14_returns`; an integration test (sale, collection, return, refund, re-storing); and a Playwright test of both back-office buttons.
+
+- **The Phase 8 check is yours to run.** A dry run with a real household needs a staging project, real Stripe test keys, phones with preview builds, and a household. `docs/pilot-dry-run.md` lists it step by step. Everything it uses is covered by automated tests on the local stack. They exercise the same flows end to end, piece by piece:
+  - pgTAP;
+  - the integration tests against stand-ins for Stripe and eBay;
+  - Playwright for the back office, the shop and both apps.
+- **The dry run, automated (follow-up).** `packages/api/integration/pilot-dry-run.int.test.ts` takes one household through the whole pilot on the local stack:
+  - joining, adding a card, booking a pickup;
+  - the door scans and sign-off; intake into a bin and onto a shelf, and a floor spot for the kayak;
+  - two sales: one in the shop, one recorded from Facebook, with the Facebook posts and take-down;
+  - a collection day: two buyers and one thing coming home;
+  - feedback; and a payout of the household's share less the intake fees it owes.
+
+  Every step is a call the apps or back office make, by the person who would make it. Nothing writes to the database directly. It stands in only for a sign-in password and for Stripe's side.
+
+  It found two problems, both now fixed:
+  - **eBay and Facebook buyers had no way to book a collection time**, and a thing cannot be handed over without one. The back office's Orders page now has **Book a collection time** on those orders. It opens the buyer's order page, where staff book the time they agreed with the buyer.
+  - **The dry-run checklist's statement step could not work on the same day**, because a bill covers a whole month and can only be made after it ends. The checklist now says to start the dry run at the end of a month.
+
+  The monthly bill itself is covered by the billing integration test, not by this one.
+
+- **Native builds, checked locally.**
+  - Both apps export production bundles for iOS and Android.
+  - A local Android release build of the customer app (`expo prebuild` + `gradlew assembleRelease`) compiles. On a fresh emulator it installs, starts in about 2.4 seconds, and shows the sign-in screen with no crash or JavaScript errors.
+
+  Sentry's build steps upload source maps, and without a Sentry token and organisation they fail. On iOS that is worse than a failed build: Sentry's CLI wraps the JavaScript bundling step, so if it is told to tolerate failure (`SENTRY_ALLOW_FAILURE`) the build "succeeds" with no JavaScript bundle and the app crashes on launch. I hit this with my first fix and caught it on the simulator. Every EAS profile now sets `SENTRY_DISABLE_AUTO_UPLOAD=true` instead, which runs the normal bundling and skips the upload.
+  - Builds checked locally after the fix: the customer and staff apps as Android release builds and as iOS simulator release builds. Each installs and opens to its sign-in screen with no crash.
+  - To get readable native stack traces in Sentry, set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` as EAS environment variables and remove `SENTRY_DISABLE_AUTO_UPLOAD` from `eas.json`. Then check that a build still opens.
+
+  Two limits:
+  - Release builds refuse plain HTTP. The local stack (`http://127.0.0.1`) is unreachable from a release build, but staging and production Supabase are HTTPS.
+  - Uploading to TestFlight and Google Play internal testing still needs your Expo, Apple and Google accounts.
+
+- **Staging server: `storage-staging`.**
+  - Lives in the Supabase organization "rik's projects", which is linked to Vercel. Region `ca-central-1`. Project ref `klsgitfddgurpihydyke`, URL `https://klsgitfddgurpihydyke.supabase.co`. You chose this organization in place of a separate hubrik one.
+  - All 12 migrations are applied with `supabase db push --remote=klsgitfddgurpihydyke --skip-vault`. Vault secrets are skipped because `config.jsonc` holds the local stand-in values. Seed data is not loaded, so staging has no test users.
+  - The database password is in `supabase/.env.staging.local`, which git ignores.
+  - Both EAS projects (`@hubrik/storage-customer`, `@hubrik/storage-staff`) have `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set for the preview and production environments.
+  - The edge functions are deployed. Their secrets are limited to `PUBLIC_SUPABASE_URL` and `EBAY_ITEM_URL`, plus the ones Supabase sets itself. `supabase secrets set` also copied the local stand-in values from `config.jsonc`, so I removed those again.
+  - Admin user: `admin@storage.test`. Its password is in `supabase/.env.staging.local`. Users made through the Auth admin API get their `app_metadata` role after the profile trigger has already run, so they start as customers. I set this profile's role to admin directly.
+  - Still to set up before the dry run:
+    - Function secrets that need your accounts: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` from a Stripe sandbox, `RESEND_API_KEY` and `EMAIL_FROM`, the eBay sandbox keys and policy ids, and `SITE_URL` once the web app is hosted.
+    - Staging's auth email settings.
+
+## Gaps from staging testing (December 2026)
+
+- **Receiving a pickup takes a photo.** Picked-up things never had a shop photo, because door photos are private. **Receive a pickup** now takes one after each scan, saved as an `intake` photo. With no signal the phone cannot tell which thing a label is on, so it stores the thing without a photo; scanning it again later adds one.
+- **Shop photos can be added in the back office.** A thing without its own label (a return put back in a bin, or anything received before the photo step) could not get one in the staff app. The item page has **Add shop photo**, and **Put back** asks for a new photo. Both save a `listing` photo, which the shop shows before `intake` ones. The browser shrinks the picture and drops its location data, then uploads it straight to storage.
+- **Labels go on bins, shelves and spots in the staff app** (**Label a bin or shelf**), through the existing `bind_label`. It needs a connection, because it is set-up work done before the day starts.
+- **The shop reads the return period** through the `storefront_settings` view, the only setting visitors can see. When it is 0 or cannot be read, the shop says nothing about returns.
+- **Sold things stay `sold` when pulled**, so the pick list counts a sold thing as pulled once it is on a shelf.
+- **Time zone data matters.** BC stopped changing its clocks in 2026 and stays at UTC-7. A Node release with older time zone data saves collection times an hour late in winter, so run the web app on a current Node.
+
+## Fixes from the UI review (December 2026)
+
+- **Address and contact belong to a site.** There will be several locations, and later several cities. A site has its own `address`, `city`, `phone` and `email`, edited in **Back office → Locations**. A buyer's order page and receipt show the ones for the site their thing is at, or was last at once it is handed over. An empty one is left out, never guessed. The shop shows only the city before someone pays.
+- **Buyers see why they were refunded**: someone else bought it first, they returned it, or the order was cancelled. The reason staff type is for staff, and buyers do not see it.
+- **Hand over has two steps.** `handover_check` reads what staff should check and changes nothing. `hand_over` is unchanged and checks everything again.
+- **"Bring it home" can be undone** until staff pull the thing: `return_requested` to `stored`, through `keep_stored`. It also gives up the collection time. Once the thing is on the collection shelf (`ready`), only the time can change.
+- **Changing a collection time is one step** (`move_collection`), so a new time that turns out to be full never loses the old one.
+- **Names and notes save as they are typed.** An emptied name keeps the old one.
+- **Things from a cancelled pickup** stay `expected`, and are offered again on the next pickup with the same ids.
+
+Still written for one site in one city: the shop's home page heading, the customer app's welcome, home and pickup wording, the eBay and Facebook listing text, the page behind a scanned label, and the Vancouver time zone. Collection times, their capacity and the pickup day are shared by all sites.

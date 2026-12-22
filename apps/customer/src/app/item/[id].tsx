@@ -1,0 +1,826 @@
+// One item: photos, name and notes, and what should happen to it.
+import {
+  bookCollection,
+  bringHome,
+  getCollectionSlots,
+  getMyBookings,
+  getMyItem,
+  keepStored,
+  moveCollection,
+  photoUrls,
+  sellerShare,
+  sellItem,
+  withdrawItem,
+  type CollectionBooking,
+  type CollectionSlot,
+  type MyItem,
+} from '@storage/api';
+import * as Crypto from 'expo-crypto';
+import { formatCents, settingsSchema } from '@storage/core';
+import { colors, radii, touch } from '@storage/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { Confirm } from '@/components/confirm';
+import { BoxIcon } from '@/components/item-icon';
+import { PriceField } from '@/components/price-field';
+import { type } from '@/lib/fonts';
+import { useItemDetails } from '@/lib/item-details';
+import { pickAndUpload } from '@/lib/photos';
+import { plainError } from '@/lib/plain-error';
+import { placeName, present } from '@/lib/present';
+import { useSession } from '@/lib/session';
+import { itemName } from '@/lib/stuff';
+import { supabase } from '@/lib/supabase';
+
+type Choice = 'stored' | 'for_sale' | 'home';
+/** A message shows next to the thing it is about, never off screen at the top. */
+type Message = { where: 'photos' | 'home' | 'action'; text: string; ok?: boolean };
+
+const CHOICES: { key: Choice; label: string; icon: string; color: string; tint: string }[] = [
+  {
+    key: 'stored',
+    label: 'Keep it stored',
+    icon: 'M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10',
+    color: colors.storedBlue,
+    tint: colors.storedTint,
+  },
+  {
+    key: 'for_sale',
+    label: 'Sell it',
+    icon: 'M3 12l9-9h8v8l-9 9z M15.5 7.5h.01',
+    color: colors.saleOrange,
+    tint: colors.saleTint,
+  },
+  {
+    key: 'home',
+    label: 'Bring it home',
+    icon: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-5h4v5',
+    color: colors.green,
+    tint: colors.greenTint,
+  },
+];
+
+export default function ItemScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [item, setItem] = useState<MyItem>();
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [commissionBps, setCommissionBps] = useState(3000);
+  const [loadError, setLoadError] = useState<string>();
+  const [message, setMessage] = useState<Message>();
+  const [asking, setAsking] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const details = useItemDetails(id);
+  const { start: startDetails, flush } = details;
+  const [choice, setChoice] = useState<Choice>('stored');
+  const [price, setPrice] = useState<number | null>(5000);
+  const [floor, setFloor] = useState<number | null>(4000);
+  const [slots, setSlots] = useState<CollectionSlot[]>([]);
+  const [slot, setSlot] = useState<string>();
+  const [changingTime, setChangingTime] = useState(false);
+  const [booking, setBooking] = useState<CollectionBooking>();
+  const userId = useSession().session?.user.id;
+
+  /** Show the item, without touching anything being typed or chosen. */
+  const show = useCallback((next: MyItem) => {
+    setItem(next);
+    photoUrls(
+      supabase,
+      next.photos.map((p) => p.storage_path),
+    )
+      .then(setUrls)
+      .catch(() => undefined);
+  }, []);
+
+  const loadTimes = useCallback(
+    () =>
+      Promise.all([
+        getCollectionSlots(supabase),
+        userId ? getMyBookings(supabase, userId) : Promise.resolve([]),
+      ]).then(([open, all]) => {
+        setSlots(open);
+        setBooking(all.find((b) => b.items.some((i) => i.item_id === id)));
+      }),
+    [id, userId],
+  );
+
+  useEffect(() => {
+    loadTimes().catch(() => undefined);
+    getMyItem(supabase, id)
+      .then((next) => {
+        show(next);
+        startDetails(next);
+        setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
+        if (next.list_price) setPrice(next.list_price);
+        if (next.floor_price) setFloor(next.floor_price);
+      })
+      .catch(() => setLoadError('Could not open this item.'));
+    supabase
+      .from('settings')
+      .select('commission_rate_bps')
+      .single()
+      .then(({ data }) => {
+        const parsed = settingsSchema.pick({ commission_rate_bps: true }).safeParse(data);
+        if (parsed.success) setCommissionBps(parsed.data.commission_rate_bps);
+      });
+  }, [id, show, startDetails, loadTimes]);
+
+  /** Save what was typed, act, then either close or show the result where it happened. */
+  async function run(where: Message['where'], action: () => Promise<void | false>, done?: string) {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      await flush();
+      const result = await action();
+      if (done === undefined) {
+        router.back();
+        return;
+      }
+      if (result === false) return;
+      // It worked: a slow refresh must not read as a failure.
+      await Promise.all([getMyItem(supabase, id).then(show), loadTimes()]).catch(() => undefined);
+      setMessage({ where, text: done, ok: true });
+    } catch (e) {
+      setMessage({ where, text: plainError(e) });
+    } finally {
+      setBusy(false);
+      setAsking(false);
+    }
+  }
+
+  async function close() {
+    try {
+      await flush();
+      router.back();
+    } catch {
+      setUnsaved(true);
+    }
+  }
+
+  if (!item) {
+    return (
+      <SafeAreaView style={styles.center}>
+        {loadError ? (
+          <Text style={styles.error}>{loadError}</Text>
+        ) : (
+          <ActivityIndicator color={colors.green} />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  const p = present(item);
+  const changeable = ['stored', 'for_sale'].includes(item.status);
+  const editable = !['sold', 'handed_over', 'returned'].includes(item.status);
+  const name = itemName({ title: details.title.trim() || item.title });
+  const chosen = slots.find((sl) => sl.id === slot);
+  // The current time is not a change of time.
+  const otherSlots = booking
+    ? slots.filter((sl) => Date.parse(sl.starts_at) !== Date.parse(booking.window.starts_at))
+    : slots;
+  const priceMissing = choice === 'for_sale' && (price == null || floor == null);
+
+  const book = (windowId: string) =>
+    bookCollection(supabase, { bookingId: Crypto.randomUUID(), windowId, itemIds: [id] });
+
+  function confirm() {
+    if (!item) return;
+    if (choice === 'for_sale') {
+      if (price == null || floor == null) return;
+      void run('action', () =>
+        sellItem(supabase, item.id, { listPrice: price, floorPrice: Math.min(floor, price) }),
+      );
+    } else if (choice === 'home') {
+      setMessage(undefined);
+      setAsking(true);
+    } else {
+      void run('action', async () => {
+        if (item.status === 'for_sale') await withdrawItem(supabase, item.id);
+      });
+    }
+  }
+
+  const addPhoto = (source: 'camera' | 'library') =>
+    void run(
+      'photos',
+      async () => ((await pickAndUpload(id, source)) ? undefined : false),
+      'Photo added.',
+    );
+
+  const messageAt = (where: Message['where']) =>
+    message?.where === where && (
+      <Text accessibilityRole="alert" style={message.ok ? styles.notice : styles.error}>
+        {message.text}
+      </Text>
+    );
+
+  let confirmLabel = 'Done';
+  if (choice === 'for_sale')
+    confirmLabel =
+      price == null
+        ? 'Type a price first'
+        : item.status === 'for_sale'
+          ? `Update price to ${formatCents(price)}`
+          : `Sell it for ${formatCents(price)}`;
+  if (choice === 'home') confirmLabel = slot ? 'Book this time' : 'Bring it home';
+  if (choice === 'stored')
+    confirmLabel = item.status === 'for_sale' ? 'Take it off sale' : 'Keep it stored';
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.white }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+      >
+        <View style={styles.header}>
+          <View style={[styles.thumb, { backgroundColor: p.bg }]}>
+            {item.photos[0] && urls[item.photos[0].storage_path] ? (
+              <Image
+                source={{ uri: urls[item.photos[0].storage_path] }}
+                style={StyleSheet.absoluteFill}
+              />
+            ) : (
+              <BoxIcon size={40} color={p.fg} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" style={styles.h2}>
+              {name}
+            </Text>
+            {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
+            <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            onPress={() => void close()}
+            style={styles.close}
+          >
+            <Svg
+              width={18}
+              height={18}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke={colors.ink}
+              strokeWidth={2}
+              strokeLinecap="round"
+            >
+              <Path d="M6 6l12 12 M18 6L6 18" />
+            </Svg>
+          </Pressable>
+        </View>
+
+        {unsaved && (
+          <Confirm
+            question="Your changes are not saved."
+            detail={details.error}
+            yes="Try again"
+            no="Close without saving"
+            onYes={() => {
+              setUnsaved(false);
+              void close();
+            }}
+            onNo={() => {
+              details.discard();
+              router.back();
+            }}
+          />
+        )}
+
+        {(item.status === 'sold' || item.status === 'handed_over') && (
+          <Text style={styles.soldNote}>
+            Sold{item.list_price != null ? ` for ${formatCents(item.list_price)}` : ''}. After the{' '}
+            {commissionBps / 100}% selling fee,{' '}
+            {item.list_price != null
+              ? formatCents(sellerShare(item.list_price, commissionBps))
+              : 'your share'}{' '}
+            comes off your bill.
+          </Text>
+        )}
+        {(item.status === 'return_requested' || item.status === 'ready') && (
+          <View style={styles.homeBox}>
+            <Text style={styles.homeText}>
+              {item.status === 'ready'
+                ? 'Ready to collect at the unit.'
+                : 'Coming home. We are getting it ready.'}
+              {booking ? '' : ' Pick a time to collect it.'}
+            </Text>
+            {booking && (
+              <Text style={[styles.homeText, { fontFamily: type.semibold }]}>
+                Your time: {slotName(booking.window)}
+              </Text>
+            )}
+            {(!booking || changingTime) && (
+              <>
+                <SlotPicker slots={otherSlots} value={slot} onChange={setSlot} other={!!booking} />
+                {booking && booking.items.length > 1 && (
+                  <Text style={styles.choiceSub}>
+                    This moves all {booking.items.length} things you are collecting then.
+                  </Text>
+                )}
+                {chosen && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ busy, disabled: busy }}
+                    disabled={busy}
+                    onPress={() =>
+                      void run(
+                        'home',
+                        async () => {
+                          if (booking) await moveCollection(supabase, booking.id, chosen.id);
+                          else await book(chosen.id);
+                          setSlot(undefined);
+                          setChangingTime(false);
+                        },
+                        booking ? 'Your time is changed.' : 'Booked. See you then.',
+                      )
+                    }
+                    style={[styles.primary, { marginTop: 0 }]}
+                  >
+                    <Text style={styles.primaryText}>
+                      {booking ? 'Change to this time' : 'Book this time'}
+                    </Text>
+                  </Pressable>
+                )}
+              </>
+            )}
+            {booking && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setSlot(undefined);
+                  setMessage(undefined);
+                  setChangingTime(!changingTime);
+                }}
+                style={styles.secondary}
+              >
+                <Text style={styles.secondaryText}>
+                  {changingTime ? 'Keep my time' : 'Change time'}
+                </Text>
+              </Pressable>
+            )}
+            {item.status === 'return_requested' && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() =>
+                  void run(
+                    'home',
+                    async () => {
+                      await keepStored(supabase, id);
+                      setSlot(undefined);
+                      setChangingTime(false);
+                      setChoice('stored');
+                    },
+                    `${name} stays stored.`,
+                  )
+                }
+                style={styles.secondary}
+              >
+                <Text style={styles.secondaryText}>Keep it stored instead</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        {messageAt('home')}
+
+        <Text style={styles.section}>Photos</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {item.photos.map((ph) =>
+            urls[ph.storage_path] ? (
+              <Image
+                key={ph.id}
+                source={{ uri: urls[ph.storage_path] }}
+                style={styles.photo}
+                accessibilityLabel={`Photo of ${itemName(item)}`}
+              />
+            ) : null,
+          )}
+          {editable && (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => addPhoto('camera')}
+                style={styles.addPhoto}
+              >
+                <Text style={styles.addPhotoText}>Take a photo</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => addPhoto('library')}
+                style={styles.addPhoto}
+              >
+                <Text style={styles.addPhotoText}>Add from photos</Text>
+              </Pressable>
+            </>
+          )}
+        </ScrollView>
+        {messageAt('photos')}
+
+        {editable && (
+          <>
+            <Text style={styles.section}>About it</Text>
+            <Text style={styles.label} nativeID="name-label">
+              Name
+            </Text>
+            <TextInput
+              accessibilityLabelledBy="name-label"
+              accessibilityLabel="Name"
+              value={details.title}
+              onChangeText={(title) => details.change({ title })}
+              onBlur={details.leaveTitle}
+              maxLength={120}
+              placeholder="What is it?"
+              placeholderTextColor={colors.muted}
+              style={styles.input}
+            />
+            <Text style={[styles.label, { marginTop: 12 }]} nativeID="notes-label">
+              Notes for buyers
+            </Text>
+            <TextInput
+              accessibilityLabelledBy="notes-label"
+              accessibilityLabel="Notes for buyers"
+              value={details.description}
+              onChangeText={(description) => details.change({ description })}
+              maxLength={2000}
+              placeholder="Size, condition, anything a buyer should know"
+              placeholderTextColor={colors.muted}
+              multiline
+              style={[styles.input, { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }]}
+            />
+            {details.error ? (
+              <Text accessibilityRole="alert" style={[styles.error, { marginTop: 8 }]}>
+                {details.error}
+              </Text>
+            ) : (
+              <Text accessibilityLiveRegion="polite" style={styles.small}>
+                {details.status === 'saving'
+                  ? 'Saving…'
+                  : details.status === 'saved'
+                    ? 'Saved.'
+                    : 'Changes save as you type.'}
+              </Text>
+            )}
+          </>
+        )}
+
+        {changeable && (
+          <>
+            <Text style={styles.section}>What should happen to it?</Text>
+            <View style={{ gap: 8 }} accessibilityRole="radiogroup">
+              {CHOICES.map((c) => {
+                const on = choice === c.key;
+                const sub =
+                  c.key === 'stored'
+                    ? placeName(item)
+                      ? `Stays in ${placeName(item)}`
+                      : 'Stays at the unit'
+                    : c.key === 'for_sale'
+                      ? 'We list it for you'
+                      : 'Collect it at the unit';
+                return (
+                  <Pressable
+                    key={c.key}
+                    accessibilityRole="radio"
+                    aria-checked={on}
+                    onPress={() => {
+                      setChoice(c.key);
+                      setAsking(false);
+                      setMessage(undefined);
+                    }}
+                    style={[
+                      styles.choice,
+                      {
+                        borderColor: on ? c.color : colors.border,
+                        backgroundColor: on ? c.tint : colors.white,
+                      },
+                    ]}
+                  >
+                    <Svg
+                      width={24}
+                      height={24}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke={c.color}
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <Path d={c.icon} />
+                    </Svg>
+                    <View>
+                      <Text style={styles.choiceLabel}>{c.label}</Text>
+                      <Text style={styles.choiceSub}>{sub}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {choice === 'for_sale' && (
+              <View style={styles.sellBox}>
+                <PriceField label="Your price" value={price} onChange={setPrice} big />
+                {price != null && (
+                  <Text style={styles.youGet}>
+                    You get {formatCents(sellerShare(price, commissionBps))} after the{' '}
+                    {commissionBps / 100}% selling fee
+                  </Text>
+                )}
+                <PriceField
+                  label="Lowest price you would take"
+                  value={floor != null && price != null ? Math.min(floor, price) : floor}
+                  max={price ?? undefined}
+                  onChange={setFloor}
+                />
+                <Text style={styles.choiceSub}>
+                  We never sell for less than this. Your share comes off your bill first, then goes
+                  to you.
+                </Text>
+              </View>
+            )}
+            {choice === 'home' && (
+              <View style={[styles.sellBox, { backgroundColor: colors.greenWash }]}>
+                <Text style={styles.choiceSub}>
+                  Pick a time to collect it at the unit. We have it ready on the collection shelf.
+                </Text>
+                <SlotPicker slots={slots} value={slot} onChange={setSlot} />
+              </View>
+            )}
+
+            {messageAt('action')}
+            {asking ? (
+              <Confirm
+                question={
+                  chosen
+                    ? `Bring ${name} home and collect it ${slotName(chosen)}?`
+                    : `Bring ${name} home?`
+                }
+                detail={`${item.status === 'for_sale' ? 'It comes off sale. ' : ''}${
+                  chosen ? '' : 'You can pick a time to collect it later. '
+                }Until we have it ready, you can still keep it stored.`}
+                yes={chosen ? 'Yes, book it' : 'Yes, bring it home'}
+                no="Not yet"
+                busy={busy}
+                onYes={() =>
+                  void run('action', () => (chosen ? book(chosen.id) : bringHome(supabase, id)))
+                }
+                onNo={() => setAsking(false)}
+              />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ busy, disabled: busy || priceMissing }}
+                disabled={busy || priceMissing}
+                onPress={confirm}
+                style={[styles.primary, priceMissing && { opacity: 0.6 }]}
+              >
+                {busy ? (
+                  <ActivityIndicator color={colors.white} />
+                ) : (
+                  <Text style={styles.primaryText}>{confirmLabel}</Text>
+                )}
+              </Pressable>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function slotName(w: { starts_at: string; ends_at: string }): string {
+  const tz = 'America/Vancouver';
+  const day = new Date(w.starts_at).toLocaleDateString('en-CA', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: tz,
+  });
+  const t = (iso: string) =>
+    new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: tz });
+  return `${day}, ${t(w.starts_at)}–${t(w.ends_at)}`;
+}
+
+function SlotPicker({
+  slots,
+  value,
+  onChange,
+  other,
+}: {
+  slots: CollectionSlot[];
+  value?: string;
+  onChange: (id: string) => void;
+  /** These are the times besides the one already booked. */
+  other?: boolean;
+}) {
+  if (slots.length === 0) {
+    return (
+      <Text style={styles.choiceSub}>
+        {other
+          ? 'No other times are open right now.'
+          : 'No collection times are open yet. We will let you know.'}
+      </Text>
+    );
+  }
+  return (
+    <View style={{ gap: 8 }} accessibilityRole="radiogroup">
+      {slots.map((s) => {
+        const full = s.spots_left <= 0;
+        const on = value === s.id;
+        return (
+          <Pressable
+            key={s.id}
+            accessibilityRole="radio"
+            aria-checked={on}
+            aria-disabled={full}
+            disabled={full}
+            onPress={() => onChange(s.id)}
+            style={[
+              styles.slot,
+              on && { borderColor: colors.green, backgroundColor: colors.white },
+              full && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={styles.choiceLabel}>{slotName(s)}</Text>
+            <Text style={styles.choiceSub}>
+              {full ? 'Full' : `${s.spots_left} ${s.spots_left === 1 ? 'spot' : 'spots'} left`}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+  },
+  header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  thumb: {
+    width: 72,
+    height: 72,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 26, color: colors.ink },
+  small: { marginTop: 4, fontFamily: type.body, fontSize: 13, color: colors.muted },
+  status: { marginTop: 2, fontFamily: type.semibold, fontSize: 13 },
+  close: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: touch.min / 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notice: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.green,
+    color: colors.white,
+    fontFamily: type.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  error: {
+    marginTop: 14,
+    fontFamily: type.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.danger,
+  },
+  soldNote: {
+    marginTop: 18,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: '#E1F0E8',
+    color: colors.greenDark,
+    fontFamily: type.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  homeBox: {
+    marginTop: 18,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.greenWash,
+    gap: 10,
+  },
+  homeText: { color: colors.greenDark, fontFamily: type.body, fontSize: 14, lineHeight: 20 },
+  slot: {
+    minHeight: 52,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    justifyContent: 'center',
+  },
+  section: {
+    marginTop: 22,
+    marginBottom: 8,
+    fontFamily: type.bold,
+    fontSize: 13,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    color: colors.muted,
+  },
+  photo: { width: 112, height: 112, borderRadius: radii.md },
+  addPhoto: {
+    width: 112,
+    height: 112,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
+  },
+  addPhotoText: {
+    fontFamily: type.semibold,
+    fontSize: 13,
+    textAlign: 'center',
+    color: colors.green,
+  },
+  label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink, marginBottom: 6 },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
+    paddingHorizontal: 14,
+    fontFamily: type.body,
+    fontSize: 16,
+    color: colors.ink,
+    backgroundColor: colors.white,
+  },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 60,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 2,
+  },
+  choiceLabel: { fontFamily: type.semibold, fontSize: 15, color: colors.ink },
+  choiceSub: { fontFamily: type.body, fontSize: 13, lineHeight: 18, color: colors.muted },
+  sellBox: {
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.saleWash,
+    gap: 10,
+  },
+  youGet: { fontFamily: type.semibold, fontSize: 14, color: colors.green },
+  primary: {
+    marginTop: 18,
+    minHeight: 52,
+    borderRadius: 14,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryText: { fontFamily: type.semibold, fontSize: 16, color: colors.white },
+  secondary: {
+    minHeight: touch.min,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryText: { fontFamily: type.semibold, fontSize: 15, color: colors.ink },
+});

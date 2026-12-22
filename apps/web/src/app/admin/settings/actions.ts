@@ -1,0 +1,78 @@
+'use server';
+import { updateSettings } from '@storage/api';
+import { parseDollars } from '@storage/core';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import type { ActionResult } from '@/components/form-message';
+import { requireTeam } from '@/lib/auth';
+import { errorMessage } from '@/lib/errors';
+
+const dollars = (label: string) =>
+  z.string().transform((v, ctx) => {
+    const cents = parseDollars(v);
+    if (cents === null) {
+      ctx.addIssue({ code: 'custom', message: `${label}: give an amount in dollars` });
+      return z.NEVER;
+    }
+    return cents;
+  });
+const percent = (label: string) =>
+  z.coerce
+    .number({ message: `${label}: give a percentage` })
+    .min(0)
+    .max(100)
+    .transform((p) => Math.round(p * 100));
+
+const formSchema = z.object({
+  bin_price: dollars('Bin price'),
+  oversized_price: dollars('Oversized price'),
+  intake_fee: dollars('Intake fee'),
+  commission: percent('Commission'),
+  payout_minimum: dollars('Payout minimum'),
+  return_window_days: z.coerce.number().int().min(0).max(365),
+  storage_tax: percent('Tax on storage'),
+  sales_tax: percent('Tax on sales'),
+  retry_days: z.string().transform((v, ctx) => {
+    const days = v
+      .split(/[,\s]+/)
+      .filter(Boolean)
+      .map(Number);
+    if (days.some((d) => !Number.isInteger(d) || d < 1 || d > 60) || days.length > 10) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Retries: whole days between 1 and 60, separated by commas',
+      });
+      return z.NEVER;
+    }
+    return days;
+  }),
+});
+
+export async function saveSettings(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase, role } = await requireTeam();
+  if (role !== 'admin') return { ok: false, message: 'Only admins change settings.' };
+  const parsed = formSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the fields.' };
+  const f = parsed.data;
+  try {
+    await updateSettings(supabase, {
+      bin_price_cents: f.bin_price,
+      oversized_price_cents: f.oversized_price,
+      intake_fee_cents: f.intake_fee,
+      commission_rate_bps: f.commission,
+      payout_minimum_cents: f.payout_minimum,
+      return_window_days: f.return_window_days,
+      prorate_rentals: form.get('prorate_rentals') === 'on',
+      ebay_enabled: form.get('ebay_enabled') === 'on',
+      facebook_enabled: form.get('facebook_enabled') === 'on',
+      storage_tax_rate_bps: f.storage_tax,
+      sales_tax_rate_bps: f.sales_tax,
+      payment_retry_days: f.retry_days,
+    });
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+  revalidatePath('/admin/settings');
+  return { ok: true, message: 'Saved. New prices apply from the next statement.' };
+}

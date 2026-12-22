@@ -1,0 +1,246 @@
+// A small stand-in for the Stripe API, so the edge functions can be tested without a
+// Stripe account. It answers only the calls the functions make, the way Stripe documents them.
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+
+export type Card = 'visa' | 'declined';
+const CARDS: Record<Card, { id: string; last4: string }> = {
+  visa: { id: 'pm_card_visa', last4: '4242' },
+  declined: { id: 'pm_card_chargeDeclined', last4: '0002' },
+};
+
+type Call = { method: string; path: string; body: Record<string, string>; idempotencyKey?: string };
+
+export class StripeStandIn {
+  private server?: Server;
+  private n = 0;
+  /** The card the next Checkout setup session saves. */
+  nextCard: Card = 'visa';
+  /** Connected accounts that have finished onboarding. */
+  readonly activeAccounts = new Set<string>();
+  readonly calls: Call[] = [];
+  /** The setup intent behind the last Checkout session (Stripe's webhook names it). */
+  lastSetupIntent = '';
+  /** The PaymentIntent made for each statement. */
+  readonly paymentIntentFor = new Map<string, string>();
+  private readonly paymentIntents = new Map<string, Record<string, unknown>>();
+  private readonly transfers: Record<string, unknown>[] = [];
+  private readonly setupCards = new Map<string, Card>();
+  /** Storefront Checkout sessions, as created: what a completed-session webhook would carry. */
+  readonly paymentSessions: { id: string; amount: number; metadata: Record<string, string> }[] = [];
+  private readonly byKey = new Map<string, { status: number; body: unknown }>();
+
+  private id(prefix: string) {
+    this.n += 1;
+    return `${prefix}_standin${Date.now().toString(36)}${this.n}`;
+  }
+
+  async start(port = 55398) {
+    this.server = createServer((req, res) => {
+      void this.handle(req).then(({ status, body }) => {
+        res.writeHead(status, { 'content-type': 'application/json', 'request-id': this.id('req') });
+        res.end(JSON.stringify(body));
+      });
+    });
+    await new Promise<void>((resolve) => this.server!.listen(port, '0.0.0.0', resolve));
+  }
+
+  async stop() {
+    await new Promise<void>((resolve) => this.server?.close(() => resolve()));
+  }
+
+  callsTo(method: string, path: string) {
+    return this.calls.filter((c) => c.method === method && c.path === path);
+  }
+
+  private async handle(req: IncomingMessage): Promise<{ status: number; body: unknown }> {
+    const url = new URL(req.url ?? '/', 'http://stand-in');
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const raw = Buffer.concat(chunks).toString('utf8');
+    const body: Record<string, string> = {};
+    if (raw && (req.headers['content-type'] ?? '').includes('json')) {
+      Object.assign(body, flatten(JSON.parse(raw) as Record<string, unknown>));
+    } else {
+      for (const [k, v] of new URLSearchParams(raw)) body[k] = v;
+    }
+    for (const [k, v] of url.searchParams) body[k] = v;
+    const idempotencyKey = req.headers['idempotency-key'] as string | undefined;
+    const call: Call = { method: req.method ?? 'GET', path: url.pathname, body, idempotencyKey };
+    this.calls.push(call);
+
+    const cacheKey = idempotencyKey && `${call.method} ${call.path} ${idempotencyKey}`;
+    if (cacheKey && this.byKey.has(cacheKey)) return this.byKey.get(cacheKey)!;
+    const result = this.route(call);
+    if (cacheKey) this.byKey.set(cacheKey, result);
+    return result;
+  }
+
+  private route({ method, path, body }: Call): { status: number; body: unknown } {
+    const ok = (b: unknown) => ({ status: 200, body: b });
+    let m: RegExpMatchArray | null;
+
+    if (method === 'POST' && path === '/v1/customers')
+      return ok({ id: this.id('cus'), object: 'customer' });
+    if (method === 'POST' && (m = path.match(/^\/v1\/customers\/([^/]+)$/)))
+      return ok({ id: m[1], object: 'customer' });
+
+    if (method === 'POST' && path === '/v1/checkout/sessions' && body.mode === 'payment') {
+      const id = this.id('cs');
+      const metadata: Record<string, string> = {};
+      for (const [k, v] of Object.entries(body)) {
+        const key = k.match(/^metadata\[(.+)\]$/)?.[1];
+        if (key) metadata[key] = v;
+      }
+      const amount = Number(body['line_items[0][price_data][unit_amount]']);
+      this.paymentSessions.push({ id, amount, metadata });
+      return ok({
+        id,
+        object: 'checkout.session',
+        mode: 'payment',
+        url: `https://checkout.stripe.com/c/pay/${id}`,
+      });
+    }
+    if (method === 'POST' && path === '/v1/refunds')
+      return ok({
+        id: this.id('re'),
+        object: 'refund',
+        status: 'succeeded',
+        payment_intent: body.payment_intent,
+      });
+
+    if (method === 'POST' && path === '/v1/checkout/sessions') {
+      const id = this.id('cs');
+      const setupIntent = this.id('seti');
+      this.setupCards.set(setupIntent, this.nextCard);
+      this.lastSetupIntent = setupIntent;
+      return ok({
+        id,
+        object: 'checkout.session',
+        mode: body.mode,
+        customer: body.customer,
+        setup_intent: setupIntent,
+        url: `https://checkout.stripe.com/c/pay/${id}`,
+      });
+    }
+
+    if (method === 'GET' && (m = path.match(/^\/v1\/setup_intents\/([^/]+)$/))) {
+      const card = CARDS[this.setupCards.get(m[1]!) ?? 'visa'];
+      return ok({
+        id: m[1],
+        object: 'setup_intent',
+        status: 'succeeded',
+        payment_method: {
+          id: card.id,
+          object: 'payment_method',
+          type: 'card',
+          card: { brand: 'visa', last4: card.last4 },
+        },
+      });
+    }
+
+    if (method === 'POST' && path === '/v1/payment_intents') {
+      const id = this.id('pi');
+      const amount = Number(body.amount);
+      const metadata = metadataOf(body);
+      if (metadata.statement_id) this.paymentIntentFor.set(metadata.statement_id, id);
+      if (body.payment_method === CARDS.declined.id) {
+        return {
+          status: 402,
+          body: {
+            error: {
+              type: 'card_error',
+              code: 'card_declined',
+              decline_code: 'generic_decline',
+              message: 'Your card was declined.',
+              payment_intent: {
+                id,
+                object: 'payment_intent',
+                status: 'requires_payment_method',
+                amount,
+                metadata,
+              },
+            },
+          },
+        };
+      }
+      const pi = {
+        id,
+        object: 'payment_intent',
+        status: 'succeeded',
+        amount,
+        amount_received: amount,
+        currency: 'cad',
+        customer: body.customer,
+        metadata,
+      };
+      this.paymentIntents.set(id, pi);
+      return ok(pi);
+    }
+    if (method === 'GET' && (m = path.match(/^\/v1\/payment_intents\/([^/]+)$/))) {
+      const pi = this.paymentIntents.get(m[1]!);
+      if (pi) return ok(pi);
+    }
+
+    if (method === 'POST' && path === '/v2/core/accounts')
+      return ok({ id: this.id('acct'), object: 'v2.core.account' });
+    if (method === 'GET' && (m = path.match(/^\/v2\/core\/accounts\/([^/]+)$/))) {
+      const status = this.activeAccounts.has(m[1]!) ? 'active' : 'restricted';
+      return ok({
+        id: m[1],
+        object: 'v2.core.account',
+        configuration: {
+          recipient: { capabilities: { stripe_balance: { stripe_transfers: { status } } } },
+        },
+      });
+    }
+    if (method === 'POST' && path === '/v2/core/account_links')
+      return ok({
+        object: 'v2.core.account_link',
+        account: body.account,
+        url: `https://connect.stripe.com/setup/${body.account}`,
+      });
+
+    if (method === 'GET' && path === '/v1/transfers') {
+      const data = this.transfers.filter(
+        (t) => !body.transfer_group || t.transfer_group === body.transfer_group,
+      );
+      return ok({ object: 'list', data, has_more: false, url: '/v1/transfers' });
+    }
+    if (method === 'POST' && path === '/v1/transfers') {
+      const transfer = {
+        id: this.id('tr'),
+        object: 'transfer',
+        amount: Number(body.amount),
+        destination: body.destination,
+        transfer_group: body.transfer_group,
+      };
+      this.transfers.push(transfer);
+      return ok(transfer);
+    }
+
+    return {
+      status: 404,
+      body: {
+        error: { type: 'invalid_request_error', message: `Stand-in has no ${method} ${path}` },
+      },
+    };
+  }
+}
+
+function metadataOf(body: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(body)
+      .filter(([k]) => k.startsWith('metadata['))
+      .map(([k, v]) => [k.slice('metadata['.length, -1), v]),
+  );
+}
+
+function flatten(o: Record<string, unknown>, prefix = ''): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(o)) {
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (v && typeof v === 'object') Object.assign(out, flatten(v as Record<string, unknown>, key));
+    else out[key] = String(v);
+  }
+  return out;
+}

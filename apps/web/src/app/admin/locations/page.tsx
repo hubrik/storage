@@ -1,0 +1,118 @@
+import { buildLocationTree, listLocations, type LocationNode } from '@storage/api';
+import { requireTeam } from '@/lib/auth';
+import { AddRegionForm, NodeForms } from './node-forms';
+
+export const metadata = { title: 'Locations' };
+
+export default async function LocationsPage() {
+  const { supabase, role } = await requireTeam();
+  const [rows, labels, items, rentals] = await Promise.all([
+    listLocations(supabase),
+    supabase
+      .from('labels')
+      .select('code, target_id')
+      .in('target_type', ['bin', 'shelf', 'spot'])
+      .is('retired_at', null),
+    supabase.from('items').select('location_id'),
+    supabase
+      .from('rentals')
+      .select('location_id, customer:profiles(full_name)')
+      .is('ended_at', null),
+  ]);
+  const labelOf = new Map((labels.data ?? []).map((l) => [l.target_id, l.code]));
+  const itemCount = new Map<string, number>();
+  for (const i of items.data ?? [])
+    if (i.location_id) itemCount.set(i.location_id, (itemCount.get(i.location_id) ?? 0) + 1);
+  const renter = new Map(
+    (rentals.data ?? []).map((r) => [r.location_id, r.customer?.full_name ?? 'a customer']),
+  );
+  const tree = buildLocationTree(rows);
+
+  const Node = ({ node }: { node: LocationNode }) => {
+    const code = labelOf.get(node.id);
+    const count = itemCount.get(node.id);
+    return (
+      <li className="border-l border-line pl-4">
+        <div className="flex flex-wrap items-baseline gap-x-3 py-1">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+            {node.kind}
+          </span>
+          <span className="font-semibold">{node.name}</span>
+          {node.zone && (
+            <span className="text-xs text-green">
+              {node.zone === 'front' ? 'front pick' : 'back'}
+            </span>
+          )}
+          {count ? <span className="text-sm text-muted">{count} items</span> : null}
+          {node.kind === 'site' &&
+            (node.address ? (
+              <span className="text-sm text-muted">{node.address}</span>
+            ) : (
+              <span className="text-xs text-sale">no address yet, so buyers cannot see it</span>
+            ))}
+          {renter.get(node.id) && (
+            <span className="text-sm text-muted">rented by {renter.get(node.id)}</span>
+          )}
+          {code ? (
+            <a
+              href={`/admin/labels/pdf?codes=${code}&layout=thermal`}
+              className="font-mono text-xs underline"
+              title="Print this label"
+            >
+              {code}
+            </a>
+          ) : (
+            ['bin', 'shelf', 'spot'].includes(node.kind) && (
+              <span className="text-xs text-sale">no label yet</span>
+            )
+          )}
+        </div>
+        <NodeForms
+          id={node.id}
+          kind={node.kind}
+          name={node.name}
+          zone={node.zone}
+          site={{
+            address: node.address,
+            city: node.city,
+            phone: node.phone,
+            email: node.email,
+          }}
+          isAdmin={role === 'admin'}
+        />
+        {node.children.length > 0 && (
+          <ul className="mt-1 flex flex-col gap-1">
+            {node.children.map((c) => (
+              <Node key={c.id} node={c} />
+            ))}
+          </ul>
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <>
+      <h1 className="font-display text-3xl font-bold">Locations</h1>
+      <p className="mt-1 text-muted">
+        The location tree: region, site, lockers, shelves, bins and oversized spots. Bins move
+        between shelves by scanning in the staff app. To put a label on a bin, shelf or spot, use
+        Label a bin or shelf in the staff app.
+      </p>
+      {tree.length === 0 ? (
+        <p className="mt-6">
+          No locations yet. Add a region, then a site inside it, then lockers, shelves and bins.
+        </p>
+      ) : (
+        <ul className="mt-6 flex flex-col gap-1 rounded-xl border border-line bg-white p-4">
+          {tree.map((n) => (
+            <Node key={n.id} node={n} />
+          ))}
+        </ul>
+      )}
+      <div className="mt-6">
+        <AddRegionForm first={tree.length === 0} />
+      </div>
+    </>
+  );
+}

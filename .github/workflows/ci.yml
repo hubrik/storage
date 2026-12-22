@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Ghostscript rasterises label PDFs for the print-and-scan test.
+      - run: sudo apt-get update && sudo apt-get install -y ghostscript
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  database:
+    name: Database, types and end-to-end
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The local stack's ports sit in the range Linux uses for outgoing connections, so a download
+      # could be holding one when the stack starts. Keep them free.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329,55397-55398
+      # The Supabase CLI is a pinned dev dependency, so CI and laptops run the same version.
+      - run: pnpm exec supabase start -x studio,imgproxy,vector,logflare
+      - run: pnpm db:test
+      - name: Generated types match the migrations
+        run: |
+          pnpm gen:types
+          git diff --exit-code packages/api/src/database.types.ts
+      - run: pnpm env:local
+      - name: API integration tests (edge functions, offline queue)
+        run: pnpm --filter @storage/api test:integration
+      - run: pnpm --filter @storage/web build
+      - run: pnpm --filter @storage/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @storage/web test:e2e
+        env:
+          CI: 'true'
+      # The staff app's web build, with a fake camera that shows real labels.
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm --filter @storage/staff test:e2e
+      - run: pnpm --filter @storage/customer test:e2e
+        env:
+          CI: 'true'

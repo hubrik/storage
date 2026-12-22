@@ -1,0 +1,184 @@
+// Arriving pickups: scan a bin or floor spot, then each thing's label, then take its photo.
+// Only this stores a thing. The photo is the one the customer and the shop see: door photos stay
+// private, because they can show the inside of someone's home.
+import { colors } from '@storage/ui';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { PhotoStep } from '@/components/photo-step';
+import { Body, Button, Heading, Screen } from '@/components/primitives';
+import { Scanner } from '@/components/scanner';
+import { SyncBanner } from '@/components/sync-banner';
+import { checkLabel } from '@/lib/check-label';
+import { useFeedback } from '@/lib/feedback';
+import { useQueue } from '@/lib/queue';
+
+type Arriving = { itemId: string; code: string; title: string; stored: boolean };
+
+export default function Receive() {
+  const [container, setContainer] = useState<{ code: string; name: string }>();
+  const [count, setCount] = useState(0);
+  const [last, setLast] = useState<string>();
+  const [arriving, setArriving] = useState<Arriving>();
+  const [checking, setChecking] = useState(false);
+  const [note, setNote] = useState<string>();
+  const [error, setError] = useState<string>();
+  const queue = useQueue();
+  const feedback = useFeedback();
+  // The thing just finished is often still in front of the camera: leave it alone until the
+  // camera has looked away for a few seconds, or it would ask for the same photo again.
+  const finished = useRef<{ code: string; at: number } | null>(null);
+
+  function store(code: string, name: string) {
+    if (!container) return;
+    queue.add({ kind: 'receive', containerCode: container.code, itemCode: code });
+    setCount((n) => n + 1);
+    setLast(name);
+  }
+
+  function finish(code: string) {
+    finished.current = { code, at: Date.now() };
+    setArriving(undefined);
+  }
+
+  async function onThing(code: string) {
+    if (!container) return;
+    if (finished.current?.code === code && Date.now() - finished.current.at < 5000) {
+      finished.current.at = Date.now();
+      return;
+    }
+    setError(undefined);
+    setNote(undefined);
+    if (code === container.code) {
+      feedback.error();
+      setError('That is the bin. Scan the thing.');
+      return;
+    }
+    setChecking(true);
+    const label = await checkLabel(code);
+    setChecking(false);
+    if (label === null) {
+      // No signal: store it now. Its photo needs to know which thing this is, so it waits.
+      store(code, code);
+      finish(code);
+      feedback.ok();
+      setNote(`No signal, so ${code} is in without a photo. Scan it again later to add one.`);
+      return;
+    }
+    if (label.retired || label.target_type !== 'item' || !label.item_id) {
+      feedback.error();
+      setError(label.found ? "That is not a thing's label." : 'Not a Storage.ai label.');
+      return;
+    }
+    const stored = label.status === 'stored' || label.status === 'for_sale';
+    if (!stored && label.status !== 'in_transit') {
+      feedback.error();
+      setError(`${label.title ?? code} is not arriving. Look up its label.`);
+      return;
+    }
+    feedback.ok();
+    setArriving({ itemId: label.item_id, code, title: label.title ?? code, stored });
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <Screen>
+          <Heading>{container ? `Into ${container.name}` : 'Receive a pickup'}</Heading>
+          <SyncBanner />
+          {!container ? (
+            <>
+              <Body>Scan the bin or floor spot the things go into.</Body>
+              <Scanner
+                prompt="Scan a bin or spot"
+                onScan={async (code) => {
+                  setError(undefined);
+                  const label = await checkLabel(code);
+                  if (
+                    label &&
+                    (!label.found || (label.target_type !== 'bin' && label.target_type !== 'spot'))
+                  ) {
+                    feedback.error();
+                    setError('That is not a bin or floor spot.');
+                    return;
+                  }
+                  feedback.ok();
+                  setContainer({ code, name: label?.location_name ?? code });
+                  setCount(0);
+                  setLast(undefined);
+                }}
+              />
+            </>
+          ) : arriving ? (
+            <>
+              <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink }}>
+                {arriving.title}
+              </Text>
+              <Body>
+                {arriving.stored ? 'Already stored. Add a photo of it. ' : ''}
+                Photograph just the thing: this is the picture shoppers see if it goes up for sale.
+              </Body>
+              <PhotoStep
+                label="Take photo"
+                onPhoto={(photo) => {
+                  if (!arriving.stored) store(arriving.code, arriving.title);
+                  queue.add({
+                    kind: 'photo',
+                    itemId: arriving.itemId,
+                    photoId: photo.id,
+                    uri: photo.uri,
+                  });
+                  feedback.done();
+                  setNote(`Photo saved for ${arriving.title}.`);
+                  finish(arriving.code);
+                }}
+              />
+              <Button
+                label={arriving.stored ? 'Cancel' : 'Store it without a photo'}
+                variant="secondary"
+                onPress={() => {
+                  if (!arriving.stored) store(arriving.code, arriving.title);
+                  finish(arriving.code);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink }}>
+                  {count} scanned in
+                </Text>
+                {last && <Text style={{ fontSize: 17, color: colors.green }}>Last: {last}</Text>}
+              </View>
+              <Scanner
+                prompt="Scan each thing's label"
+                paused={checking}
+                onScan={(code) => void onThing(code)}
+              />
+              {note && <Body>{note}</Body>}
+              <Button
+                label={`Done with ${container.name}`}
+                variant="secondary"
+                onPress={() => {
+                  setContainer(undefined);
+                  setNote(undefined);
+                }}
+              />
+            </>
+          )}
+          {error && (
+            <Text accessibilityRole="alert" style={{ fontSize: 17, color: colors.danger }}>
+              {error}
+            </Text>
+          )}
+          <Button label="Home" variant="secondary" onPress={() => router.back()} />
+        </Screen>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
