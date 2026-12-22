@@ -14,6 +14,7 @@ import {
   updateMyItem,
   type StorageClient,
 } from '@storage/api';
+import type { ItemCondition } from '@storage/core';
 import { StripeStandIn } from '../../../packages/api/integration/stripe-stand-in';
 import { signIn } from './auth';
 
@@ -54,7 +55,7 @@ async function picture(page: Page) {
 }
 
 /** A fresh household selling one thing at $45. Staff have not checked it yet. */
-async function thingForSale(title: string): Promise<string> {
+async function thingForSale(title: string, listPrice = 4500): Promise<string> {
   const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
     auth: { persistSession: false },
   });
@@ -87,19 +88,24 @@ async function thingForSale(title: string): Promise<string> {
   expect(sent).toEqual({ ok: true });
   const seller = await as(email);
   await updateMyItem(seller, itemId, { title, description: 'Light and sturdy.' });
-  await sellItem(seller, itemId, { listPrice: 4500, floorPrice: 4000 });
+  await sellItem(seller, itemId, { listPrice, floorPrice: 4000 });
   return itemId;
 }
 
 /** Staff check it and put it in the shop, as the back office does. */
-async function putInShop(itemId: string, title: string) {
+async function putInShop(
+  itemId: string,
+  title: string,
+  condition: ItemCondition = 'good',
+  photo: Uint8Array = new TextEncoder().encode('jpeg'),
+) {
   const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
     auth: { persistSession: false },
   });
   const path = `${itemId}/${randomUUID()}.jpg`;
   const up = await svc.storage
     .from('item-photos')
-    .upload(path, new TextEncoder().encode('jpeg'), { contentType: 'image/jpeg' });
+    .upload(path, photo, { contentType: 'image/jpeg' });
   if (up.error) throw up.error;
   await svc.from('item_photos').insert({ item_id: itemId, storage_path: path, kind: 'intake' });
   const staff = await as('staff@storage.test');
@@ -108,7 +114,7 @@ async function putInShop(itemId: string, title: string) {
     description: 'Light and sturdy.',
     category: 'outdoors',
     brand: '',
-    condition: 'good',
+    condition,
     condition_note: '',
     width_cm: null,
     depth_cm: null,
@@ -240,6 +246,78 @@ test.describe('the shop', () => {
     await expect(page.getByText('Yes, it folds in half.')).toBeVisible();
     await expect(page.getByText('250-555-0100')).toHaveCount(0);
     await context.close();
+  });
+
+  test('a visitor searches, narrows it down and shares the link; lists load small photos', async ({
+    page,
+  }) => {
+    test.slow();
+    // One word that only these two have.
+    const word = `zq${Date.now().toString(36)}`;
+    const [red, blue] = [`Red kayak ${word}`, `Blue kayak ${word}`];
+    const redId = await thingForSale(red, 9000);
+    const jpeg = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1200;
+      const draw = canvas.getContext('2d')!;
+      draw.fillStyle = '#a33';
+      draw.fillRect(0, 0, 1600, 1200);
+      return canvas.toDataURL('image/jpeg', 0.7).split(',')[1]!;
+    });
+    await putInShop(redId, red, 'worn', Buffer.from(jpeg, 'base64'));
+    await putInShop(await thingForSale(blue, 4500), blue, 'like_new');
+    const link = (title: string) => page.getByRole('link', { name: new RegExp(title) });
+    const things = page.getByRole('link', { name: new RegExp(word) });
+
+    await page.goto('/');
+    await page.getByRole('searchbox', { name: 'Search the shop' }).fill(word);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('heading', { name: `Results for “${word}”` })).toBeVisible();
+    await expect(page.getByText('2 things', { exact: true })).toBeVisible();
+
+    await page.getByLabel('Sort by').selectOption('Lowest price');
+    await page.getByRole('button', { name: 'Show results' }).click();
+    await expect(page).toHaveURL(/sort=price_low/);
+    await expect(things.first()).toContainText('Blue');
+    await page.getByRole('checkbox', { name: /^Worn/ }).check();
+    await page.getByRole('button', { name: 'Show results' }).click();
+    await expect(page.getByText('1 thing', { exact: true })).toBeVisible();
+    await expect(link(red)).toBeVisible();
+    await expect(link(blue)).toHaveCount(0);
+
+    // Someone else opens the link: the same things and the same choices.
+    await page.goto(page.url());
+    await expect(link(red)).toBeVisible();
+    await expect(link(blue)).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: /^Worn/ })).toBeChecked();
+    await page.getByRole('link', { name: 'Remove: Worn' }).click();
+    await expect(link(blue)).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: /^Worn/ })).not.toBeChecked();
+
+    // On a phone the filters wait behind a button.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByLabel('From')).toBeHidden();
+    await page.getByRole('button', { name: 'Filters and sorting' }).click();
+    await page.getByLabel('From').fill('1000');
+    await page.getByRole('button', { name: 'Show results' }).click();
+    await expect(page.getByRole('heading', { name: 'Nothing fits all of that' })).toBeVisible();
+    await page.getByRole('link', { name: 'Clear all filters' }).click();
+    await expect(link(red)).toBeVisible();
+    await page.goto('/search?q=qqxxqqxxqq');
+    await expect(page.getByRole('heading', { name: 'We don’t have that right now' })).toBeVisible();
+
+    // Lists never load the full photo once the small one is made, a couple at a time.
+    const photo = link(red).locator('img');
+    await expect(async () => {
+      await fetch(`${status.API_URL}/functions/v1/publish-listing-photos`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${status.SECRET_KEY}` },
+      });
+      await page.goto(`/search?q=${word}`);
+      await expect(photo).toHaveAttribute('src', /\.small\.jpg$/, { timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
   });
 
   test('a visitor buys a thing, it leaves the shop, they book a collection time', async ({

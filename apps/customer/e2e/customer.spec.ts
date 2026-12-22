@@ -200,6 +200,21 @@ test('shop: things other customers sell, never your own', async ({ page }) => {
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
 
+    // Search and filters, the same as the website's.
+    const search = page.getByLabel('Search the shop');
+    await search.fill('qqxxqqxxqq');
+    await expect(page.getByText(/We don’t have that right now/)).toBeVisible();
+    await search.fill('camping stoves');
+    await expect(card).toBeVisible();
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    await page.getByRole('button', { name: /^Good/ }).click();
+    await page.getByLabel('To', { exact: true }).fill('10');
+    expect(await axe(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Show results' }).click();
+    await expect(page.getByText('Nothing fits all of that.')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear all filters' }).click();
+    await expect(card).toBeVisible();
+
     await card.click();
     await expect(page.getByRole('heading', { name: 'Camping stove' })).toBeVisible();
     await expect(page.getByText('Good. One dented corner.')).toBeVisible();

@@ -1,66 +1,135 @@
 // Shop: what other customers have for sale. Their own things are under Stuff.
+import { listingPhotoUrl, searchShop, type ShopResults, type StorefrontItem } from '@storage/api';
 import {
-  listingPhotoUrl,
-  listOthersForSale,
-  listStorefrontCities,
-  type StorefrontItem,
-} from '@storage/api';
-import { formatCents } from '@storage/core';
-import { colors, radii, statusColors, touch } from '@storage/ui';
+  conditionInfo,
+  EVERYTHING,
+  filterCount,
+  formatCents,
+  type ShopFilters,
+} from '@storage/core';
+import { colors, statusColors } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SearchField } from '@/components/search-field';
+import { Pill, ShopFilterSheet } from '@/components/shop-filters';
 import { ThingCard } from '@/components/thing-card';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { serverUrl, supabase } from '@/lib/supabase';
 
+const PAGE = 24;
+/** The most the shop gives at once. */
+const MOST = 96;
+
 export default function Shop() {
   const userId = useSession().session?.user.id;
+  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState(EVERYTHING);
+  const [found, setFound] = useState<ShopResults>();
   const [items, setItems] = useState<StorefrontItem[]>([]);
-  const [cities, setCities] = useState<string[]>([]);
-  const [city, setCity] = useState<string>();
+  const [more, setMore] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const latest = useRef(0);
+  /** Which search is on the screen, and how many pages of it. */
+  const shown = useRef<{ filters?: ShopFilters; pages: number }>({ pages: 0 });
+  const adding = useRef(false);
+
+  // Wait for a pause in the typing.
+  useEffect(() => {
+    const q = query.trim().slice(0, 100);
+    const wait = setTimeout(() => setFilters((f) => (f.q === q ? f : { ...f, q })), 300);
+    return () => clearTimeout(wait);
+  }, [query]);
 
   const load = useCallback(async () => {
     if (!userId) return;
     const turn = ++latest.current;
+    adding.current = false;
     setLoading(true);
+    // Coming back from a thing keeps as many on the list, so that the place in it is not lost.
+    const pages =
+      shown.current.filters === filters
+        ? Math.min(Math.max(shown.current.pages, 1), MOST / PAGE)
+        : 1;
     try {
-      const open = await listStorefrontCities(supabase);
-      // A city that just sold out shows everything again.
-      const at = city && open.includes(city) ? city : undefined;
-      const next = await listOthersForSale(supabase, userId, at);
+      const next = await searchShop(
+        supabase,
+        { ...filters, page: 1 },
+        { hideMine: true, pageSize: pages * PAGE },
+      );
       if (turn !== latest.current) return;
-      setCities(open);
-      setItems(next);
+      shown.current = { filters, pages };
+      setFound(next);
+      setMore(pages * PAGE < next.total);
+      setItems(next.items);
       setError(undefined);
-      if (at !== city) setCity(at);
     } catch {
       if (turn === latest.current) setError('Could not load the shop. Pull down to try again.');
     } finally {
       if (turn === latest.current) setLoading(false);
     }
-  }, [userId, city]);
-  // On opening, on coming back from a thing, and when another city is chosen.
+  }, [userId, filters]);
+  // On opening, on coming back from a thing, and when the search changes.
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load]),
   );
 
-  const several = cities.length > 1;
+  async function loadMore() {
+    if (!more || loading || adding.current || shown.current.filters !== filters) return;
+    adding.current = true;
+    const turn = latest.current;
+    const page = shown.current.pages + 1;
+    try {
+      const next = await searchShop(
+        supabase,
+        { ...filters, page },
+        { hideMine: true, pageSize: PAGE },
+      );
+      if (turn !== latest.current) return;
+      shown.current = { filters, pages: page };
+      setFound(next);
+      setMore(page * PAGE < next.total);
+      // Something sold or added since moves things between pages: never show one twice.
+      setItems((all) => {
+        const have = new Set(all.map((i) => i.id));
+        return [...all, ...next.items.filter((i) => !have.has(i.id))];
+      });
+    } catch {
+      // Scrolling on tries again.
+    } finally {
+      if (turn === latest.current) adding.current = false;
+    }
+  }
+
+  const several = (found?.cities.length ?? 0) > 1;
+  const count = filterCount(filters);
+  const narrowed = count > 0 || !!filters.category;
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <FlatList
         data={items}
         keyExtractor={(i) => i.id}
         numColumns={2}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         columnWrapperStyle={{ gap: 12 }}
         contentContainerStyle={{ padding: 20, gap: 12 }}
+        onEndReached={() => void loadMore()}
+        onEndReachedThreshold={1}
         refreshControl={
           <RefreshControl
             refreshing={loading}
@@ -69,33 +138,49 @@ export default function Shop() {
           />
         }
         ListHeaderComponent={
-          <View style={{ marginBottom: 4, gap: 6 }}>
+          <View style={{ marginBottom: 4, gap: 10 }}>
             <Text accessibilityRole="header" style={styles.h1}>
               Shop
             </Text>
             <Text style={styles.lede}>
               Things other customers are selling. Pay here, then collect it from us.
             </Text>
-            {several && (
-              <View style={styles.cities}>
-                {[undefined, ...cities].map((c) => {
-                  const on = c === city;
-                  return (
-                    <Pressable
-                      key={c ?? 'all'}
-                      accessibilityRole="button"
-                      aria-pressed={on}
-                      onPress={() => setCity(c)}
-                      style={[styles.city, on && styles.cityOn]}
-                    >
-                      <Text style={[styles.cityText, on && { color: colors.white }]}>
-                        {c ?? 'All cities'}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+            <SearchField label="Search the shop" value={query} onChange={setQuery} />
+            {!!found && (found.categories.length > 1 || filters.category) && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={styles.bleed}
+                contentContainerStyle={styles.categories}
+              >
+                {found.categories.map((c) => (
+                  <Pill
+                    key={c.slug}
+                    label={c.name}
+                    on={filters.category === c.slug}
+                    onPress={() =>
+                      setFilters((f) => ({
+                        ...f,
+                        category: f.category === c.slug ? undefined : c.slug,
+                      }))
+                    }
+                  />
+                ))}
+              </ScrollView>
             )}
+            <View style={styles.bar}>
+              <Text role="status" style={[styles.lede, { flex: 1 }]}>
+                {found && found.total > 0
+                  ? `${found.close ? 'No exact match. Close: ' : ''}${found.total === 1 ? '1 thing' : `${found.total} things`}`
+                  : ''}
+              </Text>
+              <Pill
+                label={count > 0 ? `Filters (${count})` : 'Filters'}
+                on={count > 0}
+                onPress={() => setChoosing(true)}
+              />
+            </View>
             {error && (
               <Text style={styles.error} accessibilityRole="alert">
                 {error}
@@ -105,23 +190,54 @@ export default function Shop() {
         }
         ListEmptyComponent={
           !loading && !error ? (
-            <Text style={styles.empty}>
-              Nothing from other customers right now. Look again soon.
-            </Text>
+            <View style={{ marginVertical: 32, gap: 14, alignItems: 'center' }}>
+              <Text style={styles.empty}>
+                {narrowed
+                  ? 'Nothing fits all of that.'
+                  : filters.q
+                    ? 'We don’t have that right now. Try fewer or simpler words.'
+                    : 'Nothing from other customers right now. Look again soon.'}
+              </Text>
+              {narrowed && (
+                <Pill
+                  label="Clear all filters"
+                  on={false}
+                  onPress={() => setFilters({ ...EVERYTHING, q: filters.q })}
+                />
+              )}
+            </View>
+          ) : undefined
+        }
+        ListFooterComponent={
+          more ? (
+            <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />
           ) : undefined
         }
         renderItem={({ item }) => (
           <ThingCard
             name={item.title}
-            meta={formatCents(item.price)}
+            meta={`${formatCents(item.price)} · ${conditionInfo(item.condition).label}`}
             note={several && item.pickup_city ? `Collect in ${item.pickup_city}` : undefined}
-            photo={item.photos[0] ? listingPhotoUrl(serverUrl, item.photos[0]) : undefined}
+            photo={
+              item.small_photos[0] ? listingPhotoUrl(serverUrl, item.small_photos[0]) : undefined
+            }
             fg={statusColors.for_sale.fg}
             bg={statusColors.for_sale.bg}
             onPress={() => router.push({ pathname: '/shop/[id]', params: { id: item.id } })}
           />
         )}
       />
+      {choosing && (
+        <ShopFilterSheet
+          filters={filters}
+          choices={found}
+          onClose={() => setChoosing(false)}
+          onApply={(next) => {
+            setChoosing(false);
+            setFilters(next);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -129,24 +245,10 @@ export default function Shop() {
 const styles = StyleSheet.create({
   h1: { fontFamily: type.heading, fontSize: 32, lineHeight: 36, color: colors.ink },
   lede: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-  cities: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  city: {
-    minHeight: touch.min,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderRadius: radii.pill,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  cityOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  cityText: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
-  error: { marginTop: 6, fontFamily: type.body, fontSize: 14, color: colors.danger },
-  empty: {
-    marginVertical: 32,
-    textAlign: 'center',
-    fontFamily: type.body,
-    fontSize: 14,
-    color: colors.muted,
-  },
+  // Runs to the edges of the screen, to show that there is more.
+  bleed: { marginHorizontal: -20 },
+  categories: { gap: 8, paddingHorizontal: 20 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
+  empty: { textAlign: 'center', fontFamily: type.body, fontSize: 14, color: colors.muted },
 });

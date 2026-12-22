@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import jpegJs from 'jpeg-js';
 import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -11,6 +12,7 @@ import {
   handOver,
   moveItem,
   pullItem,
+  searchShop,
   sellItem,
   sendQueueOp,
   updateMyItem,
@@ -534,6 +536,53 @@ describe('storefront', () => {
     expect((await publish()).status).toBe(200);
     expect((await fetch(url)).status).toBeGreaterThanOrEqual(400);
   });
+
+  it('lists get a small copy of each photo, which goes when the photo goes', async () => {
+    const title = `Sled ${Date.now().toString(36)}`;
+    const { itemId } = await thingForSale(title);
+    const svc = serviceClient();
+    const [width, height] = [1600, 1200];
+    const data = Buffer.alloc(width * height * 4, 200);
+    const path = `${itemId}/${randomUUID()}.jpg`;
+    const up = await svc.storage
+      .from('item-photos')
+      .upload(path, jpegJs.encode({ width, height, data }, 70).data, { contentType: 'image/jpeg' });
+    expect(up.error).toBeNull();
+    const row = await svc
+      .from('item_photos')
+      .insert({ item_id: itemId, storage_path: path, kind: 'listing' });
+    expect(row.error).toBeNull();
+
+    const inShop = async () => (await searchShop(anonClient(), { q: title })).items[0]!;
+    // A few at a time, and other tests leave photos waiting too.
+    await expect
+      .poll(
+        async () => {
+          await callFunction('publish-listing-photos', {}, SECRET_KEY);
+          return (await inShop()).small_photos;
+        },
+        { timeout: 60_000, interval: 500 },
+      )
+      .toContain(`${path}.small.jpg`);
+    const thing = await inShop();
+    expect(thing.photos).toContain(path);
+    expect(thing.small_photos).toHaveLength(thing.photos.length);
+    // The one from intake is not a real picture: lists fall back to it as it is.
+    expect(thing.small_photos).toContain(thing.photos.find((p) => p !== path));
+
+    const publicUrl = (p: string) => `${API_URL}/storage/v1/object/public/listing-photos/${p}`;
+    const small = await fetch(publicUrl(`${path}.small.jpg`));
+    expect(small.status).toBe(200);
+    const picture = jpegJs.decode(Buffer.from(await small.arrayBuffer()));
+    expect([picture.width, picture.height]).toEqual([640, 480]);
+
+    await callFunction('storefront-checkout', { item_id: itemId });
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    expect(await sendWebhook(paid(session, 'Bo'))).toBe(200);
+    expect((await callFunction('publish-listing-photos', {}, SECRET_KEY)).status).toBe(200);
+    expect((await fetch(publicUrl(path))).status).toBeGreaterThanOrEqual(400);
+    expect((await fetch(publicUrl(`${path}.small.jpg`))).status).toBeGreaterThanOrEqual(400);
+  }, 90_000);
 
   it('a caller opening many checkouts is slowed down', async () => {
     const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}, ${Date.now()}`;

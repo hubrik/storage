@@ -11,7 +11,7 @@ import {
   type ShopFilters,
 } from '@storage/core';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 
 type Choices = Pick<ShopResults, 'categories' | 'conditions' | 'sizes' | 'cities'>;
 
@@ -22,18 +22,20 @@ type Choices = Pick<ShopResults, 'categories' | 'conditions' | 'sizes' | 'cities
 export function Filters({ filters, choices }: { filters: ShopFilters; choices: Choices }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const [busy, start] = useTransition();
   const count = filterCount(filters) + (filters.category ? 1 : 0);
   return (
     <search>
       <button
+        ref={toggle}
         type="button"
         aria-expanded={open}
         aria-controls="filters"
         onClick={() => setOpen((o) => !o)}
         className="min-h-12 w-full rounded-lg border border-field bg-white px-4 font-semibold lg:hidden"
       >
-        Filters and sorting{count > 0 && ` (${count})`}
+        {busy ? 'Looking…' : `Filters and sorting${count > 0 ? ` (${count})` : ''}`}
       </button>
       <form
         id="filters"
@@ -45,7 +47,11 @@ export function Filters({ filters, choices }: { filters: ShopFilters; choices: C
           const form = new FormData(e.currentTarget);
           const params: Record<string, string[]> = {};
           for (const key of new Set(form.keys())) params[key] = form.getAll(key).map(String);
-          setOpen(false);
+          if (open) {
+            // The form is about to be hidden, and the pressed button with it.
+            toggle.current?.focus();
+            setOpen(false);
+          }
           start(() => router.push(shopSearchPath(readShopFilters(params))));
         }}
         className={`${open ? 'block' : 'hidden'} mt-3 rounded-xl border border-line-strong bg-white p-4 lg:mt-0 lg:block`}

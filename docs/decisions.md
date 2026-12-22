@@ -334,9 +334,20 @@ Accepted for the pilot, not changed:
 - **The shop shows each site's city, phone and email.** The street address still comes only after paying.
 - **A sold thing keeps its page for 90 days**, with similar things on it, so an old link is not a dead end. Search engines are told to leave it out.
 
+## Marketplace, step 2: find (December 2026)
+
+- **One search, in the database.** `search_shop` finds, filters, sorts and pages for the website and the app alike, so they cannot disagree. It looks at the name, brand, category, description and condition note, in a private table that triggers keep up to date. Accents, plurals and part words match. A small list of words that mean the same (`private.search_synonyms`, such as couch and sofa) can grow without code.
+- **When nothing matches exactly, it shows what is close,** by spelling or by at least half of the words, and says so.
+- **Every filter shows how many things it would leave,** and one that would leave none is hidden. On 1,000 made-up things a search took under a tenth of a second.
+- **Filters are in the address** (`/search?q=kayak&condition=good`), so a search can be shared and the Back button works. They apply on "Show results", not at each tick, so a phone does not reload over and over. The forms also work before the page's code has loaded.
+- **Search engines get the home page, "everything" and each category.** Searches and filtered pages are marked not to be listed.
+- **The home page is now** search, categories, then the newest eight. "Price just dropped" waits for price drops in step 4.
+- **Lists load a small copy of each photo** (640 px at most, about a tenth of the size). The job that publishes photos makes it, two a minute, because one takes over half a second of the two a function may use. Until it is ready, or if a file cannot be read, lists show the full photo.
+- **The app keeps your place** in the Shop list after looking at a thing, up to 96 things.
+
 ## Money and Shop tabs in the customer app (December 2026)
 
 - **Everything about money is under Money:** this month's bill (moved from Stuff), the card, payouts and past bills (moved from Account). Account keeps contact details, feedback, the agreement, sign out and deleting the account. Emails and messages that said "go to Account" now say Money.
 - **Search on Stuff** looks at the name, notes, place and status of the things already loaded, so it needs no request. Every word typed must match. The counts on the buttons follow the search.
-- **The Shop tab shows what other customers sell**, from the same public view as the website (`storefront_items`), without the customer's own things. The view never says who owns a thing. With several cities there is a button for each. A thing appears once staff have checked it, and shows the same condition words as the website.
+- **The Shop tab shows what other customers sell**, from the same public view as the website (`storefront_items`), without the customer's own things. The view never says who owns a thing. A thing appears once staff have checked it, and shows the same condition words as the website.
 - **Buying in the app opens the same Stripe page as the website**, in the in-app browser. The buyer books a time to collect from the link in their email.
