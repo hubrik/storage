@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildLocationTree, labelPlaces, parseLabelCode, type Location } from './inventory';
+import {
+  buildLocationTree,
+  labelPlaces,
+  parseLabelCode,
+  placePath,
+  type Location,
+} from './inventory';
 
 const loc = (id: string, parent_id: string | null, name: string): Location => ({
   id,
@@ -7,6 +13,10 @@ const loc = (id: string, parent_id: string | null, name: string): Location => ({
   name,
   kind: 'bin',
   zone: null,
+  address: null,
+  city: null,
+  phone: null,
+  email: null,
   created_at: '',
   updated_at: '',
 });
@@ -56,5 +66,22 @@ describe('labelPlaces', () => {
       ['A1', 'K7MPQ2XZ'],
     ]);
     expect(places[0]?.within).toBe('Nelson unit, Lockers A, A1');
+  });
+});
+
+describe('placePath', () => {
+  it('says where a thing is, nearest place first', () => {
+    expect(
+      placePath([
+        { kind: 'bin', name: 'B-14' },
+        { kind: 'shelf', name: 'A1' },
+        { kind: 'locker', name: 'Locker A' },
+        { kind: 'site', name: 'Nelson unit' },
+      ]),
+    ).toBe('Bin B-14, Shelf A1, Locker A, Nelson unit');
+  });
+  it('is null when a thing has no place', () => {
+    expect(placePath([])).toBeNull();
+    expect(placePath(undefined)).toBeNull();
   });
 });

@@ -39,8 +39,8 @@ reset role;
 select is(
   (select array_agg(column_name::text order by column_name) from information_schema.columns
    where table_schema = 'public' and table_name = 'storefront_items'),
-  array['description', 'id', 'photos', 'price', 'size_category', 'title', 'updated_at'],
-  'the shop never shows who owns a thing or where it is');
+  array['description', 'id', 'photos', 'pickup_city', 'price', 'size_category', 'title', 'updated_at'],
+  'the shop shows the city, never who owns a thing or its place');
 
 select tests.act_as(:jordan);
 select throws_ok(format($$ select public.record_storefront_payment('cs_x', 'pi_x', %L, 1, gen_random_uuid(), 'x', 'x@x.test', null) $$,

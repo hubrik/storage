@@ -4,6 +4,7 @@ import {
   cancelPickup,
   getMyOpenPickup,
   getPickupDates,
+  listMyItems,
   photoUrls,
   type Pickup,
 } from '@storage/api';
@@ -11,7 +12,7 @@ import { SIZE_LABELS, type SizeCategory } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -23,12 +24,19 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Confirm } from '@/components/confirm';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
+import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 type Thing = { id: string; title: string; size?: SizeCategory };
+/** What went wrong, shown next to the part it is about. */
+type Problem = {
+  where: 'load' | 'day' | 'address' | 'book' | 'cancel' | { photoOf: string };
+  text: string;
+};
 const SIZES: SizeCategory[] = ['small', 'medium', 'large', 'oversized'];
 
 const dayName = (iso: string) =>
@@ -52,7 +60,12 @@ export default function BookPickup() {
   const [draft, setDraft] = useState('');
   const [draftSize, setDraftSize] = useState<SizeCategory>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const [problem, setProblem] = useState<Problem>();
+  const [asking, setAsking] = useState(false);
+  const [kept, setKept] = useState(false);
+  const removed = useRef(new Set<string>());
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tops = useRef({ day: 0, address: 0 });
   const [notice, setNotice] = useState<string>();
 
   const load = useCallback(async () => {
@@ -69,9 +82,22 @@ export default function BookPickup() {
           item.photos.map((p) => p.storage_path),
         );
         setPhotos(await photoUrls(supabase, paths).catch(() => ({})));
+      } else {
+        // Things from a cancelled pickup are still ours to collect: offer them again.
+        const waiting = (await listMyItems(supabase, userId)).filter(
+          (i) => i.status === 'expected' && i.title && !removed.current.has(i.id),
+        );
+        setKept(waiting.length > 0);
+        setThings((now) => [
+          ...waiting
+            .filter((i) => !now.some((t) => t.id === i.id))
+            .map((i) => ({ id: i.id, title: i.title ?? '', size: i.size_category ?? undefined })),
+          ...now,
+        ]);
       }
+      setProblem((was) => (was?.where === 'load' ? undefined : was));
     } catch {
-      setError('Could not load pickups. Pull down to try again.');
+      setProblem({ where: 'load', text: 'Could not load your pickups.' });
     } finally {
       setLoading(false);
     }
@@ -86,34 +112,94 @@ export default function BookPickup() {
     }, [load]),
   );
 
-  function addThing() {
-    if (!draft.trim()) return;
-    setThings((t) => [...t, { id: Crypto.randomUUID(), title: draft.trim(), size: draftSize }]);
+  // Something typed but not added yet still counts.
+  const all: Thing[] = draft.trim()
+    ? [...things, { id: 'draft', title: draft.trim(), size: draftSize }]
+    : things;
+
+  function addThing(): Thing[] {
+    if (!draft.trim()) return things;
+    const next = all.map((t) => (t.id === 'draft' ? { ...t, id: Crypto.randomUUID() } : t));
+    setThings(next);
     setDraft('');
     setDraftSize(undefined);
+    return next;
+  }
+
+  function show(where: 'day' | 'address', text: string) {
+    setProblem({ where, text });
+    scroll.current?.scrollTo({ y: Math.max(0, tops.current[where] - 12), animated: true });
   }
 
   async function book() {
-    if (!date) return setError('Pick a day.');
+    setNotice(undefined);
+    if (!date) return show('day', 'Pick a day.');
+    if (address.trim().length < 5) return show('address', 'Add your street address.');
+    const list = addThing();
     setBusy(true);
-    setError(undefined);
+    setProblem(undefined);
     try {
-      await bookPickup(supabase, { pickupId: Crypto.randomUUID(), date, address, notes, things });
+      await bookPickup(supabase, {
+        pickupId: Crypto.randomUUID(),
+        date,
+        address,
+        notes,
+        things: list,
+      });
       setThings([]);
+      removed.current.clear();
       setNotice(`Booked for ${dayName(date)}. Add photos below if you like.`);
       await load();
+      scroll.current?.scrollTo({ y: 0, animated: true });
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message.startsWith('[')
-            ? 'Check the address and your list.'
-            : e.message
-          : 'That did not work.',
-      );
+      setProblem({
+        where: 'book',
+        text: plainError(e, 'Check your list: each thing needs a short name.'),
+      });
     } finally {
       setBusy(false);
     }
   }
+
+  async function cancel(pickup: Pickup) {
+    setBusy(true);
+    setProblem(undefined);
+    setNotice(undefined);
+    try {
+      await cancelPickup(supabase, pickup.id);
+      setAddress((now) => now || pickup.address);
+      setNotice('Pickup cancelled. Your list is kept below for next time.');
+      await load();
+      scroll.current?.scrollTo({ y: 0, animated: true });
+    } catch (e) {
+      setProblem({
+        where: 'cancel',
+        text: plainError(e),
+      });
+    } finally {
+      setBusy(false);
+      setAsking(false);
+    }
+  }
+
+  async function addPhoto(itemId: string) {
+    setProblem(undefined);
+    try {
+      if (await pickAndUpload(itemId, 'library')) await load();
+    } catch (e) {
+      setProblem({
+        where: { photoOf: itemId },
+        text: plainError(e, 'The photo did not upload.'),
+      });
+    }
+  }
+
+  const problemAt = (where: Problem['where']) =>
+    problem?.where === where && (
+      <Text accessibilityRole="alert" style={styles.error}>
+        {problem.text}
+      </Text>
+    );
 
   if (loading) {
     return (
@@ -126,8 +212,11 @@ export default function BookPickup() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
       >
         <Text accessibilityRole="header" style={styles.h1}>
           {open ? 'Your pickup' : 'Book a pickup'}
@@ -137,10 +226,17 @@ export default function BookPickup() {
             {notice}
           </Text>
         )}
-        {error && (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
+        {problem?.where === 'load' && (
+          <>
+            {problemAt('load')}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void load()}
+              style={[styles.secondary, { marginTop: 10 }]}
+            >
+              <Text style={styles.secondaryText}>Try again</Text>
+            </Pressable>
+          </>
         )}
 
         {open ? (
@@ -170,18 +266,17 @@ export default function BookPickup() {
                     <Text style={styles.small}>
                       {item.size_category ? SIZE_LABELS[item.size_category] : 'Size not given'}
                     </Text>
+                    {typeof problem?.where === 'object' && problem.where.photoOf === item.id && (
+                      <Text accessibilityRole="alert" style={[styles.error, { marginTop: 4 }]}>
+                        {problem.text}
+                      </Text>
+                    )}
                   </View>
                   {!photo && (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Add photo of ${item.title ?? 'this thing'}`}
-                      onPress={() =>
-                        void pickAndUpload(item.id, 'library')
-                          .then(() => load())
-                          .catch((e: unknown) =>
-                            setError(e instanceof Error ? e.message : 'The photo did not upload.'),
-                          )
-                      }
+                      onPress={() => void addPhoto(item.id)}
                       style={styles.smallButton}
                     >
                       <Text style={styles.smallButtonText}>Add photo</Text>
@@ -190,24 +285,26 @@ export default function BookPickup() {
                 </View>
               );
             })}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setBusy(true);
-                cancelPickup(supabase, open.id)
-                  .then(() => {
-                    setNotice('Pickup cancelled. Your list is kept for next time.');
-                    return load();
-                  })
-                  .catch((e: unknown) =>
-                    setError(e instanceof Error ? e.message : 'That did not work.'),
-                  )
-                  .finally(() => setBusy(false));
-              }}
-              style={[styles.secondary, { marginTop: 20 }]}
-            >
-              <Text style={styles.secondaryText}>Cancel this pickup</Text>
-            </Pressable>
+            {problemAt('cancel')}
+            {asking ? (
+              <Confirm
+                question={`Cancel your pickup on ${dayName(open.pickup_date)}?`}
+                detail="We keep your list, so you can book another day."
+                yes="Yes, cancel it"
+                no="Keep it"
+                busy={busy}
+                onYes={() => void cancel(open)}
+                onNo={() => setAsking(false)}
+              />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAsking(true)}
+                style={[styles.secondary, { marginTop: 20 }]}
+              >
+                <Text style={styles.secondaryText}>Cancel this pickup</Text>
+              </Pressable>
+            )}
           </>
         ) : (
           <>
@@ -216,14 +313,24 @@ export default function BookPickup() {
               Nelson.
             </Text>
 
-            <Text style={styles.section}>Day</Text>
+            <Text
+              style={styles.section}
+              onLayout={(e) => {
+                tops.current.day = e.nativeEvent.layout.y;
+              }}
+            >
+              Day
+            </Text>
             <View style={styles.wrap}>
               {dates.map((d) => (
                 <Pressable
                   key={d}
                   accessibilityRole="radio"
                   aria-checked={date === d}
-                  onPress={() => setDate(d)}
+                  onPress={() => {
+                    setDate(d);
+                    setProblem((was) => (was?.where === 'day' ? undefined : was));
+                  }}
                   style={[styles.chip, date === d && styles.chipOn]}
                 >
                   <Text style={[styles.chipText, date === d && { color: colors.white }]}>
@@ -233,16 +340,29 @@ export default function BookPickup() {
               ))}
             </View>
 
-            <Text style={styles.section}>Address</Text>
+            {problemAt('day')}
+
+            <Text
+              style={styles.section}
+              onLayout={(e) => {
+                tops.current.address = e.nativeEvent.layout.y;
+              }}
+            >
+              Address
+            </Text>
             <TextInput
               accessibilityLabel="Street address"
               value={address}
-              onChangeText={setAddress}
+              onChangeText={(text) => {
+                setAddress(text);
+                setProblem((was) => (was?.where === 'address' ? undefined : was));
+              }}
               placeholder="Street address in Nelson"
               placeholderTextColor={colors.muted}
               style={styles.input}
               autoComplete="street-address"
             />
+            {problemAt('address')}
             <TextInput
               accessibilityLabel="Notes for the driver"
               value={notes}
@@ -253,6 +373,11 @@ export default function BookPickup() {
             />
 
             <Text style={styles.section}>What are we picking up?</Text>
+            {kept && things.length > 0 && (
+              <Text style={[styles.small, { marginBottom: 8 }]}>
+                Kept from last time. Remove anything we should leave this time.
+              </Text>
+            )}
             {things.map((t) => (
               <View key={t.id} style={styles.thing}>
                 <View style={{ flex: 1 }}>
@@ -264,7 +389,10 @@ export default function BookPickup() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${t.title}`}
-                  onPress={() => setThings((all) => all.filter((x) => x.id !== t.id))}
+                  onPress={() => {
+                    removed.current.add(t.id);
+                    setThings((now) => now.filter((x) => x.id !== t.id));
+                  }}
                   style={styles.smallButton}
                 >
                   <Text style={styles.smallButtonText}>Remove</Text>
@@ -278,7 +406,7 @@ export default function BookPickup() {
               placeholder="e.g. Skis, box of books"
               placeholderTextColor={colors.muted}
               style={styles.input}
-              onSubmitEditing={addThing}
+              onSubmitEditing={() => addThing()}
               returnKeyType="done"
             />
             <View style={[styles.wrap, { marginTop: 8 }]}>
@@ -298,26 +426,27 @@ export default function BookPickup() {
             </View>
             <Pressable
               accessibilityRole="button"
-              onPress={addThing}
+              onPress={() => addThing()}
               style={[styles.secondary, { marginTop: 10 }]}
             >
               <Text style={styles.secondaryText}>Add to the list</Text>
             </Pressable>
 
+            {problemAt('book')}
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: busy || things.length === 0 }}
-              disabled={busy || things.length === 0}
+              accessibilityState={{ disabled: busy || all.length === 0 }}
+              disabled={busy || all.length === 0}
               onPress={() => void book()}
-              style={[styles.primary, (busy || things.length === 0) && { opacity: 0.6 }]}
+              style={[styles.primary, (busy || all.length === 0) && { opacity: 0.6 }]}
             >
               {busy ? (
                 <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.primaryText}>
-                  {things.length === 0
+                  {all.length === 0
                     ? 'Add your things first'
-                    : `Book pickup of ${things.length} ${things.length === 1 ? 'thing' : 'things'}`}
+                    : `Book pickup of ${all.length} ${all.length === 1 ? 'thing' : 'things'}`}
                 </Text>
               )}
             </Pressable>

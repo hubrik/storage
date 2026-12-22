@@ -245,6 +245,8 @@ export async function moveItem(
   return data;
 }
 
+const locationKindSchema = z.enum(['region', 'site', 'locker', 'shelf', 'bin', 'spot']);
+
 export const labelLookupSchema = z.object({
   found: z.boolean(),
   code: z.string().optional(),
@@ -257,8 +259,25 @@ export const labelLookupSchema = z.object({
   item_id: z.string().uuid().nullable().optional(),
   title: z.string().nullable().optional(),
   status: itemStatusSchema.nullable().optional(),
+  owner_name: z.string().nullable().optional(),
+  /** Where it is, nearest place first, up to its site. */
+  path: z.array(z.object({ kind: locationKindSchema, name: z.string() })).optional(),
 });
 export type LabelLookup = z.infer<typeof labelLookupSchema>;
+
+const PLACE_WORDS: Partial<Record<z.infer<typeof locationKindSchema>, string>> = {
+  shelf: 'Shelf',
+  bin: 'Bin',
+  spot: 'Spot',
+};
+
+/** "Bin B-14, Shelf A1, Locker A, Nelson unit". Null when it has no place. */
+export function placePath(path: LabelLookup['path']): string | null {
+  if (!path?.length) return null;
+  return path
+    .map((p) => (PLACE_WORDS[p.kind] ? `${PLACE_WORDS[p.kind]} ${p.name}` : p.name))
+    .join(', ');
+}
 
 export async function lookupLabel(db: StorageClient, code: string): Promise<LabelLookup> {
   const { data, error } = await db.rpc('lookup_label', { p_code: code });

@@ -1,5 +1,5 @@
-// Scan any label to see what and where it is.
-import type { LabelLookup } from '@storage/api';
+// Scan any label to see what it is, where it is and whose it is.
+import { placePath, type LabelLookup } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import { router } from 'expo-router';
@@ -49,6 +49,7 @@ function ResultCard({ result }: { result: Result }) {
   const { code, label } = result;
   let title: string;
   const lines: string[] = [];
+  const place = placePath(label?.path);
   if (label === null) {
     title = 'No signal';
     lines.push(`Label ${code}. Looking up needs a connection.`);
@@ -61,12 +62,16 @@ function ResultCard({ result }: { result: Result }) {
   } else if (label.target_type === 'item') {
     title = label.title ?? 'Item';
     if (label.status) lines.push(CUSTOMER_STATUS_LABELS[label.status]);
+    if (label.owner_name) lines.push(`Belongs to ${label.owner_name}`);
+    lines.push(place ? `Where: ${place}` : 'Where: not in a bin, shelf or spot');
     lines.push(`Item label ${code}`);
   } else {
     title =
       `${label.target_type === 'bin' ? 'Bin' : label.target_type === 'shelf' ? 'Shelf' : label.target_type === 'spot' ? 'Spot' : 'Bag'} ${label.location_name ?? ''}`.trim();
     if (label.item_count != null)
       lines.push(`${label.item_count} ${label.item_count === 1 ? 'item' : 'items'} in it`);
+    if (place) lines.push(`Where: ${place}`);
+    if (label.owner_name) lines.push(`Rented by ${label.owner_name}`);
     lines.push(`Label ${code}`);
   }
   if (label?.retired) lines.push('This label was replaced. Use the new one.');

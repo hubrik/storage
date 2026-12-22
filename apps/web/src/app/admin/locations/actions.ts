@@ -43,18 +43,36 @@ export async function addLocation(_prev: ActionResult, form: FormData): Promise<
   };
 }
 
+const siteDetail = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => v || null)
+    .optional();
+
 const editSchema = z.object({
   id: z.string().uuid(),
-  name: z.string().trim().min(1).max(60),
-  zone,
+  name: z.string().trim().min(1, 'Give it a name.').max(60),
+  // Only a shelf's form has this.
+  zone: zone.optional(),
+  // Only a site's form has these. Emptied ones are cleared.
+  address: siteDetail(300),
+  city: siteDetail(80),
+  phone: siteDetail(40),
+  email: z
+    .union([z.literal(''), z.string().trim().email('Check the email address.').max(200)])
+    .transform((v) => v || null)
+    .optional(),
 });
 
 export async function editLocation(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const { supabase } = await requireTeam();
   const parsed = editSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { ok: false, message: 'Give it a name.' };
-  const { id, name, zone } = parsed.data;
-  const { error } = await supabase.from('locations').update({ name, zone }).eq('id', id);
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the fields.' };
+  const { id, ...changes } = parsed.data;
+  const { error } = await supabase.from('locations').update(changes).eq('id', id);
   if (error)
     return {
       ok: false,

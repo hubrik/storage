@@ -35,6 +35,7 @@ export const ALLOWED_TRANSITIONS: ReadonlyArray<readonly [ItemStatus | null, Ite
   ['stored', 'return_requested'],
   ['for_sale', 'return_requested'],
   ['return_requested', 'ready'],
+  ['return_requested', 'stored'],
   ['ready', 'returned'],
 ];
 

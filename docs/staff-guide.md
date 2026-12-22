@@ -35,18 +35,22 @@ If the signal drops, keep working. Scans and photos wait in the queue (the numbe
 
 The customer sees each thing in their app as soon as it is scanned in, with its photo.
 
+## Setting up a site
+
+**Back office → Locations → Edit** on the site (such as "Nelson unit"): fill in its street address, city, phone and email. Buyers see the address and who to contact on their order page and receipt, for the site their thing is kept at. The shop shows the city. Until these are filled in, buyers see no address.
+
 ## Moving things
 
 - Scan a bin, then a shelf: the bin and everything in it moves.
 - Scan a thing, then a bin: the thing moves into that bin.
 - A small thing that shared its bin's label and now leaves on its own: the app asks for a new label. Stick one on and scan it.
-- **Look up a label** tells you what any label is and where it is.
+- **Look up a label** tells you what any label is, where it is and whose it is.
 
 ## Collection days (things going home, and buyers collecting)
 
 1. **Back office → Collection** sets the collection times. Customers and buyers book from those.
 2. On the day, **Staff app → Pick list** shows everything booked, grouped by shelf. Scan each thing as you pull it.
-3. When the person arrives, **Hand over**: scan each thing. That closes it out. For a buyer, it also starts their return window. For a Facebook sale, take payment first.
+3. When the person arrives, **Hand over**: scan each thing. The app shows its photo, who it is for and anything they still owe (Facebook buyers pay now). If it is the right one, tap **Hand over**. That closes it out. If not, tap **Not this one**: nothing happens until you confirm.
 
 ## Selling
 

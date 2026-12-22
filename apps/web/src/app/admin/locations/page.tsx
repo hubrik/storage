@@ -44,6 +44,12 @@ export default async function LocationsPage() {
             </span>
           )}
           {count ? <span className="text-sm text-muted">{count} items</span> : null}
+          {node.kind === 'site' &&
+            (node.address ? (
+              <span className="text-sm text-muted">{node.address}</span>
+            ) : (
+              <span className="text-xs text-sale">no address yet, so buyers cannot see it</span>
+            ))}
           {renter.get(node.id) && (
             <span className="text-sm text-muted">rented by {renter.get(node.id)}</span>
           )}
@@ -66,6 +72,12 @@ export default async function LocationsPage() {
           kind={node.kind}
           name={node.name}
           zone={node.zone}
+          site={{
+            address: node.address,
+            city: node.city,
+            phone: node.phone,
+            email: node.email,
+          }}
           isAdmin={role === 'admin'}
         />
         {node.children.length > 0 && (

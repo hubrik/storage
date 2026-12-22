@@ -1,4 +1,4 @@
-import { getPickList, groupPickList } from '@storage/api';
+import { getPickList, groupPickList, needsPulling } from '@storage/api';
 import { requireTeam } from '@/lib/auth';
 import { unitToday, UNIT_TZ } from '@/lib/time';
 
@@ -13,7 +13,7 @@ export default async function PickListPage({
   const { date: raw } = await searchParams;
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : unitToday();
   const rows = await getPickList(supabase, date);
-  const left = rows.filter((r) => r.status === 'return_requested').length;
+  const left = rows.filter(needsPulling).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,9 +46,7 @@ export default async function PickListPage({
                     <tr key={r.item_id} className="border-t border-line">
                       <td className="py-2 pr-3">
                         {r.title ?? 'Unnamed'}
-                        {r.status !== 'return_requested' && (
-                          <span className="ml-2 text-green">pulled</span>
-                        )}
+                        {!needsPulling(r) && <span className="ml-2 text-green">pulled</span>}
                       </td>
                       <td className="py-2 pr-3">{r.place}</td>
                       <td className="py-2 pr-3 font-mono">{r.label_code ?? 'needs a label'}</td>

@@ -283,3 +283,15 @@ Accepted for the pilot, not changed:
 - **The shop reads the return period** through the `storefront_settings` view, the only setting visitors can see. When it is 0 or cannot be read, the shop says nothing about returns.
 - **Sold things stay `sold` when pulled**, so the pick list counts a sold thing as pulled once it is on a shelf.
 - **Time zone data matters.** BC stopped changing its clocks in 2026 and stays at UTC-7. A Node release with older time zone data saves collection times an hour late in winter, so run the web app on a current Node.
+
+## Fixes from the UI review (December 2026)
+
+- **Address and contact belong to a site.** There will be several locations, and later several cities. A site has its own `address`, `city`, `phone` and `email`, edited in **Back office → Locations**. A buyer's order page and receipt show the ones for the site their thing is at, or was last at once it is handed over. An empty one is left out, never guessed. The shop shows only the city before someone pays.
+- **Buyers see why they were refunded**: someone else bought it first, they returned it, or the order was cancelled. The reason staff type is for staff, and buyers do not see it.
+- **Hand over has two steps.** `handover_check` reads what staff should check and changes nothing. `hand_over` is unchanged and checks everything again.
+- **"Bring it home" can be undone** until staff pull the thing: `return_requested` to `stored`, through `keep_stored`. It also gives up the collection time. Once the thing is on the collection shelf (`ready`), only the time can change.
+- **Changing a collection time is one step** (`move_collection`), so a new time that turns out to be full never loses the old one.
+- **Names and notes save as they are typed.** An emptied name keeps the old one.
+- **Things from a cancelled pickup** stay `expected`, and are offered again on the next pickup with the same ids.
+
+Still written for one site in one city: the shop's home page heading, the customer app's welcome, home and pickup wording, the eBay and Facebook listing text, the page behind a scanned label, and the Vancouver time zone. Collection times, their capacity and the pickup day are shared by all sites.

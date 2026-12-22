@@ -3,6 +3,12 @@ import { useActionState } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { addLocation, deleteLocation, editLocation } from './actions';
 
+type SiteDetails = {
+  address: string | null;
+  city: string | null;
+  phone: string | null;
+  email: string | null;
+};
 type Kind = 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
 
 const CHILD_KINDS: Record<Kind, Kind[]> = {
@@ -43,12 +49,14 @@ export function NodeForms({
   kind,
   name,
   zone,
+  site,
   isAdmin,
 }: {
   id: string;
   kind: Kind;
   name: string;
   zone: string | null;
+  site: SiteDetails;
   isAdmin: boolean;
 }) {
   const [addState, add, adding] = useActionState<ActionResult, FormData>(addLocation, null);
@@ -77,6 +85,56 @@ export function NodeForms({
                 <option value="back">Back</option>
               </select>
             </label>
+          )}
+          {kind === 'site' && (
+            <>
+              <p className="basis-full text-muted">
+                Buyers see this address, phone and email on their order page and receipt. The shop
+                shows the city.
+              </p>
+              <label className="flex grow flex-col gap-1 font-semibold">
+                Street address
+                <input
+                  name="address"
+                  defaultValue={site.address ?? ''}
+                  maxLength={300}
+                  autoComplete="off"
+                  className={input}
+                />
+              </label>
+              <label className="flex flex-col gap-1 font-semibold">
+                City
+                <input
+                  name="city"
+                  defaultValue={site.city ?? ''}
+                  maxLength={80}
+                  autoComplete="off"
+                  className={input}
+                />
+              </label>
+              <label className="flex flex-col gap-1 font-semibold">
+                Phone
+                <input
+                  name="phone"
+                  type="tel"
+                  defaultValue={site.phone ?? ''}
+                  maxLength={40}
+                  autoComplete="off"
+                  className={input}
+                />
+              </label>
+              <label className="flex flex-col gap-1 font-semibold">
+                Email
+                <input
+                  name="email"
+                  type="email"
+                  defaultValue={site.email ?? ''}
+                  maxLength={200}
+                  autoComplete="off"
+                  className={input}
+                />
+              </label>
+            </>
           )}
           <button disabled={editing} className={button}>
             Save
