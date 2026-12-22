@@ -14,5 +14,6 @@ export const settingsSchema = z.object({
   minimum_price_cents: z.number().int().min(100),
   card_required: z.boolean(),
   privacy_email: z.email().nullable(),
+  photo_suggestions: z.boolean(),
 });
 export type Settings = z.infer<typeof settingsSchema>;

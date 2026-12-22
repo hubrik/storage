@@ -76,6 +76,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       minimum_price_cents: f.minimum_price,
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
+      photo_suggestions: form.get('photo_suggestions') === 'on',
     });
   } catch (e) {
     return { ok: false, message: errorMessage(e) };

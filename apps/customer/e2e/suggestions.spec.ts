@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+import { axe, openApp, smallTargets } from './helpers';
+
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+
+// The setting, the photo and the answer are made up here, and nothing is saved, so this leaves the
+// test data alone. The function itself is tested in packages/api/integration.
+test('a suggestion from the photo fills in the name, notes and price only when used', async ({
+  page,
+}) => {
+  await page.route('**/rest/v1/settings*', async (route) => {
+    const response = await route.fetch();
+    const body: unknown = await response.json();
+    if (response.ok() && body && typeof body === 'object' && 'minimum_price_cents' in body)
+      await route.fulfill({ response, json: { ...body, photo_suggestions: true } });
+    else await route.fulfill({ response });
+  });
+  await page.route('**/rest/v1/items*', async (route) => {
+    const response = await route.fetch();
+    const body: unknown = await response.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      await route.fulfill({ response });
+      return;
+    }
+    const photo = {
+      id: '00000000-0000-4000-b000-0000000000aa',
+      storage_path: 'none/none.jpg',
+      kind: 'intake',
+      created_at: '2026-12-01T00:00:00Z',
+    };
+    await route.fulfill({ response, json: { ...body, description: '', photos: [photo] } });
+  });
+  await page.route('**/rest/v1/rpc/update_my_item*', (route) =>
+    route.fulfill({ status: 200, headers: cors, json: null }),
+  );
+  await page.route('**/functions/v1/suggest-details', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cors,
+      json: {
+        title: 'Yellow sea kayak',
+        description: 'Yellow, with two hatches.',
+        price: { low: 40000, ask: 60000 },
+      },
+    }),
+  );
+
+  await openApp(page);
+  await page.getByRole('button', { name: /Sea kayak/ }).click();
+  const name = page.getByLabel('Name', { exact: true });
+  await expect(name).toHaveValue(/Sea kayak/);
+  const before = await name.inputValue();
+
+  await page.getByRole('button', { name: 'Suggest from the photo' }).click();
+  await expect(page.getByText('Might sell for $400 to $600.')).toBeVisible();
+  await expect(name).toHaveValue(before);
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Use this' }).click();
+  await expect(name).toHaveValue('Yellow sea kayak');
+  await expect(page.getByLabel('Notes for buyers')).toHaveValue('Yellow, with two hatches.');
+  await page.getByRole('radio', { name: /Sell it/ }).click();
+  await expect(page.getByRole('button', { name: 'Sell it for $600' })).toBeVisible();
+});

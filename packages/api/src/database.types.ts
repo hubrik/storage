@@ -1383,6 +1383,7 @@ export type Database = {
           oversized_price_cents: number;
           payment_retry_days: number[];
           payout_minimum_cents: number;
+          photo_suggestions: boolean;
           pickup_notice_days: number;
           pickup_weekday: number;
           privacy_email: string | null;
@@ -1406,6 +1407,7 @@ export type Database = {
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
+          photo_suggestions?: boolean;
           pickup_notice_days?: number;
           pickup_weekday?: number;
           privacy_email?: string | null;
@@ -1428,6 +1430,7 @@ export type Database = {
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
+          photo_suggestions?: boolean;
           pickup_notice_days?: number;
           pickup_weekday?: number;
           privacy_email?: string | null;

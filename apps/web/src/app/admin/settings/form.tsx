@@ -173,6 +173,22 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
           />
           Customers save a card before booking a pickup
         </label>
+        <label className="flex items-start gap-2 text-sm font-semibold sm:col-span-3">
+          <input
+            type="checkbox"
+            name="photo_suggestions"
+            defaultChecked={s.photo_suggestions}
+            className="size-5"
+          />
+          <span>
+            Suggest a name, notes and price from photos
+            <span className="block font-normal text-muted">
+              Sends the photos to Anthropic when a customer asks, for a few cents each time. Add the
+              ANTHROPIC_API_KEY secret in Supabase first, and check that your privacy policy says
+              so.
+            </span>
+          </span>
+        </label>
         <Field
           label="Email for privacy questions"
           hint="Shown on the privacy policy. The law asks for someone to write to."

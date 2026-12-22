@@ -495,6 +495,10 @@
       "EBAY_CATEGORY_ID": "local-category",
       "EBAY_ITEM_URL": "https://sandbox.ebay.com/itm",
       "PUBLIC_SUPABASE_URL": "http://127.0.0.1:55321",
+      // Local only: suggestions from photos come from a stand-in (packages/api/integration).
+      // To try the real thing, set your own key here and an empty ANTHROPIC_API_URL. Never commit it.
+      "ANTHROPIC_API_URL": "http://host.docker.internal:55396",
+      "ANTHROPIC_API_KEY": "local-stand-in",
     },
   },
 
@@ -544,5 +548,6 @@
     "publish-listing-photos": { "verify_jwt": false },
     "cancel-order": { "verify_jwt": false },
     "sync-listings": { "verify_jwt": false },
+    "suggest-details": { "verify_jwt": false },
   },
 }

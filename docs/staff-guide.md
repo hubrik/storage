@@ -58,6 +58,7 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 ## Selling
 
 - Customers choose what to sell and their price in the app. It appears in the shop at once. The lowest price allowed is in **Back office → Settings** ($45 to start with). Smaller things sell better together, as one lot.
+- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes and a price. It is a guess, so a wrong price is the customer's to fix in the app.
 - A thing says "Photo coming soon" in the shop? **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:
   - **Sync problems**: eBay refused or failed. The reason is shown. Fix the thing (usually a photo or details), then **Retry**.

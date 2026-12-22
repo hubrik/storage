@@ -10,10 +10,13 @@ import {
   photoUrls,
   sellerShare,
   sellItem,
+  suggestDetails,
+  suggestedPrices,
   withdrawItem,
   type CollectionBooking,
   type CollectionSlot,
   type MyItem,
+  type Suggestion,
 } from '@storage/api';
 import * as Crypto from 'expo-crypto';
 import { formatCents, settingsSchema } from '@storage/core';
@@ -46,7 +49,7 @@ import { supabase } from '@/lib/supabase';
 
 type Choice = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */
-type Message = { where: 'photos' | 'home' | 'action'; text: string; ok?: boolean };
+type Message = { where: 'photos' | 'suggest' | 'home' | 'action'; text: string; ok?: boolean };
 
 const CHOICES: { key: Choice; label: string; icon: string; color: string; tint: string }[] = [
   {
@@ -87,6 +90,9 @@ export default function ItemScreen() {
   const { start: startDetails, flush } = details;
   const [choice, setChoice] = useState<Choice>('stored');
   const [minPrice, setMinPrice] = useState(100);
+  const [canSuggest, setCanSuggest] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState<Suggestion>();
   const [askedPrice, setAskedPrice] = useState<number | null>(5000);
   const [askedFloor, setAskedFloor] = useState<number | null>(4000);
   // A price from before, or the one offered to start with, is never below what we accept.
@@ -134,15 +140,16 @@ export default function ItemScreen() {
       .catch(() => setLoadError('Could not open this item.'));
     supabase
       .from('settings')
-      .select('commission_rate_bps, minimum_price_cents')
+      .select('commission_rate_bps, minimum_price_cents, photo_suggestions')
       .single()
       .then(({ data }) => {
         const parsed = settingsSchema
-          .pick({ commission_rate_bps: true, minimum_price_cents: true })
+          .pick({ commission_rate_bps: true, minimum_price_cents: true, photo_suggestions: true })
           .safeParse(data);
         if (!parsed.success) return;
         setCommissionBps(parsed.data.commission_rate_bps);
         setMinPrice(parsed.data.minimum_price_cents);
+        setCanSuggest(parsed.data.photo_suggestions);
       });
   }, [id, show, startDetails, loadTimes]);
 
@@ -227,6 +234,34 @@ export default function ItemScreen() {
       async () => ((await pickAndUpload(id, source)) ? undefined : false),
       'Photo added.',
     );
+
+  async function suggest() {
+    setSuggesting(true);
+    setSuggestion(undefined);
+    setMessage(undefined);
+    try {
+      setSuggestion(await suggestDetails(supabase, id));
+    } catch (e) {
+      setMessage({ where: 'suggest', text: plainError(e) });
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  function applySuggestion(s: Suggestion) {
+    details.change({
+      title: s.title,
+      // Notes they wrote themselves are never replaced.
+      ...(details.description.trim() ? {} : { description: s.description }),
+    });
+    const prices = suggestedPrices(s.price, minPrice);
+    // A thing already for sale keeps its price until they change it.
+    if (prices && item?.status !== 'for_sale') {
+      setAskedPrice(prices.listPrice);
+      setAskedFloor(prices.floorPrice);
+    }
+    setSuggestion(undefined);
+  }
 
   const messageAt = (where: Message['where']) =>
     message?.where === where && (
@@ -449,6 +484,60 @@ export default function ItemScreen() {
         {editable && (
           <>
             <Text style={styles.section}>About it</Text>
+            {canSuggest && item.photos.some((ph) => ph.kind !== 'door_verification') && (
+              <View style={{ marginBottom: 12, gap: 8 }}>
+                {suggestion ? (
+                  <View accessibilityLiveRegion="polite" style={styles.homeBox}>
+                    <Text style={styles.choiceLabel}>{suggestion.title}</Text>
+                    <Text style={styles.homeText}>{suggestion.description}</Text>
+                    {suggestion.price && (
+                      <Text style={styles.homeText}>
+                        Might sell for {formatCents(suggestion.price.low)} to{' '}
+                        {formatCents(suggestion.price.ask)}.
+                        {suggestion.price.ask < minPrice &&
+                          ` We sell things for ${formatCents(minPrice)} or more, so it may be better as part of a lot.`}
+                      </Text>
+                    )}
+                    <Text style={styles.choiceSub}>
+                      This is a guess from the photo. Check it before you sell.
+                      {details.description.trim() ? ' Your own notes stay as they are.' : ''}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => applySuggestion(suggestion)}
+                      style={[styles.primary, { marginTop: 0 }]}
+                    >
+                      <Text style={styles.primaryText}>Use this</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setSuggestion(undefined)}
+                      style={styles.secondary}
+                    >
+                      <Text style={styles.secondaryText}>No thanks</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ busy: suggesting, disabled: suggesting }}
+                      disabled={suggesting}
+                      onPress={() => void suggest()}
+                      style={styles.secondary}
+                    >
+                      <Text style={styles.secondaryText}>
+                        {suggesting ? 'Looking at the photo…' : 'Suggest from the photo'}
+                      </Text>
+                    </Pressable>
+                    <Text style={styles.choiceSub}>
+                      Sends the photos of this thing to an AI service (Anthropic).
+                    </Text>
+                  </>
+                )}
+                {messageAt('suggest')}
+              </View>
+            )}
             <Text style={styles.label} nativeID="name-label">
               Name
             </Text>
