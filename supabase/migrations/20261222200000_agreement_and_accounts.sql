@@ -376,6 +376,7 @@ Our database is in Canada. Some of these companies keep information in other cou
 - When you delete it, we remove your name, contact details, addresses, card, photos and messages.
 - We keep bills, sales, payouts and the record of what we stored, without your name on them, for as long as tax and other laws require.
 - Stripe keeps its own payment records.
+- Our backups can still hold what we removed for up to 30 days. Then those are gone too.
 
 ## What you can do
 - See and change your details, or ask us for a copy of what we have.
