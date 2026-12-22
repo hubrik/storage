@@ -68,7 +68,7 @@ select ok(pg_temp.has(:jordan, 'You have a pickup booked%'), 'a booked pickup st
 insert into public.ledger_entries (customer_id, type, amount, description) values (:zoe, 'adjustment', 1250, 'Test');
 select is(pg_temp.blockers(:zoe), array['You owe $12.50.'], 'money owed stops it');
 insert into public.ledger_entries (customer_id, type, amount, description) values (:zoe, 'adjustment', -2000, 'Test');
-select ok(pg_temp.has(:zoe, 'We owe you $7.50.%'), 'money we owe them stops it');
+select ok(pg_temp.has(:zoe, 'We owe you $7.50. Ask for a payout under Money%'), 'money we owe them stops it');
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select throws_ok(format($$ select public.erase_account(%L) $$, :zoe), 'P0001', null, 'the account service refuses too');
 insert into public.ledger_entries (customer_id, type, amount, description) values (:zoe, 'adjustment', 750, 'Test');

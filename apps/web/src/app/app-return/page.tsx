@@ -5,7 +5,7 @@ const MESSAGES: Record<string, { title: string; body: string }> = {
   'card:saved': { title: 'Card saved', body: 'Your card is saved for your monthly bill.' },
   'card:cancelled': {
     title: 'No card added',
-    body: 'Nothing changed. You can add a card any time from Account.',
+    body: 'Nothing changed. You can add a card any time from Money.',
   },
   'payouts:done': {
     title: 'Bank details sent',

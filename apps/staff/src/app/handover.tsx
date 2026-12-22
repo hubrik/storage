@@ -123,8 +123,8 @@ export default function HandOver() {
                   Owes {formatCents(checking.unpaid)} on past bills
                 </Text>
                 <Body>
-                  Ask them to add or change their card in the app, under Account. Check with an
-                  admin before you hand it over.
+                  Ask them to add or change their card in the app, under Money. Check with an admin
+                  before you hand it over.
                 </Body>
               </View>
             ) : (

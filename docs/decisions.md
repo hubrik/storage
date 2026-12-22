@@ -320,3 +320,10 @@ Accepted for the pilot, not changed:
 - **Their Stripe payout account is not deleted**, because it is theirs with Stripe and Stripe keeps its own records.
 - **Suggestions from photos** (`suggest-details`). The customer taps **Suggest from the photo**, sees a name, notes and price range, and chooses whether to use them. Nothing is sent or saved without a tap, their own notes are never replaced, and door photos are never sent. It uses Claude Opus 5.6, up to three photos a time and 30 suggestions a day per customer. **It is off** (`settings.photo_suggestions`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. Anthropic keeps what is sent for up to 30 days, and the draft privacy policy says so.
 - **Production is prepared, not created.** `docs/production.md` lists the steps, costs and backups. Creating it costs money and needs your accounts. `scripts/backup.sh` copies the database and the photos off Supabase, because its own backups leave the photos out. Copies are kept for 30 days, which is also what the draft privacy policy says about deleted accounts.
+
+## Money and Shop tabs in the customer app (December 2026)
+
+- **Everything about money is under Money:** this month's bill (moved from Stuff), the card, payouts and past bills (moved from Account). Account keeps contact details, feedback, the agreement, sign out and deleting the account. Emails and messages that said "go to Account" now say Money.
+- **Search on Stuff** looks at the name, notes, place and status of the things already loaded, so it needs no request. Every word typed must match. The counts on the buttons follow the search.
+- **The Shop tab shows what other customers sell**, from the same public view as the website (`storefront_items`), without the customer's own things. The view never says who owns a thing. With several cities there is a button for each.
+- **Buying in the app opens the same Stripe page as the website**, in the in-app browser. The buyer books a time to collect from the link in their email.

@@ -29,6 +29,21 @@ export async function listStorefront(db: StorageClient, city?: string): Promise<
   return z.array(storefrontItemSchema).parse(data);
 }
 
+/** What other customers have for sale: the shop without this customer's own things. */
+export async function listOthersForSale(
+  db: StorageClient,
+  userId: string,
+  city?: string,
+): Promise<StorefrontItem[]> {
+  const [all, mine] = await Promise.all([
+    listStorefront(db, city),
+    db.from('items').select('id').eq('owner_id', userId).eq('status', 'for_sale'),
+  ]);
+  if (mine.error) throw mine.error;
+  const own = new Set(mine.data.map((i) => i.id));
+  return all.filter((i) => !own.has(i.id));
+}
+
 /** The cities the shop has things in, by name. */
 export async function listStorefrontCities(db: StorageClient): Promise<string[]> {
   const { data, error } = await db.from('storefront_cities').select('city').order('city');
