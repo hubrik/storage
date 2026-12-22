@@ -83,7 +83,6 @@ Accepted for the pilot, not changed:
 - **Collection windows** are set by admins in the back office, with a number of bookings each (a household is one booking, whatever it collects). Customers pick a window when they tap Bring it home; that books it and moves the things to "Coming home" in one step. A thing already coming home (from Phase 3) can book a time from its screen. Buyers' bookings arrive with orders in Phase 6 (`collection_bookings.order_id`, foreign key added then). Cancelling a booking leaves things "Coming home" so another time can be booked.
 - **The pick list** (`pick_list(date)`) is every thing on a booking whose window starts that day at the unit, sorted by locker, shelf and bin or spot; the staff app and the back office both group it that way. Pulling a thing (`pull_item`) moves it to the collection shelf and marks it ready (the "ready to collect" notification follows). A small thing that shares its bin's label gets its own label as it leaves the bin.
 - **Handover needs a booking.** `hand_over` refuses anything without an active booking (hint `not_booked`, shown as "Not booked. Do not hand this over."). The owner's ready thing becomes `returned`; a buyer's sold thing becomes `handed_over` once orders exist. The label is retired, and the booking is completed when everything on it has gone.
-- **Not yet:** a rental does not end when its bin empties. Billing (Phase 5) decides when a bin stops being charged.
 
 ## Phase 5: Billing, credit and payouts
 
@@ -296,3 +295,7 @@ Accepted for the pilot, not changed:
 - **Things from a cancelled pickup** stay `expected`, and are offered again on the next pickup with the same ids.
 
 Still written for one site in one city: the shop's home page heading, the customer app's welcome, home and pickup wording, the eBay and Facebook listing text, the page behind a scanned label, and the Vancouver time zone. Collection times, their capacity and the pickup day are shared by all sites.
+
+## Before the first household (December 2026)
+
+- **A rental ends the moment its bin or spot is empty**, including when the last thing goes to the collection shelf. That day is still charged; later days are not, and another customer can use the bin at once. A trigger on `items.location_id` does it, so every way of moving a thing is covered. If the same customer refills the bin the same day (or the same month, when part months are not prorated), the old rental carries on, so no day is charged twice. The migration also ended rentals whose bin was already empty, on the day the last thing left.

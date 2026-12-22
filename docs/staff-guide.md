@@ -42,6 +42,7 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 ## Moving things
 
 - Scan a bin, then a shelf: the bin and everything in it moves.
+- When the last thing leaves a bin or spot, the customer stops paying for it after that day, and it is free for someone else.
 - Scan a thing, then a bin: the thing moves into that bin.
 - A small thing that shared its bin's label and now leaves on its own: the app asks for a new label. Stick one on and scan it.
 - **Look up a label** tells you what any label is, where it is and whose it is.
