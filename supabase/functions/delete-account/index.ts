@@ -5,6 +5,7 @@
 import { z } from 'npm:zod@4';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+import { smallPathOf } from '../_shared/shrink.ts';
 import { serve } from '../_shared/sentry.ts';
 import { isStripeError, stripeClient } from '../_shared/stripe.ts';
 
@@ -23,7 +24,8 @@ async function removePhotos(db: Db, customerId: string) {
     if (data.length === 0) return;
     const paths = data.map((p) => p.storage_path as string);
     for (const bucket of ['listing-photos', 'item-photos']) {
-      const gone = await db.storage.from(bucket).remove(paths);
+      const all = bucket === 'listing-photos' ? [...paths, ...paths.map(smallPathOf)] : paths;
+      const gone = await db.storage.from(bucket).remove(all);
       if (gone.error) throw gone.error;
     }
     const deleted = await db

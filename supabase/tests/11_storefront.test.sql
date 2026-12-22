@@ -40,7 +40,7 @@ select is(
   (select array_agg(column_name::text order by column_name) from information_schema.columns
    where table_schema = 'public' and table_name = 'storefront_items'),
   array['brand', 'category', 'category_name', 'condition', 'condition_note', 'depth_cm', 'description', 'height_cm', 'id',
-    'listed_at', 'photos', 'pickup_city', 'price', 'size_category', 'title', 'updated_at', 'width_cm'],
+    'listed_at', 'photos', 'pickup_city', 'price', 'size_category', 'small_photos', 'title', 'updated_at', 'width_cm'],
   'the shop shows the city, never who owns a thing or its place');
 
 select tests.act_as(:jordan);

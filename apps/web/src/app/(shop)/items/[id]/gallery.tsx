@@ -3,7 +3,16 @@ import Image from 'next/image';
 import { useRef, useState } from 'react';
 
 /** The photos of a thing: one large, the rest as thumbnails, and full screen to look closer. */
-export function Gallery({ photos, title }: { photos: string[]; title: string }) {
+export function Gallery({
+  photos,
+  small,
+  title,
+}: {
+  photos: string[];
+  /** The same photos, small, for the thumbnails. */
+  small: string[];
+  title: string;
+}) {
   const [at, setAt] = useState(0);
   const [close, setClose] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,7 +61,7 @@ export function Gallery({ photos, title }: { photos: string[]; title: string }) 
                 }`}
               >
                 <Image
-                  src={p}
+                  src={small[i] ?? p}
                   alt=""
                   width={160}
                   height={160}

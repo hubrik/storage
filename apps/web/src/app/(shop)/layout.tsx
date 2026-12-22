@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { FooterReturns } from './returns';
+import { SearchBox, SearchBoxWithWords } from './search-box';
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +17,11 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
           <Link href="/" className="flex min-h-11 items-center font-display text-xl font-bold">
             Storage.ai shop
           </Link>
+          <div className="order-last w-full pb-2 lg:order-none lg:w-auto lg:flex-1 lg:pb-0">
+            <Suspense fallback={<SearchBox />}>
+              <SearchBoxWithWords />
+            </Suspense>
+          </div>
           <nav aria-label="Shop" className="flex gap-x-5 text-sm font-semibold">
             <Link href="/about" className="flex min-h-11 items-center hover:underline">
               How it works

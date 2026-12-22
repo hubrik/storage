@@ -18,8 +18,8 @@ select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('private', 'public') and p.prokind = 'f'
      and has_function_privilege('anon', p.oid, 'execute')
-     and p.proname not in ('handle_new_user')),
-  0, 'anon can execute no public or private function');
+     and p.proname not in ('handle_new_user', 'search_shop')),
+  0, 'anon can execute no public or private function but the shop''s search');
 select ok(not has_table_privilege('authenticated', 'public.inventory', 'insert'),
   'the inventory view is read-only');
 

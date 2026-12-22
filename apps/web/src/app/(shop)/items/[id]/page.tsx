@@ -64,6 +64,7 @@ export default async function ItemPage({ params }: Props) {
   const condition = conditionInfo(item.condition);
   const size = sizeText(item);
   const photos = item.photos.map((p) => listingPhotoUrl(photoBase(), p));
+  const small = item.small_photos.map((p) => listingPhotoUrl(photoBase(), p));
   const jsonLd = productJsonLd(item, {
     url: `${env.NEXT_PUBLIC_SITE_URL}/items/${item.id}`,
     photos,
@@ -84,7 +85,7 @@ export default async function ItemPage({ params }: Props) {
         {photos.length === 0 ? (
           <ListingPhoto alt={item.title} />
         ) : (
-          <Gallery photos={photos} title={item.title} />
+          <Gallery photos={photos} small={small} title={item.title} />
         )}
         <div className="md:sticky md:top-6 md:self-start">
           <h1 className="font-display text-3xl font-bold">{item.title}</h1>

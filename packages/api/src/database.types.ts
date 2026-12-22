@@ -392,6 +392,7 @@ export type Database = {
           item_id: string;
           kind: Database['public']['Enums']['photo_kind'];
           published_at: string | null;
+          small_path: string | null;
           storage_path: string;
           updated_at: string;
         };
@@ -403,6 +404,7 @@ export type Database = {
           item_id: string;
           kind: Database['public']['Enums']['photo_kind'];
           published_at?: string | null;
+          small_path?: string | null;
           storage_path: string;
           updated_at?: string;
         };
@@ -413,6 +415,7 @@ export type Database = {
           item_id?: string;
           kind?: Database['public']['Enums']['photo_kind'];
           published_at?: string | null;
+          small_path?: string | null;
           storage_path?: string;
           updated_at?: string;
         };
@@ -1986,6 +1989,7 @@ export type Database = {
           pickup_city: string | null;
           price: number | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          small_photos: string[];
           title: string | null;
           updated_at: string;
           width_cm: number | null;
@@ -2851,6 +2855,7 @@ export type Database = {
         Args: { p_photo_id: string; p_published: boolean };
         Returns: undefined;
       };
+      mark_small_photo: { Args: { p_photo_id: string; p_small_path: string }; Returns: undefined };
       move_bin_to_shelf: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
       move_collection: {
         Args: { p_booking_id: string; p_window_id: string };
@@ -3361,6 +3366,22 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      search_shop: {
+        Args: {
+          p_category?: string;
+          p_city?: string;
+          p_conditions?: Database['public']['Enums']['item_condition'][];
+          p_hide_mine?: boolean;
+          p_max_price?: number;
+          p_min_price?: number;
+          p_page?: number;
+          p_page_size?: number;
+          p_query?: string;
+          p_sizes?: Database['public']['Enums']['size_category'][];
+          p_sort?: string;
+        };
+        Returns: Json;
       };
       sell_item: {
         Args: { p_floor_price: number; p_item_id: string; p_list_price: number };

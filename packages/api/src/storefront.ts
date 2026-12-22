@@ -1,4 +1,4 @@
-import { itemConditionSchema } from '@storage/core';
+import { itemConditionSchema, type ShopFilters } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { invoke } from './billing';
@@ -15,6 +15,8 @@ export const storefrontItemSchema = z.object({
   size_category: z.string().nullable(),
   updated_at: z.string(),
   photos: z.array(z.string()),
+  /** The same photos in the same order, small, for lists. */
+  small_photos: z.array(z.string()),
   pickup_city: z.string().nullish(),
   category: z.string(),
   category_name: z.string(),
@@ -30,38 +32,62 @@ export type StorefrontItem = z.infer<typeof storefrontItemSchema>;
 
 const UUID = z.string().uuid();
 
-/** Things for sale, newest change first; with a city, only the ones to pick up there. */
-export async function listStorefront(db: StorageClient, city?: string): Promise<StorefrontItem[]> {
-  let req = db.from('storefront_items').select('*');
-  if (city) req = req.eq('pickup_city', city);
-  const { data, error } = await req.order('updated_at', { ascending: false }).limit(200);
-  if (error) throw error;
-  return z.array(storefrontItemSchema).parse(data);
-}
+const choiceSchema = <T extends z.ZodType>(key: T) =>
+  z.array(z.object({ key, count: z.number().int() }));
 
-/** What other customers have for sale: the shop without this customer's own things. */
-export async function listOthersForSale(
+export const shopResultsSchema = z.object({
+  items: z.array(storefrontItemSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  page_size: z.number().int(),
+  /** Nothing matched exactly: these are close, by spelling or by some of the words. */
+  close: z.boolean(),
+  /** What each filter would show, with the others as they are. Choices that show nothing are left out. */
+  categories: z.array(z.object({ slug: z.string(), name: z.string(), count: z.number().int() })),
+  conditions: choiceSchema(itemConditionSchema),
+  sizes: choiceSchema(z.enum(['small', 'medium', 'large', 'oversized'])),
+  /** Every city the shop has things in. */
+  cities: choiceSchema(z.string()),
+});
+export type ShopResults = z.infer<typeof shopResultsSchema>;
+
+/** A page of things for sale that match. The database does the searching, for the website and the app. */
+export async function searchShop(
   db: StorageClient,
-  userId: string,
-  city?: string,
-): Promise<StorefrontItem[]> {
-  const [all, mine] = await Promise.all([
-    listStorefront(db, city),
-    db.from('items').select('id').eq('owner_id', userId).eq('status', 'for_sale'),
-  ]);
-  if (mine.error) throw mine.error;
-  const own = new Set(mine.data.map((i) => i.id));
-  return all.filter((i) => !own.has(i.id));
+  filters: Partial<ShopFilters> = {},
+  options: { pageSize?: number; hideMine?: boolean } = {},
+): Promise<ShopResults> {
+  const { data, error } = await db.rpc('search_shop', {
+    p_query: filters.q,
+    p_category: filters.category,
+    p_conditions: filters.conditions,
+    p_sizes: filters.sizes,
+    p_city: filters.city,
+    p_min_price: filters.min,
+    p_max_price: filters.max,
+    p_sort: filters.sort,
+    p_page: filters.page,
+    p_page_size: options.pageSize,
+    p_hide_mine: options.hideMine,
+  });
+  if (error) throw error;
+  return shopResultsSchema.parse(data);
 }
 
-/** The cities the shop has things in, by name. */
-export async function listStorefrontCities(db: StorageClient): Promise<string[]> {
-  const { data, error } = await db.from('storefront_cities').select('city').order('city');
-  if (error) throw error;
-  return z
-    .array(z.object({ city: z.string() }))
-    .parse(data)
-    .map((r) => r.city);
+/** Every thing in the shop and when it last changed, for search engines. */
+export async function listShopPages(db: StorageClient) {
+  const batch = 1000;
+  const all: { id: string; updated_at: string }[] = [];
+  for (let from = 0; ; from += batch) {
+    const { data, error } = await db
+      .from('storefront_items')
+      .select('id, updated_at')
+      .order('id')
+      .range(from, from + batch - 1);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < batch) return all;
+  }
 }
 
 export async function getStorefrontItem(
