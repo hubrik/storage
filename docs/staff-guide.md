@@ -51,6 +51,7 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 ## Selling
 
 - Customers choose what to sell and their price in the app. It appears in the shop at once.
+- A thing says "Photo coming soon" in the shop? **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:
   - **Sync problems**: eBay refused or failed. The reason is shown. Fix the thing (usually a photo or details), then **Retry**.
   - **Post on Facebook**: copy the title, price and description, download the photos, post on Marketplace from the Storage.ai account, then paste the post's address and **Save post address**.
@@ -70,7 +71,7 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 1. Check the return window on the order. **Take back and refund** only shows inside it.
 2. Admin: **Back office → Orders → Take back and refund**, with the reason. A shop buyer is refunded to their card automatically. For eBay, refund the buyer in Seller Hub; for Facebook, give the cash back.
 3. The owner's share and the commission come off automatically, and the owner gets an email that the thing is back.
-4. The order now says **Returned**. Click **Put it back in storage**. The thing has no label (its old one was retired at handover). Scan the bin or spot it goes into; for a spot, also stick on a new label and scan it. Press **Put back**. It is stored again, and the owner can sell it again.
+4. The order now says **Returned**. Click **Put it back in storage**. The thing has no label (its old one was retired at handover). Scan the bin or spot it goes into; for a spot, also stick on a new label and scan it. Add a new photo of it, because it may not look the way it did. Press **Put back**. It is stored again, and the owner can sell it again.
 
 ## Money (admins)
 

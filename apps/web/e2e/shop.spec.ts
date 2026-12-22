@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { execSync } from 'node:child_process';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   bookBuyerCollection,
   createCustomer,
@@ -32,6 +32,20 @@ async function as(email: string): Promise<StorageClient> {
   const { error } = await db.auth.signInWithPassword({ email, password: 'password123' });
   if (error) throw error;
   return db;
+}
+
+/** A picture bigger than the shop needs, as a phone would take it. */
+async function picture(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 1800;
+    const draw = canvas.getContext('2d')!;
+    draw.fillStyle = '#2f6f57';
+    draw.fillRect(0, 0, 2400, 1800);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  return { name: 'board.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
 }
 
 /** A fresh household with one thing for sale at $45. */
@@ -249,6 +263,13 @@ test.describe('the shop', () => {
     await expect(page.getByRole('heading', { name: 'Put back in storage' })).toBeVisible();
     await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
     await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await page.getByLabel('New photo of it').setInputFiles(await picture(page));
+    // A wrong code after the photo went up: the second try does not add it twice.
+    await page.getByLabel('Bin or spot label').fill('22222222');
+    await page.getByRole('button', { name: 'Put back' }).click();
+    await expect(page.getByText('Scan a bin or spot label. The photo is saved.')).toBeVisible();
+    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
     await page.getByRole('button', { name: 'Put back' }).click();
     await expect(page.getByText(/on Locker C · label [A-Z0-9]{8}/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Put back in storage' })).toHaveCount(0);
@@ -258,6 +279,24 @@ test.describe('the shop', () => {
       .eq('id', itemId)
       .single();
     expect(after).toEqual({ status: 'stored', location_id: item!.location_id });
+
+    // One more from the item page. Both are shop photos, shrunk to 1600 px.
+    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(1);
+    await page.getByLabel('Shop photo', { exact: true }).setInputFiles(await picture(page));
+    await expect(page.getByText(/Photo added\. It shows in the shop once/)).toBeVisible();
+    await expect(page.getByText('Shop photo', { exact: true })).toHaveCount(2);
+    const { data: photos } = await svc
+      .from('item_photos')
+      .select('kind, storage_path')
+      .eq('item_id', itemId);
+    expect(photos!.map((p) => p.kind)).toEqual(['listing', 'listing']);
+    const file = await svc.storage.from('item-photos').download(photos![0]!.storage_path);
+    expect(file.data?.type).toBe('image/jpeg');
+    const width = await page.getByAltText('Shop photo 1').evaluate(async (img) => {
+      await (img as HTMLImageElement).decode();
+      return (img as HTMLImageElement).naturalWidth;
+    });
+    expect(width).toBe(1600);
   });
 
   test('search engines get a sitemap of things for sale and no private pages', async ({
