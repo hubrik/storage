@@ -17,6 +17,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LegalButton } from '@/components/legal-button';
 import { Body, Button, ErrorText, Heading, Screen } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
@@ -251,16 +252,8 @@ export default function Account() {
             variant="secondary"
             onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
           />
-          <Button
-            label="Storage agreement"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/legal', params: { kind: 'agreement' } })}
-          />
-          <Button
-            label="Privacy policy"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/legal', params: { kind: 'privacy' } })}
-          />
+          <LegalButton kind="agreement" label="Storage agreement" />
+          <LegalButton kind="privacy" label="Privacy policy" />
           <Button
             label="Sign out"
             variant="secondary"

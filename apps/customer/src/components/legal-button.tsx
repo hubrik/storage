@@ -1,22 +1,36 @@
-// The storage agreement or the privacy policy, to read. Open to people who are not signed in.
 import {
   getLegalDocument,
   getPrivacyEmail,
-  legalKindSchema,
   type LegalDocument,
+  type LegalKind,
 } from '@storage/api';
 import { colors } from '@storage/ui';
-import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Modal, ScrollView } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { LegalText } from '@/components/legal-text';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { supabase } from '@/lib/supabase';
 
-export default function Legal() {
-  const params = useLocalSearchParams<{ kind?: string }>();
-  const kind = legalKindSchema.catch('privacy').parse(params.kind);
+/**
+ * Opens the storage agreement or the privacy policy over the screen it is on. Not a route: it has
+ * to work signed out too, and the router opens the app on any route that is always allowed.
+ */
+export function LegalButton({ kind, label }: { kind: LegalKind; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label={label} variant="secondary" onPress={() => setOpen(true)} />
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <SafeAreaProvider>
+          <Legal kind={kind} onClose={() => setOpen(false)} />
+        </SafeAreaProvider>
+      </Modal>
+    </>
+  );
+}
+
+function Legal({ kind, onClose }: { kind: LegalKind; onClose: () => void }) {
   const [document, setDocument] = useState<LegalDocument>();
   const [email, setEmail] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -43,11 +57,7 @@ export default function Legal() {
           <ActivityIndicator color={colors.green} />
         )}
         {email && <Body>Questions about privacy? Write to {email}.</Body>}
-        <Button
-          label="Close"
-          variant="secondary"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        />
+        <Button label="Close" variant="secondary" onPress={onClose} />
       </ScrollView>
     </SafeAreaView>
   );

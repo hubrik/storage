@@ -45,7 +45,6 @@ function RootStack() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
-      <Stack.Screen name="legal" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }
