@@ -44,7 +44,7 @@ export default function Agreement() {
         </View>
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: agreed }}
+          aria-checked={agreed}
           onPress={() => setAgreed(!agreed)}
           style={styles.check}
         >
