@@ -307,10 +307,10 @@ end;
 $$;
 
 -- What staff see before they hand a thing over. The refusals match hand_over, which checks again.
+-- Not marked stable: the API runs those read-only, and finding the thing by its label locks its row.
 create or replace function public.handover_check(p_item_code text)
 returns jsonb
 language plpgsql
-stable
 security definer
 set search_path = ''
 as $$

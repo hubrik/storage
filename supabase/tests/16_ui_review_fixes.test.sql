@@ -1,7 +1,7 @@
 -- Fixes from the UI review: each site's address and contact, the reason for a refund, where a
 -- thing is, the check before a handover, moving a collection time, and keeping a thing after all.
 begin;
-select plan(36);
+select plan(37);
 
 \set staff  '''00000000-0000-4000-a000-000000000002'''
 \set maya   '''00000000-0000-4000-a000-000000000011'''
@@ -83,6 +83,8 @@ select public.pull_item((select id from ids where k = 'bike'), (select code from
 select is(public.handover_check('PKR88888') ->> 'for_name', 'Fay Buyer', 'the check names the buyer');
 select is((public.handover_check('PKR88888') ->> 'amount_due')::int, 5500, 'and what they still owe');
 select is((select status::text from public.items where id = (select id from ids where k = 'bike')), 'sold', 'checking hands nothing over');
+
+select volatility_is('public', 'handover_check', array['text'], 'volatile', 'the API must not run the check read-only');
 
 -- Look up -------------------------------------------------------------------------------------
 select is(public.lookup_label('PKR88888') ->> 'owner_name', 'Maya Customer', 'look up says whose it is');
