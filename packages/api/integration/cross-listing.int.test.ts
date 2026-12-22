@@ -160,6 +160,7 @@ describe('cross-listing', () => {
     const offer = ebay.offerFor(itemId)!;
     expect(offer.state).toBe('PUBLISHED');
     expect(offer.body).toMatchObject({
+      merchantLocationKey: 'nelson-unit',
       marketplaceId: 'EBAY_CA',
       format: 'FIXED_PRICE',
       listingDuration: 'GTC',

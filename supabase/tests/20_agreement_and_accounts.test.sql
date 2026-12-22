@@ -12,8 +12,8 @@ insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, ra
 values ('00000000-0000-0000-0000-000000000000', :zoe, 'authenticated', 'authenticated', 'zoe@storage.test',
   '{}', '{"full_name":"Zoe New","phone":"250 555 0100"}', now(), now());
 create function pg_temp.book() returns void language sql security definer as $$
-  insert into public.pickups (customer_id, pickup_date, address)
-  values ('00000000-0000-4000-a000-0000000000e1', current_date + 7, '5 Hall St, Nelson') $$;
+  insert into public.pickups (site_id, customer_id, pickup_date, address)
+  values ('10000000-0000-4000-a000-000000000002', '00000000-0000-4000-a000-0000000000e1', current_date + 7, '5 Hall St, Nelson') $$;
 create function pg_temp.blockers(p uuid) returns text[] language sql security definer as $$
   select private.deletion_blockers(p) $$;
 create function pg_temp.has(p uuid, p_text text) returns boolean language sql security definer as $$

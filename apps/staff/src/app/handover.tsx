@@ -7,7 +7,7 @@ import {
   photoUrls,
   type HandoverCheck,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatCents, timeIn } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -27,15 +27,13 @@ function reason(e: unknown): string {
 }
 
 function bookedFor(thing: HandoverCheck): string {
-  const tz = 'America/Vancouver';
   const day = new Date(thing.starts_at).toLocaleDateString('en-CA', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    timeZone: tz,
+    timeZone: thing.timezone,
   });
-  const time = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: tz });
+  const time = (iso: string) => timeIn(thing.timezone, iso);
   return `${day}, ${time(thing.starts_at)} to ${time(thing.ends_at)}`;
 }
 

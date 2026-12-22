@@ -6,10 +6,13 @@ import {
   getMyOpenPickup,
   getPickupDates,
   listMyItems,
+  listSites,
   needsCard,
   photoUrls,
+  siteLabel,
   startCardSetup,
   type Pickup,
+  type Site,
 } from '@storage/api';
 import { SIZE_LABELS, type SizeCategory } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
@@ -38,7 +41,7 @@ import { supabase } from '@/lib/supabase';
 type Thing = { id: string; title: string; size?: SizeCategory };
 /** What went wrong, shown next to the part it is about. */
 type Problem = {
-  where: 'load' | 'day' | 'address' | 'card' | 'book' | 'cancel' | { photoOf: string };
+  where: 'load' | 'site' | 'day' | 'address' | 'card' | 'book' | 'cancel' | { photoOf: string };
   text: string;
 };
 const SIZES: SizeCategory[] = ['small', 'medium', 'large', 'oversized'];
@@ -51,11 +54,15 @@ const dayName = (iso: string) =>
     timeZone: 'UTC',
   });
 
+const onlyOne = (sites: Site[]) => (sites.length === 1 ? sites[0] : undefined);
+
 export default function BookPickup() {
   const userId = useSession().session?.user.id;
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Pickup | null>(null);
   const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [sites, setSites] = useState<Site[]>([]);
+  const [siteId, setSiteId] = useState<string>();
   const [dates, setDates] = useState<string[]>([]);
   const [date, setDate] = useState<string>();
   const [address, setAddress] = useState('');
@@ -70,20 +77,31 @@ export default function BookPickup() {
   const [kept, setKept] = useState(false);
   const removed = useRef(new Set<string>());
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const tops = useRef({ day: 0, address: 0 });
+  const tops = useRef({ site: 0, day: 0, address: 0 });
+  const asked = useRef<string>(undefined);
   const [notice, setNotice] = useState<string>();
 
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      const [pickup, days, noCard] = await Promise.all([
+      const [pickup, all, noCard] = await Promise.all([
         getMyOpenPickup(supabase, userId),
-        getPickupDates(supabase),
+        listSites(supabase),
         needsCard(supabase, userId),
       ]);
       setCardFirst(noCard);
+      const offered = all.filter((s) => s.pickup_weekday !== null);
+      // One place needs no choosing; with several, keep what was chosen.
+      const at = offered.find((s) => s.id === asked.current) ?? onlyOne(offered);
+      asked.current = at?.id;
+      const days = at ? await getPickupDates(supabase, at.id) : [];
       setOpen(pickup);
-      setDates(days);
+      setSites(offered);
+      // Another place may have been tapped while these loaded.
+      if (asked.current === at?.id) {
+        setSiteId(at?.id);
+        setDates(days);
+      }
       if (pickup) {
         const paths = pickup.pickup_items.flatMap(({ item }) =>
           item.photos.map((p) => p.storage_path),
@@ -133,13 +151,29 @@ export default function BookPickup() {
     return next;
   }
 
-  function show(where: 'day' | 'address', text: string) {
+  async function chooseSite(id: string) {
+    asked.current = id;
+    setSiteId(id);
+    setDate(undefined);
+    setDates([]);
+    setProblem((was) => (was?.where === 'site' || was?.where === 'day' ? undefined : was));
+    try {
+      const days = await getPickupDates(supabase, id);
+      if (asked.current === id) setDates(days);
+    } catch {
+      if (asked.current === id)
+        setProblem({ where: 'site', text: 'Could not load the pickup days. Tap it again.' });
+    }
+  }
+
+  function show(where: 'site' | 'day' | 'address', text: string) {
     setProblem({ where, text });
     scroll.current?.scrollTo({ y: Math.max(0, tops.current[where] - 12), animated: true });
   }
 
   async function book() {
     setNotice(undefined);
+    if (!siteId) return show('site', 'Pick the place closest to you.');
     if (!date) return show('day', 'Pick a day.');
     if (address.trim().length < 5) return show('address', 'Add your street address.');
     const list = addThing();
@@ -148,6 +182,7 @@ export default function BookPickup() {
     try {
       await bookPickup(supabase, {
         pickupId: Crypto.randomUUID(),
+        siteId,
         date,
         address,
         notes,
@@ -342,9 +377,37 @@ export default function BookPickup() {
         ) : (
           <>
             <Text style={styles.lede}>
-              We come to your door on pickup day, label everything and take it to the unit in
-              Nelson.
+              We come to your door on pickup day, label everything and take it to our storage.
             </Text>
+
+            {sites.length > 1 && (
+              <>
+                <Text
+                  style={styles.section}
+                  onLayout={(e) => {
+                    tops.current.site = e.nativeEvent.layout.y;
+                  }}
+                >
+                  Where are you?
+                </Text>
+                <View style={styles.wrap} accessibilityRole="radiogroup">
+                  {sites.map((s) => (
+                    <Pressable
+                      key={s.id}
+                      accessibilityRole="radio"
+                      aria-checked={siteId === s.id}
+                      onPress={() => void chooseSite(s.id)}
+                      style={[styles.chip, siteId === s.id && styles.chipOn]}
+                    >
+                      <Text style={[styles.chipText, siteId === s.id && { color: colors.white }]}>
+                        {siteLabel(s, sites)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+            {problemAt('site')}
 
             <Text
               style={styles.section}
@@ -354,6 +417,15 @@ export default function BookPickup() {
             >
               Day
             </Text>
+            {dates.length === 0 && (
+              <Text style={styles.small}>
+                {sites.length === 0
+                  ? 'We are not booking pickups right now.'
+                  : siteId
+                    ? 'Loading the pickup days…'
+                    : 'Pick a place first.'}
+              </Text>
+            )}
             <View style={styles.wrap}>
               {dates.map((d) => (
                 <Pressable
@@ -390,7 +462,7 @@ export default function BookPickup() {
                 setAddress(text);
                 setProblem((was) => (was?.where === 'address' ? undefined : was));
               }}
-              placeholder="Street address in Nelson"
+              placeholder="Street address and city"
               placeholderTextColor={colors.muted}
               style={styles.input}
               autoComplete="street-address"

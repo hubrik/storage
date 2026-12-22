@@ -3,7 +3,7 @@ import { legalBlocks } from '@storage/core';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { publicClient } from '@/lib/supabase/public';
-import { UNIT_TZ } from '@/lib/time';
+import { OFFICE_TZ } from '@storage/core';
 
 /** The storage agreement or the privacy policy in force, for anyone to read. */
 export async function LegalPage({ kind }: { kind: LegalKind }) {
@@ -51,7 +51,7 @@ export async function LegalPage({ kind }: { kind: LegalKind }) {
         Version {doc.version},{' '}
         {new Date(doc.published_at).toLocaleDateString('en-CA', {
           dateStyle: 'long',
-          timeZone: UNIT_TZ,
+          timeZone: OFFICE_TZ,
         })}
       </p>
     </main>

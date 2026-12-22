@@ -1,18 +1,24 @@
-import { getPickList, groupPickList, needsPulling } from '@storage/api';
+import { getPickList, groupPickList, listSites, needsPulling } from '@storage/api';
+import { dateIn, timeIn } from '@storage/core';
+import { redirect } from 'next/navigation';
+import { chosenSite, SitePicker } from '@/components/site-picker';
 import { requireTeam } from '@/lib/auth';
-import { unitToday, UNIT_TZ } from '@/lib/time';
 
 export const metadata = { title: 'Pick list' };
 
 export default async function PickListPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ site?: string; date?: string }>;
 }) {
   const { supabase } = await requireTeam();
-  const { date: raw } = await searchParams;
-  const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : unitToday();
-  const rows = await getPickList(supabase, date);
+  const { site: siteId, date: raw } = await searchParams;
+  const sites = await listSites(supabase);
+  const site = chosenSite(sites, siteId);
+  // The collection page says what to set up.
+  if (!site) redirect('/admin/collection');
+  const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : dateIn(site.timezone);
+  const rows = await getPickList(supabase, site.id, date);
   const left = rows.filter(needsPulling).length;
 
   return (
@@ -20,9 +26,15 @@ export default async function PickListPage({
       <div>
         <h1 className="font-display text-3xl font-bold">Pick list for {date}</h1>
         <p className="text-muted">
-          {rows.length} booked · {left} to pull · walk it locker by locker, shelf by shelf.
+          {site.name} · {rows.length} booked · {left} to pull · walk it locker by locker, shelf by
+          shelf.
         </p>
       </div>
+      <SitePicker
+        sites={sites}
+        current={site.id}
+        href={(id) => `/admin/collection/pick?site=${id}&date=${date}`}
+      />
       {groupPickList(rows).map((locker) => (
         <section key={locker.locker} className="flex flex-col gap-2">
           <h2 className="font-display text-xl font-bold">{locker.locker}</h2>
@@ -51,13 +63,7 @@ export default async function PickListPage({
                       <td className="py-2 pr-3">{r.place}</td>
                       <td className="py-2 pr-3 font-mono">{r.label_code ?? 'needs a label'}</td>
                       <td className="py-2 pr-3">{r.owner_name}</td>
-                      <td className="py-2">
-                        {new Date(r.window_starts_at).toLocaleTimeString('en-CA', {
-                          hour: 'numeric',
-                          minute: '2-digit',
-                          timeZone: UNIT_TZ,
-                        })}
-                      </td>
+                      <td className="py-2">{timeIn(site.timezone, r.window_starts_at)}</td>
                     </tr>
                   ))}
                 </tbody>

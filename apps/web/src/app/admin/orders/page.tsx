@@ -1,8 +1,7 @@
 import { listOrders, type OrderRow } from '@storage/api';
 import Link from 'next/link';
-import { formatCents } from '@storage/core';
+import { formatCents, OFFICE_TZ } from '@storage/core';
 import { requireTeam } from '@/lib/auth';
-import { UNIT_TZ } from '@/lib/time';
 import { CancelOrderForm } from './cancel-form';
 
 export const metadata = { title: 'Orders' };
@@ -19,7 +18,7 @@ const when = (iso: string) =>
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: UNIT_TZ,
+    timeZone: OFFICE_TZ,
   });
 
 /** A dispute, or a partial refund made in Stripe: what an admin still has to do about it. */

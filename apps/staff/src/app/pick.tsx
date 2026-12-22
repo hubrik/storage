@@ -1,12 +1,13 @@
 // Retrieval day: what to pull, in walking order by locker and shelf.
-import { getPickList, groupPickList, needsPulling, type PickRow } from '@storage/api';
+import { getPickList, groupPickList, needsPulling, siteLabel, type PickRow } from '@storage/api';
+import { dateIn } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
-import { todayAtUnit } from '@/lib/stops';
+import { useSite } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
 
 function addDays(date: string, days: number): string {
@@ -15,20 +16,59 @@ function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+function Toggle({
+  label,
+  on,
+  onPress,
+  grow,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  grow?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={{
+        flex: grow ? 1 : undefined,
+        minHeight: touch.staff,
+        paddingHorizontal: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: radii.md,
+        borderWidth: 2,
+        borderColor: on ? colors.ink : colors.borderStrong,
+        backgroundColor: on ? colors.ink : colors.white,
+      }}
+    >
+      <Text style={{ fontSize: 18, fontWeight: '700', color: on ? colors.white : colors.ink }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export default function PickList() {
-  const today = todayAtUnit();
-  const [date, setDate] = useState(today);
+  const { sites, site, choose, failed, reload: reloadSites } = useSite();
+  const [ahead, setAhead] = useState(0);
+  const siteId = site?.id;
+  // The day at the site, which can differ from the day where the phone is.
+  const date = site && addDays(dateIn(site.timezone), ahead);
   const [rows, setRows] = useState<PickRow[]>([]);
   const [error, setError] = useState<string>();
 
   const load = useCallback(async () => {
+    if (!siteId || !date) return;
     try {
-      setRows(await getPickList(supabase, date));
+      setRows(await getPickList(supabase, siteId, date));
       setError(undefined);
     } catch {
       setError('Could not load the pick list. Check the signal and try again.');
     }
-  }, [date]);
+  }, [siteId, date]);
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
@@ -45,37 +85,39 @@ export default function PickList() {
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <Heading>Pick list</Heading>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {[today, addDays(today, 1)].map((d, i) => (
-            <Pressable
-              key={d}
-              accessibilityRole="button"
-              accessibilityState={{ selected: date === d }}
-              onPress={() => setDate(d)}
-              style={{
-                flex: 1,
-                minHeight: touch.staff,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radii.md,
-                borderWidth: 2,
-                borderColor: date === d ? colors.ink : colors.borderStrong,
-                backgroundColor: date === d ? colors.ink : colors.white,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: '700',
-                  color: date === d ? colors.white : colors.ink,
+        {sites.length > 1 && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {sites.map((s) => (
+              <Toggle
+                key={s.id}
+                label={siteLabel(s, sites)}
+                on={s.id === siteId}
+                onPress={() => {
+                  setRows([]);
+                  choose(s.id);
                 }}
-              >
-                {i === 0 ? 'Today' : 'Tomorrow'}
-              </Text>
-            </Pressable>
+              />
+            ))}
+          </View>
+        )}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {['Today', 'Tomorrow'].map((label, days) => (
+            <Toggle
+              key={label}
+              label={label}
+              on={ahead === days}
+              onPress={() => setAhead(days)}
+              grow
+            />
           ))}
         </View>
         {error && <ErrorText>{error}</ErrorText>}
+        {failed && !site && (
+          <>
+            <ErrorText>Could not load your sites. Check the signal and try again.</ErrorText>
+            <Button label="Try again" onPress={() => void reloadSites()} />
+          </>
+        )}
         <Body muted>
           {rows.length === 0
             ? 'Nothing booked for collection.'
