@@ -24,9 +24,9 @@ union all select 'buyer_b', gen_random_uuid(), null;
 insert into ids select 'shelf', l.id, lb.code from public.locations l
 join public.labels lb on lb.target_id = l.id and lb.retired_at is null where l.name = 'A2 collection';
 insert into public.labels (code) values ('PKR88888'), ('PKR99999');
-insert into public.collection_windows (id, starts_at, ends_at, capacity) values
-  (:w1, now() + interval '2 days', now() + interval '2 days 2 hours', 5),
-  (:w2, now() + interval '3 days', now() + interval '3 days 2 hours', 1);
+insert into public.collection_windows (id, site_id, starts_at, ends_at, capacity) values
+  (:w1, '10000000-0000-4000-a000-000000000002', now() + interval '2 days', now() + interval '2 days 2 hours', 5),
+  (:w2, '10000000-0000-4000-a000-000000000002', now() + interval '3 days', now() + interval '3 days 2 hours', 1);
 
 -- Sites ---------------------------------------------------------------------------------------
 select tests.act_as(:maya);
@@ -53,7 +53,7 @@ select public.record_storefront_payment('cs_ui1', 'pi_ui1', (select id from ids 
 select public.record_storefront_payment('cs_ui2', 'pi_ui2', (select id from ids where k = 'board'), 22000,
   (select id from ids where k = 'buyer_b'), 'Bo Buyer', 'bo@ui.test', null);
 select is(public.buyer_order((select id from ids where k = 'buyer_a')) -> 'site',
-  '{"address":"601 Front St, Nelson","city":"Nelson","phone":"250-555-0177","email":"nelson@storage.test"}'::jsonb,
+  '{"name":"Nelson unit","timezone":"America/Vancouver","address":"601 Front St, Nelson","city":"Nelson","phone":"250-555-0177","email":"nelson@storage.test"}'::jsonb,
   'the buyer sees where to collect and who to ask');
 select ok((select body like '%unit in Nelson:' || E'\n' || '601 Front St, Nelson' || E'\n\n' || 'Book a collection time%'
   || '250-555-0177 or nelson@storage.test%' from public.emails where to_email = 'ann@ui.test'), 'and so does the receipt');
@@ -140,7 +140,7 @@ select is((public.handover_check('PKR99999') ->> 'amount_due')::int, 0, 'an owne
 select tests.act_as(:maya);
 select throws_ok(format($$ select public.keep_stored(%L) $$, (select id from ids where k = 'kayak')), '22023', null,
   'once pulled, it is too late');
-select public.book_collection('50000000-0000-4000-a000-0000000000a2', (select id from public.collection_slots() where spots_left > 0 limit 1),
+select public.book_collection('50000000-0000-4000-a000-0000000000a2', (select id from public.collection_slots((select id from ids where k = 'tires')) where spots_left > 0 limit 1),
   array[(select id from ids where k = 'tires')]);
 select public.keep_stored((select id from ids where k = 'tires'));
 select is((select status::text from public.collection_bookings where id = '50000000-0000-4000-a000-0000000000a2'), 'cancelled',

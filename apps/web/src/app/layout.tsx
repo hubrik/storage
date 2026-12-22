@@ -11,7 +11,8 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: { default: 'Storage.ai', template: '%s · Storage.ai' },
-  description: 'Storage and resale in Nelson, BC.',
+  description:
+    'Local storage and resale. We keep your things safe and sell what you no longer need.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

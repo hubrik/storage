@@ -15,6 +15,9 @@ import {
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
+/** The seeded site. */
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
+
 // Matches supabase/config.jsonc (local only).
 const WEBHOOK_SECRET = 'whsec_local_stand_in';
 const MAILPIT = 'http://127.0.0.1:55324';
@@ -289,6 +292,7 @@ describe('storefront', () => {
     const { data: win } = await svc
       .from('collection_windows')
       .insert({
+        site_id: SITE_ID,
         starts_at: start.toISOString(),
         ends_at: new Date(start.getTime() + 7_200_000).toISOString(),
         capacity: 5,

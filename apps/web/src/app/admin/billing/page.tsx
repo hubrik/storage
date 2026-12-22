@@ -7,10 +7,9 @@ import {
   type AdminStatement,
   type StatementStatus,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { dateIn, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { requireTeam } from '@/lib/auth';
-import { unitToday, UNIT_TZ } from '@/lib/time';
 import { AdjustmentForm, ChargeNowForm, MakeStatementsForm, PayoutDecision } from './forms';
 
 export const metadata = { title: 'Billing' };
@@ -33,7 +32,7 @@ const monthLabel = (period: string) =>
 
 function lastMonths(n: number): string[] {
   const out: string[] = [];
-  let p = previousMonth(unitToday());
+  let p = previousMonth(dateIn(OFFICE_TZ));
   for (let i = 0; i < n; i++) {
     out.push(p);
     p = previousMonth(p);
@@ -83,11 +82,11 @@ function StatementTable({ rows, caption }: { rows: AdminStatement[]; caption: st
                 {s.status === 'failed'
                   ? `${s.last_error ?? 'Failed'}${
                       s.next_attempt_at
-                        ? `; next try ${new Date(s.next_attempt_at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: UNIT_TZ })}`
+                        ? `; next try ${new Date(s.next_attempt_at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: OFFICE_TZ })}`
                         : '; no more tries'
                     }`
                   : s.status === 'paid' && s.paid_at
-                    ? `Paid ${new Date(s.paid_at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: UNIT_TZ })}`
+                    ? `Paid ${new Date(s.paid_at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: OFFICE_TZ })}`
                     : ''}
               </td>
             </tr>
@@ -230,7 +229,7 @@ export default async function BillingPage({
                       {new Date(p.created_at).toLocaleDateString('en-CA', {
                         month: 'short',
                         day: 'numeric',
-                        timeZone: UNIT_TZ,
+                        timeZone: OFFICE_TZ,
                       })}
                       {p.status === 'approved'
                         ? '. Approved; the transfer did not finish, approve again.'

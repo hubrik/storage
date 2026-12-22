@@ -10,7 +10,7 @@ import {
   type PayoutSummary,
   type Statement,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatCents, OFFICE_TZ } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
@@ -23,7 +23,6 @@ import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
-const TZ = 'America/Vancouver';
 const monthName = (period: string) =>
   new Date(`${period}T12:00:00Z`).toLocaleDateString('en-CA', {
     month: 'long',
@@ -31,7 +30,7 @@ const monthName = (period: string) =>
     timeZone: 'UTC',
   });
 const dayName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: TZ });
+  new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: OFFICE_TZ });
 const brandName = (brand: string) => brand.charAt(0).toUpperCase() + brand.slice(1);
 
 const BILL_STATUS: Record<Statement['status'], string> = {
