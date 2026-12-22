@@ -7,13 +7,14 @@ const input = 'min-h-10 rounded-lg border border-line-strong bg-white px-2 text-
 const button =
   'min-h-10 rounded-lg bg-ink px-3 text-sm font-semibold text-white disabled:opacity-60';
 
-export function AddWindowForm({ defaultDate }: { defaultDate: string }) {
+export function AddWindowForm({ siteId, defaultDate }: { siteId: string; defaultDate: string }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(addWindow, null);
   return (
     <form
       action={action}
       className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-4"
     >
+      <input type="hidden" name="site" value={siteId} />
       <label className="flex flex-col gap-1 text-sm font-semibold">
         Day
         <input type="date" name="date" defaultValue={defaultDate} required className={input} />

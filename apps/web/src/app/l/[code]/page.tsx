@@ -69,7 +69,7 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
     <Shell>
       <h1 className="font-display text-3xl font-bold">This is a Storage.ai label</h1>
       <p className="mt-2 text-muted">
-        {code ? `Label ${code}. ` : ''}It belongs to something kept at Storage.ai in Nelson, BC.
+        {code ? `Label ${code}. ` : ''}It belongs to something kept at Storage.ai.
       </p>
       <p className="mt-4">
         Found this item? Contact Storage.ai. Team members can{' '}

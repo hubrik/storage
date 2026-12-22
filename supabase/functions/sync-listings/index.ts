@@ -19,6 +19,8 @@ type Work = {
   description: string | null;
   price: number | null;
   photos: string[];
+  city: string | null;
+  ebay_location_key: string | null;
 };
 
 // How far back the first eBay poll looks, and the overlap between polls (repeats are ignored).
@@ -91,6 +93,8 @@ serve('sync-listings', async (req) => {
         await ebay.end(known);
       } else {
         if (!w.title || !w.price) throw new Error('Needs a name and a price.');
+        if (!w.ebay_location_key)
+          throw new Error('Its site has no eBay location. Set one in Locations.');
         const item = {
           itemId: w.item_id,
           title: w.title,
@@ -99,6 +103,8 @@ serve('sync-listings', async (req) => {
           photoUrls: photoBase
             ? w.photos.map((p) => `${photoBase}/storage/v1/object/public/listing-photos/${p}`)
             : [],
+          city: w.city,
+          locationKey: w.ebay_location_key,
         };
         done = w.external_id ? await ebay.update(item, known) : await ebay.publish(item, known);
       }

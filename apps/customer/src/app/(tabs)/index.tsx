@@ -60,7 +60,6 @@ export default function YourStuff() {
                 <BoxIcon size={26} color={colors.green} />
                 <Text style={styles.brand}>Storage.ai</Text>
               </View>
-              <Text style={styles.place}>Nelson, BC</Text>
             </View>
             {firstName && <Text style={styles.hi}>Hi {firstName},</Text>}
             <Text accessibilityRole="header" style={styles.h1}>
@@ -141,7 +140,6 @@ export default function YourStuff() {
 const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { fontFamily: type.heading, fontSize: 18, color: colors.ink },
-  place: { fontFamily: type.body, fontSize: 12, color: colors.muted },
   hi: { marginTop: 22, fontFamily: type.body, fontSize: 14, color: colors.muted },
   h1: { marginTop: 2, fontFamily: type.heading, fontSize: 32, lineHeight: 36, color: colors.ink },
   lede: { marginTop: 6, fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },

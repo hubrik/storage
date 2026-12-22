@@ -1,5 +1,5 @@
 import { getItem } from '@storage/api';
-import { CUSTOMER_STATUS_LABELS, formatCents } from '@storage/core';
+import { CUSTOMER_STATUS_LABELS, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/status-badge';
@@ -30,7 +30,7 @@ const PHOTO_LABELS: Record<string, string> = {
 const when = new Intl.DateTimeFormat('en-CA', {
   dateStyle: 'medium',
   timeStyle: 'short',
-  timeZone: 'America/Vancouver',
+  timeZone: OFFICE_TZ,
 });
 
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {

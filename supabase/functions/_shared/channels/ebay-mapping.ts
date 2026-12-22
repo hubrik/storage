@@ -10,7 +10,6 @@ export type EbayConfig = {
   fulfillmentPolicyId: string;
   paymentPolicyId: string;
   returnPolicyId: string;
-  merchantLocationKey: string;
 };
 
 export type EbayItemInput = {
@@ -19,6 +18,10 @@ export type EbayItemInput = {
   description: string | null;
   price: number;
   photoUrls: string[];
+  /** Where the buyer picks it up; left out of the text when the site has no city yet. */
+  city: string | null;
+  /** The site's inventory location on eBay. */
+  locationKey: string;
 };
 
 /** eBay titles are at most 80 characters. */
@@ -28,8 +31,8 @@ export function ebayTitle(title: string): string {
 }
 
 export function ebayDescription(item: EbayItemInput): string {
-  const lines = [item.description?.trim() || item.title.trim(), '', 'Pick up in Nelson, BC.'];
-  return lines.join('\n');
+  const text = item.description?.trim() || item.title.trim();
+  return item.city ? `${text}\n\nPick up in ${item.city}.` : text;
 }
 
 export function ebayMoney(cents: number): { value: string; currency: string } {
@@ -72,7 +75,7 @@ export function offerBody(item: EbayItemInput, config: EbayConfig, categoryId: s
       paymentPolicyId: config.paymentPolicyId,
       returnPolicyId: config.returnPolicyId,
     },
-    merchantLocationKey: config.merchantLocationKey,
+    merchantLocationKey: item.locationKey,
     pricingSummary: { price: ebayMoney(item.price) },
   };
 }

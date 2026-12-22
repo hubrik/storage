@@ -1,12 +1,12 @@
 // This month's bill: what storage costs, what sales took off, what is left to pay.
 import type { BillPreview } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatCents, OFFICE_TZ } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import { StyleSheet, Text, View } from 'react-native';
 import { type } from '@/lib/fonts';
 
 const monthName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-CA', { month: 'long', timeZone: 'America/Vancouver' });
+  new Date(iso).toLocaleDateString('en-CA', { month: 'long', timeZone: OFFICE_TZ });
 
 export function BillCard({ bill }: { bill: BillPreview }) {
   const parts: string[] = [];

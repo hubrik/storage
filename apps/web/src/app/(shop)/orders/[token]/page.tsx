@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getBuyerOrder } from '@storage/api';
-import { formatCents } from '@storage/core';
-import { windowLabel } from '@/lib/time';
+import { formatCents, OFFICE_TZ, windowLabel } from '@storage/core';
 import { publicClient } from '@/lib/supabase/public';
 import { BookForm } from './book-form';
 import { SiteAddress, SiteContact } from './pickup-site';
@@ -10,9 +9,9 @@ import { RefreshSoon } from './refresh';
 // The token is the buyer's secret: keep the page out of search engines and shared caches.
 export const metadata = { title: 'Your order', robots: { index: false, follow: false } };
 
-const date = (iso: string) =>
+const date = (iso: string, timeZone: string) =>
   new Date(iso).toLocaleDateString('en-CA', {
-    timeZone: 'America/Vancouver',
+    timeZone,
     month: 'long',
     day: 'numeric',
   });
@@ -68,6 +67,7 @@ export default async function OrderPage({
     );
   }
   const booking = order.booking;
+  const timeZone = order.site?.timezone ?? OFFICE_TZ;
   return (
     <main className="mx-auto max-w-xl px-5 py-12">
       <h1 className="font-display text-3xl font-bold">
@@ -85,7 +85,7 @@ export default async function OrderPage({
           <SiteAddress site={order.site} />
           {booking ? (
             <p className="mt-2">
-              Booked: <strong>{windowLabel(booking.starts_at, booking.ends_at)}</strong>
+              Booked: <strong>{windowLabel(booking, timeZone)}</strong>
               <br />
               Bring this page or your email.
             </p>
@@ -98,7 +98,7 @@ export default async function OrderPage({
               current={booking?.window_id}
               slots={slots.map((s) => ({
                 id: s.window_id,
-                label: windowLabel(s.starts_at, s.ends_at),
+                label: windowLabel(s, timeZone),
               }))}
             />
           ) : (
@@ -111,7 +111,7 @@ export default async function OrderPage({
         </section>
       )}
       <p className="mt-6 text-sm text-muted">
-        Changed your mind? You can return it until {date(order.return_window_ends_at)}.
+        Changed your mind? You can return it until {date(order.return_window_ends_at, timeZone)}.
         {order.state === 'handed_over' && order.site?.address
           ? ` Bring it back to ${order.site.address}.`
           : ''}

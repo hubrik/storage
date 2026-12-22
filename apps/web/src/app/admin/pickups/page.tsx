@@ -1,6 +1,6 @@
-import { listUpcomingPickups } from '@storage/api';
+import { listSites, listUpcomingPickups, siteLabel } from '@storage/api';
+import { dateIn, OFFICE_TZ } from '@storage/core';
 import { requireTeam } from '@/lib/auth';
-import { unitToday } from '@/lib/time';
 import { AssignForm } from './assign-form';
 
 export const metadata = { title: 'Pickups' };
@@ -15,8 +15,11 @@ const dayName = (iso: string) =>
 
 export default async function PickupsPage() {
   const { supabase } = await requireTeam();
+  const sites = await listSites(supabase);
+  // From the earliest "today" of any site, so none drops off early.
+  const today = sites.map((s) => dateIn(s.timezone)).sort()[0] ?? dateIn(OFFICE_TZ);
   const [pickups, driverRows] = await Promise.all([
-    listUpcomingPickups(supabase, unitToday()),
+    listUpcomingPickups(supabase, today),
     supabase
       .from('profiles')
       .select('id, full_name, email')
@@ -27,6 +30,10 @@ export default async function PickupsPage() {
     id: d.id,
     name: d.full_name ?? d.email ?? 'Team member',
   }));
+  const siteName = (id: string) => {
+    const site = sites.find((s) => s.id === id);
+    return site && sites.length > 1 ? siteLabel(site, sites) : null;
+  };
   const days = [...new Set(pickups.map((p) => p.pickup_date))];
 
   return (
@@ -56,6 +63,9 @@ export default async function PickupsPage() {
                           : `${scanned} of ${p.pickup_items.length} scanned`}
                       </p>
                     </div>
+                    {siteName(p.site_id) && (
+                      <p className="text-sm font-semibold">To {siteName(p.site_id)}</p>
+                    )}
                     <p className="text-sm">{p.address}</p>
                     {p.customer?.phone && <p className="text-sm text-muted">{p.customer.phone}</p>}
                     {p.notes && <p className="text-sm text-muted">Note: {p.notes}</p>}

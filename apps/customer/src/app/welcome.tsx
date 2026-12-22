@@ -13,7 +13,7 @@ const STEPS = [
     title: 'Welcome to Storage.ai',
     points: [
       'Book a pickup and list what we are collecting. A driver comes to your door.',
-      'We label and photograph everything, and store it at our unit in Nelson.',
+      'We label and photograph everything, and keep it safe in our storage.',
       'Every thing you store shows here, with its photo.',
     ],
   },
@@ -28,7 +28,7 @@ const STEPS = [
   {
     title: 'Bring things home any time',
     points: [
-      'Tap Bring home and pick a time to collect at the unit.',
+      'Tap Bring home and pick a time to collect it.',
       'Your bill comes once a month and is charged to your card. Add a card under Account.',
       'We will send a notification when things arrive, sell or are ready to collect.',
     ],

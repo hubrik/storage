@@ -101,16 +101,16 @@ select is((public.buyer_order((select id from ids where k = 'buyer_a')))->>'stat
 select is((public.buyer_order((select id from ids where k = 'buyer_b')))->>'state', 'refunded', 'a refunded buyer sees the refund');
 select is((public.buyer_order(gen_random_uuid()))->>'state', 'pending', 'an unknown link shows nothing yet');
 
-insert into public.collection_windows (id, starts_at, ends_at, capacity)
-values (:win, now() + interval '2 days', now() + interval '2 days 2 hours', 1);
-select ok(exists (select 1 from public.buyer_collection_slots() where window_id = :win), 'the buyer is offered the open time');
+insert into public.collection_windows (id, site_id, starts_at, ends_at, capacity)
+values (:win, '10000000-0000-4000-a000-000000000002', now() + interval '2 days', now() + interval '2 days 2 hours', 1);
+select ok(exists (select 1 from public.buyer_collection_slots((select id from ids where k = 'buyer_a')) where window_id = :win), 'the buyer is offered the open time');
 select lives_ok(format($$ select public.book_buyer_collection(%L, %L) $$, (select id from ids where k = 'buyer_a'), :win),
   'and books it');
 select lives_ok(format($$ select public.book_buyer_collection(%L, %L) $$, (select id from ids where k = 'buyer_a'), :win),
   'booking the same time twice is harmless');
 select is((select count(*)::int from public.collection_bookings where window_id = :win and status = 'booked'), 1,
   'one booking');
-select ok(not exists (select 1 from public.buyer_collection_slots() where window_id = :win), 'the time is now full');
+select ok(not exists (select 1 from public.buyer_collection_slots((select id from ids where k = 'buyer_a')) where window_id = :win), 'the time is now full');
 select throws_ok(format($$ select public.book_buyer_collection(%L, %L) $$, (select id from ids where k = 'buyer_b'), :win),
   '22023', null, 'a refunded buyer cannot book');
 select is(((public.buyer_order((select id from ids where k = 'buyer_a')))->'booking'->>'starts_at')::timestamptz,
@@ -119,7 +119,7 @@ select is(((public.buyer_order((select id from ids where k = 'buyer_a')))->'book
 -- Collection day: staff pull it and hand it over; the order is done.
 select set_config('request.jwt.claims', '', true);
 select tests.act_as(:staff);
-select ok(exists (select 1 from public.pick_list(((now() + interval '2 days') at time zone 'America/Vancouver')::date)
+select ok(exists (select 1 from public.pick_list('10000000-0000-4000-a000-000000000002', ((now() + interval '2 days') at time zone 'America/Vancouver')::date)
   where item_id = (select id from ids where k = 'board')), 'the snowboard is on the pick list');
 select lives_ok(format($$ select public.pull_item(%L, %L, 'PKA77777') $$, (select id from ids where k = 'board'),
   (select code from ids where k = 'collect_shelf')), 'staff pull it to the collection shelf');
