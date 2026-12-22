@@ -2,7 +2,7 @@
 -- refunded, the owner's credit and the commission are reversed, the thing is stored again for its
 -- owner (without a label, ready for a new one), and the owner is told. After the window, no return.
 begin;
-select plan(18);
+select plan(21);
 
 \set staff '''00000000-0000-4000-a000-000000000002'''
 \set maya  '''00000000-0000-4000-a000-000000000011'''
@@ -56,6 +56,14 @@ select is((select label_id from public.items where id = (select id from ids wher
   'without a label: staff give it a new one');
 select is((select coalesce(sum(amount), 0)::int from public.ledger_entries where ref_id = (select id from returned)), 0,
   'Maya''s credit and the commission are reversed');
+select is((select count(distinct available_at)::int from public.ledger_entries where ref_id = (select id from returned)), 1,
+  'from the same day as the sale, so a refunded sale is not money on its way');
+select is((select pending_credit from private.payout_position(:maya)), (select greatest(-coalesce(sum(amount), 0), 0)::int
+  from public.ledger_entries where customer_id = :maya and available_at > now()
+  and ref_id is distinct from (select id from returned)), 'Maya''s pending credit leaves the bike out');
+select is((select next_available_at from private.payout_position(:maya)), (select min(available_at)
+  from public.ledger_entries where customer_id = :maya and available_at > now() and amount < 0
+  and ref_id is distinct from (select id from returned)), 'nor is its date the next one to wait for');
 select ok(exists (select 1 from public.scan_events where item_id = (select id from ids where k = 'bike')
   and from_status = 'handed_over' and to_status = 'stored'), 'the return is in the bike''s history');
 select ok(exists (select 1 from public.emails where order_id = (select id from returned) and subject like '%was returned'),
