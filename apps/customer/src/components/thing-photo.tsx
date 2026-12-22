@@ -16,9 +16,9 @@ export function ThingPhoto({ photo, icon, color }: { photo?: Photo; icon: number
       transition={{ duration: 180, skipOnCacheHit: 'memory' }}
       cachePolicy="memory-disk"
       contentFit="cover"
-      // The name is written next to it.
+      // The name is written next to it. Not `alt`: on the web expo-image leaves that out.
       accessible={false}
-      alt=""
+      accessibilityLabel=""
       style={StyleSheet.absoluteFill}
     />
   );

@@ -96,6 +96,9 @@ test('the owner picks the main photo', async ({ page }) => {
     await thing(page, /Box of books/).click();
     // Staff's photo stands for it, not the one from the door.
     await expect(page.getByRole('button', { name: 'Main photo of Box of books' })).toBeVisible();
+    // Once the photos have loaded, screen readers are told to skip them: the name is next to them.
+    await expect(page.locator('img[alt=""]').first()).toBeAttached();
+    await expect(page.locator('img:not([alt])')).toHaveCount(0);
     await page.getByRole('button', { name: 'Photo of Box of books', exact: true }).click();
     expect(await axe(page)).toEqual([]);
     await page.getByRole('button', { name: 'Use as the main photo' }).click();
