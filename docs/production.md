@@ -89,7 +89,7 @@ Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point 
 
 - [ ] **Agreement:** publish the lawyer's text of both documents, with "draft" turned off.
 - [ ] **Settings:** prices, selling fee, lowest price, return window, saved card, email for privacy questions.
-- [ ] **Locations:** the real address, city, phone and email. Then bins, shelves and labels.
+- [ ] **Locations:** each site's real address, city, phone, email, time zone and pickup day. A site opens to customers once it has a time zone. Then bins, shelves and labels.
 - [ ] Collection times for the first weeks.
 
 ## 7. Check it from the outside
