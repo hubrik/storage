@@ -15,6 +15,8 @@ Run from the repo root.
 | `pnpm db:reset`                               | Re-run all migrations and `supabase/seed.sql`                                                                                   |
 | `pnpm db:test`                                | pgTAP tests in `supabase/tests`                                                                                                 |
 | `pnpm db:restore-check [dump]`                | Dump (or take a dump file), restore into a scratch DB on the local stack, compare row counts                                    |
+| `scripts/backup.sh`                           | Off-site copy of a hosted project: database and photos (`docs/production.md`)                                                   |
+| `node scripts/preflight.mjs`                  | Checks a hosted environment from the outside, read only, before going live                                                      |
 | `pnpm gen:types`                              | Regenerate `packages/api/src/database.types.ts`; run after every migration                                                      |
 | `pnpm env:local`                              | Write `apps/*/.env.local` from the running local stack                                                                          |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test`  | Across every workspace, through Turborepo                                                                                       |
@@ -35,6 +37,7 @@ Staging: Supabase project `storage-staging` (`klsgitfddgurpihydyke`, ca-central-
 Stripe: test mode only. Locally the edge functions call a stand-in for the Stripe API on port 55398 (run by the API integration tests); keys and the stand-in URL are in `supabase/config.jsonc`. Never put a live key anywhere.
 eBay: sandbox only. Locally `sync-listings` calls a stand-in for eBay's Sell APIs on port 55397 (run by the API integration tests); setup steps for the real sandbox are in `docs/decisions.md` (Phase 7). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
 Sentry: off unless `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN` or the `SENTRY_DSN` edge secret is set. Edge functions start with `serve(name, handler)` from `_shared/sentry.ts`, not `Deno.serve`.
+Production: not set up yet; steps and backups are in `docs/production.md`.
 App store builds: `eas.json` in each Expo app (development, preview, production profiles). Staff guide: `docs/staff-guide.md`.
 Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`. The seed also books Jordan a pickup on the next pickup day and opens collection times over the next week.
 
