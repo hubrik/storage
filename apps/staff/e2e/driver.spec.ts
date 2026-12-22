@@ -80,7 +80,7 @@ async function todaysPickup() {
   await svc.from('pickups').update({ pickup_date: today, driver_id: DRIVER_ID }).eq('id', pickupId);
   const codes = [newCode(), newCode()];
   await svc.from('labels').insert(codes.map((code) => ({ code })));
-  return { pickupId, things, codes, name };
+  return { pickupId, things, codes, name, email };
 }
 
 test('the driver labels, photographs and signs off a pickup at the door', async ({ page }) => {
@@ -242,6 +242,99 @@ test('staff label a new bin, receive a pickup into it and take the shop photo', 
       { timeout: 30_000 },
     )
     .toBe(2);
+});
+
+test('look up says where a thing is and whose; hand over asks before it goes', async ({ page }) => {
+  const { pickupId, things, codes, name, email } = await todaysPickup();
+  const svc = admin();
+  const as = async (who: string) => {
+    const db = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+      auth: { persistSession: false },
+    });
+    const { error } = await db.auth.signInWithPassword({ email: who, password: 'password123' });
+    if (error) throw error;
+    return async (fn: string, args: object) => {
+      const { error } = await db.rpc(fn, args);
+      if (error) throw error;
+    };
+  };
+  const labelOf = async (place: string) => {
+    const { data: location } = await svc.from('locations').select('id').eq('name', place).single();
+    const { data } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_id', location!.id)
+      .is('retired_at', null)
+      .single();
+    return data!.code as string;
+  };
+
+  // Collected at the door, stored in a bin, then asked for and pulled to the collection shelf.
+  const driver = await as(DRIVER);
+  for (const [i, thing] of things.entries())
+    await driver('door_scan', {
+      p_pickup_id: pickupId,
+      p_item_id: thing.id,
+      p_label_code: codes[i],
+    });
+  await driver('sign_off_pickup', { p_pickup_id: pickupId, p_name: name, p_count: 2 });
+  const staff = await as('staff@storage.test');
+  // A bin of its own: a bin that someone else rents is refused.
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const { data: bin } = await svc
+    .from('locations')
+    .insert({ parent_id: shelf!.id, kind: 'bin', name: `H-${Date.now().toString(36)}` })
+    .select()
+    .single();
+  const binCode = newCode();
+  await svc.from('labels').insert({
+    code: binCode,
+    target_type: 'bin',
+    target_id: bin!.id,
+    assigned_at: new Date().toISOString(),
+  });
+  await staff('receive_item', { p_container_code: binCode, p_item_code: codes[0] });
+  const start = new Date(Date.now() + 48 * 3_600_000);
+  const { data: win } = await svc
+    .from('collection_windows')
+    .insert({
+      starts_at: start.toISOString(),
+      ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
+      capacity: 1,
+    })
+    .select()
+    .single();
+  const customer = await as(email);
+  await customer('book_collection', {
+    p_booking_id: randomUUID(),
+    p_window_id: win!.id,
+    p_item_ids: [things[0]!.id],
+  });
+  await staff('pull_item', {
+    p_item_id: things[0]!.id,
+    p_shelf_code: await labelOf('A2 collection'),
+  });
+
+  await ignoreCameraLabels(page);
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await typeCode(page, codes[0]!);
+  await expect(page.getByText(`Belongs to ${name}`)).toBeVisible();
+  await expect(page.getByText(/^Where: Shelf A2 collection, Locker A, /)).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await page.getByRole('button', { name: 'Hand over' }).click();
+  await typeCode(page, codes[0]!);
+  await expect(page.getByText(things[0]!.title, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Belongs to ${name}`)).toBeVisible();
+  await expect(page.getByText('Nothing to pay.')).toBeVisible();
+  const itemStatus = async () =>
+    (await svc.from('items').select('status').eq('id', things[0]!.id).single()).data?.status;
+  // Scanning alone hands nothing over.
+  expect(await itemStatus()).toBe('ready');
+  await page.getByRole('button', { name: 'Hand over' }).click();
+  await expect(page.getByText(`Handed over: ${things[0]!.title}`)).toBeVisible();
+  expect(await itemStatus()).toBe('returned');
 });
 
 test('a sold thing can be pulled from the pick list', async ({ page }) => {

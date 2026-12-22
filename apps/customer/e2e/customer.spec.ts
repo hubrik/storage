@@ -27,6 +27,13 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
+  // What is typed is kept, whichever button closes the screen.
+  const notes = `Two poles, ${Date.now().toString(36)}`;
+  await page.getByLabel('Notes for buyers').fill(notes);
+  await page.getByRole('button', { name: 'Keep it stored' }).click();
+  await page.getByRole('button', { name: /4-person tent/ }).click();
+  await expect(page.getByLabel('Notes for buyers')).toHaveValue(notes);
+
   await page.getByRole('radio', { name: /Sell it/ }).click();
   // A price kept from an earlier sale is offered again; otherwise $50.
   const confirm = page.getByRole('button', { name: /^Sell it for \$/ });
@@ -41,6 +48,13 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
   await expect(
     page.getByText(`You get ${dollars(price * 70)} after the 30% selling fee`),
   ).toBeVisible();
+  // A price can be typed, and an empty one cannot be used.
+  const typed = page.getByLabel('Your price', { exact: true });
+  await typed.fill('');
+  await expect(page.getByRole('button', { name: 'Type a price first' })).toBeDisabled();
+  await typed.fill('37.50');
+  await expect(page.getByRole('button', { name: 'Sell it for $37.50' })).toBeVisible();
+  await typed.fill(String(price));
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: `Sell it for $${price}` }).click();
 
@@ -61,17 +75,23 @@ test('book a pickup, add to it, cancel it', async ({ page }) => {
   await expect(heading).toBeVisible();
   if ((await heading.textContent()) === 'Your pickup') {
     await page.getByRole('button', { name: 'Cancel this pickup' }).click();
+    await page.getByRole('button', { name: 'Yes, cancel it' }).click();
     await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
   }
-  await page.getByRole('radio').first().click();
+  // Things kept from an earlier run.
+  const remove = page.getByRole('button', { name: /^Remove / });
+  while (await remove.count()) await remove.first().click();
   await page.getByLabel('Street address').fill('12 Baker St, Nelson');
   await page.getByLabel('Name of a thing').fill('Skis');
   await page.getByRole('radio', { name: 'Large' }).click();
   await page.getByRole('button', { name: 'Add to the list' }).click();
+  // Typed but not added: it still counts.
   await page.getByLabel('Name of a thing').fill('Lamp');
-  await page.getByRole('button', { name: 'Add to the list' }).click();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Book pickup of 2 things' }).click();
+  await expect(page.getByText('Pick a day.')).toBeInViewport();
+  await page.getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Book pickup of 2 things' }).click();
 
   await expect(page.getByRole('heading', { name: 'Your pickup' })).toBeVisible();
@@ -80,10 +100,17 @@ test('book a pickup, add to it, cancel it', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Cancel this pickup' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.getByRole('heading', { name: 'Your pickup' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel this pickup' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel it' }).click();
   await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
+  // The list is there for next time.
+  await expect(page.getByRole('button', { name: 'Remove Lamp' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove Skis' })).toBeVisible();
 });
 
-test('bring something home at a booked time', async ({ page }) => {
+test('bring something home at a booked time, change the time, then keep it', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: /^Stored · / }).click();
   // Any stored thing except the tent, which the selling test uses.
@@ -99,9 +126,22 @@ test('bring something home at a booked time', async ({ page }) => {
   await slot.click();
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: 'Book this time' }).click();
+  await page.getByRole('button', { name: 'Yes, book it' }).click();
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
   await page.getByRole('button', { name: /^Coming home · / }).click();
-  await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(name) }).click();
+
+  await page.getByRole('button', { name: 'Change time' }).click();
+  await page
+    .getByRole('radio', { name: /spots? left/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Change to this time' }).click();
+  await expect(page.getByText('Your time is changed.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Keep it stored instead' }).click();
+  await expect(page.getByText(`${name} stays stored.`)).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Keep it stored/ })).toBeVisible();
 });
 
 test('account: card, money from sales and past bills', async ({ page }) => {

@@ -648,30 +648,42 @@ export type Database = {
       };
       locations: {
         Row: {
+          address: string | null;
+          city: string | null;
           created_at: string;
+          email: string | null;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
           name: string;
           parent_id: string | null;
+          phone: string | null;
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
         };
         ComputedFields: never;
         Insert: {
+          address?: string | null;
+          city?: string | null;
           created_at?: string;
+          email?: string | null;
           id?: string;
           kind: Database['public']['Enums']['location_kind'];
           name: string;
           parent_id?: string | null;
+          phone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
         Update: {
+          address?: string | null;
+          city?: string | null;
           created_at?: string;
+          email?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['location_kind'];
           name?: string;
           parent_id?: string | null;
+          phone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
@@ -1571,6 +1583,7 @@ export type Database = {
           description: string | null;
           id: string;
           photos: string[];
+          pickup_city: string | null;
           price: number | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           title: string | null;
@@ -1581,6 +1594,7 @@ export type Database = {
           description?: string | null;
           id?: string | null;
           photos?: never;
+          pickup_city?: never;
           price?: number | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
           title?: string | null;
@@ -1590,6 +1604,7 @@ export type Database = {
           description?: string | null;
           id?: string | null;
           photos?: never;
+          pickup_city?: never;
           price?: number | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
           title?: string | null;
@@ -2088,6 +2103,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      handover_check: { Args: { p_item_code: string }; Returns: Json };
       hit_rate_limit: {
         Args: { p_key: string; p_max: number; p_seconds: number };
         Returns: boolean;
@@ -2101,6 +2117,29 @@ export type Database = {
           p_size: Database['public']['Enums']['size_category'];
           p_title?: string;
         };
+        Returns: {
+          created_at: string;
+          description: string | null;
+          floor_price: number | null;
+          id: string;
+          label_id: string | null;
+          list_price: number | null;
+          location_id: string | null;
+          owner_id: string;
+          size_category: Database['public']['Enums']['size_category'] | null;
+          status: Database['public']['Enums']['item_status'];
+          title: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'items';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      keep_stored: {
+        Args: { p_item_id: string };
         Returns: {
           created_at: string;
           description: string | null;
@@ -2196,6 +2235,24 @@ export type Database = {
         Returns: undefined;
       };
       move_bin_to_shelf: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
+      move_collection: {
+        Args: { p_booking_id: string; p_window_id: string };
+        Returns: {
+          created_at: string;
+          customer_id: string | null;
+          id: string;
+          order_id: string | null;
+          status: Database['public']['Enums']['booking_status'];
+          updated_at: string;
+          window_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       move_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_to_location_id: string };
         Returns: {

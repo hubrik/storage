@@ -19,7 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: item.title,
     description:
-      item.description ?? `${item.title}, ${formatCents(item.price)}. Pick up in Nelson, BC.`,
+      item.description ??
+      `${item.title}, ${formatCents(item.price)}. ${item.pickup_city ? `Pick up in ${item.pickup_city}.` : 'Local pickup.'}`,
     alternates: { canonical: `${env.NEXT_PUBLIC_SITE_URL}/items/${item.id}` },
     openGraph: {
       title: item.title,
@@ -81,7 +82,10 @@ export default async function ItemPage({ params }: Props) {
           {item.description && <p className="mt-4 whitespace-pre-line">{item.description}</p>}
           <BuyButton itemId={item.id} price={price} />
           <ul className="mt-6 space-y-1 text-sm text-muted">
-            <li>Pick it up at our unit in Nelson at a time you book after paying.</li>
+            <li>
+              Pick it up at our unit{item.pickup_city ? ` in ${item.pickup_city}` : ''} at a time
+              you book after paying.
+            </li>
             {returns && <li>Return it within {returns} for a full refund.</li>}
           </ul>
         </div>

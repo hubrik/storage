@@ -140,6 +140,21 @@ export async function cancelCollection(db: StorageClient, bookingId: string) {
   if (error) fail(error);
 }
 
+/** Change the time of a booking; a time that turns out to be full leaves the old one in place. */
+export async function moveCollection(db: StorageClient, bookingId: string, windowId: string) {
+  const { error } = await db.rpc('move_collection', {
+    p_booking_id: bookingId,
+    p_window_id: windowId,
+  });
+  if (error) fail(error);
+}
+
+/** Undo "bring it home" before staff pull it. Gives up its collection time too. */
+export async function keepStored(db: StorageClient, itemId: string) {
+  const { error } = await db.rpc('keep_stored', { p_item_id: itemId });
+  if (error) fail(error);
+}
+
 export const bookingSchema = z.object({
   id: z.uuid(),
   status: z.enum(['booked', 'completed', 'cancelled']),
@@ -214,12 +229,12 @@ export async function getPickList(db: StorageClient, date: string): Promise<Pick
   return z.array(pickRowSchema).parse(data);
 }
 
-/** Group a pick list by locker, then shelf, keeping walking order. */
 /** Still to be pulled: asked for, or sold and not yet on the collection shelf. */
 export function needsPulling(row: Pick<PickRow, 'status' | 'place_kind'>): boolean {
   return row.status === 'return_requested' || (row.status === 'sold' && row.place_kind !== 'shelf');
 }
 
+/** Group a pick list by locker, then shelf, keeping walking order. */
 export function groupPickList(
   rows: readonly PickRow[],
 ): { locker: string; shelves: { shelf: string; rows: PickRow[] }[] }[] {
@@ -248,6 +263,26 @@ export async function pullItem(
     p_new_label_code: newLabelCode,
   });
   if (error) fail(error);
+}
+
+export const handoverCheckSchema = z.object({
+  item_id: z.uuid(),
+  title: z.string().nullable(),
+  for_name: z.string().nullable(),
+  /** True for someone who bought it, false for its owner. */
+  buyer: z.boolean(),
+  amount_due: z.number().int(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+  photo_path: z.string().nullable(),
+});
+export type HandoverCheck = z.infer<typeof handoverCheckSchema>;
+
+/** What to check at the counter before handing a thing over. Changes nothing. */
+export async function checkHandover(db: StorageClient, itemCode: string): Promise<HandoverCheck> {
+  const { data, error } = await db.rpc('handover_check', { p_item_code: itemCode });
+  if (error) fail(error);
+  return handoverCheckSchema.parse(data);
 }
 
 export async function handOver(db: StorageClient, itemCode: string) {

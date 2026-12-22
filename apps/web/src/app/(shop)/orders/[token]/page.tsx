@@ -4,6 +4,7 @@ import { formatCents } from '@storage/core';
 import { windowLabel } from '@/lib/time';
 import { publicClient } from '@/lib/supabase/public';
 import { BookForm } from './book-form';
+import { SiteAddress, SiteContact } from './pickup-site';
 import { RefreshSoon } from './refresh';
 
 // The token is the buyer's secret: keep the page out of search engines and shared caches.
@@ -15,6 +16,12 @@ const date = (iso: string) =>
     month: 'long',
     day: 'numeric',
   });
+
+const REFUND_REASONS = {
+  already_sold: 'Someone else bought it a moment before you, so we sent your money back.',
+  returned: 'You returned it.',
+  cancelled: 'We cancelled this order before it was collected.',
+};
 
 export default async function OrderPage({
   params,
@@ -49,9 +56,14 @@ export default async function OrderPage({
       <main className="mx-auto max-w-xl px-5 py-16">
         <h1 className="font-display text-3xl font-bold">Your payment is refunded</h1>
         <p className="mt-2">
-          {order.amount ? `We refunded ${formatCents(order.amount)} in full. ` : ''}It reaches your
-          card in 5 to 10 days. This usually means someone else bought it a moment before you.
+          {order.title ? <strong>{order.title}. </strong> : null}
+          {order.why ? REFUND_REASONS[order.why] : null}
         </p>
+        <p className="mt-2">
+          {order.amount ? `We refunded ${formatCents(order.amount)} in full. ` : ''}It reaches your
+          card in 5 to 10 days.
+        </p>
+        <SiteContact site={order.site} />
       </main>
     );
   }
@@ -70,10 +82,12 @@ export default async function OrderPage({
       {order.state === 'paid' && (
         <section className="mt-8 rounded-xl border border-line bg-white p-5">
           <h2 className="font-display text-xl font-bold">Collect it at our unit</h2>
+          <SiteAddress site={order.site} />
           {booking ? (
             <p className="mt-2">
-              Booked: <strong>{windowLabel(booking.starts_at, booking.ends_at)}</strong>. Bring this
-              page or your email.
+              Booked: <strong>{windowLabel(booking.starts_at, booking.ends_at)}</strong>
+              <br />
+              Bring this page or your email.
             </p>
           ) : (
             <p className="mt-2">Book a time and we will have it ready at the front.</p>
@@ -98,7 +112,13 @@ export default async function OrderPage({
       )}
       <p className="mt-6 text-sm text-muted">
         Changed your mind? You can return it until {date(order.return_window_ends_at)}.
+        {order.state === 'handed_over' && order.site?.address
+          ? ` Bring it back to ${order.site.address}.`
+          : ''}
       </p>
+      <div className="text-sm text-muted">
+        <SiteContact site={order.site} />
+      </div>
     </main>
   );
 }

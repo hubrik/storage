@@ -13,6 +13,7 @@ export const storefrontItemSchema = z.object({
   size_category: z.string().nullable(),
   updated_at: z.string(),
   photos: z.array(z.string()),
+  pickup_city: z.string().nullish(),
 });
 export type StorefrontItem = z.infer<typeof storefrontItemSchema>;
 
@@ -69,12 +70,22 @@ const bookingSchema = z.object({
   starts_at: z.string(),
   ends_at: z.string(),
 });
+/** Where to collect, from the site the thing is kept at. Any part can still be missing. */
+export const pickupSiteSchema = z.object({
+  address: z.string().nullable(),
+  city: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+});
+export type PickupSite = z.infer<typeof pickupSiteSchema>;
 export const buyerOrderSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('pending') }),
   z.object({
     state: z.literal('refunded'),
     amount: z.number().int().optional(),
     title: z.string().nullable().optional(),
+    why: z.enum(['already_sold', 'returned', 'cancelled']).nullish(),
+    site: pickupSiteSchema.nullish(),
   }),
   z.object({
     state: z.enum(['paid', 'handed_over']),
@@ -84,6 +95,7 @@ export const buyerOrderSchema = z.discriminatedUnion('state', [
     buyer_name: z.string().nullable(),
     return_window_ends_at: z.string(),
     booking: bookingSchema.nullable(),
+    site: pickupSiteSchema.nullish(),
   }),
 ]);
 export type BuyerOrder = z.infer<typeof buyerOrderSchema>;
