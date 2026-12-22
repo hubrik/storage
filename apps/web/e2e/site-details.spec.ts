@@ -39,7 +39,7 @@ test('a site gets an address; its buyers see it, and why they were refunded', as
     .single();
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/items/${item!.id}`);
-  await expect(visitor.getByText(/our unit in Nelson/)).toBeVisible();
+  await expect(visitor.getByText('Collect it in Nelson')).toBeVisible();
 
   // Bought through the shop's own sale path.
   const buy = async () => {
