@@ -159,7 +159,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
 test('money: this month, card, money from sales and past bills', async ({ page }) => {
   await signIn(page);
   await page.getByRole('tab', { name: 'Money' }).click();
-  await expect(page.getByText(/to pay/)).toBeVisible();
+  await expect(page.getByText(/^to pay/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Card for your bill' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Add a card|Change card/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Money from your sales' })).toBeVisible();
@@ -181,11 +181,11 @@ test('shop: things other customers sell, never your own', async ({ page }) => {
   try {
     await signIn(page);
     await page.getByRole('tab', { name: 'Shop' }).click();
-    const card = page.getByRole('button', { name: /Camping stove/ });
+    const card = page.getByRole('button', { name: /^Camping stove/ });
     await expect(card).toContainText('$55');
-    // Maya's snowboard is for sale too, but it is hers.
-    const shown = page.getByRole('button', { name: /Snowboard and bindings/ });
-    await expect(shown.filter({ visible: true })).toHaveCount(0);
+    // Maya's snowboard is for sale too, but it is hers. The Stuff tab stays loaded underneath; its
+    // cards start with their status, the shop's with the name.
+    await expect(page.getByRole('button', { name: /^Snowboard and bindings/ })).toHaveCount(0);
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
 
