@@ -50,6 +50,8 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   // The privacy policy can be read before signing in.
   await page.getByRole('button', { name: 'Privacy policy' }).click();
   await expect(page.getByText('This is a draft for testing.')).toBeVisible();
+  // It becomes a dialog once it has finished sliding in.
+  await expect(page.getByRole('dialog')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByLabel('Email').fill(email);
