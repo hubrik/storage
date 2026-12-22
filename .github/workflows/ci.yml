@@ -42,6 +42,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The Supabase CLI is a pinned dev dependency, so CI and laptops run the same version.
       - run: pnpm exec supabase start -x studio,imgproxy,vector,logflare
       - run: pnpm db:test
       - name: Generated types match the migrations
