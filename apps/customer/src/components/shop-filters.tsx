@@ -51,7 +51,7 @@ export function Pill({
   );
 }
 
-const toggled = <T,>(all: T[], one: T) =>
+export const toggled = <T,>(all: T[], one: T) =>
   all.includes(one) ? all.filter((x) => x !== one) : [...all, one];
 const dollars = (cents?: number) => (cents == null ? '' : String(cents / 100));
 
@@ -185,7 +185,8 @@ export function ShopFilterSheet({
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+/** Choices under a heading. */
+export function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View role="group" aria-label={title} style={{ gap: 10 }}>
       <Text style={styles.title}>{title}</Text>

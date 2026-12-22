@@ -22,10 +22,11 @@ async function removePhotos(db: Db, customerId: string) {
       .limit(100);
     if (error) throw new Error(error.message);
     if (data.length === 0) return;
-    const paths = data.map((p) => p.storage_path as string);
+    const full = data.map((p) => p.storage_path as string);
+    // Both buckets hold a small copy next to each photo.
+    const paths = [...full, ...full.map(smallPathOf)];
     for (const bucket of ['listing-photos', 'item-photos']) {
-      const all = bucket === 'listing-photos' ? [...paths, ...paths.map(smallPathOf)] : paths;
-      const gone = await db.storage.from(bucket).remove(all);
+      const gone = await db.storage.from(bucket).remove(paths);
       if (gone.error) throw gone.error;
     }
     const deleted = await db

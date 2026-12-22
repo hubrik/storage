@@ -584,6 +584,43 @@ describe('storefront', () => {
     expect((await fetch(publicUrl(`${path}.small.jpg`))).status).toBeGreaterThanOrEqual(400);
   }, 90_000);
 
+  it('owners get a private small copy of each photo, for sale or not', async () => {
+    const { itemId } = await thingForSale(`Chest ${Date.now().toString(36)}`);
+    const svc = serviceClient();
+    const [width, height] = [1200, 1600];
+    const data = Buffer.alloc(width * height * 4, 120);
+    const path = `${itemId}/${randomUUID()}.jpg`;
+    const bytes = jpegJs.encode({ width, height, data }, 70).data;
+    const photos = svc.storage.from('item-photos');
+    expect((await photos.upload(path, bytes, { contentType: 'image/jpeg' })).error).toBeNull();
+    // A door photo never goes to the shop.
+    const row = await svc
+      .from('item_photos')
+      .insert({ item_id: itemId, storage_path: path, kind: 'door_verification' });
+    expect(row.error).toBeNull();
+    const thumb = async () =>
+      (await svc.from('item_photos').select('thumb_path').eq('storage_path', path).single()).data!
+        .thumb_path;
+    await expect
+      .poll(
+        async () => {
+          await callFunction('publish-listing-photos', {}, SECRET_KEY);
+          return thumb();
+        },
+        { timeout: 60_000, interval: 500 },
+      )
+      .toBe(`${path}.small.jpg`);
+    const small = await photos.download(`${path}.small.jpg`);
+    const picture = jpegJs.decode(Buffer.from(await small.data!.arrayBuffer()));
+    expect([picture.width, picture.height]).toEqual([480, 640]);
+    // Nobody can open it without a link of their own.
+    const open = `${API_URL}/storage/v1/object/public`;
+    for (const bucket of ['item-photos', 'listing-photos'])
+      expect((await fetch(`${open}/${bucket}/${path}.small.jpg`)).status).toBeGreaterThanOrEqual(
+        400,
+      );
+  }, 90_000);
+
   it('a caller opening many checkouts is slowed down', async () => {
     const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}, ${Date.now()}`;
     const open = () =>

@@ -28,6 +28,7 @@ import { useSession } from '@/lib/session';
 import { serverUrl, supabase } from '@/lib/supabase';
 
 const PAGE = 24;
+const open = (id: string) => router.push({ pathname: '/shop/[id]', params: { id } });
 /** The most the shop gives at once. */
 const MOST = 96;
 
@@ -215,15 +216,18 @@ export default function Shop() {
         }
         renderItem={({ item }) => (
           <ThingCard
+            id={item.id}
             name={item.title}
             meta={`${formatCents(item.price)} · ${conditionInfo(item.condition).label}`}
             note={several && item.pickup_city ? `Collect in ${item.pickup_city}` : undefined}
             photo={
-              item.small_photos[0] ? listingPhotoUrl(serverUrl, item.small_photos[0]) : undefined
+              item.small_photos[0]
+                ? { url: listingPhotoUrl(serverUrl, item.small_photos[0]) }
+                : undefined
             }
             fg={statusColors.for_sale.fg}
             bg={statusColors.for_sale.bg}
-            onPress={() => router.push({ pathname: '/shop/[id]', params: { id: item.id } })}
+            onOpen={open}
           />
         )}
       />

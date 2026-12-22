@@ -1,5 +1,5 @@
 // Keeps the public listing-photos bucket to exactly the photos of things for sale, each with a small
-// copy for lists.
+// copy for lists; and makes a private small copy of every photo, for its owner's own list.
 import jpeg from 'npm:jpeg-js@0.4.4';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { shrink, smallPathOf } from './shrink.ts';
@@ -74,6 +74,38 @@ export async function syncListingPhotos(db: SupabaseClient, shrinkAtMost = 0) {
     } catch (e) {
       result.failed++;
       console.error('listing photos', w.storage_path, e);
+    }
+  }
+  return result;
+}
+
+/** Small copies for owners, in the private bucket. The shop's go first: this gets what time is left. */
+export async function makeThumbs(db: SupabaseClient, atMost: number) {
+  const result = { made: 0, failed: 0 };
+  if (atMost <= 0) return result;
+  const work = await db.rpc('photo_thumb_work', { p_limit: 20 });
+  if (work.error) throw new Error(work.error.message);
+  const photos = db.storage.from('item-photos');
+  for (const w of work.data as { photo_id: string; storage_path: string }[]) {
+    if (result.made >= atMost) break;
+    try {
+      const file = await photos.download(w.storage_path);
+      if (file.error) throw file.error;
+      const small = smallCopy(new Uint8Array(await file.data.arrayBuffer()));
+      const path = small ? smallPathOf(w.storage_path) : w.storage_path;
+      if (small) {
+        const up = await photos.upload(path, small, { upsert: true, contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+      }
+      const marked = await db.rpc('mark_photo_thumb', {
+        p_photo_id: w.photo_id,
+        p_thumb_path: path,
+      });
+      if (marked.error) throw marked.error;
+      result.made++;
+    } catch (e) {
+      result.failed++;
+      console.error('small photos', w.storage_path, e);
     }
   }
   return result;

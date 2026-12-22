@@ -345,6 +345,15 @@ Accepted for the pilot, not changed:
 - **Lists load a small copy of each photo** (640 px at most, about a tenth of the size). The job that publishes photos makes it, two a minute, because one takes over half a second of the two a function may use. Until it is ready, or if a file cannot be read, lists show the full photo.
 - **The app keeps your place** in the Shop list after looking at a thing, up to 96 things.
 
+## Stuff, step 1: find (December 2026)
+
+- **Your own things are searched on the phone, not in the database.** A customer has hundreds of things at most, and they are already loaded, so results follow every letter. The shop's search stays in the database. Both read words the same way (every word must match: as it is, then as a part, then as a misspelling) and share one list of words that mean the same (`same_words()`).
+- **Owners set the category and brand of anything they store,** until staff have checked it for the shop. Most stored things have no category yet, so the filters include "No category yet" and "Details missing".
+- **The main photo** is the one the owner picks, or else a listing photo, one from intake, their own, and last the one from the door. The choice is kept on the photo (`item_photos.is_main`), not as a link from `items`: a second link between the two tables would break "a thing with its photos" requests, also in apps already installed. The shop does not use it.
+- **Every photo gets a small private copy** (`thumb_path`), made by the same job as the shop's, with the shop first: two photos a minute in all. Until then the list shows the full one. The phone keeps photos it has shown, and drops them on sign-out.
+- **"Stored over 6 months"** counts from the day the thing was added, because nothing records when someone last looked at or used it.
+- **Photos first, then the view and order used last,** kept on the phone.
+
 ## Money and Shop tabs in the customer app (December 2026)
 
 - **Everything about money is under Money:** this month's bill (moved from Stuff), the card, payouts and past bills (moved from Account). Account keeps contact details, feedback, the agreement, sign out and deleting the account. Emails and messages that said "go to Account" now say Money.

@@ -35,5 +35,5 @@ export function shrink(from: Picture, maxEdge: number): Picture {
   return { width, height, data };
 }
 
-/** Where a listing photo's small copy is, in the same bucket. */
+/** Where a photo's small copy is, in the same bucket as the photo. */
 export const smallPathOf = (path: string) => `${path}.small.jpg`;

@@ -389,11 +389,13 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           id: string;
+          is_main: boolean;
           item_id: string;
           kind: Database['public']['Enums']['photo_kind'];
           published_at: string | null;
           small_path: string | null;
           storage_path: string;
+          thumb_path: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -401,22 +403,26 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_main?: boolean;
           item_id: string;
           kind: Database['public']['Enums']['photo_kind'];
           published_at?: string | null;
           small_path?: string | null;
           storage_path: string;
+          thumb_path?: string | null;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_main?: boolean;
           item_id?: string;
           kind?: Database['public']['Enums']['photo_kind'];
           published_at?: string | null;
           small_path?: string | null;
           storage_path?: string;
+          thumb_path?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -2855,6 +2861,7 @@ export type Database = {
         Args: { p_photo_id: string; p_published: boolean };
         Returns: undefined;
       };
+      mark_photo_thumb: { Args: { p_photo_id: string; p_thumb_path: string }; Returns: undefined };
       mark_small_photo: { Args: { p_photo_id: string; p_small_path: string }; Returns: undefined };
       move_bin_to_shelf: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
       move_collection: {
@@ -2907,6 +2914,13 @@ export type Database = {
         };
       };
       payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
+      photo_thumb_work: {
+        Args: { p_limit?: number };
+        Returns: {
+          photo_id: string;
+          storage_path: string;
+        }[];
+      };
       pick_list: {
         Args: { p_date: string; p_site_id: string };
         Returns: {
@@ -3285,6 +3299,13 @@ export type Database = {
         };
       };
       run_statements: { Args: { p_period?: string }; Returns: number };
+      same_words: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          means: string;
+          word: string;
+        }[];
+      };
       save_card: {
         Args: {
           p_brand: string;
@@ -3448,6 +3469,11 @@ export type Database = {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
       };
+      set_my_item_kind: {
+        Args: { p_brand: string; p_category: string; p_item_id: string };
+        Returns: undefined;
+      };
+      set_my_main_photo: { Args: { p_item_id: string; p_photo_id: string }; Returns: undefined };
       set_payout_account: {
         Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
         Returns: undefined;

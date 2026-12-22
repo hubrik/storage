@@ -1,11 +1,11 @@
-// An item's name and notes, saved as they are typed so that nothing on the screen can lose them.
-import { updateMyItem, type MyItem } from '@storage/api';
+// An item's name, notes, category and brand, saved as they are typed so that nothing on the screen can lose them.
+import { setMyItemKind, updateMyItem, type MyItem } from '@storage/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { plainError } from './plain-error';
 import { supabase } from './supabase';
 
-type Details = { title: string; description: string };
-const EMPTY: Details = { title: '', description: '' };
+type Details = { title: string; description: string; category: string | null; brand: string };
+const EMPTY: Details = { title: '', description: '', category: null, brand: '' };
 const PAUSE_MS = 800;
 
 export function useItemDetails(id: string) {
@@ -19,7 +19,12 @@ export function useItemDetails(id: string) {
 
   /** Take the item as loaded. */
   const start = useCallback((item: MyItem) => {
-    const next = { title: item.title ?? '', description: item.description ?? '' };
+    const next = {
+      title: item.title ?? '',
+      description: item.description ?? '',
+      category: item.category,
+      brand: item.brand ?? '',
+    };
     latest.current = next;
     saved.current = next;
     setDraft(next);
@@ -35,15 +40,26 @@ export function useItemDetails(id: string) {
         const next = {
           title: latest.current.title.trim() || saved.current.title,
           description: latest.current.description.trim(),
+          category: latest.current.category,
+          brand: latest.current.brand.trim(),
         };
-        if (next.title === saved.current.title && next.description === saved.current.description)
-          return;
+        const was = saved.current;
+        const words = next.title !== was.title || next.description !== was.description;
+        const kind = next.category !== was.category || next.brand !== was.brand;
+        if (!words && !kind) return;
         setError(undefined);
         try {
-          if (!next.title) throw new Error('Give it a name, so we can save your notes.');
           setStatus('saving');
-          await updateMyItem(supabase, id, next);
-          saved.current = next;
+          // Apart, because a thing without a name can still be given a category.
+          if (kind) {
+            await setMyItemKind(supabase, id, next);
+            saved.current = { ...saved.current, category: next.category, brand: next.brand };
+          }
+          if (words) {
+            if (!next.title) throw new Error('Give it a name, so we can save your notes.');
+            await updateMyItem(supabase, id, next);
+            saved.current = next;
+          }
           setStatus('saved');
         } catch (e) {
           setStatus('idle');

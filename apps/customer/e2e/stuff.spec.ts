@@ -1,0 +1,146 @@
+import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { axe, openApp, smallTargets } from './helpers';
+import { withPhotos } from './jordan';
+
+const thing = (page: Page, name: RegExp) => page.getByRole('button', { name });
+
+test('search, filters and order work together, and the view is remembered', async ({ page }) => {
+  await openApp(page);
+  await expect(page.getByText(/^\d+ things in \d+ bins/)).toBeVisible();
+  const search = page.getByLabel('Search your stuff');
+
+  // The shop's words for the same thing, a bin by its name, and a slip of the finger.
+  await search.fill('bicycle');
+  await expect(thing(page, /Kids' bike/)).toBeVisible();
+  await expect(thing(page, /Sea kayak/)).toHaveCount(0);
+  await search.fill('b21');
+  await expect(thing(page, /Stand mixer/)).toBeVisible();
+  await expect(thing(page, /Winter tires/)).toHaveCount(0);
+  await search.fill('kayack');
+  await expect(page.getByText(/^No exact match. Close: 1 of/)).toBeVisible();
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+
+  await page.getByRole('button', { name: 'Filter your stuff', exact: true }).click();
+  await page.getByRole('button', { name: /^In an oversized spot \(1\)/ }).click();
+  await page.getByRole('button', { name: /^Oversized \(1\)/ }).click();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Show 1 thing' }).click();
+  await expect(thing(page, /Sea kayak/)).toBeVisible();
+  await expect(thing(page, /Winter tires/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Filter your stuff, 2 on' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await search.fill('tires');
+  await expect(page.getByText('Nothing here matches “tires” with these filters.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+  await page.getByRole('button', { name: 'Remove filter: Oversized', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Filter your stuff, 1 on' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+  await expect(thing(page, /Winter tires/)).toBeVisible();
+
+  await page.getByRole('button', { name: /^Sort: / }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('radio', { name: 'Name, A to Z' }).click();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  const names = page.getByRole('button', {
+    name: /^(Stored|For sale|Coming home|Awaiting pickup) ?\S/,
+  });
+  await expect(names.filter({ hasText: '4-person tent' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Sort: Name, A to Z' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'List', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('the owner says what kind of thing it is, and finds it by that', async ({ page }) => {
+  await openApp(page);
+  await thing(page, /Holiday decorations/).click();
+  await page.getByRole('button', { name: /^Category: / }).click();
+  await page.getByRole('button', { name: 'Home and decor' }).click();
+  await expect(page.getByRole('button', { name: 'Category: Home and decor' })).toBeVisible();
+  await page.getByLabel('Brand', { exact: true }).fill('Twinkly');
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByLabel('Search your stuff').fill('twinkly decor');
+  await expect(thing(page, /Holiday decorations/)).toBeVisible();
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+  await page.getByRole('button', { name: 'Filter your stuff', exact: true }).click();
+  await page.getByRole('button', { name: /^Home and decor \(1\)/ }).click();
+  await page.getByRole('button', { name: 'Show 1 thing' }).click();
+  await thing(page, /Holiday decorations/).click();
+
+  // An emptied brand and a category pressed again are taken off.
+  await page.getByLabel('Brand', { exact: true }).fill('');
+  await page.getByRole('button', { name: /^Category: / }).click();
+  await page.getByRole('button', { name: 'Home and decor', exact: true }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('Nothing fits all of that.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear all filters' }).click();
+  await expect(thing(page, /Holiday decorations/)).toBeVisible();
+});
+
+test('the owner picks the main photo', async ({ page }) => {
+  const photos = await withPhotos('Box of books');
+  try {
+    await openApp(page);
+    await thing(page, /Box of books/).click();
+    // Staff's photo stands for it, not the one from the door.
+    await expect(page.getByRole('button', { name: 'Main photo of Box of books' })).toBeVisible();
+    await page.getByRole('button', { name: 'Photo of Box of books', exact: true }).click();
+    expect(await axe(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Use as the main photo' }).click();
+    await expect(page.getByText('This is the main photo now.')).toBeVisible();
+    expect(await photos.main()).toEqual([{ kind: 'door_verification' }]);
+  } finally {
+    await photos.remove();
+  }
+});
+
+test('three hundred things stay quick to search', async ({ page }) => {
+  await page.route('**/rest/v1/items*', async (route) => {
+    const response = await route.fetch();
+    const body: unknown = await response.json();
+    if (!Array.isArray(body)) return route.fulfill({ response });
+    const first = body[0] as object;
+    const many = Array.from({ length: 300 }, (_, i) => ({
+      ...first,
+      id: randomUUID(),
+      title: `${['Lamp', 'Box of books', 'Ski boots', 'Blue chair'][i % 4]} ${i + 1}`,
+      status: 'stored',
+      location: { name: `B-${1 + (i % 40)}`, kind: 'bin' },
+      photos: [],
+    }));
+    return route.fulfill({ response, json: many });
+  });
+  await openApp(page);
+  await expect(page.getByText('300 things in 40 bins')).toBeVisible();
+  const search = page.getByLabel('Search your stuff');
+  const start = Date.now();
+  await search.pressSequentially('blue chair 300');
+  await expect(page.getByText('1 of 300 things')).toBeVisible();
+  // Fourteen letters. Loose, because this is the slower development build.
+  expect(Date.now() - start).toBeLessThan(5000);
+  await expect(thing(page, /Blue chair 300/)).toBeVisible();
+});
+
+test('someone with nothing stored is shown how to start', async ({ page }) => {
+  await page.route('**/rest/v1/items*', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: [] });
+  });
+  await openApp(page);
+  await expect(page.getByRole('heading', { name: 'Your shelves are ready' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Book a pickup' }).click();
+  await expect(page.getByRole('heading', { name: /Book a pickup|Your pickup/ })).toBeVisible();
+});

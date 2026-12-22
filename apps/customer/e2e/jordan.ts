@@ -32,6 +32,38 @@ async function as(email: string) {
 /** The other seeded customer, signed in outside the browser. */
 export const asJordan = () => as('jordan@storage.test');
 
+/** Two photos of a thing: at the door, then at intake. Gives back a way to remove them. */
+export async function withPhotos(title: string) {
+  const status = localStack();
+  const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const item = await svc.from('items').select('id').eq('title', title).single();
+  if (item.error) throw item.error;
+  const ids: string[] = [];
+  for (const kind of ['door_verification', 'intake'] as const) {
+    const id = randomUUID();
+    const path = `${item.data.id}/${id}.jpg`;
+    const up = await svc.storage
+      .from('item-photos')
+      .upload(path, new TextEncoder().encode('jpeg'), { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    const row = await svc
+      .from('item_photos')
+      .insert({ id, item_id: item.data.id, storage_path: path, kind });
+    if (row.error) throw row.error;
+    ids.push(id);
+  }
+  return {
+    main: async () =>
+      (await svc.from('item_photos').select('kind').in('id', ids).eq('is_main', true)).data,
+    remove: async () => {
+      await svc.storage.from('item-photos').remove(ids.map((id) => `${item.data.id}/${id}.jpg`));
+      await svc.from('item_photos').delete().in('id', ids);
+    },
+  };
+}
+
 /** Staff check a thing its owner is selling, and put it in the shop. It needs a photo. */
 export async function putInShop(itemId: string, details: ListingDetails) {
   const status = localStack();
