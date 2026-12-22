@@ -77,7 +77,10 @@ select is((select coalesce(sum(amount), 0)::int from public.ledger_entries where
 select set_config('request.jwt.claims', '', true);
 create temporary table bin on commit drop as
 select lb.code, l.id from public.labels lb join public.locations l on l.id = lb.target_id
-where lb.target_type = 'bin' and lb.retired_at is null limit 1;
+where lb.target_type = 'bin' and lb.retired_at is null
+  -- Not one another customer rents.
+  and not exists (select 1 from public.rentals r where r.location_id = lb.target_id and r.ended_at is null)
+limit 1;
 grant select on bin to authenticated;
 select tests.act_as(:maya);
 select throws_ok(format($$ select public.put_back_item(%L, %L) $$, (select id from ids where k = 'bike'), (select code from bin)),
