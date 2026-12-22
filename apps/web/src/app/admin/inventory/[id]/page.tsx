@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/status-badge';
 import { requireTeam } from '@/lib/auth';
+import { AddShopPhoto } from './add-photo';
 import { DetailsForm } from './details-form';
 import { PutBackForm } from './put-back-form';
 
@@ -15,6 +16,15 @@ const ACTION_LABELS: Record<string, string> = {
   moved_with_bin: 'Moved with its bin',
   item_moved: 'Moved',
   status_changed: 'Status changed',
+  picked_up: 'Picked up',
+  handed_over: 'Handed over',
+};
+
+const PHOTO_LABELS: Record<string, string> = {
+  customer_pre: 'From the owner, private',
+  door_verification: 'At the door, private',
+  intake: 'Shop photo',
+  listing: 'Shop photo',
 };
 
 const when = new Intl.DateTimeFormat('en-CA', {
@@ -97,12 +107,16 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                   {/* eslint-disable-next-line @next/next/no-img-element -- signed, short-lived URLs */}
                   <img
                     src={signed.data?.[i]?.signedUrl ?? ''}
-                    alt={`${p.kind.replace('_', ' ')} photo`}
+                    alt={`${PHOTO_LABELS[p.kind] ?? p.kind} ${i + 1}`}
                     className="aspect-square w-full rounded-lg object-cover"
                   />
+                  <p className="mt-1 text-xs text-muted">{PHOTO_LABELS[p.kind] ?? p.kind}</p>
                 </li>
               ))}
             </ul>
+          )}
+          {(item.status === 'stored' || item.status === 'for_sale') && (
+            <AddShopPhoto itemId={item.id!} forSale={item.status === 'for_sale'} />
           )}
         </section>
 

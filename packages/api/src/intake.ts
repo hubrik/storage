@@ -60,6 +60,22 @@ export async function createCustomer(db: StorageClient, input: NewCustomer) {
 export const PHOTO_BUCKET = 'item-photos';
 export const photoPath = (itemId: string, photoId: string) => `${itemId}/${photoId}.jpg`;
 
+/** Staff add a photo for the shop. It is published while the thing is for sale. */
+export async function addShopPhoto(
+  db: StorageClient,
+  photo: { itemId: string; photoId: string; jpeg: Blob },
+) {
+  const path = photoPath(photo.itemId, photo.photoId);
+  const upload = await db.storage
+    .from(PHOTO_BUCKET)
+    .upload(path, photo.jpeg, { contentType: 'image/jpeg', upsert: false });
+  if (upload.error) throw upload.error;
+  const { error } = await db
+    .from('item_photos')
+    .insert({ id: photo.photoId, item_id: photo.itemId, storage_path: path, kind: 'listing' });
+  if (error) throw error;
+}
+
 /** Reads a photo the phone saved, for upload. */
 export type ReadPhoto = (uri: string) => Promise<ArrayBuffer>;
 
