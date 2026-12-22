@@ -22,8 +22,13 @@ const sizeSchema = z.enum(['small', 'medium', 'large', 'oversized']);
 // Customer: pickups
 // ---------------------------------------------------------------------------
 
-export async function getPickupDates(db: StorageClient, count = 4): Promise<string[]> {
-  const { data, error } = await db.rpc('pickup_dates', { p_count: count });
+/** The next days a site does pickups. None when it does not. */
+export async function getPickupDates(
+  db: StorageClient,
+  siteId: string,
+  count = 4,
+): Promise<string[]> {
+  const { data, error } = await db.rpc('pickup_dates', { p_site_id: siteId, p_count: count });
   if (error) fail(error);
   return z.array(z.string()).parse(data);
 }
@@ -35,6 +40,7 @@ export const pickupThingSchema = z.object({
 });
 export const bookPickupSchema = z.object({
   pickupId: z.uuid(),
+  siteId: z.uuid(),
   date: z.iso.date(),
   address: z.string().trim().min(5, 'Add your street address').max(300),
   notes: z.string().trim().max(1000).optional(),
@@ -46,6 +52,7 @@ export async function bookPickup(db: StorageClient, input: BookPickupInput) {
   const p = bookPickupSchema.parse(input);
   const { data, error } = await db.rpc('book_pickup', {
     p_pickup_id: p.pickupId,
+    p_site_id: p.siteId,
     p_date: p.date,
     p_address: p.address,
     p_items: p.things,
@@ -71,6 +78,7 @@ const pickupItemSchema = z.object({
 
 export const pickupSchema = z.object({
   id: z.uuid(),
+  site_id: z.uuid(),
   customer_id: z.uuid(),
   pickup_date: z.string(),
   address: z.string(),
@@ -86,7 +94,7 @@ export const pickupSchema = z.object({
 export type Pickup = z.infer<typeof pickupSchema>;
 
 const PICKUP_SELECT =
-  'id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(item:items(id, title, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
+  'id, site_id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(item:items(id, title, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
 const ADMIN_PICKUP_SELECT = `${PICKUP_SELECT}, driver:profiles!pickups_driver_id_fkey(full_name)`;
 
 /** The customer's booked pickup, if any. */
@@ -114,8 +122,12 @@ export const slotSchema = z.object({
 });
 export type CollectionSlot = z.infer<typeof slotSchema>;
 
-export async function getCollectionSlots(db: StorageClient): Promise<CollectionSlot[]> {
-  const { data, error } = await db.rpc('collection_slots');
+/** Upcoming times at the site the thing is kept at. */
+export async function getCollectionSlots(
+  db: StorageClient,
+  itemId: string,
+): Promise<CollectionSlot[]> {
+  const { data, error } = await db.rpc('collection_slots', { p_item_id: itemId });
   if (error) fail(error);
   return z.array(slotSchema).parse(data);
 }
@@ -223,8 +235,13 @@ export const pickRowSchema = z.object({
 });
 export type PickRow = z.infer<typeof pickRowSchema>;
 
-export async function getPickList(db: StorageClient, date: string): Promise<PickRow[]> {
-  const { data, error } = await db.rpc('pick_list', { p_date: date });
+/** What to pull at one site for a day there. */
+export async function getPickList(
+  db: StorageClient,
+  siteId: string,
+  date: string,
+): Promise<PickRow[]> {
+  const { data, error } = await db.rpc('pick_list', { p_site_id: siteId, p_date: date });
   if (error) fail(error);
   return z.array(pickRowSchema).parse(data);
 }
@@ -274,6 +291,8 @@ export const handoverCheckSchema = z.object({
   amount_due: z.number().int(),
   starts_at: z.string(),
   ends_at: z.string(),
+  /** The time zone of the site it is collected at. */
+  timezone: z.string(),
   photo_path: z.string().nullable(),
 });
 export type HandoverCheck = z.infer<typeof handoverCheckSchema>;
@@ -283,6 +302,13 @@ export async function checkHandover(db: StorageClient, itemCode: string): Promis
   const { data, error } = await db.rpc('handover_check', { p_item_code: itemCode });
   if (error) fail(error);
   return handoverCheckSchema.parse(data);
+}
+
+/** What the owner collecting this thing has not paid from earlier bills, in cents; 0 for a buyer. */
+export async function getHandoverUnpaid(db: StorageClient, itemCode: string): Promise<number> {
+  const { data, error } = await db.rpc('handover_unpaid', { p_item_code: itemCode });
+  if (error) fail(error);
+  return z.number().int().parse(data);
 }
 
 export async function handOver(db: StorageClient, itemCode: string) {
@@ -318,6 +344,7 @@ export async function assignPickup(db: StorageClient, pickupId: string, driverId
 
 export const newWindowSchema = z
   .object({
+    siteId: z.uuid(),
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
     capacity: z.number().int().min(1).max(500),
@@ -331,9 +358,12 @@ export async function createCollectionWindow(
   input: z.input<typeof newWindowSchema>,
 ) {
   const w = newWindowSchema.parse(input);
-  const { error } = await db
-    .from('collection_windows')
-    .insert({ starts_at: w.startsAt, ends_at: w.endsAt, capacity: w.capacity });
+  const { error } = await db.from('collection_windows').insert({
+    site_id: w.siteId,
+    starts_at: w.startsAt,
+    ends_at: w.endsAt,
+    capacity: w.capacity,
+  });
   if (error) fail(error);
 }
 

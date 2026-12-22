@@ -2,6 +2,7 @@ import { emailSchema, otpSchema, sendEmailCode, verifyEmailCode } from '@storage
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LegalButton } from '@/components/legal-button';
 import { Body, Button, ErrorText, Field, Heading, Screen } from '@/components/primitives';
 import { supabase } from '@/lib/supabase';
 
@@ -64,6 +65,7 @@ export default function SignIn() {
               />
               {error && <ErrorText>{error}</ErrorText>}
               <Button label="Send me a code" onPress={sendCode} busy={busy} />
+              <LegalButton kind="privacy" label="Privacy policy" />
             </>
           ) : (
             <>

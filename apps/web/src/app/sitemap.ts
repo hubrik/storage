@@ -9,6 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const items = await listStorefront(publicClient());
   return [
     { url: `${env.NEXT_PUBLIC_SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
+    { url: `${env.NEXT_PUBLIC_SITE_URL}/terms`, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${env.NEXT_PUBLIC_SITE_URL}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
     ...items.map((i) => ({
       url: `${env.NEXT_PUBLIC_SITE_URL}/items/${i.id}`,
       lastModified: i.updated_at,

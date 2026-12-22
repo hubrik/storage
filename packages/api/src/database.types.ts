@@ -3,6 +3,43 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      agreement_acceptances: {
+        Row: {
+          accepted_at: string;
+          customer_id: string;
+          kind: Database['public']['Enums']['legal_kind'];
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          customer_id: string;
+          kind?: Database['public']['Enums']['legal_kind'];
+          version: number;
+        };
+        Update: {
+          accepted_at?: string;
+          customer_id?: string;
+          kind?: Database['public']['Enums']['legal_kind'];
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'agreement_acceptances_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'agreement_acceptances_kind_version_fkey';
+            columns: ['kind', 'version'];
+            isOneToOne: false;
+            referencedRelation: 'legal_documents';
+            referencedColumns: ['kind', 'version'];
+          },
+        ];
+      };
       channel_cursors: {
         Row: {
           channel: Database['public']['Enums']['sales_channel'];
@@ -180,6 +217,7 @@ export type Database = {
           created_at: string;
           ends_at: string;
           id: string;
+          site_id: string;
           starts_at: string;
           updated_at: string;
         };
@@ -189,6 +227,7 @@ export type Database = {
           created_at?: string;
           ends_at: string;
           id?: string;
+          site_id: string;
           starts_at: string;
           updated_at?: string;
         };
@@ -197,10 +236,19 @@ export type Database = {
           created_at?: string;
           ends_at?: string;
           id?: string;
+          site_id?: string;
           starts_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'collection_windows_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       emails: {
         Row: {
@@ -566,6 +614,45 @@ export type Database = {
           },
         ];
       };
+      legal_documents: {
+        Row: {
+          body: string;
+          draft: boolean;
+          kind: Database['public']['Enums']['legal_kind'];
+          published_at: string;
+          published_by: string | null;
+          title: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          draft?: boolean;
+          kind: Database['public']['Enums']['legal_kind'];
+          published_at?: string;
+          published_by?: string | null;
+          title: string;
+          version: number;
+        };
+        Update: {
+          body?: string;
+          draft?: boolean;
+          kind?: Database['public']['Enums']['legal_kind'];
+          published_at?: string;
+          published_by?: string | null;
+          title?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'legal_documents_published_by_fkey';
+            columns: ['published_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       listings: {
         Row: {
           attempts: number;
@@ -651,12 +738,16 @@ export type Database = {
           address: string | null;
           city: string | null;
           created_at: string;
+          ebay_location_key: string | null;
           email: string | null;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
           name: string;
           parent_id: string | null;
           phone: string | null;
+          pickup_notice_days: number | null;
+          pickup_weekday: number | null;
+          timezone: string | null;
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
         };
@@ -665,12 +756,16 @@ export type Database = {
           address?: string | null;
           city?: string | null;
           created_at?: string;
+          ebay_location_key?: string | null;
           email?: string | null;
           id?: string;
           kind: Database['public']['Enums']['location_kind'];
           name: string;
           parent_id?: string | null;
           phone?: string | null;
+          pickup_notice_days?: number | null;
+          pickup_weekday?: number | null;
+          timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
@@ -678,12 +773,16 @@ export type Database = {
           address?: string | null;
           city?: string | null;
           created_at?: string;
+          ebay_location_key?: string | null;
           email?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['location_kind'];
           name?: string;
           parent_id?: string | null;
           phone?: string | null;
+          pickup_notice_days?: number | null;
+          pickup_weekday?: number | null;
+          timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
@@ -775,6 +874,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          dispute_amount: number | null;
+          dispute_due_at: string | null;
+          dispute_id: string | null;
+          dispute_status: string | null;
           external_order_id: string | null;
           id: string;
           item_id: string;
@@ -787,6 +890,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
+          stripe_refunds: NonNullable<Json>;
           updated_at: string;
         };
         ComputedFields: never;
@@ -798,6 +902,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees?: number;
           created_at?: string;
+          dispute_amount?: number | null;
+          dispute_due_at?: string | null;
+          dispute_id?: string | null;
+          dispute_status?: string | null;
           external_order_id?: string | null;
           id?: string;
           item_id: string;
@@ -810,6 +918,7 @@ export type Database = {
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_refund_id?: string | null;
+          stripe_refunds?: NonNullable<Json>;
           updated_at?: string;
         };
         Update: {
@@ -820,6 +929,10 @@ export type Database = {
           channel?: Database['public']['Enums']['sales_channel'];
           channel_fees?: number;
           created_at?: string;
+          dispute_amount?: number | null;
+          dispute_due_at?: string | null;
+          dispute_id?: string | null;
+          dispute_status?: string | null;
           external_order_id?: string | null;
           id?: string;
           item_id?: string;
@@ -832,6 +945,7 @@ export type Database = {
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_refund_id?: string | null;
+          stripe_refunds?: NonNullable<Json>;
           updated_at?: string;
         };
         Relationships: [
@@ -970,6 +1084,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -985,6 +1100,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at?: string | null;
           signed_off_name?: string | null;
+          site_id: string;
           status?: Database['public']['Enums']['pickup_status'];
           updated_at?: string;
         };
@@ -999,6 +1115,7 @@ export type Database = {
           pickup_date?: string;
           signed_off_at?: string | null;
           signed_off_name?: string | null;
+          site_id?: string;
           status?: Database['public']['Enums']['pickup_status'];
           updated_at?: string;
         };
@@ -1017,6 +1134,13 @@ export type Database = {
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'pickups_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
         ];
       };
       profiles: {
@@ -1024,6 +1148,7 @@ export type Database = {
           card_brand: string | null;
           card_last4: string | null;
           created_at: string;
+          deleted_at: string | null;
           email: string | null;
           full_name: string | null;
           id: string;
@@ -1042,6 +1167,7 @@ export type Database = {
           card_brand?: string | null;
           card_last4?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
           email?: string | null;
           full_name?: string | null;
           id: string;
@@ -1059,6 +1185,7 @@ export type Database = {
           card_brand?: string | null;
           card_last4?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
           email?: string | null;
           full_name?: string | null;
           id?: string;
@@ -1278,17 +1405,19 @@ export type Database = {
       settings: {
         Row: {
           bin_price_cents: number;
+          card_required: boolean;
           commission_rate_bps: number;
           created_at: string;
           ebay_enabled: boolean;
           facebook_enabled: boolean;
           id: boolean;
           intake_fee_cents: number;
+          minimum_price_cents: number;
           oversized_price_cents: number;
           payment_retry_days: number[];
           payout_minimum_cents: number;
-          pickup_notice_days: number;
-          pickup_weekday: number;
+          photo_suggestions: boolean;
+          privacy_email: string | null;
           prorate_rentals: boolean;
           return_window_days: number;
           sales_tax_rate_bps: number;
@@ -1298,17 +1427,19 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           bin_price_cents?: number;
+          card_required?: boolean;
           commission_rate_bps?: number;
           created_at?: string;
           ebay_enabled?: boolean;
           facebook_enabled?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
+          minimum_price_cents?: number;
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
-          pickup_notice_days?: number;
-          pickup_weekday?: number;
+          photo_suggestions?: boolean;
+          privacy_email?: string | null;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -1317,17 +1448,19 @@ export type Database = {
         };
         Update: {
           bin_price_cents?: number;
+          card_required?: boolean;
           commission_rate_bps?: number;
           created_at?: string;
           ebay_enabled?: boolean;
           facebook_enabled?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
+          minimum_price_cents?: number;
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
-          pickup_notice_days?: number;
-          pickup_weekday?: number;
+          photo_suggestions?: boolean;
+          privacy_email?: string | null;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -1578,6 +1711,13 @@ export type Database = {
           },
         ];
       };
+      storefront_cities: {
+        Row: {
+          city: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       storefront_items: {
         Row: {
           description: string | null;
@@ -1614,19 +1754,24 @@ export type Database = {
       };
       storefront_settings: {
         Row: {
+          privacy_email: string | null;
           return_window_days: number;
         };
         ComputedFields: never;
         Insert: {
+          privacy_email?: string | null;
           return_window_days?: number | null;
         };
         Update: {
+          privacy_email?: string | null;
           return_window_days?: number | null;
         };
         Relationships: [];
       };
     };
     Functions: {
+      accept_agreement: { Args: { p_version: number }; Returns: string };
+      account_deletion_blockers: { Args: Record<PropertyKey, never>; Returns: string[] };
       assign_pickup: {
         Args: { p_driver_id: string; p_pickup_id: string };
         Returns: {
@@ -1640,6 +1785,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -1727,6 +1873,7 @@ export type Database = {
           p_items: Json;
           p_notes?: string;
           p_pickup_id: string;
+          p_site_id: string;
         };
         Returns: {
           address: string;
@@ -1739,6 +1886,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -1773,7 +1921,7 @@ export type Database = {
         };
       };
       buyer_collection_slots: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_token: string };
         Returns: {
           ends_at: string;
           spots_left: number;
@@ -1810,6 +1958,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          dispute_amount: number | null;
+          dispute_due_at: string | null;
+          dispute_id: string | null;
+          dispute_status: string | null;
           external_order_id: string | null;
           id: string;
           item_id: string;
@@ -1822,6 +1974,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
+          stripe_refunds: NonNullable<Json>;
           updated_at: string;
         };
         SetofOptions: {
@@ -1844,6 +1997,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -1881,7 +2035,9 @@ export type Database = {
       claim_listing_work: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_limit?: number };
         Returns: {
+          city: string;
           description: string;
+          ebay_location_key: string;
           external_id: string;
           goal: Database['public']['Enums']['listing_goal'];
           item_id: string;
@@ -1928,7 +2084,7 @@ export type Database = {
         }[];
       };
       collection_slots: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_item_id: string };
         Returns: {
           capacity: number;
           ends_at: string;
@@ -2004,6 +2160,7 @@ export type Database = {
         };
       };
       email_failed: { Args: { p_email_id: string; p_error: string }; Returns: undefined };
+      erase_account: { Args: { p_customer_id: string }; Returns: undefined };
       facebook_done: {
         Args: { p_listing_id: string };
         Returns: {
@@ -2104,6 +2261,7 @@ export type Database = {
         };
       };
       handover_check: { Args: { p_item_code: string }; Returns: Json };
+      handover_unpaid: { Args: { p_item_code: string }; Returns: number };
       hit_rate_limit: {
         Args: { p_key: string; p_max: number; p_seconds: number };
         Returns: boolean;
@@ -2138,6 +2296,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      item_site: { Args: { p_item_id: string }; Returns: Json };
       keep_stored: {
         Args: { p_item_id: string };
         Returns: {
@@ -2278,7 +2437,7 @@ export type Database = {
       };
       payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       pick_list: {
-        Args: { p_date: string };
+        Args: { p_date: string; p_site_id: string };
         Returns: {
           booking_id: string;
           item_id: string;
@@ -2294,7 +2453,7 @@ export type Database = {
           window_starts_at: string;
         }[];
       };
-      pickup_dates: { Args: { p_count?: number }; Returns: string[] };
+      pickup_dates: { Args: { p_count?: number; p_site_id: string }; Returns: string[] };
       post_adjustment: {
         Args: {
           p_adjustment_id: string;
@@ -2303,6 +2462,15 @@ export type Database = {
           p_reason: string;
         };
         Returns: string;
+      };
+      publish_legal_document: {
+        Args: {
+          p_body: string;
+          p_draft: boolean;
+          p_kind: Database['public']['Enums']['legal_kind'];
+          p_title: string;
+        };
+        Returns: number;
       };
       pull_item: {
         Args: { p_item_id: string; p_new_label_code?: string; p_shelf_code: string };
@@ -2373,6 +2541,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_card_dispute_won: {
+        Args: { p_reference: string; p_stripe_customer_id: string };
+        Returns: undefined;
+      };
       record_card_reversal: {
         Args: {
           p_amount: number;
@@ -2422,6 +2594,10 @@ export type Database = {
           channel: Database['public']['Enums']['sales_channel'];
           channel_fees: number;
           created_at: string;
+          dispute_amount: number | null;
+          dispute_due_at: string | null;
+          dispute_id: string | null;
+          dispute_status: string | null;
           external_order_id: string | null;
           id: string;
           item_id: string;
@@ -2434,6 +2610,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
+          stripe_refunds: NonNullable<Json>;
           updated_at: string;
         };
         SetofOptions: {
@@ -2442,6 +2619,20 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      record_order_dispute: {
+        Args: {
+          p_amount: number;
+          p_dispute_id: string;
+          p_due_at?: string;
+          p_payment_intent_id: string;
+          p_state: string;
+        };
+        Returns: boolean;
+      };
+      record_order_refund: {
+        Args: { p_amount: number; p_payment_intent_id: string; p_refund_id: string };
+        Returns: boolean;
       };
       record_statement_failure: {
         Args: {
@@ -2672,6 +2863,17 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      service_sites: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          address: string;
+          city: string;
+          id: string;
+          name: string;
+          pickup_weekday: number;
+          timezone: string;
+        }[];
+      };
       set_channel_cursor: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
@@ -2690,6 +2892,7 @@ export type Database = {
           card_brand: string | null;
           card_last4: string | null;
           created_at: string;
+          deleted_at: string | null;
           email: string | null;
           full_name: string | null;
           id: string;
@@ -2723,6 +2926,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -2804,6 +3008,7 @@ export type Database = {
         | 'payout'
         | 'adjustment'
         | 'tax';
+      legal_kind: 'agreement' | 'privacy';
       listing_goal: 'listed' | 'ended';
       listing_status: 'pending' | 'active' | 'ended' | 'failed';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
@@ -2969,6 +3174,7 @@ export const Constants = {
         'adjustment',
         'tax',
       ],
+      legal_kind: ['agreement', 'privacy'],
       listing_goal: ['listed', 'ended'],
       listing_status: ['pending', 'active', 'ended', 'failed'],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],

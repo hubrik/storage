@@ -1,0 +1,44 @@
+// A small stand-in for the Claude API, so suggest-details can be tested without a key or a cost.
+import { createServer, type Server } from 'node:http';
+
+export type Asked = {
+  model: string;
+  messages: { content: { type: string; source?: { data: string } }[] }[];
+};
+
+export class AnthropicStandIn {
+  private server?: Server;
+  readonly asked: Asked[] = [];
+  /** What the model answers next. */
+  answer: unknown = {};
+  stopReason = 'end_turn';
+
+  async start(port = 55396) {
+    this.server = createServer((req, res) => {
+      void (async () => {
+        const chunks: Buffer[] = [];
+        for await (const c of req) chunks.push(c as Buffer);
+        const asked = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Asked;
+        this.asked.push(asked);
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            id: 'msg_standin',
+            type: 'message',
+            role: 'assistant',
+            model: asked.model,
+            content: [{ type: 'text', text: JSON.stringify(this.answer) }],
+            stop_reason: this.stopReason,
+            stop_sequence: null,
+            usage: { input_tokens: 1, output_tokens: 1 },
+          }),
+        );
+      })();
+    });
+    await new Promise<void>((resolve) => this.server!.listen(port, '0.0.0.0', resolve));
+  }
+
+  async stop() {
+    await new Promise<void>((resolve) => this.server?.close(() => resolve()));
+  }
+}

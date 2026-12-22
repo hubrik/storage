@@ -32,7 +32,9 @@ async function codeFor(email: string): Promise<string> {
 // A brand-new household: not signed in, never seen the welcome.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('a new customer sees the welcome once, then sends feedback', async ({ page }) => {
+test('a new customer sees the welcome once, accepts the agreement, sends feedback, then deletes the account', async ({
+  page,
+}) => {
   const email = `welcome-${Date.now()}@storage.test`;
   const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
     auth: { persistSession: false },
@@ -45,6 +47,13 @@ test('a new customer sees the welcome once, then sends feedback', async ({ page 
   expect(error).toBeNull();
 
   await page.goto('/');
+  // The privacy policy can be read before signing in.
+  await page.getByRole('button', { name: 'Privacy policy' }).click();
+  await expect(page.getByText('This is a draft for testing.')).toBeVisible();
+  // It becomes a dialog once it has finished sliding in.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Close' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(email));
@@ -60,6 +69,18 @@ test('a new customer sees the welcome once, then sends feedback', async ({ page 
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('heading', { name: 'Bring things home any time' })).toBeVisible();
   await page.getByRole('button', { name: 'Get started' }).click();
+
+  // The storage agreement has to be accepted, on purpose.
+  await expect(page.getByRole('heading', { name: 'Storage agreement' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText('This is a draft for testing.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Accept and continue' }).click();
+  await expect(page.getByText('Tick the box to accept first.')).toBeVisible();
+  await page.getByRole('checkbox').click();
+  await page.getByRole('button', { name: 'Accept and continue' }).click();
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
 
   // Once only.
@@ -78,4 +99,17 @@ test('a new customer sees the welcome once, then sends feedback', async ({ page 
   await expect(page.getByText('Thank you. We read every message')).toBeVisible();
   const { data } = await svc.from('feedback').select('screen').eq('message', message).single();
   expect(data?.screen).toBe('Account');
+
+  // Delete the account: nothing is stored, so it can go at once.
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('heading', { name: 'Delete your account' })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete my account' }).last().click();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Yes, delete it for good' }).click();
+  await expect(page.getByRole('button', { name: 'Send me a code' })).toBeVisible({
+    timeout: 20_000,
+  });
+  const { data: gone } = await svc.from('profiles').select('id').eq('email', email);
+  expect(gone).toEqual([]);
 });

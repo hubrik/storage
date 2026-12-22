@@ -94,6 +94,16 @@ export async function getMyCard(db: StorageClient, userId: string): Promise<Card
     : null;
 }
 
+/** Must this customer save a card before booking a pickup? */
+export async function needsCard(db: StorageClient, userId: string): Promise<boolean> {
+  const [card, settings] = await Promise.all([
+    getMyCard(db, userId),
+    db.from('settings').select('card_required').single(),
+  ]);
+  if (settings.error) fail(settings.error);
+  return settings.data.card_required && !card;
+}
+
 /** Opens Stripe's card page: returns its URL. The card is saved when Stripe confirms. */
 export async function startCardSetup(db: StorageClient): Promise<string> {
   return z.object({ url: z.url() }).parse(await invoke(db, 'billing-card', {})).url;
@@ -292,6 +302,10 @@ export const settingsSchema = z.object({
   payment_retry_days: z.array(z.number().int().min(1).max(60)).max(10),
   ebay_enabled: z.boolean(),
   facebook_enabled: z.boolean(),
+  minimum_price_cents: z.number().int().min(100),
+  card_required: z.boolean(),
+  privacy_email: z.email().nullable(),
+  photo_suggestions: z.boolean(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -299,7 +313,7 @@ export async function getSettings(db: StorageClient): Promise<Settings> {
   const { data, error } = await db
     .from('settings')
     .select(
-      'bin_price_cents, oversized_price_cents, intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled',
+      'bin_price_cents, oversized_price_cents, intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions',
     )
     .single();
   if (error) fail(error);

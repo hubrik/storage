@@ -3,6 +3,7 @@ import {
   bookCollection,
   bringHome,
   getCollectionSlots,
+  getItemSite,
   getMyBookings,
   getMyItem,
   keepStored,
@@ -10,13 +11,17 @@ import {
   photoUrls,
   sellerShare,
   sellItem,
+  suggestDetails,
+  suggestedPrices,
   withdrawItem,
   type CollectionBooking,
   type CollectionSlot,
+  type ItemSite,
   type MyItem,
+  type Suggestion,
 } from '@storage/api';
 import * as Crypto from 'expo-crypto';
-import { formatCents, settingsSchema } from '@storage/core';
+import { formatCents, OFFICE_TZ, settingsSchema, windowLabel } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -46,7 +51,7 @@ import { supabase } from '@/lib/supabase';
 
 type Choice = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */
-type Message = { where: 'photos' | 'home' | 'action'; text: string; ok?: boolean };
+type Message = { where: 'photos' | 'suggest' | 'home' | 'action'; text: string; ok?: boolean };
 
 const CHOICES: { key: Choice; label: string; icon: string; color: string; tint: string }[] = [
   {
@@ -86,12 +91,20 @@ export default function ItemScreen() {
   const details = useItemDetails(id);
   const { start: startDetails, flush } = details;
   const [choice, setChoice] = useState<Choice>('stored');
-  const [price, setPrice] = useState<number | null>(5000);
-  const [floor, setFloor] = useState<number | null>(4000);
+  const [minPrice, setMinPrice] = useState(100);
+  const [canSuggest, setCanSuggest] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState<Suggestion>();
+  const [askedPrice, setAskedPrice] = useState<number | null>(5000);
+  const [askedFloor, setAskedFloor] = useState<number | null>(4000);
+  // A price from before, or the one offered to start with, is never below what we accept.
+  const price = askedPrice == null ? null : Math.max(askedPrice, minPrice);
+  const floor = askedFloor == null ? null : Math.max(askedFloor, minPrice);
   const [slots, setSlots] = useState<CollectionSlot[]>([]);
   const [slot, setSlot] = useState<string>();
   const [changingTime, setChangingTime] = useState(false);
   const [booking, setBooking] = useState<CollectionBooking>();
+  const [site, setSite] = useState<ItemSite | null>(null);
   const userId = useSession().session?.user.id;
 
   /** Show the item, without touching anything being typed or chosen. */
@@ -108,9 +121,11 @@ export default function ItemScreen() {
   const loadTimes = useCallback(
     () =>
       Promise.all([
-        getCollectionSlots(supabase),
+        getCollectionSlots(supabase, id),
         userId ? getMyBookings(supabase, userId) : Promise.resolve([]),
-      ]).then(([open, all]) => {
+        getItemSite(supabase, id),
+      ]).then(([open, all, at]) => {
+        setSite(at);
         setSlots(open);
         setBooking(all.find((b) => b.items.some((i) => i.item_id === id)));
       }),
@@ -124,17 +139,22 @@ export default function ItemScreen() {
         show(next);
         startDetails(next);
         setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
-        if (next.list_price) setPrice(next.list_price);
-        if (next.floor_price) setFloor(next.floor_price);
+        if (next.list_price) setAskedPrice(next.list_price);
+        if (next.floor_price) setAskedFloor(next.floor_price);
       })
       .catch(() => setLoadError('Could not open this item.'));
     supabase
       .from('settings')
-      .select('commission_rate_bps')
+      .select('commission_rate_bps, minimum_price_cents, photo_suggestions')
       .single()
       .then(({ data }) => {
-        const parsed = settingsSchema.pick({ commission_rate_bps: true }).safeParse(data);
-        if (parsed.success) setCommissionBps(parsed.data.commission_rate_bps);
+        const parsed = settingsSchema
+          .pick({ commission_rate_bps: true, minimum_price_cents: true, photo_suggestions: true })
+          .safeParse(data);
+        if (!parsed.success) return;
+        setCommissionBps(parsed.data.commission_rate_bps);
+        setMinPrice(parsed.data.minimum_price_cents);
+        setCanSuggest(parsed.data.photo_suggestions);
       });
   }, [id, show, startDetails, loadTimes]);
 
@@ -183,6 +203,9 @@ export default function ItemScreen() {
   }
 
   const p = present(item);
+  // Times are on the clock where the thing is.
+  const timeZone = site?.timezone ?? OFFICE_TZ;
+  const where = collectAt(site);
   const changeable = ['stored', 'for_sale'].includes(item.status);
   const editable = !['sold', 'handed_over', 'returned'].includes(item.status);
   const name = itemName({ title: details.title.trim() || item.title });
@@ -219,6 +242,34 @@ export default function ItemScreen() {
       async () => ((await pickAndUpload(id, source)) ? undefined : false),
       'Photo added.',
     );
+
+  async function suggest() {
+    setSuggesting(true);
+    setSuggestion(undefined);
+    setMessage(undefined);
+    try {
+      setSuggestion(await suggestDetails(supabase, id));
+    } catch (e) {
+      setMessage({ where: 'suggest', text: plainError(e) });
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  function applySuggestion(s: Suggestion) {
+    details.change({
+      title: s.title,
+      // Notes they wrote themselves are never replaced.
+      ...(details.description.trim() ? {} : { description: s.description }),
+    });
+    const prices = suggestedPrices(s.price, minPrice);
+    // A thing already for sale keeps its price until they change it.
+    if (prices && item?.status !== 'for_sale') {
+      setAskedPrice(prices.listPrice);
+      setAskedFloor(prices.floorPrice);
+    }
+    setSuggestion(undefined);
+  }
 
   const messageAt = (where: Message['where']) =>
     message?.where === where && (
@@ -316,18 +367,24 @@ export default function ItemScreen() {
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
               {item.status === 'ready'
-                ? 'Ready to collect at the unit.'
+                ? `Ready to collect${where}.`
                 : 'Coming home. We are getting it ready.'}
               {booking ? '' : ' Pick a time to collect it.'}
             </Text>
             {booking && (
               <Text style={[styles.homeText, { fontFamily: type.semibold }]}>
-                Your time: {slotName(booking.window)}
+                Your time: {windowLabel(booking.window, timeZone)}
               </Text>
             )}
             {(!booking || changingTime) && (
               <>
-                <SlotPicker slots={otherSlots} value={slot} onChange={setSlot} other={!!booking} />
+                <SlotPicker
+                  slots={otherSlots}
+                  timeZone={timeZone}
+                  value={slot}
+                  onChange={setSlot}
+                  other={!!booking}
+                />
                 {booking && booking.items.length > 1 && (
                   <Text style={styles.choiceSub}>
                     This moves all {booking.items.length} things you are collecting then.
@@ -441,6 +498,60 @@ export default function ItemScreen() {
         {editable && (
           <>
             <Text style={styles.section}>About it</Text>
+            {canSuggest && item.photos.some((ph) => ph.kind !== 'door_verification') && (
+              <View style={{ marginBottom: 12, gap: 8 }}>
+                {suggestion ? (
+                  <View accessibilityLiveRegion="polite" style={styles.homeBox}>
+                    <Text style={styles.choiceLabel}>{suggestion.title}</Text>
+                    <Text style={styles.homeText}>{suggestion.description}</Text>
+                    {suggestion.price && (
+                      <Text style={styles.homeText}>
+                        Might sell for {formatCents(suggestion.price.low)} to{' '}
+                        {formatCents(suggestion.price.ask)}.
+                        {suggestion.price.ask < minPrice &&
+                          ` We sell things for ${formatCents(minPrice)} or more, so it may be better as part of a lot.`}
+                      </Text>
+                    )}
+                    <Text style={styles.choiceSub}>
+                      This is a guess from the photo. Check it before you sell.
+                      {details.description.trim() ? ' Your own notes stay as they are.' : ''}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => applySuggestion(suggestion)}
+                      style={[styles.primary, { marginTop: 0 }]}
+                    >
+                      <Text style={styles.primaryText}>Use this</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setSuggestion(undefined)}
+                      style={styles.secondary}
+                    >
+                      <Text style={styles.secondaryText}>No thanks</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ busy: suggesting, disabled: suggesting }}
+                      disabled={suggesting}
+                      onPress={() => void suggest()}
+                      style={styles.secondary}
+                    >
+                      <Text style={styles.secondaryText}>
+                        {suggesting ? 'Looking at the photo…' : 'Suggest from the photo'}
+                      </Text>
+                    </Pressable>
+                    <Text style={styles.choiceSub}>
+                      Sends the photos of this thing to an AI service (Anthropic).
+                    </Text>
+                  </>
+                )}
+                {messageAt('suggest')}
+              </View>
+            )}
             <Text style={styles.label} nativeID="name-label">
               Name
             </Text>
@@ -495,10 +606,12 @@ export default function ItemScreen() {
                   c.key === 'stored'
                     ? placeName(item)
                       ? `Stays in ${placeName(item)}`
-                      : 'Stays at the unit'
+                      : 'Stays in storage'
                     : c.key === 'for_sale'
                       ? 'We list it for you'
-                      : 'Collect it at the unit';
+                      : site?.city
+                        ? `Collect it in ${site.city}`
+                        : 'Collect it when it suits you';
                 return (
                   <Pressable
                     key={c.key}
@@ -540,7 +653,13 @@ export default function ItemScreen() {
 
             {choice === 'for_sale' && (
               <View style={styles.sellBox}>
-                <PriceField label="Your price" value={price} onChange={setPrice} big />
+                <PriceField
+                  label="Your price"
+                  value={price}
+                  min={minPrice}
+                  onChange={setAskedPrice}
+                  big
+                />
                 {price != null && (
                   <Text style={styles.youGet}>
                     You get {formatCents(sellerShare(price, commissionBps))} after the{' '}
@@ -550,21 +669,24 @@ export default function ItemScreen() {
                 <PriceField
                   label="Lowest price you would take"
                   value={floor != null && price != null ? Math.min(floor, price) : floor}
+                  min={minPrice}
                   max={price ?? undefined}
-                  onChange={setFloor}
+                  onChange={setAskedFloor}
                 />
                 <Text style={styles.choiceSub}>
                   We never sell for less than this. Your share comes off your bill first, then goes
                   to you.
+                  {minPrice > 100 &&
+                    ` We sell things for ${formatCents(minPrice)} or more. Put smaller things together and sell them as one lot.`}
                 </Text>
               </View>
             )}
             {choice === 'home' && (
               <View style={[styles.sellBox, { backgroundColor: colors.greenWash }]}>
                 <Text style={styles.choiceSub}>
-                  Pick a time to collect it at the unit. We have it ready on the collection shelf.
+                  Pick a time to collect it{where}. We have it ready on the collection shelf.
                 </Text>
-                <SlotPicker slots={slots} value={slot} onChange={setSlot} />
+                <SlotPicker slots={slots} timeZone={timeZone} value={slot} onChange={setSlot} />
               </View>
             )}
 
@@ -573,7 +695,7 @@ export default function ItemScreen() {
               <Confirm
                 question={
                   chosen
-                    ? `Bring ${name} home and collect it ${slotName(chosen)}?`
+                    ? `Bring ${name} home and collect it ${windowLabel(chosen, timeZone)}?`
                     : `Bring ${name} home?`
                 }
                 detail={`${item.status === 'for_sale' ? 'It comes off sale. ' : ''}${
@@ -609,26 +731,24 @@ export default function ItemScreen() {
   );
 }
 
-function slotName(w: { starts_at: string; ends_at: string }): string {
-  const tz = 'America/Vancouver';
-  const day = new Date(w.starts_at).toLocaleDateString('en-CA', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: tz,
-  });
-  const t = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: tz });
-  return `${day}, ${t(w.starts_at)}–${t(w.ends_at)}`;
+/** " at 601 Front St, Nelson", " in Nelson", or nothing until the site has an address. */
+function collectAt(site: ItemSite | null): string {
+  if (!site) return '';
+  const { address, city } = site;
+  if (!address) return city ? ` in ${city}` : '';
+  const named = !city || address.toLowerCase().includes(city.toLowerCase());
+  return ` at ${named ? address : `${address}, ${city}`}`;
 }
 
 function SlotPicker({
   slots,
+  timeZone,
   value,
   onChange,
   other,
 }: {
   slots: CollectionSlot[];
+  timeZone: string;
   value?: string;
   onChange: (id: string) => void;
   /** These are the times besides the one already booked. */
@@ -662,7 +782,7 @@ function SlotPicker({
               full && { opacity: 0.6 },
             ]}
           >
-            <Text style={styles.choiceLabel}>{slotName(s)}</Text>
+            <Text style={styles.choiceLabel}>{windowLabel(s, timeZone)}</Text>
             <Text style={styles.choiceSub}>
               {full ? 'Full' : `${s.spots_left} ${s.spots_left === 1 ? 'spot' : 'spots'} left`}
             </Text>

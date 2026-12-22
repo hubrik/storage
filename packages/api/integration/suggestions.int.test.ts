@@ -1,0 +1,77 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { suggestDetails } from '../src';
+import { AnthropicStandIn } from './anthropic-stand-in';
+import { accept, addPhoto, listedThing, newCustomer } from './customers';
+import { serviceClient, signedIn } from './setup';
+
+const claude = new AnthropicStandIn();
+const LAMP = {
+  recognized: true,
+  name: 'Brass table lamp',
+  notes: 'Brass lamp with a green shade. Small dent in the base.',
+  price: { low: 40, ask: 60 },
+};
+
+let me: Awaited<ReturnType<typeof newCustomer>>;
+
+async function thing(photos: { kind: 'intake' | 'door_verification'; bytes: string }[]) {
+  const id = await listedThing(me.db, 'Lamp');
+  for (const p of photos) await addPhoto(id, p.kind, p.bytes);
+  return id;
+}
+const turn = (on: boolean) =>
+  serviceClient().from('settings').update({ photo_suggestions: on }).eq('id', true);
+
+describe('suggestions from photos', () => {
+  beforeAll(async () => {
+    await claude.start();
+    await turn(true);
+    me = await newCustomer('Sue');
+    await accept(me.db);
+  });
+  afterAll(async () => {
+    await turn(false);
+    await claude.stop();
+  });
+
+  it('suggests a name, notes and price, and never sends a door photo', async () => {
+    const id = await thing([
+      { kind: 'intake', bytes: 'lamp' },
+      { kind: 'door_verification', bytes: 'front door' },
+    ]);
+    claude.answer = LAMP;
+    expect(await suggestDetails(me.db, id)).toEqual({
+      title: LAMP.name,
+      description: LAMP.notes,
+      price: { low: 4000, ask: 6000 },
+    });
+    const images = claude.asked.at(-1)!.messages[0]!.content.filter((c) => c.type === 'image');
+    expect(images.map((i) => Buffer.from(i.source!.data, 'base64').toString())).toEqual(['lamp']);
+    // Nothing is saved until the customer uses it.
+    const { data } = await serviceClient().from('items').select('title').eq('id', id).single();
+    expect(data!.title).toBe('Lamp');
+  });
+
+  it('says so when it cannot tell, or the answer cannot be used', async () => {
+    const id = await thing([{ kind: 'intake', bytes: 'blur' }]);
+    claude.answer = { ...LAMP, recognized: false };
+    await expect(suggestDetails(me.db, id)).rejects.toThrow('could not tell');
+    claude.answer = LAMP;
+    claude.stopReason = 'refusal';
+    await expect(suggestDetails(me.db, id)).rejects.toThrow('could not tell');
+    claude.stopReason = 'end_turn';
+  });
+
+  it("asks for a photo first, and refuses other people's things and when it is off", async () => {
+    const before = claude.asked.length;
+    await expect(suggestDetails(me.db, await thing([]))).rejects.toThrow('Add a photo first');
+    const id = await thing([{ kind: 'intake', bytes: 'lamp' }]);
+    await expect(suggestDetails(await signedIn('jordan@storage.test'), id)).rejects.toThrow(
+      'not one of your things',
+    );
+    await turn(false);
+    await expect(suggestDetails(me.db, id)).rejects.toThrow('switched off');
+    await turn(true);
+    expect(claude.asked).toHaveLength(before);
+  });
+});

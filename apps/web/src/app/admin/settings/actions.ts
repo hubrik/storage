@@ -29,6 +29,10 @@ const formSchema = z.object({
   intake_fee: dollars('Intake fee'),
   commission: percent('Commission'),
   payout_minimum: dollars('Payout minimum'),
+  privacy_email: z
+    .union([z.literal(''), z.email('Email for privacy questions: give a valid email')])
+    .transform((v) => v || null),
+  minimum_price: dollars('Lowest price').refine((c) => c >= 100, 'Lowest price: at least $1'),
   return_window_days: z.coerce.number().int().min(0).max(365),
   storage_tax: percent('Tax on storage'),
   sales_tax: percent('Tax on sales'),
@@ -69,6 +73,10 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       storage_tax_rate_bps: f.storage_tax,
       sales_tax_rate_bps: f.sales_tax,
       payment_retry_days: f.retry_days,
+      minimum_price_cents: f.minimum_price,
+      privacy_email: f.privacy_email,
+      card_required: form.get('card_required') === 'on',
+      photo_suggestions: form.get('photo_suggestions') === 'on',
     });
   } catch (e) {
     return { ok: false, message: errorMessage(e) };

@@ -1,0 +1,145 @@
+# Going live: production setup and backups
+
+How to set up the production system, in order. Nothing here has been done yet. Production is separate from staging: its own database, website address, Stripe mode and app builds.
+
+Work through it once the dry run on staging (`docs/pilot-dry-run.md`) has passed. Steps marked **You** need your accounts, a payment or a lawyer.
+
+## What it costs
+
+| What          | Plan                                      | About (USD)       |
+| ------------- | ----------------------------------------- | ----------------- |
+| Supabase      | Pro, with staging as a second project     | $35 a month       |
+| Finer backups | Point-in-time recovery, 7 days (optional) | $100 a month more |
+| Website       | Vercel Pro, one person                    | $20 a month       |
+| Suggestions   | Claude API, only if you turn them on      | a few cents each  |
+
+Prices were checked on December 22, 2026. The free Supabase plan is not enough: it has no backups and pauses after a week without use. Start with daily backups. Add point-in-time recovery when losing up to a day of scans and sales would hurt.
+
+## 1. Before anything else (You)
+
+- [ ] A lawyer has checked the storage agreement and privacy policy. The liability limit is filled in, with your insurer. See `docs/decisions.md`.
+- [ ] The business is registered. Stripe asks for it before it turns on live payments.
+- [ ] The GitHub repository is private (**Settings → General → Danger Zone → Change visibility**). It is public now.
+- [ ] You have a domain for the website and for email.
+
+## 2. Database
+
+- [ ] **You:** upgrade the Supabase organization to Pro and create the project `storage-production`, in Canada (`ca-central-1`). Save the database password in a password manager.
+- [ ] Apply the migrations: `pnpm exec supabase db push --remote=<production-ref> --skip-vault`. Do not load the seed data.
+- [ ] **Never push `supabase/config.jsonc` or its secrets to production.** Its values are for a laptop.
+- [ ] Vault secrets `project_url` and `service_key`, so the scheduled jobs run.
+- [ ] Sign-in settings, the same as staging:
+  - your own email sender (Resend);
+  - the **Magic link** and **Confirm signup** templates show the code (`{{ .Token }}`);
+  - the code is 6 digits;
+  - the site address is the real website.
+- [ ] Deploy every edge function: `pnpm exec supabase functions deploy --project-ref <production-ref> --no-verify-jwt`. The functions check the caller themselves.
+- [ ] Your own sign-in: sign in once, then set your profile's role to `admin` in the SQL editor. Everyone else gets a role in the back office.
+
+### Secrets for the edge functions
+
+Type these in Supabase (**Edge Functions → Secrets**). Never put them in the repository or in a chat.
+
+| Secret                                                            | Value                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| `SITE_URL`                                                        | the website, with https                                      |
+| `PUBLIC_SUPABASE_URL`                                             | the production project's address                             |
+| `EMAIL_API_URL`                                                   | `https://api.resend.com/emails`                              |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                    | from Resend, for a domain it has verified                    |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_ALLOW_LIVE` | see step 3                                                   |
+| `SENTRY_DSN`                                                      | from Sentry                                                  |
+| `ANTHROPIC_API_KEY`                                               | only for suggestions from photos                             |
+| `EBAY_…`, `EBAY_ALLOW_PRODUCTION`                                 | only once eBay is set up for real; leave eBay off until then |
+
+Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point at stand-ins for tests.
+
+## 3. Payments (You)
+
+- [ ] Finish Stripe's live account and turn on Connect, for payouts to customers.
+- [ ] Create a live restricted or secret key, and set `STRIPE_ALLOW_LIVE` to `yes`. The app refuses live keys without it.
+- [ ] Add a webhook to `https://<production-ref>.supabase.co/functions/v1/stripe-webhook` with these events:
+  - `checkout.session.completed`
+  - `checkout.session.async_payment_succeeded`
+  - `payment_intent.succeeded`
+  - `payment_intent.payment_failed`
+  - `refund.created`
+  - `charge.dispute.created`
+  - `charge.dispute.updated`
+  - `charge.dispute.closed`
+  - `charge.dispute.funds_withdrawn`
+  - `charge.dispute.funds_reinstated`
+- [ ] Ask your accountant about tax. **Tax on storage** is a setting. **Tax on sales** is saved but not charged yet.
+
+## 4. Website
+
+- [ ] **You:** a Vercel project on the Pro plan, with `apps/web` as its root and your domain.
+- [ ] Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT` set to `production`.
+- [ ] Preview websites use staging, never production.
+- [ ] Open a collection time for 10:00 and check that it still says 10:00. Older Node versions have old time zone data for BC and save it an hour late.
+
+## 5. Phone apps
+
+- [ ] **The `production` settings on Expo point at staging now.** Change `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` there, for both apps, before the first store build.
+- [ ] **You:** an Apple developer account and a Google Play account.
+- [ ] Build and submit: `eas build --profile production`, then `eas submit`.
+- [ ] Give both stores the privacy policy (`/privacy`) and the account deletion page (`/delete-account`).
+- [ ] Every fix needs a new store build for now. Sending small fixes straight to phones needs `expo-updates`, which is not set up.
+
+## 6. Settings in the back office
+
+- [ ] **Agreement:** publish the lawyer's text of both documents, with "draft" turned off.
+- [ ] **Settings:** prices, selling fee, lowest price, return window, saved card, email for privacy questions.
+- [ ] **Locations:** each site's real address, city, phone, email, time zone and pickup day. A site opens to customers once it has a time zone. Then bins, shelves and labels.
+- [ ] Collection times for the first weeks.
+
+## 7. Check it from the outside
+
+```
+node scripts/preflight.mjs https://<production-ref>.supabase.co <publishable-key> https://<website>
+```
+
+It uses only the public key and changes nothing. It checks the agreement and privacy policy, that there are no test users, that every edge function is there, and that the public pages open. It cannot see secrets, Stripe or the store builds.
+
+Then do one real round yourself with a real card: a small sale, a refund, and a payout.
+
+## Backups
+
+Supabase Pro backs up the database every day and keeps 7 days. Two things are missing from that:
+
+- **Photos are not in it.** If photos are deleted, a database backup does not bring them back.
+- **It is deleted with the project**, and it is all in one account.
+
+So keep a copy somewhere else, every week at least:
+
+```
+BACKUP_DB_URL='<session pooler connection string>' BACKUP_DIR=/Volumes/Backup/storage scripts/backup.sh
+```
+
+It copies the whole database and every photo, and deletes copies older than 30 days. It needs `pg_dump` 17 or newer, and `rclone` with a remote called `storage-prod`:
+
+```
+[storage-prod]
+type = s3
+provider = Other
+access_key_id = <Supabase → Storage → S3 → Access keys>
+secret_access_key = <same place>
+endpoint = https://<production-ref>.supabase.co/storage/v1/s3
+region = ca-central-1
+```
+
+- The copy holds names, addresses and photos of people's things. Keep it on an encrypted disk, never in this repository.
+- If it stops because more than 200 photos would be removed, find out why before running it again.
+
+### Test that a backup restores
+
+Once before the pilot, then every three months: `pnpm db:restore-check <file>` with the newest file. It restores into a scratch database on your computer and checks that everything is there.
+
+### If something goes wrong
+
+| What happened                   | What to do                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone changed or deleted data | Stop using the apps. In Supabase, **Database → Backups**, restore the day before. The system is down while it runs, and everything since that backup is lost. |
+| Photos are missing              | `rclone copy <backup>/photos/item-photos storage-prod:item-photos --ignore-times`. Do the same for `listing-photos`.                                          |
+| The whole project is gone       | Create a new project, restore the newest `.dump` with `pg_restore`, copy the photos back, then redo the secrets and settings from this page.                  |
+
+After any restore, compare Stripe's payments and refunds since the backup with **Back office → Orders** and **Billing**. Stripe remembers payments that the restored database does not.

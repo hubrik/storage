@@ -10,20 +10,20 @@ import {
   type PayoutSummary,
   type Statement,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatCents, OFFICE_TZ } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LegalButton } from '@/components/legal-button';
 import { Body, Button, ErrorText, Heading, Screen } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
+import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
 
-const TZ = 'America/Vancouver';
 const monthName = (period: string) =>
   new Date(`${period}T12:00:00Z`).toLocaleDateString('en-CA', {
     month: 'long',
@@ -31,7 +31,7 @@ const monthName = (period: string) =>
     timeZone: 'UTC',
   });
 const dayName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: TZ });
+  new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: OFFICE_TZ });
 const brandName = (brand: string) => brand.charAt(0).toUpperCase() + brand.slice(1);
 
 const BILL_STATUS: Record<Statement['status'], string> = {
@@ -52,11 +52,6 @@ function billLine(s: Statement): string {
   if (s.carried_in) parts.push(`unpaid before ${formatCents(s.carried_in)}`);
   if (s.credit_applied) parts.push(`paid by your sales ${formatCents(s.credit_applied)}`);
   return parts.join(', ');
-}
-
-/** Opens a Stripe page in the in-app browser; resolves when the person closes it. */
-async function openStripe(url: string) {
-  await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: 'done' });
 }
 
 export default function Account() {
@@ -249,18 +244,25 @@ export default function Account() {
           </View>
 
           <Body muted>
-            We send a notification when something arrives, sells or is ready to collect, and when a
-            bill is ready.
+            We send a notification when something arrives, sells or is ready to collect. Your bill
+            comes by email too.
           </Body>
           <Button
             label="Send us feedback"
             variant="secondary"
             onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
           />
+          <LegalButton kind="agreement" label="Storage agreement" />
+          <LegalButton kind="privacy" label="Privacy policy" />
           <Button
             label="Sign out"
             variant="secondary"
             onPress={() => void supabase.auth.signOut()}
+          />
+          <Button
+            label="Delete my account"
+            variant="secondary"
+            onPress={() => router.push('/delete-account')}
           />
         </Screen>
       </ScrollView>

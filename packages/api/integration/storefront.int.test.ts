@@ -15,6 +15,9 @@ import {
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
+/** The seeded site. */
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
+
 // Matches supabase/config.jsonc (local only).
 const WEBHOOK_SECRET = 'whsec_local_stand_in';
 const MAILPIT = 'http://127.0.0.1:55324';
@@ -266,6 +269,101 @@ describe('storefront', () => {
     ).toHaveLength(1);
   });
 
+  it('a buyer disputes a sale: nothing more is paid or handed over, and losing undoes the sale', async () => {
+    const title = `Kayak ${Date.now().toString(36)}`;
+    const { itemId, ownerId } = await thingForSale(title);
+    await callFunction('storefront-checkout', { item_id: itemId });
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    expect(await sendWebhook(paid(session, 'Di'))).toBe(200);
+    const dispute = (type: string, status: string) => ({
+      id: `evt_${randomUUID()}`,
+      type,
+      data: {
+        object: {
+          id: `dp_${session.id}`,
+          object: 'dispute',
+          amount: 12000,
+          status,
+          payment_intent: `pi_${session.id}`,
+          evidence_details: { due_by: 1_800_000_000 },
+        },
+      },
+    });
+    const svc = serviceClient();
+    const order = async () =>
+      (
+        await svc
+          .from('orders')
+          .select('status, dispute_status, dispute_amount, dispute_due_at')
+          .eq('item_id', itemId)
+          .single()
+      ).data!;
+    const owed = async () => {
+      const { data } = await svc
+        .from('ledger_entries')
+        .select('amount')
+        .eq('customer_id', ownerId)
+        .in('type', ['sale_credit', 'commission']);
+      return data!.reduce((sum, e) => sum + e.amount, 0);
+    };
+
+    expect(await sendWebhook(dispute('charge.dispute.created', 'needs_response'))).toBe(200);
+    expect(await order()).toMatchObject({
+      status: 'paid',
+      dispute_status: 'open',
+      dispute_amount: 12000,
+      dispute_due_at: '2027-01-15T08:00:00+00:00',
+    });
+    expect(await owed()).toBe(-8400);
+
+    // The bank sides with the buyer. Stripe says so twice; the sale is undone once.
+    expect(await sendWebhook(dispute('charge.dispute.closed', 'lost'))).toBe(200);
+    expect(await sendWebhook(dispute('charge.dispute.closed', 'lost'))).toBe(200);
+    expect(await order()).toMatchObject({ status: 'refunded', dispute_status: 'lost' });
+    expect(await owed()).toBe(0);
+    // Stripe took the money back itself, so we never send it a second time.
+    expect(
+      stripe
+        .callsTo('POST', '/v1/refunds')
+        .filter((c) => c.body.payment_intent === `pi_${session.id}`),
+    ).toHaveLength(0);
+  });
+
+  it('a refund made in the Stripe dashboard undoes the sale', async () => {
+    const title = `Skis ${Date.now().toString(36)}`;
+    const { itemId, ownerId } = await thingForSale(title);
+    await callFunction('storefront-checkout', { item_id: itemId });
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    expect(await sendWebhook(paid(session, 'Ed'))).toBe(200);
+    const refund = {
+      type: 'refund.created',
+      data: {
+        object: {
+          id: `re_dash_${session.id}`,
+          object: 'refund',
+          amount: 12000,
+          payment_intent: `pi_${session.id}`,
+          metadata: {},
+        },
+      },
+    };
+    expect(await sendWebhook({ id: `evt_${randomUUID()}`, ...refund })).toBe(200);
+    expect(await sendWebhook({ id: `evt_${randomUUID()}`, ...refund })).toBe(200);
+    const svc = serviceClient();
+    const { data: order } = await svc
+      .from('orders')
+      .select('status')
+      .eq('item_id', itemId)
+      .single();
+    expect(order!.status).toBe('refunded');
+    const { data: entries } = await svc
+      .from('ledger_entries')
+      .select('amount')
+      .eq('customer_id', ownerId)
+      .in('type', ['sale_credit', 'commission']);
+    expect(entries!.reduce((sum, e) => sum + e.amount, 0)).toBe(0);
+  });
+
   it('a buyer returns a collected thing inside the window: refunded, back in storage, relabelled', async () => {
     const title = `Canoe ${Date.now().toString(36)}`;
     const { itemId, ownerId } = await thingForSale(title);
@@ -289,6 +387,7 @@ describe('storefront', () => {
     const { data: win } = await svc
       .from('collection_windows')
       .insert({
+        site_id: SITE_ID,
         starts_at: start.toISOString(),
         ends_at: new Date(start.getTime() + 7_200_000).toISOString(),
         capacity: 5,

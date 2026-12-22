@@ -12,7 +12,7 @@ A log of choices made during the build. Newest at the bottom of each phase.
 - **`locations` is created in Phase 0**, not Phase 1, because the Phase 0 seed has to create the region, site, lockers, shelves and 40 bins. Phase 1 adds the rest of the inventory tables.
 - **Role helpers live in a `private` schema** (`private.user_role()`, `is_staff()`, `is_admin()`, `is_driver()`) that the API does not expose. They are `security definer` so policies on `profiles` do not recurse.
 - **Roles change only through `set_user_role`** (admins only). Column privileges let people edit only `full_name` and `phone` on their own profile. Invited team members get their role from `app_metadata`, which only the service role can set.
-- **"Staff see their site."** The pilot has one site, so staff and admins currently see all operational data. Site scoping can be added with a `site_id` on profiles when there is a second site.
+- **"Staff see their site."** Staff and admins see every site's operational data. Site scoping can be added with a `site_id` on profiles.
 - **Sign-in.** Customers sign in with an email one-time code and may self-register. The staff app and the back office use `shouldCreateUser: false`, so only invited people can sign in there. The local email template shows the 6-digit code.
 - **Next.js `cacheComponents` is off.** The scaffold turns it on by default; the back office reads auth cookies on every request, so it is left off until the storefront phase, when cached public pages are worth it.
 - **Bundle identifiers** `ai.storage.customer` and `ai.storage.staff` are placeholders until the domain and developer accounts are settled (open decision, Phase 0 for the domain, Phase 8 for stores).
@@ -45,7 +45,7 @@ An independent review of the Phase 0–1 SQL found nothing critical: no path let
 
 Accepted for the pilot, not changed:
 
-- Staff see every site's data. The plan says "their site", but there is one site. Add a site scope before a second site opens.
+- Staff see every site's data. The plan says "their site". Add a site scope if teams should not see each other's sites.
 - `lookup_label` tells any signed-in user whether a code exists. Codes have about 40 bits of entropy (31^8), so guessing is impractical. `/l/<code>` should get a rate limit with the rest of the public pages in Phase 8.
 - A location or item that appears in the scan history cannot be deleted, because history is append-only. Admins will see an error; retiring locations comes later if it is needed.
 
@@ -75,15 +75,14 @@ Accepted for the pilot, not changed:
 
 ## Phase 4: Pickups and collection
 
-- **Pickup day is a setting.** `settings.pickup_weekday` (0 = Sunday … 6 = Saturday; Saturday by default) and `settings.pickup_notice_days` (book at least a day ahead). The app offers the next four pickup days. One open pickup per customer at a time; a customer with more to send cancels and rebooks, or the driver adds things at the door.
+- **Pickup day is set per site.** `locations.pickup_weekday` (0 = Sunday … 6 = Saturday) and `locations.pickup_notice_days` (how far ahead to book); see "Several sites and cities". The app offers the next four pickup days. One open pickup per customer at a time; a customer with more to send cancels and rebooks, or the driver adds things at the door.
 - **Booking a pickup creates the items** as `expected`, with ids chosen on the phone, so sending it twice changes nothing. The customer can add photos (`customer_pre`) once booked. Cancelling a pickup leaves its things `expected` ("Awaiting pickup"), because the status table has no way back from `expected`; they can go on the next pickup.
 - **At the door** the driver puts a new label on each thing, scans it and takes a verification photo (`door_scan`, photo kind `door_verification`). That binds the label and moves the thing to `in_transit`. A thing the customer forgot to list is added at the door with a name and size. The customer then confirms the count on the driver's phone (`sign_off_pickup`): the count must equal the things scanned, and anything not scanned stays "Awaiting pickup". Door scans, photos and sign-off go through the staff app's offline queue, in that order. Drivers see only the pickups given to them, and the things, photos and customer names on those.
 - **Labels can be typed.** Every scanner in the staff app has "Type the code instead", for torn or wet labels. The code form replaces the camera at the top of the screen, because the phone's keyboard covers anything below it. The binding logic moved to `private.bind_label_internal` so a driver's door scan can bind without the staff check; `bind_label` keeps it.
 - **Only a scan into a bin or spot stores a thing.** `receive_item` (bin or spot label, then the thing's label) is the only way from `in_transit` to `stored`; it reuses `move_item`, so rentals open as at intake. Sign-off does not store anything.
 - **Collection windows** are set by admins in the back office, with a number of bookings each (a household is one booking, whatever it collects). Customers pick a window when they tap Bring it home; that books it and moves the things to "Coming home" in one step. A thing already coming home (from Phase 3) can book a time from its screen. Buyers' bookings arrive with orders in Phase 6 (`collection_bookings.order_id`, foreign key added then). Cancelling a booking leaves things "Coming home" so another time can be booked.
-- **The pick list** (`pick_list(date)`) is every thing on a booking whose window starts that day at the unit, sorted by locker, shelf and bin or spot; the staff app and the back office both group it that way. Pulling a thing (`pull_item`) moves it to the collection shelf and marks it ready (the "ready to collect" notification follows). A small thing that shares its bin's label gets its own label as it leaves the bin.
+- **The pick list** (`pick_list(site, date)`) is every thing on a booking at that site whose window starts that day there, sorted by locker, shelf and bin or spot; the staff app and the back office both group it that way. Pulling a thing (`pull_item`) moves it to the collection shelf and marks it ready (the "ready to collect" notification follows). A small thing that shares its bin's label gets its own label as it leaves the bin.
 - **Handover needs a booking.** `hand_over` refuses anything without an active booking (hint `not_booked`, shown as "Not booked. Do not hand this over."). The owner's ready thing becomes `returned`; a buyer's sold thing becomes `handed_over` once orders exist. The label is retired, and the booking is completed when everything on it has gone.
-- **Not yet:** a rental does not end when its bin empties. Billing (Phase 5) decides when a bin stops being charged.
 
 ## Phase 5: Billing, credit and payouts
 
@@ -163,8 +162,8 @@ Accepted for the pilot, not changed:
 - **eBay setup, done once by hand in Seller Hub (sandbox first):**
   - opt in to business policies;
   - create the payment, return and fulfillment policies;
-  - create the inventory location `nelson-unit`;
-  - set the edge secrets: `EBAY_API_URL`, `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_REFRESH_TOKEN`, the three `EBAY_*_POLICY_ID`, `EBAY_LOCATION_KEY` and `PUBLIC_SUPABASE_URL`;
+  - create an inventory location for each site, and put its key in **Back office → Locations** (the first site's is `nelson-unit`);
+  - set the edge secrets: `EBAY_API_URL`, `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_REFRESH_TOKEN`, the three `EBAY_*_POLICY_ID` and `PUBLIC_SUPABASE_URL`;
   - turn on "List things for sale on eBay" in Settings.
 
   eBay listing is off by default (`settings.ebay_enabled`).
@@ -295,4 +294,29 @@ Accepted for the pilot, not changed:
 - **Names and notes save as they are typed.** An emptied name keeps the old one.
 - **Things from a cancelled pickup** stay `expected`, and are offered again on the next pickup with the same ids.
 
-Still written for one site in one city: the shop's home page heading, the customer app's welcome, home and pickup wording, the eBay and Facebook listing text, the page behind a scanned label, and the Vancouver time zone. Collection times, their capacity and the pickup day are shared by all sites.
+## Several sites and cities (December 2026)
+
+- **A site opens when it has a time zone.** Until then customers do not see it and it takes no collection times. Its time zone, pickup day, days of notice and eBay location key are in **Back office → Locations**. No pickup day means no pickups. Nothing is filled in for a new site; the existing one kept Vancouver time, its pickup day and `nelson-unit`.
+- **Collection times and pickups belong to a site** (`site_id`). Owners and buyers are offered only times at the site their thing is at, and the database refuses any other. Staff type times on the clock at the site.
+- **Things can move between sites**, except one with a collection booked: its owner or buyer would come to the wrong place. A thing for sale that moves has its listings sent again, as they name the city. eBay's documentation does not say whether a live listing's inventory location can change, so check that in the sandbox; if eBay refuses, the listing shows the error under **Listings**.
+- **Bills stay on one clock** (`OFFICE_TZ`, America/Vancouver). One bill covers a customer's things at every site, so months cannot start at different times. Back office records (orders, labels, feedback) use it too.
+- **The driver's "today" is the phone's date**, since a driver is at the site they drive for.
+- **The shop names a city only when it has to.** One city: "Local finds from Nelson". Several: "Local finds near you", with a button for each city and the city under each thing.
+- **Customers choose a place only when there is more than one** with pickups. The same goes for the site buttons in the back office and the staff app's pick list.
+- **Not built:** staff limited to one site, and prices per site.
+
+## Before the first household (December 2026)
+
+- **A rental ends the moment its bin or spot is empty**, including when the last thing goes to the collection shelf. That day is still charged; later days are not, and another customer can use the bin at once. A trigger on `items.location_id` does it, so every way of moving a thing is covered. If the same customer refills the bin the same day (or the same month, when part months are not prorated), the old rental carries on, so no day is charged twice. The migration also ended rentals whose bin was already empty, on the day the last thing left.
+- **Disputes on shop sales.** An open dispute holds the owner's payout for that sale and stops the handover, but the credit still counts on their bill. Losing the full amount undoes the sale, like a cancel. A part loss, or a part refund made in Stripe, only shows on the order, and an admin decides who bears it. Stripe's inquiries (`warning_…`) count as open for a sale but take nothing off a customer's bill. A dispute we win on a bill payment puts the payment back.
+- **The Stripe webhook needs these events as well:** `charge.dispute.updated`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn` and `charge.dispute.funds_reinstated`. Without them an open dispute never ends here.
+- **Bills and failed payments are emailed**, not only pushed. A customer with no card is told to add one, not that their card failed.
+- **A card before the first pickup** (`settings.card_required`). A trigger on `pickups` checks it, so it covers every way to book. Bookings made earlier are not affected.
+- **Unpaid bills at the counter warn, they do not block.** Holding someone's things over a debt depends on the storage agreement and BC's Commercial Liens Act, so that is a decision for you and a lawyer. `handover_unpaid` is separate from `handover_check`.
+- **Lowest price** (`settings.minimum_price_cents`, $45 to start with). Things already for sale keep their price until it is changed. The local test data sets $1 and no card, so older tests still read as written.
+- **The storage agreement and privacy policy live in the database** (`legal_documents`), as plain text with every version kept. An admin publishes a new version in **Back office → Agreement**, so a lawyer's changes need no developer. Version 1 of each is my draft and says so wherever it is shown. **The liability limit is left open in the draft**: it needs your insurer and lawyer.
+- **Accepting is recorded with the version and time** (`agreement_acceptances`). The customer app asks after the welcome, and again after a new agreement is published. A trigger on `pickups` refuses a booking without it. Intake by staff is not blocked, because the offline queue must never lose a thing.
+- **Deleting an account** starts in the app (Account) or on the website (`/delete-account`, which Google Play asks for). It is refused, with the reasons, while anything is open: things with us, a sale in its return window or in dispute, a payout, an unpaid or not yet made bill, or credit we owe. The `delete-account` function then takes the name, contact details, addresses, card, photos and messages out, and removes the sign-in and the Stripe customer. Bills, sales, payouts and scan history stay, without a name. Names of things stay too, because they are on bills and orders.
+- **Their Stripe payout account is not deleted**, because it is theirs with Stripe and Stripe keeps its own records.
+- **Suggestions from photos** (`suggest-details`). The customer taps **Suggest from the photo**, sees a name, notes and price range, and chooses whether to use them. Nothing is sent or saved without a tap, their own notes are never replaced, and door photos are never sent. It uses Claude Opus 5.6, up to three photos a time and 30 suggestions a day per customer. **It is off** (`settings.photo_suggestions`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. Anthropic keeps what is sent for up to 30 days, and the draft privacy policy says so.
+- **Production is prepared, not created.** `docs/production.md` lists the steps, costs and backups. Creating it costs money and needs your accounts. `scripts/backup.sh` copies the database and the photos off Supabase, because its own backups leave the photos out. Copies are kept for 30 days, which is also what the draft privacy policy says about deleted accounts.

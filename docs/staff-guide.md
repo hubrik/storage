@@ -39,9 +39,18 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 
 **Back office → Locations → Edit** on the site (such as "Nelson unit"): fill in its street address, city, phone and email. Buyers see the address and who to contact on their order page and receipt, for the site their thing is kept at. The shop shows the city. Until these are filled in, buyers see no address.
 
+Then set how it runs:
+
+- **Time zone.** Customers can use the site once this is set. Collection times are typed on the clock there.
+- **Pickup day** and **Days ahead to book**. Choose "No pickups" if drivers do not go out from this site.
+- **eBay location key**, if you sell on eBay: the key of the site's inventory location in the eBay account.
+
+With more than one site, **Collection** and the **Pick list** show a button for each. A thing with a collection booked cannot move to another site until the booking is cancelled.
+
 ## Moving things
 
 - Scan a bin, then a shelf: the bin and everything in it moves.
+- When the last thing leaves a bin or spot, the customer stops paying for it after that day, and it is free for someone else.
 - Scan a thing, then a bin: the thing moves into that bin.
 - A small thing that shared its bin's label and now leaves on its own: the app asks for a new label. Stick one on and scan it.
 - **Look up a label** tells you what any label is, where it is and whose it is.
@@ -51,10 +60,13 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 1. **Back office → Collection** sets the collection times. Customers and buyers book from those.
 2. On the day, **Staff app → Pick list** shows everything booked, grouped by shelf. Scan each thing as you pull it.
 3. When the person arrives, **Hand over**: scan each thing. The app shows its photo, who it is for and anything they still owe (Facebook buyers pay now). If it is the right one, tap **Hand over**. That closes it out. If not, tap **Not this one**: nothing happens until you confirm.
+4. **Owes … on past bills** means an earlier bill was not paid. Ask them to add or change their card in the app, under Account, and check with an admin before you hand it over. The app does not stop you.
+5. A thing whose buyer disputed the payment cannot be handed over. Tell the buyer an admin will be in touch.
 
 ## Selling
 
-- Customers choose what to sell and their price in the app. It appears in the shop at once.
+- Customers choose what to sell and their price in the app. It appears in the shop at once. The lowest price allowed is in **Back office → Settings** ($45 to start with). Smaller things sell better together, as one lot.
+- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes and a price. It is a guess, so a wrong price is the customer's to fix in the app.
 - A thing says "Photo coming soon" in the shop? **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:
   - **Sync problems**: eBay refused or failed. The reason is shown. Fix the thing (usually a photo or details), then **Retry**.
@@ -69,6 +81,8 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 - **Back office → Orders** lists shop, eBay and Facebook sales.
 - **Cancel and refund** (with a reason) is for orders not yet collected. It refunds the buyer, takes the sale back off the owner's credit and puts the thing back up for sale.
 - **Take back and refund** (with a reason) is for a thing the buyer collected and brings back within the return window. It shows on a collected order until the window ends.
+- **A disputed payment** means the buyer asked their bank for the money back. Admins get an email, and the order shows the date to answer by. Answer in the Stripe dashboard with the photos, the sign-off and any messages. Until the bank decides, the thing cannot be handed over and the owner cannot be paid out for it. If we lose, the sale comes off the owner's credit by itself. If we win, everything carries on.
+- **Refund from the Orders page, not from Stripe.** A full refund made in Stripe still undoes the sale here. A part refund only shows on the order: add an adjustment if the owner should share it.
 
 ## A buyer returns something after handover
 
@@ -79,9 +93,17 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 
 ## Money (admins)
 
-- **Billing**: monthly bills go out on the 1st and the card on file is charged. Credit from sales is used first. Failed charges are listed with the reason; the customer is emailed.
+- **Billing**: monthly bills go out on the 1st and the card on file is charged. Credit from sales is used first. Every bill is emailed. Failed charges are listed with the reason, and the customer gets an email that says how to fix it.
 - **Adjustments**: credits or charges with a note, for goodwill or mistakes. They show on the customer's next bill.
 - **Payouts**: customers ask to be paid their available credit. Check the request, then **Approve**. The money goes to their bank through Stripe.
+- **Cards**: customers must save a card before their first pickup. **Settings** can turn that off.
+
+## The storage agreement and privacy
+
+- Customers accept the storage agreement in the app before their first pickup. If staff add a customer at the unit, ask them to sign in on their phone and accept it before you store anything.
+- **Back office → Agreement** shows the agreement and the privacy policy. To change one, an admin pastes the full new text and presses **Publish**. A new agreement is shown to every customer to accept again.
+- Set **Email for privacy questions** in **Back office → Settings**.
+- Customers delete their own account in the app, under **Account**, or on the website at `/delete-account`. It tells them what has to finish first, such as things still with us or an unpaid bill.
 
 ## Feedback
 

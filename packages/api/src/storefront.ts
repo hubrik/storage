@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { invoke } from './billing';
+import { itemSiteSchema } from './sites';
 
 // ---------------------------------------------------------------------------------------------
 // The public shop: things for sale, never their owner or location.
@@ -19,14 +20,23 @@ export type StorefrontItem = z.infer<typeof storefrontItemSchema>;
 
 const UUID = z.string().uuid();
 
-export async function listStorefront(db: StorageClient): Promise<StorefrontItem[]> {
-  const { data, error } = await db
-    .from('storefront_items')
-    .select('*')
-    .order('updated_at', { ascending: false })
-    .limit(200);
+/** Things for sale, newest change first; with a city, only the ones to pick up there. */
+export async function listStorefront(db: StorageClient, city?: string): Promise<StorefrontItem[]> {
+  let req = db.from('storefront_items').select('*');
+  if (city) req = req.eq('pickup_city', city);
+  const { data, error } = await req.order('updated_at', { ascending: false }).limit(200);
   if (error) throw error;
   return z.array(storefrontItemSchema).parse(data);
+}
+
+/** The cities the shop has things in, by name. */
+export async function listStorefrontCities(db: StorageClient): Promise<string[]> {
+  const { data, error } = await db.from('storefront_cities').select('city').order('city');
+  if (error) throw error;
+  return z
+    .array(z.object({ city: z.string() }))
+    .parse(data)
+    .map((r) => r.city);
 }
 
 export async function getStorefrontItem(
@@ -71,12 +81,7 @@ const bookingSchema = z.object({
   ends_at: z.string(),
 });
 /** Where to collect, from the site the thing is kept at. Any part can still be missing. */
-export const pickupSiteSchema = z.object({
-  address: z.string().nullable(),
-  city: z.string().nullable(),
-  phone: z.string().nullable(),
-  email: z.string().nullable(),
-});
+export const pickupSiteSchema = itemSiteSchema;
 export type PickupSite = z.infer<typeof pickupSiteSchema>;
 export const buyerOrderSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('pending') }),
@@ -140,6 +145,10 @@ export const orderRowSchema = z.object({
   refund_reason: z.string().nullable(),
   returned_at: z.string().nullable(),
   buyer_token: z.string(),
+  dispute_status: z.enum(['open', 'won', 'lost']).nullable(),
+  dispute_amount: z.number().int().nullable(),
+  dispute_due_at: z.string().nullable(),
+  stripe_refunds: z.record(z.string(), z.number().int()),
   item: z.object({ id: z.string(), title: z.string().nullable() }).nullable(),
 });
 export type OrderRow = z.infer<typeof orderRowSchema>;
@@ -148,7 +157,7 @@ export async function listOrders(db: StorageClient, limit = 100): Promise<OrderR
   const { data, error } = await db
     .from('orders')
     .select(
-      'id, channel, status, sale_price, buyer_name, buyer_email, buyer_phone, created_at, return_window_ends_at, refund_reason, returned_at, buyer_token, item:items(id, title)',
+      'id, channel, status, sale_price, buyer_name, buyer_email, buyer_phone, created_at, return_window_ends_at, refund_reason, returned_at, buyer_token, dispute_status, dispute_amount, dispute_due_at, stripe_refunds, item:items(id, title)',
     )
     .order('created_at', { ascending: false })
     .limit(limit);

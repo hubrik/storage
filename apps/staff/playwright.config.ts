@@ -13,6 +13,8 @@ export default defineConfig({
     baseURL: 'http://localhost:8099',
     viewport: { width: 400, height: 860 },
     permissions: ['camera'],
+    // Drivers see today's pickups by the phone's own date.
+    timezoneId: 'America/Vancouver',
     trace: 'retain-on-failure',
   },
   projects: [

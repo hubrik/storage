@@ -26,8 +26,8 @@ select ok(exists (select 1 from private.item_transitions where from_status = 'ha
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select public.record_storefront_payment('cs_r', 'pi_r', (select id from ids where k = 'bike'), 6000,
   (select id from ids where k = 'buyer'), 'Ray Buyer', 'ray@buyer.test', null);
-insert into public.collection_windows (id, starts_at, ends_at, capacity)
-values (:win, now() + interval '2 days', now() + interval '2 days 2 hours', 1);
+insert into public.collection_windows (id, site_id, starts_at, ends_at, capacity)
+values (:win, '10000000-0000-4000-a000-000000000002', now() + interval '2 days', now() + interval '2 days 2 hours', 1);
 select public.book_buyer_collection((select id from ids where k = 'buyer'), :win);
 select set_config('request.jwt.claims', '', true);
 select tests.act_as(:staff);
@@ -77,7 +77,10 @@ select is((select coalesce(sum(amount), 0)::int from public.ledger_entries where
 select set_config('request.jwt.claims', '', true);
 create temporary table bin on commit drop as
 select lb.code, l.id from public.labels lb join public.locations l on l.id = lb.target_id
-where lb.target_type = 'bin' and lb.retired_at is null limit 1;
+where lb.target_type = 'bin' and lb.retired_at is null
+  -- Not one another customer rents.
+  and not exists (select 1 from public.rentals r where r.location_id = lb.target_id and r.ended_at is null)
+limit 1;
 grant select on bin to authenticated;
 select tests.act_as(:maya);
 select throws_ok(format($$ select public.put_back_item(%L, %L) $$, (select id from ids where k = 'bike'), (select code from bin)),
