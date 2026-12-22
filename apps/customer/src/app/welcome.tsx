@@ -29,7 +29,7 @@ const STEPS = [
     title: 'Bring things home any time',
     points: [
       'Tap Bring home and pick a time to collect it.',
-      'Your bill comes once a month and is charged to your card. Add a card under Account.',
+      'Your bill comes once a month and is charged to your card. Add a card under Money.',
       'We will send a notification when things arrive, sell or are ready to collect.',
     ],
   },

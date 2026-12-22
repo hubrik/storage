@@ -62,7 +62,7 @@ export function BillCard({ bill }: { bill: BillPreview }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 18, backgroundColor: colors.ink, borderRadius: radii.lg, padding: 18 },
+  card: { backgroundColor: colors.ink, borderRadius: radii.lg, padding: 18 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   small: { fontFamily: type.body, fontSize: 13, color: colors.mutedOnInk, flexShrink: 1 },
   due: { fontFamily: type.heading, fontSize: 34, color: colors.white },

@@ -32,6 +32,9 @@ jobs:
     name: Database, types and end-to-end
     runs-on: ubuntu-latest
     steps:
+      # The local stack's ports sit in the range Linux uses for outgoing connections, so a download
+      # could be holding one when the stack starts. Keep them free, before anything is downloaded.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329,55396-55398
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -39,9 +42,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The local stack's ports sit in the range Linux uses for outgoing connections, so a download
-      # could be holding one when the stack starts. Keep them free.
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329,55396-55398
       # The Supabase CLI is a pinned dev dependency, so CI and laptops run the same version.
       - run: pnpm exec supabase start -x studio,imgproxy,vector,logflare
       - run: pnpm db:test

@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { sellItem, withdrawItem } from '@storage/api';
 import { axe, openApp as signIn, smallTargets } from './helpers';
+import { asJordan, putInShop } from './jordan';
 
-test('Maya sees her own things and her bill; the screens pass contrast and target-size checks', async ({
+test('Maya sees her own things, finds them by typing; the screens pass contrast and target-size checks', async ({
   page,
 }) => {
   await signIn(page);
   await expect(page.getByText('Hi Maya,')).toBeVisible();
-  await expect(page.getByText(/to pay/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toBeVisible();
   // Jordan's things are not here.
   await expect(page.getByText('Camping stove')).toHaveCount(0);
@@ -15,6 +16,17 @@ test('Maya sees her own things and her bill; the screens pass contrast and targe
   await expect(page.getByRole('button', { name: /Snowboard and bindings/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toHaveCount(0);
   await page.getByRole('button', { name: /^All · / }).click();
+
+  const search = page.getByLabel('Search your stuff');
+  await search.fill('KAYAK');
+  await expect(page.getByRole('button', { name: /Sea kayak/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Winter tires/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'All · 1' })).toBeVisible();
+  await search.fill('zebra');
+  await expect(page.getByText('Nothing here matches “zebra”.')).toBeVisible();
+  expect(await smallTargets(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+  await expect(page.getByRole('button', { name: /Winter tires/ })).toBeVisible();
 
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
@@ -70,7 +82,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
 
 test('book a pickup, add to it, cancel it', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('tab', { name: /Book a pickup/ }).click();
+  await page.getByRole('tab', { name: 'Pickup' }).click();
   const heading = page.getByRole('heading', { name: /Book a pickup|Your pickup/ });
   await expect(heading).toBeVisible();
   if ((await heading.textContent()) === 'Your pickup') {
@@ -144,9 +156,10 @@ test('bring something home at a booked time, change the time, then keep it', asy
   await expect(page.getByRole('radio', { name: /Keep it stored/ })).toBeVisible();
 });
 
-test('account: card, money from sales and past bills', async ({ page }) => {
+test('money: this month, card, money from sales and past bills', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('tab', { name: /Account/ }).click();
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByText(/^to pay/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Card for your bill' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Add a card|Change card/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Money from your sales' })).toBeVisible();
@@ -154,4 +167,49 @@ test('account: card, money from sales and past bills', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Past bills' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+});
+
+test('shop: things other customers sell, never your own', async ({ page }) => {
+  const jordan = await asJordan();
+  const { data: stove, error } = await jordan
+    .from('items')
+    .select('id')
+    .eq('title', 'Camping stove')
+    .single();
+  expect(error).toBeNull();
+  await sellItem(jordan, stove!.id, { listPrice: 5500, floorPrice: 5000 });
+  try {
+    await putInShop(stove!.id, {
+      title: 'Camping stove',
+      description: '',
+      category: 'outdoors',
+      brand: '',
+      condition: 'good',
+      condition_note: 'One dented corner.',
+      width_cm: null,
+      depth_cm: null,
+      height_cm: null,
+    });
+    await signIn(page);
+    await page.getByRole('tab', { name: 'Shop' }).click();
+    const card = page.getByRole('button', { name: /^Camping stove/ });
+    await expect(card).toContainText('$55');
+    // Maya's snowboard is for sale too, but it is hers. The Stuff tab stays loaded underneath; its
+    // cards start with their status, the shop's with the name.
+    await expect(page.getByRole('button', { name: /^Snowboard and bindings/ })).toHaveCount(0);
+    expect(await axe(page)).toEqual([]);
+    expect(await smallTargets(page)).toEqual([]);
+
+    await card.click();
+    await expect(page.getByRole('heading', { name: 'Camping stove' })).toBeVisible();
+    await expect(page.getByText('Good. One dented corner.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Buy for $55' })).toBeVisible();
+    await expect(page.getByText(/Collect it from us in Nelson/)).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    expect(await smallTargets(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();
+  } finally {
+    await withdrawItem(jordan, stove!.id);
+  }
 });

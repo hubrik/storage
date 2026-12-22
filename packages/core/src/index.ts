@@ -7,3 +7,4 @@ export * from './intake-session';
 export * from './legal';
 export * from './condition';
 export * from './time';
+export * from './search';

@@ -1,11 +1,10 @@
-// "Your stuff": the bill and every item, grouped as in the mockup.
-import type { CustomerGroup } from '@storage/core';
+// "Your stuff": every item, grouped as in the mockup, with a search.
+import { matchesSearch, type CustomerGroup } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,28 +13,35 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BillCard } from '@/components/bill-card';
 import { BoxIcon } from '@/components/item-icon';
+import { SearchField } from '@/components/search-field';
+import { ThingCard } from '@/components/thing-card';
 import { type } from '@/lib/fonts';
-import { GROUPS, present } from '@/lib/present';
+import { GROUPS, placeName, present } from '@/lib/present';
 import { useSession } from '@/lib/session';
 import { itemName, useStuff } from '@/lib/stuff';
 
 export default function YourStuff() {
   const { profile } = useSession();
-  const { items, bill, photos, loading, error, reload } = useStuff();
+  const { items, photos, loading, error, reload } = useStuff();
   const [filter, setFilter] = useState<'all' | CustomerGroup>('all');
+  const [query, setQuery] = useState('');
 
-  const visible = useMemo(
+  const found = useMemo(
     () =>
       items.filter(
-        (i) => i.status !== 'returned' && (filter === 'all' || present(i).group === filter),
+        (i) =>
+          i.status !== 'returned' &&
+          matchesSearch(query, [itemName(i), i.description, placeName(i), present(i).label]),
       ),
-    [items, filter],
+    [items, query],
+  );
+  const visible = useMemo(
+    () => found.filter((i) => filter === 'all' || present(i).group === filter),
+    [found, filter],
   );
   const count = (key: 'all' | CustomerGroup) =>
-    items.filter((i) => i.status !== 'returned' && (key === 'all' || present(i).group === key))
-      .length;
+    found.filter((i) => key === 'all' || present(i).group === key).length;
   const firstName = profile?.full_name?.split(' ')[0];
 
   return (
@@ -44,6 +50,8 @@ export default function YourStuff() {
         data={visible}
         keyExtractor={(i) => i.id}
         numColumns={2}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         columnWrapperStyle={{ gap: 12 }}
         contentContainerStyle={{ padding: 20, gap: 12 }}
         refreshControl={
@@ -66,16 +74,19 @@ export default function YourStuff() {
               Your stuff
             </Text>
             <Text style={styles.lede}>Tap anything to keep it, sell it, or bring it home.</Text>
-            {bill && <BillCard bill={bill} />}
             {error && (
               <Text style={styles.error} accessibilityRole="alert">
                 {error}
               </Text>
             )}
+            <View style={{ marginTop: 18 }}>
+              <SearchField label="Search your stuff" value={query} onChange={setQuery} />
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={{ marginTop: 20, marginHorizontal: -20 }}
+              keyboardShouldPersistTaps="handled"
+              style={{ marginTop: 12, marginHorizontal: -20 }}
               contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
             >
               {GROUPS.map((g) => {
@@ -98,38 +109,25 @@ export default function YourStuff() {
           </View>
         }
         ListEmptyComponent={
-          !loading ? <Text style={styles.empty}>Nothing here yet.</Text> : undefined
+          !loading ? (
+            <Text style={styles.empty}>
+              {query.trim() ? `Nothing here matches “${query.trim()}”.` : 'Nothing here yet.'}
+            </Text>
+          ) : undefined
         }
         renderItem={({ item }) => {
           const p = present(item);
           const photo = item.photos[0] ? photos[item.photos[0].storage_path] : undefined;
           return (
-            <Pressable
-              accessibilityRole="button"
+            <ThingCard
+              name={itemName(item)}
+              meta={p.meta}
+              chip={p.label}
+              photo={photo}
+              fg={p.fg}
+              bg={p.bg}
               onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })}
-              style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-            >
-              <View style={[styles.tile, { backgroundColor: p.bg }]}>
-                {photo ? (
-                  <Image
-                    source={{ uri: photo }}
-                    style={StyleSheet.absoluteFill}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <BoxIcon size={52} color={p.fg} />
-                )}
-                <Text style={[styles.chip, { color: p.fg }]}>{p.label}</Text>
-              </View>
-              <View style={{ padding: 12, paddingTop: 10 }}>
-                <Text style={styles.name} numberOfLines={2}>
-                  {itemName(item)}
-                </Text>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {p.meta}
-                </Text>
-              </View>
-            </Pressable>
+            />
           );
         }}
       />
@@ -162,28 +160,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.muted,
   },
-  card: {
-    flex: 1,
-    maxWidth: '50%',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    backgroundColor: colors.white,
-    overflow: 'hidden',
-  },
-  tile: { height: 112, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  chip: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    overflow: 'hidden',
-    fontFamily: type.bold,
-    fontSize: 11,
-    backgroundColor: colors.white,
-  },
-  name: { fontFamily: type.semibold, fontSize: 14, lineHeight: 18, color: colors.ink },
-  meta: { marginTop: 4, fontFamily: type.body, fontSize: 12, color: colors.muted },
 });

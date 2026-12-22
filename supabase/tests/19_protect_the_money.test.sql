@@ -120,7 +120,7 @@ select private.build_statement(:jordan, (date_trunc('month', now()) - interval '
 select is((select subject from public.emails where to_email = 'jordan@storage.test'),
   'Your ' || trim(to_char(now() - interval '1 month', 'FMMonth YYYY')) || ' bill: $'
     || (select to_char(amount_due / 100.0, 'FM999,990.00') from public.statements where customer_id = :jordan), 'the bill is emailed');
-select ok((select body like '%Storage: $15.00%To pay: $%You have no card saved%add a card%' from public.emails where to_email = 'jordan@storage.test'),
+select ok((select body like '%Storage: $15.00%To pay: $%You have no card saved%go to Money and add a card%' from public.emails where to_email = 'jordan@storage.test'),
   'with its lines, and what to do without a card');
 select ok((select body like '%Add a card in the app%' from public.notifications where user_id = :jordan and kind = 'statement_issued'),
   'the notification no longer promises to charge a card that is not there');
@@ -132,7 +132,7 @@ update public.profiles set stripe_payment_method_id = 'pm_x', card_brand = 'visa
 update public.statements set status = 'processing', attempts = 1 where customer_id = :jordan;
 delete from public.emails;
 select public.record_statement_failure((select id from public.statements where customer_id = :jordan), 'pi_x', 'card_declined', 1);
-select ok((select body like '%to your Visa ending in 4242.%change your card%try the same card again on %' from public.emails where to_email = 'jordan@storage.test'),
+select ok((select body like '%to your Visa ending in 4242.%go to Money and change your card%try the same card again on %' from public.emails where to_email = 'jordan@storage.test'),
   'a declined card says which, and when we try again');
 update public.statements set status = 'processing', attempts = 9 where customer_id = :jordan;
 delete from public.emails;

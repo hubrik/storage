@@ -333,3 +333,10 @@ Accepted for the pilot, not changed:
 - **Buyer terms** are a third document next to the agreement and the privacy policy. Version 1 is my draft and says so.
 - **The shop shows each site's city, phone and email.** The street address still comes only after paying.
 - **A sold thing keeps its page for 90 days**, with similar things on it, so an old link is not a dead end. Search engines are told to leave it out.
+
+## Money and Shop tabs in the customer app (December 2026)
+
+- **Everything about money is under Money:** this month's bill (moved from Stuff), the card, payouts and past bills (moved from Account). Account keeps contact details, feedback, the agreement, sign out and deleting the account. Emails and messages that said "go to Account" now say Money.
+- **Search on Stuff** looks at the name, notes, place and status of the things already loaded, so it needs no request. Every word typed must match. The counts on the buttons follow the search.
+- **The Shop tab shows what other customers sell**, from the same public view as the website (`storefront_items`), without the customer's own things. The view never says who owns a thing. With several cities there is a button for each. A thing appears once staff have checked it, and shows the same condition words as the website.
+- **Buying in the app opens the same Stripe page as the website**, in the in-app browser. The buyer books a time to collect from the link in their email.

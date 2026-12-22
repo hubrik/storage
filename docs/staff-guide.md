@@ -60,7 +60,7 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 1. **Back office → Collection** sets the collection times. Customers and buyers book from those.
 2. On the day, **Staff app → Pick list** shows everything booked, grouped by shelf. Scan each thing as you pull it.
 3. When the person arrives, **Hand over**: scan each thing. The app shows its photo, who it is for and anything they still owe (Facebook buyers pay now). If it is the right one, tap **Hand over**. That closes it out. If not, tap **Not this one**: nothing happens until you confirm.
-4. **Owes … on past bills** means an earlier bill was not paid. Ask them to add or change their card in the app, under Account, and check with an admin before you hand it over. The app does not stop you.
+4. **Owes … on past bills** means an earlier bill was not paid. Ask them to add or change their card in the app, under Money, and check with an admin before you hand it over. The app does not stop you.
 5. A thing whose buyer disputed the payment cannot be handed over. Tell the buyer an admin will be in touch.
 
 ## Selling

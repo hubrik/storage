@@ -1,5 +1,5 @@
-// Loads the customer's things, photo links and this month's bill, and reloads on focus.
-import { getMyBill, listMyItems, photoUrls, type BillPreview, type MyItem } from '@storage/api';
+// Loads the customer's things and photo links, and reloads on focus.
+import { listMyItems, photoUrls, type MyItem } from '@storage/api';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from './session';
@@ -7,7 +7,6 @@ import { supabase } from './supabase';
 
 export type Stuff = {
   items: MyItem[];
-  bill: BillPreview | null;
   photos: Record<string, string>;
   loading: boolean;
   error?: string;
@@ -17,7 +16,6 @@ export type Stuff = {
 export function useStuff(): Stuff {
   const userId = useSession().session?.user.id;
   const [items, setItems] = useState<MyItem[]>([]);
-  const [bill, setBill] = useState<BillPreview | null>(null);
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -26,14 +24,10 @@ export function useStuff(): Stuff {
     if (!userId) return;
     setLoading(true);
     try {
-      const [nextItems, nextBill] = await Promise.all([
-        listMyItems(supabase, userId),
-        getMyBill(supabase),
-      ]);
+      const nextItems = await listMyItems(supabase, userId);
       const firstPhotos = nextItems.flatMap((i) => (i.photos[0] ? [i.photos[0].storage_path] : []));
       setPhotos(await photoUrls(supabase, firstPhotos).catch(() => ({})));
       setItems(nextItems);
-      setBill(nextBill);
       setError(undefined);
     } catch {
       setError('Could not load your things. Pull down to try again.');
@@ -54,7 +48,7 @@ export function useStuff(): Stuff {
     }, [reload]),
   );
 
-  return { items, bill, photos, loading, error, reload };
+  return { items, photos, loading, error, reload };
 }
 
 /** Name shown for an item; staff may not have named it yet. */
