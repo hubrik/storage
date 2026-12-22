@@ -2,10 +2,10 @@
 // again when a new version is published.
 import { acceptAgreement } from '@storage/api';
 import { colors, radii } from '@storage/ui';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LegalButton } from '@/components/legal-button';
 import { LegalText } from '@/components/legal-text';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { type } from '@/lib/fonts';
@@ -61,11 +61,7 @@ export default function Agreement() {
             agreed ? void accept(agreement.version) : setError('Tick the box to accept first.')
           }
         />
-        <Button
-          label="Read the privacy policy"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/legal', params: { kind: 'privacy' } })}
-        />
+        <LegalButton kind="privacy" label="Read the privacy policy" />
         <Button label="Sign out" variant="secondary" onPress={() => void supabase.auth.signOut()} />
       </ScrollView>
     </SafeAreaView>

@@ -47,6 +47,11 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   expect(error).toBeNull();
 
   await page.goto('/');
+  // The privacy policy can be read before signing in.
+  await page.getByRole('button', { name: 'Privacy policy' }).click();
+  await expect(page.getByText('This is a draft for testing.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Close' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(email));

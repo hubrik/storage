@@ -1,8 +1,8 @@
 import { emailSchema, otpSchema, sendEmailCode, verifyEmailCode } from '@storage/api';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LegalButton } from '@/components/legal-button';
 import { Body, Button, ErrorText, Field, Heading, Screen } from '@/components/primitives';
 import { supabase } from '@/lib/supabase';
 
@@ -65,11 +65,7 @@ export default function SignIn() {
               />
               {error && <ErrorText>{error}</ErrorText>}
               <Button label="Send me a code" onPress={sendCode} busy={busy} />
-              <Button
-                label="Privacy policy"
-                variant="secondary"
-                onPress={() => router.push({ pathname: '/legal', params: { kind: 'privacy' } })}
-              />
+              <LegalButton kind="privacy" label="Privacy policy" />
             </>
           ) : (
             <>
