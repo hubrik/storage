@@ -24,11 +24,13 @@ test('a site gets an address; its buyers see it, and why they were refunded', as
   const address = `${Date.now() % 1000} Front St, Nelson`;
   await page.goto('/admin/locations');
   await page.getByText('Edit Nelson unit').click();
-  await page.getByLabel('Street address').fill(address);
-  await page.getByLabel('City').fill('Nelson');
-  await page.getByLabel('Phone').fill('250-555-0177');
-  await page.getByRole('button', { name: 'Save' }).filter({ visible: true }).click();
-  await expect(page.getByText('Saved.')).toBeVisible();
+  // Other tests add sites of their own: fill in the one that is open.
+  const form = page.locator('details[open]');
+  await form.getByLabel('Street address').fill(address);
+  await form.getByLabel('City').fill('Nelson');
+  await form.getByLabel('Phone').fill('250-555-0177');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form.getByText('Saved.')).toBeVisible();
 
   const { data: item } = await svc
     .from('items')
