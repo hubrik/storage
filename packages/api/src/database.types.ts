@@ -2943,7 +2943,6 @@ export type Database = {
         | 'ready'
         | 'returned';
       label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot';
-      legal_kind: 'agreement' | 'privacy';
       ledger_type:
         | 'storage'
         | 'intake'
@@ -2953,6 +2952,7 @@ export type Database = {
         | 'payout'
         | 'adjustment'
         | 'tax';
+      legal_kind: 'agreement' | 'privacy';
       listing_goal: 'listed' | 'ended';
       listing_status: 'pending' | 'active' | 'ended' | 'failed';
       location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
@@ -3108,7 +3108,6 @@ export const Constants = {
         'returned',
       ],
       label_target: ['bin', 'item', 'bag', 'shelf', 'spot'],
-      legal_kind: ['agreement', 'privacy'],
       ledger_type: [
         'storage',
         'intake',
@@ -3119,6 +3118,7 @@ export const Constants = {
         'adjustment',
         'tax',
       ],
+      legal_kind: ['agreement', 'privacy'],
       listing_goal: ['listed', 'ended'],
       listing_status: ['pending', 'active', 'ended', 'failed'],
       location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
