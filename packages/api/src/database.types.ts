@@ -791,7 +791,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
-          stripe_refunds: Json;
+          stripe_refunds: NonNullable<Json>;
           updated_at: string;
         };
         ComputedFields: never;
@@ -819,7 +819,7 @@ export type Database = {
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_refund_id?: string | null;
-          stripe_refunds?: Json;
+          stripe_refunds?: NonNullable<Json>;
           updated_at?: string;
         };
         Update: {
@@ -846,7 +846,7 @@ export type Database = {
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_refund_id?: string | null;
-          stripe_refunds?: Json;
+          stripe_refunds?: NonNullable<Json>;
           updated_at?: string;
         };
         Relationships: [
@@ -1847,7 +1847,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
-          stripe_refunds: Json;
+          stripe_refunds: NonNullable<Json>;
           updated_at: string;
         };
         SetofOptions: {
@@ -2469,7 +2469,7 @@ export type Database = {
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_refund_id: string | null;
-          stripe_refunds: Json;
+          stripe_refunds: NonNullable<Json>;
           updated_at: string;
         };
         SetofOptions: {
