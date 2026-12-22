@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
+/** The seeded site. */
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
+
 const MAILPIT = 'http://127.0.0.1:55324';
 const DRIVER = 'driver@storage.test';
 const DRIVER_ID = '00000000-0000-4000-a000-000000000003';
@@ -62,7 +65,7 @@ async function todaysPickup() {
     auth: { persistSession: false },
   });
   await customer.auth.signInWithPassword({ email, password: 'password123' });
-  const { data: days } = await customer.rpc('pickup_dates', { p_count: 1 });
+  const { data: days } = await customer.rpc('pickup_dates', { p_site_id: SITE_ID, p_count: 1 });
   const pickupId = randomUUID();
   const things = [
     { id: randomUUID(), title: 'Snowshoes', size: 'medium' },
@@ -70,6 +73,7 @@ async function todaysPickup() {
   ];
   const { error } = await customer.rpc('book_pickup', {
     p_pickup_id: pickupId,
+    p_site_id: SITE_ID,
     p_date: (days as string[])[0],
     p_address: '401 Victoria St, Nelson',
     p_items: things,
@@ -298,6 +302,7 @@ test('look up says where a thing is and whose; hand over asks before it goes', a
   const { data: win } = await svc
     .from('collection_windows')
     .insert({
+      site_id: SITE_ID,
       starts_at: start.toISOString(),
       ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
       capacity: 1,
@@ -358,6 +363,7 @@ test('a sold thing can be pulled from the pick list', async ({ page }) => {
   const { data: win } = await svc
     .from('collection_windows')
     .insert({
+      site_id: SITE_ID,
       starts_at: start.toISOString(),
       ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
       capacity: 1,

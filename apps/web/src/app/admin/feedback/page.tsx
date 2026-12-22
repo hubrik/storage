@@ -1,6 +1,6 @@
 import { listFeedback } from '@storage/api';
+import { OFFICE_TZ } from '@storage/core';
 import { requireTeam } from '@/lib/auth';
-import { UNIT_TZ } from '@/lib/time';
 import { HandledButton } from './handled-button';
 
 export const metadata = { title: 'Feedback' };
@@ -11,7 +11,7 @@ const when = (iso: string) =>
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: UNIT_TZ,
+    timeZone: OFFICE_TZ,
   });
 
 export default async function FeedbackPage() {

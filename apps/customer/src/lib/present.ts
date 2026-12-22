@@ -39,7 +39,7 @@ export function present(item: MyItem) {
       meta = 'We are getting it ready';
       break;
     case 'ready':
-      meta = 'Ready to collect at the unit';
+      meta = 'Ready to collect';
       break;
     default:
       meta = placeName(item) ?? CUSTOMER_STATUS_LABELS[item.status];

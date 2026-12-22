@@ -47,7 +47,6 @@ export function ebayChannel(): Channel {
     fulfillmentPolicyId: env('EBAY_FULFILLMENT_POLICY_ID'),
     paymentPolicyId: env('EBAY_PAYMENT_POLICY_ID'),
     returnPolicyId: env('EBAY_RETURN_POLICY_ID'),
-    merchantLocationKey: env('EBAY_LOCATION_KEY', 'nelson-unit'),
   };
   let token: { value: string; until: number } | null = null;
 

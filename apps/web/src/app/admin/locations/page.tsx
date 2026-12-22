@@ -50,6 +50,9 @@ export default async function LocationsPage() {
             ) : (
               <span className="text-xs text-sale">no address yet, so buyers cannot see it</span>
             ))}
+          {node.kind === 'site' && !node.timezone && (
+            <span className="text-xs text-sale">no time zone yet, so customers cannot use it</span>
+          )}
           {renter.get(node.id) && (
             <span className="text-sm text-muted">rented by {renter.get(node.id)}</span>
           )}
@@ -77,6 +80,10 @@ export default async function LocationsPage() {
             city: node.city,
             phone: node.phone,
             email: node.email,
+            timezone: node.timezone,
+            pickup_weekday: node.pickup_weekday,
+            pickup_notice_days: node.pickup_notice_days,
+            ebay_location_key: node.ebay_location_key,
           }}
           isAdmin={role === 'admin'}
         />

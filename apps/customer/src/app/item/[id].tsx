@@ -3,6 +3,7 @@ import {
   bookCollection,
   bringHome,
   getCollectionSlots,
+  getItemSite,
   getMyBookings,
   getMyItem,
   keepStored,
@@ -13,10 +14,11 @@ import {
   withdrawItem,
   type CollectionBooking,
   type CollectionSlot,
+  type ItemSite,
   type MyItem,
 } from '@storage/api';
 import * as Crypto from 'expo-crypto';
-import { formatCents, settingsSchema } from '@storage/core';
+import { formatCents, OFFICE_TZ, settingsSchema, windowLabel } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -96,6 +98,7 @@ export default function ItemScreen() {
   const [slot, setSlot] = useState<string>();
   const [changingTime, setChangingTime] = useState(false);
   const [booking, setBooking] = useState<CollectionBooking>();
+  const [site, setSite] = useState<ItemSite | null>(null);
   const userId = useSession().session?.user.id;
 
   /** Show the item, without touching anything being typed or chosen. */
@@ -112,9 +115,11 @@ export default function ItemScreen() {
   const loadTimes = useCallback(
     () =>
       Promise.all([
-        getCollectionSlots(supabase),
+        getCollectionSlots(supabase, id),
         userId ? getMyBookings(supabase, userId) : Promise.resolve([]),
-      ]).then(([open, all]) => {
+        getItemSite(supabase, id),
+      ]).then(([open, all, at]) => {
+        setSite(at);
         setSlots(open);
         setBooking(all.find((b) => b.items.some((i) => i.item_id === id)));
       }),
@@ -191,6 +196,9 @@ export default function ItemScreen() {
   }
 
   const p = present(item);
+  // Times are on the clock where the thing is.
+  const timeZone = site?.timezone ?? OFFICE_TZ;
+  const where = collectAt(site);
   const changeable = ['stored', 'for_sale'].includes(item.status);
   const editable = !['sold', 'handed_over', 'returned'].includes(item.status);
   const name = itemName({ title: details.title.trim() || item.title });
@@ -324,18 +332,24 @@ export default function ItemScreen() {
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
               {item.status === 'ready'
-                ? 'Ready to collect at the unit.'
+                ? `Ready to collect${where}.`
                 : 'Coming home. We are getting it ready.'}
               {booking ? '' : ' Pick a time to collect it.'}
             </Text>
             {booking && (
               <Text style={[styles.homeText, { fontFamily: type.semibold }]}>
-                Your time: {slotName(booking.window)}
+                Your time: {windowLabel(booking.window, timeZone)}
               </Text>
             )}
             {(!booking || changingTime) && (
               <>
-                <SlotPicker slots={otherSlots} value={slot} onChange={setSlot} other={!!booking} />
+                <SlotPicker
+                  slots={otherSlots}
+                  timeZone={timeZone}
+                  value={slot}
+                  onChange={setSlot}
+                  other={!!booking}
+                />
                 {booking && booking.items.length > 1 && (
                   <Text style={styles.choiceSub}>
                     This moves all {booking.items.length} things you are collecting then.
@@ -503,10 +517,12 @@ export default function ItemScreen() {
                   c.key === 'stored'
                     ? placeName(item)
                       ? `Stays in ${placeName(item)}`
-                      : 'Stays at the unit'
+                      : 'Stays in storage'
                     : c.key === 'for_sale'
                       ? 'We list it for you'
-                      : 'Collect it at the unit';
+                      : site?.city
+                        ? `Collect it in ${site.city}`
+                        : 'Collect it when it suits you';
                 return (
                   <Pressable
                     key={c.key}
@@ -579,9 +595,9 @@ export default function ItemScreen() {
             {choice === 'home' && (
               <View style={[styles.sellBox, { backgroundColor: colors.greenWash }]}>
                 <Text style={styles.choiceSub}>
-                  Pick a time to collect it at the unit. We have it ready on the collection shelf.
+                  Pick a time to collect it{where}. We have it ready on the collection shelf.
                 </Text>
-                <SlotPicker slots={slots} value={slot} onChange={setSlot} />
+                <SlotPicker slots={slots} timeZone={timeZone} value={slot} onChange={setSlot} />
               </View>
             )}
 
@@ -590,7 +606,7 @@ export default function ItemScreen() {
               <Confirm
                 question={
                   chosen
-                    ? `Bring ${name} home and collect it ${slotName(chosen)}?`
+                    ? `Bring ${name} home and collect it ${windowLabel(chosen, timeZone)}?`
                     : `Bring ${name} home?`
                 }
                 detail={`${item.status === 'for_sale' ? 'It comes off sale. ' : ''}${
@@ -626,26 +642,24 @@ export default function ItemScreen() {
   );
 }
 
-function slotName(w: { starts_at: string; ends_at: string }): string {
-  const tz = 'America/Vancouver';
-  const day = new Date(w.starts_at).toLocaleDateString('en-CA', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: tz,
-  });
-  const t = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: tz });
-  return `${day}, ${t(w.starts_at)}–${t(w.ends_at)}`;
+/** " at 601 Front St, Nelson", " in Nelson", or nothing until the site has an address. */
+function collectAt(site: ItemSite | null): string {
+  if (!site) return '';
+  const { address, city } = site;
+  if (!address) return city ? ` in ${city}` : '';
+  const named = !city || address.toLowerCase().includes(city.toLowerCase());
+  return ` at ${named ? address : `${address}, ${city}`}`;
 }
 
 function SlotPicker({
   slots,
+  timeZone,
   value,
   onChange,
   other,
 }: {
   slots: CollectionSlot[];
+  timeZone: string;
   value?: string;
   onChange: (id: string) => void;
   /** These are the times besides the one already booked. */
@@ -679,7 +693,7 @@ function SlotPicker({
               full && { opacity: 0.6 },
             ]}
           >
-            <Text style={styles.choiceLabel}>{slotName(s)}</Text>
+            <Text style={styles.choiceLabel}>{windowLabel(s, timeZone)}</Text>
             <Text style={styles.choiceSub}>
               {full ? 'Full' : `${s.spots_left} ${s.spots_left === 1 ? 'spot' : 'spots'} left`}
             </Text>

@@ -180,6 +180,7 @@ export type Database = {
           created_at: string;
           ends_at: string;
           id: string;
+          site_id: string;
           starts_at: string;
           updated_at: string;
         };
@@ -189,6 +190,7 @@ export type Database = {
           created_at?: string;
           ends_at: string;
           id?: string;
+          site_id: string;
           starts_at: string;
           updated_at?: string;
         };
@@ -197,10 +199,19 @@ export type Database = {
           created_at?: string;
           ends_at?: string;
           id?: string;
+          site_id?: string;
           starts_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'collection_windows_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       emails: {
         Row: {
@@ -651,12 +662,16 @@ export type Database = {
           address: string | null;
           city: string | null;
           created_at: string;
+          ebay_location_key: string | null;
           email: string | null;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
           name: string;
           parent_id: string | null;
           phone: string | null;
+          pickup_notice_days: number | null;
+          pickup_weekday: number | null;
+          timezone: string | null;
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
         };
@@ -665,12 +680,16 @@ export type Database = {
           address?: string | null;
           city?: string | null;
           created_at?: string;
+          ebay_location_key?: string | null;
           email?: string | null;
           id?: string;
           kind: Database['public']['Enums']['location_kind'];
           name: string;
           parent_id?: string | null;
           phone?: string | null;
+          pickup_notice_days?: number | null;
+          pickup_weekday?: number | null;
+          timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
@@ -678,12 +697,16 @@ export type Database = {
           address?: string | null;
           city?: string | null;
           created_at?: string;
+          ebay_location_key?: string | null;
           email?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['location_kind'];
           name?: string;
           parent_id?: string | null;
           phone?: string | null;
+          pickup_notice_days?: number | null;
+          pickup_weekday?: number | null;
+          timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
@@ -985,6 +1008,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -1000,6 +1024,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at?: string | null;
           signed_off_name?: string | null;
+          site_id: string;
           status?: Database['public']['Enums']['pickup_status'];
           updated_at?: string;
         };
@@ -1014,6 +1039,7 @@ export type Database = {
           pickup_date?: string;
           signed_off_at?: string | null;
           signed_off_name?: string | null;
+          site_id?: string;
           status?: Database['public']['Enums']['pickup_status'];
           updated_at?: string;
         };
@@ -1030,6 +1056,13 @@ export type Database = {
             columns: ['driver_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickups_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
             referencedColumns: ['id'];
           },
         ];
@@ -1304,8 +1337,6 @@ export type Database = {
           oversized_price_cents: number;
           payment_retry_days: number[];
           payout_minimum_cents: number;
-          pickup_notice_days: number;
-          pickup_weekday: number;
           prorate_rentals: boolean;
           return_window_days: number;
           sales_tax_rate_bps: number;
@@ -1326,8 +1357,6 @@ export type Database = {
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
-          pickup_notice_days?: number;
-          pickup_weekday?: number;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -1347,8 +1376,6 @@ export type Database = {
           oversized_price_cents?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
-          pickup_notice_days?: number;
-          pickup_weekday?: number;
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
@@ -1599,6 +1626,13 @@ export type Database = {
           },
         ];
       };
+      storefront_cities: {
+        Row: {
+          city: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       storefront_items: {
         Row: {
           description: string | null;
@@ -1661,6 +1695,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -1748,6 +1783,7 @@ export type Database = {
           p_items: Json;
           p_notes?: string;
           p_pickup_id: string;
+          p_site_id: string;
         };
         Returns: {
           address: string;
@@ -1760,6 +1796,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -1794,7 +1831,7 @@ export type Database = {
         };
       };
       buyer_collection_slots: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_token: string };
         Returns: {
           ends_at: string;
           spots_left: number;
@@ -1870,6 +1907,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };
@@ -1907,7 +1945,9 @@ export type Database = {
       claim_listing_work: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_limit?: number };
         Returns: {
+          city: string;
           description: string;
+          ebay_location_key: string;
           external_id: string;
           goal: Database['public']['Enums']['listing_goal'];
           item_id: string;
@@ -1954,7 +1994,7 @@ export type Database = {
         }[];
       };
       collection_slots: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_item_id: string };
         Returns: {
           capacity: number;
           ends_at: string;
@@ -2165,6 +2205,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      item_site: { Args: { p_item_id: string }; Returns: Json };
       keep_stored: {
         Args: { p_item_id: string };
         Returns: {
@@ -2305,7 +2346,7 @@ export type Database = {
       };
       payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       pick_list: {
-        Args: { p_date: string };
+        Args: { p_date: string; p_site_id: string };
         Returns: {
           booking_id: string;
           item_id: string;
@@ -2321,7 +2362,7 @@ export type Database = {
           window_starts_at: string;
         }[];
       };
-      pickup_dates: { Args: { p_count?: number }; Returns: string[] };
+      pickup_dates: { Args: { p_count?: number; p_site_id: string }; Returns: string[] };
       post_adjustment: {
         Args: {
           p_adjustment_id: string;
@@ -2722,6 +2763,17 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      service_sites: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          address: string;
+          city: string;
+          id: string;
+          name: string;
+          pickup_weekday: number;
+          timezone: string;
+        }[];
+      };
       set_channel_cursor: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
@@ -2773,6 +2825,7 @@ export type Database = {
           pickup_date: string;
           signed_off_at: string | null;
           signed_off_name: string | null;
+          site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
         };

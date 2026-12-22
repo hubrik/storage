@@ -109,7 +109,7 @@ export default function StopScreen() {
         {stop.signedOff && (
           <Body>
             Signed off{stop.signed_off_name ? ` by ${stop.signed_off_name}` : ''}. Take it all to
-            the unit.
+            storage.
           </Body>
         )}
         <Button label="All pickups" variant="secondary" onPress={() => router.back()} />

@@ -1,7 +1,7 @@
 // What every automated sales channel does. A new channel is a new adapter.
 // (Facebook Marketplace has no API for this; its listings are a staff queue in the database.)
 
-/** A thing as the channel sees it. Never the owner or the location. */
+/** A thing as the channel sees it. Never the owner, or more of its location than the city. */
 export type ChannelItem = {
   itemId: string;
   title: string;
@@ -9,6 +9,9 @@ export type ChannelItem = {
   /** Cents, CAD. */
   price: number;
   photoUrls: string[];
+  city: string | null;
+  /** The channel's key for the site it is at. */
+  locationKey: string;
 };
 
 /** What the channel calls the listing, as stored on the listings row. */

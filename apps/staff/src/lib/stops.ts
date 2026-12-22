@@ -27,15 +27,15 @@ async function readScans(date: string): Promise<DoorScan[]> {
 }
 
 /** Call when a door scan is queued. */
-export async function rememberDoorScan(op: DoorScan, date = todayAtUnit()): Promise<void> {
+export async function rememberDoorScan(op: DoorScan, date = today()): Promise<void> {
   const scans = (await readScans(date)).filter((s) => s.itemId !== op.itemId);
   await AsyncStorage.setItem(SCANS_KEY, JSON.stringify({ date, scans: [...scans, op] }));
   listeners.forEach((l) => l());
 }
 
-/** Today's date at the unit. */
-export function todayAtUnit(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+/** Today's date where the phone is: a driver is at the site whose pickups they do. */
+export function today(): string {
+  return new Date().toLocaleDateString('en-CA');
 }
 
 export type StopThing = {
@@ -47,7 +47,7 @@ export type StopThing = {
 };
 export type Stop = Pickup & { things: StopThing[]; scanned: number; signedOff: boolean };
 
-export function useStops(date = todayAtUnit()) {
+export function useStops(date = today()) {
   const [stops, setStops] = useState<Pickup[]>([]);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);

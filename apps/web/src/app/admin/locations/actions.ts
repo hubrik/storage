@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { CANADIAN_TIME_ZONES } from '@storage/core';
 import type { ActionResult } from '@/components/form-message';
 import { requireTeam } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
@@ -64,6 +65,26 @@ const editSchema = z.object({
     .union([z.literal(''), z.string().trim().email('Check the email address.').max(200)])
     .transform((v) => v || null)
     .optional(),
+  timezone: z
+    .union([z.literal(''), z.enum(CANADIAN_TIME_ZONES.map((t) => t.id))])
+    .transform((v) => v || null)
+    .optional(),
+  pickup_weekday: z
+    .union([z.literal(''), z.coerce.number().int().min(0).max(6)])
+    .transform((v) => (v === '' ? null : v))
+    .optional(),
+  pickup_notice_days: z.coerce
+    .number('How many days ahead must a pickup be booked?')
+    .int()
+    .min(0)
+    .max(30, 'At most 30 days ahead.')
+    .optional(),
+  ebay_location_key: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{0,36}$/, 'An eBay location key has only letters, numbers, - and _.')
+    .transform((v) => v || null)
+    .optional(),
 });
 
 export async function editLocation(_prev: ActionResult, form: FormData): Promise<ActionResult> {
@@ -72,6 +93,8 @@ export async function editLocation(_prev: ActionResult, form: FormData): Promise
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the fields.' };
   const { id, ...changes } = parsed.data;
+  if (typeof changes.pickup_weekday === 'number' && !changes.timezone)
+    return { ok: false, message: 'Pick a time zone before a pickup day.' };
   const { error } = await supabase.from('locations').update(changes).eq('id', id);
   if (error)
     return {
