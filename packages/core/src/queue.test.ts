@@ -121,4 +121,24 @@ describe('door pickups in the queue', () => {
       }),
     ).toThrow();
   });
+
+  it('holds back a step for a thing whose bin was refused', async () => {
+    const pickupId = '30000000-0000-4000-a000-000000000001';
+    const rope = '20000000-0000-4000-a000-000000000001';
+    let q = enqueue([], 'a', {
+      kind: 'load_bin',
+      loadId: '40000000-0000-4000-a000-000000000001',
+      pickupId,
+      binCode: 'PKA22222',
+      things: [{ id: rope, title: 'Rope', size: 'medium' }],
+    });
+    q = enqueue(q, 'b', { kind: 'door_scan', pickupId, itemId: rope, labelCode: 'PKA22223' });
+    const sent: string[] = [];
+    const { queue } = await drainQueue(q, async (op): Promise<SendResult> => {
+      sent.push(op.kind);
+      return { ok: false, retry: false, error: 'That bin holds things of another customer' };
+    });
+    expect(sent).toEqual(['load_bin']);
+    expect(queue.map((e) => e.failed)).toEqual([true, true]);
+  });
 });

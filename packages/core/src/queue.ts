@@ -45,6 +45,25 @@ export const doorScanOpSchema = z.object({
   size: sizeSchema.optional(),
 });
 
+/** At a customer's door: everything on a list goes into one bin. */
+export const loadBinOpSchema = z.object({
+  kind: z.literal('load_bin'),
+  loadId: z.uuid(),
+  pickupId: z.uuid(),
+  binCode: z.string().min(1),
+  things: z
+    .array(z.object({ id: z.uuid(), title: z.string().min(1).max(120), size: sizeSchema }))
+    .min(1)
+    .max(100),
+});
+
+/** At the unit: a bin packed at the door goes on its shelf, which stores what is in it. */
+export const receiveBinOpSchema = z.object({
+  kind: z.literal('receive_bin'),
+  binCode: z.string().min(1),
+  shelfCode: z.string().min(1),
+});
+
 /** The customer signs off on the count. Sent after the scans before it. */
 export const signOffOpSchema = z.object({
   kind: z.literal('sign_off'),
@@ -66,6 +85,8 @@ export const queueOpSchema = z.discriminatedUnion('kind', [
   photoOpSchema,
   moveBinOpSchema,
   doorScanOpSchema,
+  loadBinOpSchema,
+  receiveBinOpSchema,
   signOffOpSchema,
 ]);
 export type QueueOp = z.infer<typeof queueOpSchema>;
@@ -121,12 +142,11 @@ export async function drainQueue(
 
   for (const entry of queue) {
     if (entry.failed) {
-      const item = itemOf(entry.op);
-      if (item) blockedItems.add(item);
+      for (const item of itemsOf(entry.op)) blockedItems.add(item);
       continue;
     }
-    const item = itemOf(entry.op);
-    if (item && blockedItems.has(item)) {
+    const items = itemsOf(entry.op);
+    if (items.some((item) => blockedItems.has(item))) {
       current = replace(current, {
         ...entry,
         failed: true,
@@ -146,7 +166,7 @@ export async function drainQueue(
       return { queue: current, sent, stoppedBy: result.error };
     }
     current = replace(current, { ...updated, failed: true });
-    if (item) blockedItems.add(item);
+    for (const item of items) blockedItems.add(item);
   }
   return { queue: current, sent };
 }
@@ -167,15 +187,18 @@ export function queueSummary(queue: readonly QueueEntry[]) {
   };
 }
 
-function itemOf(op: QueueOp): string | undefined {
+function itemsOf(op: QueueOp): string[] {
   switch (op.kind) {
     case 'move_bin':
+    case 'receive_bin':
     case 'sign_off':
-      return undefined;
+      return [];
     case 'receive':
-      return op.itemCode;
+      return [op.itemCode];
+    case 'load_bin':
+      return op.things.map((t) => t.id);
     default:
-      return op.itemId;
+      return [op.itemId];
   }
 }
 

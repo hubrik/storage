@@ -319,7 +319,7 @@ Accepted for the pilot, not changed:
 - **Accepting is recorded with the version and time** (`agreement_acceptances`). The customer app asks after the welcome, and again after a new agreement is published. A trigger on `pickups` refuses a booking without it. Intake by staff is not blocked, because the offline queue must never lose a thing.
 - **Deleting an account** starts in the app (Account) or on the website (`/delete-account`, which Google Play asks for). It is refused, with the reasons, while anything is open: things with us, a sale in its return window or in dispute, a payout, an unpaid or not yet made bill, or credit we owe. The `delete-account` function then takes the name, contact details, addresses, card, photos and messages out, and removes the sign-in and the Stripe customer. Bills, sales, payouts and scan history stay, without a name. Names of things stay too, because they are on bills and orders.
 - **Their Stripe payout account is not deleted**, because it is theirs with Stripe and Stripe keeps its own records.
-- **Suggestions from photos** (`suggest-details`). The customer taps **Suggest from the photo**, sees a name, notes and price range, and chooses whether to use them. Nothing is sent or saved without a tap, their own notes are never replaced, and door photos are never sent. It uses Claude Opus 5.6, up to three photos a time and 30 suggestions a day per customer. **It is off** (`settings.photo_suggestions`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. Anthropic keeps what is sent for up to 30 days, and the draft privacy policy says so.
+- **Suggestions from photos** (`suggest-details`). The customer taps **Suggest from the photo**, sees a name, notes and price range, and chooses whether to use them. Nothing is sent or saved without a tap, their own notes are never replaced, and door photos are never sent (a pickup list is separate, see below). It uses Claude Opus 5.6, up to three photos a time and 30 suggestions a day per customer. **It is off** (`settings.photo_suggestions`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. Anthropic keeps what is sent for up to 30 days, and the draft privacy policy says so.
 - **Production is prepared, not created.** `docs/production.md` lists the steps, costs and backups. Creating it costs money and needs your accounts. `scripts/backup.sh` copies the database and the photos off Supabase, because its own backups leave the photos out. Copies are kept for 30 days, which is also what the draft privacy policy says about deleted accounts.
 
 ## Marketplace, step 1: trust (December 2026)
@@ -378,3 +378,26 @@ Accepted for the pilot, not changed:
 - **Whether an email already has an account is only said after the code,** so nobody can use this to find out who our customers are.
 - **Any confirmed email can become the main one.** The old one stays as an extra and is told, so a change by someone else is noticed. It is also told when an email is added.
 - **An account that was never opened** (someone typed the email at sign-in and stopped) gives way when its owner adds that email elsewhere. One that was opened has to be deleted first.
+
+## One photo for a whole pickup (December 2026)
+
+- **The driver photographs everything at once** (**Photograph it all**). `list-pickup-photo` sends the photo to Claude Opus 5.6 and gets back a name, a size and a place in the photo for each thing. The driver ticks what is going, fixes names, packs it all in one bin and scans the bin. Nothing is saved before that scan.
+- **Things in a packed bin have no label of their own,** like small things at intake. They share the bin's, and get one if they later leave it (`needs_label`). Something too big for a bin still gets its own label at the door.
+- **A blank label starts a new bin** at the pickup's site, named with the next number across all sites (`B-004`). A driver can add a bin only this way.
+- **A line on the booking becomes the first thing found for it.** "A bunch of things" turns into "Pink climbing rope", and the rest are added. Otherwise the line would stay behind as still to be picked up, and things cannot be deleted because their history is kept.
+- **At the unit, one bin scan and one shelf scan store everything in it** (`receive_bin`).
+- **A packed bin has one intake fee, $10** (`settings.bin_intake_fee_cents`; Rik, Dec 23 2026), however many things are in it. A thing with its own label still pays the fee for a thing ($3). Two loads into the same bin at one pickup are one fee.
+- **Each thing keeps its own piece of the photo,** cut out on the phone and saved as a door photo. The owner sees it; the shop never does, because it can show a home. A thing for sale still needs a proper photo.
+- **It is off** (`settings.pickup_photo_lists`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. This is a separate switch from suggestions, because this photo can show the inside of a home, and the driver takes it, not the customer. The draft privacy policy says so. The customer's name and address are never sent. When it is off, or there is no signal, the driver types the list and packs the bin the same way.
+- **The photo is sent at the largest size Claude reads without shrinking it,** so the places it gives match the photo the phone cuts up.
+
+## Staff and staff accounts (December 2026)
+
+- **The role still decides access.** `staff_members` holds the job and personal details, and a trigger on `profiles.role` keeps it in step, so someone removed (their role becomes `customer`) loses every door at once.
+- **A customer cannot also be staff with the same email,** because only the `customer` role is billed. Someone with things or bills here needs another email for work.
+- **Pay is any mix of per hour, per pickup and a fixed amount each period,** each from a date on, because how staff are paid was not decided when this was built.
+- **Pay periods are twice a month** (1st to 15th, 16th to the end), the longest BC's Employment Standards Act allows. All on the Vancouver clock, like the bills.
+- **The app works out pay before overtime, vacation pay, tax and deductions, and never sends money.** Payroll is done elsewhere. Days over 8 hours are pointed out, since BC overtime starts there. Weekly overtime (over 40 hours) is not pointed out.
+- **Recorded pay is a copy of the amounts at that moment,** and its hours and rates are locked until an admin undoes it.
+- **People see only their own hours, pay and work;** admins see everyone's. Work is counted from scans, so it needs nothing extra from staff. `pickups.collected_by` is who did a pickup, which can differ from the driver it was given to.
+- **Clocking in needs a connection,** so the time is the server's and not the phone's.

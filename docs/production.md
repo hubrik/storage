@@ -48,7 +48,7 @@ Type these in Supabase (**Edge Functions → Secrets**). Never put them in the r
 | `RESEND_API_KEY`, `EMAIL_FROM`                                    | from Resend, for a domain it has verified                    |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_ALLOW_LIVE` | see step 3                                                   |
 | `SENTRY_DSN`                                                      | from Sentry                                                  |
-| `ANTHROPIC_API_KEY`                                               | only for suggestions from photos                             |
+| `ANTHROPIC_API_KEY`                                               | for suggestions and pickup lists                             |
 | `EBAY_…`, `EBAY_ALLOW_PRODUCTION`                                 | only once eBay is set up for real; leave eBay off until then |
 
 Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point at stand-ins for tests.

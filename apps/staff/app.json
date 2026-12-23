@@ -49,6 +49,14 @@
           "enableBackgroundPlayback": false
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pick a photo of the things at a pickup to make the list from.",
+          "cameraPermission": "The camera reads STOR.iST labels and takes item photos.",
+          "microphonePermission": false
+        }
+      ],
       "@sentry/react-native"
     ],
     "experiments": {

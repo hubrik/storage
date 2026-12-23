@@ -1,0 +1,195 @@
+// Everything at once: one photo, check the list, pack it all in a bin, scan the bin.
+import { colors } from '@storage/ui';
+import * as Crypto from 'expo-crypto';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { PhotoListRow } from '@/components/photo-list-row';
+import { PhotoStep } from '@/components/photo-step';
+import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
+import { Scanner } from '@/components/scanner';
+import { useFeedback } from '@/lib/feedback';
+import { usePhotoList } from '@/lib/photo-list';
+import { useStops } from '@/lib/stops';
+
+const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
+
+export default function PhotographItAll() {
+  const { pickupId } = useLocalSearchParams<{ pickupId: string }>();
+  const { stops } = useStops();
+  const stop = stops.find((s) => s.id === pickupId);
+  const list = usePhotoList(stop);
+  const [step, setStep] = useState<'photo' | 'check' | 'bin'>('photo');
+  const [missed, setMissed] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  // One id for this bin however often it is scanned, so a second try never loads it twice.
+  const [loadId] = useState(() => Crypto.randomUUID());
+  const feedback = useFeedback();
+
+  async function readPhoto(shot: { uri: string; width: number; height: number }) {
+    setStep('check');
+    await list.read(shot);
+    feedback.done();
+  }
+
+  async function choose() {
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
+    const photo = picked.canceled ? undefined : picked.assets[0];
+    if (photo) await readPhoto(photo);
+  }
+
+  function addMissed() {
+    if (!missed.trim()) return;
+    list.add(missed);
+    setMissed('');
+  }
+
+  async function onBin(binCode: string) {
+    setBusy(true);
+    setError(undefined);
+    const refused = await list.load({
+      kind: 'load_bin',
+      loadId,
+      pickupId,
+      binCode,
+      things: list.bin.map((r) => ({ id: r.id, title: r.title.trim(), size: r.size })),
+    });
+    setBusy(false);
+    if (refused) {
+      feedback.error();
+      setError(refused);
+      return;
+    }
+    feedback.done();
+    router.back();
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 20, gap: 14, flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        {step === 'photo' && (
+          <>
+            <Heading>Photograph it all</Heading>
+            <Body>Lay everything out so nothing is hidden, then get it all in one photo.</Body>
+            <PhotoStep label="Take photo" many={readPhoto} />
+            <Button
+              label="Choose a photo from this phone"
+              variant="secondary"
+              onPress={() => void choose()}
+            />
+            {list.rows.length > 0 ? (
+              <Button
+                label="Back to the list"
+                variant="secondary"
+                onPress={() => setStep('check')}
+              />
+            ) : (
+              <Button
+                label="Type the list instead"
+                variant="secondary"
+                onPress={() => {
+                  list.typeInstead();
+                  setStep('check');
+                }}
+              />
+            )}
+          </>
+        )}
+
+        {step === 'check' && list.reading && (
+          <>
+            <Heading>Making the list…</Heading>
+            <ActivityIndicator size="large" color={colors.green} />
+            <Body>This can take a minute. You can start packing.</Body>
+            <Button
+              label="Type the list instead"
+              variant="secondary"
+              onPress={() => list.typeInstead()}
+            />
+          </>
+        )}
+
+        {step === 'check' && !list.reading && (
+          <>
+            <Heading>Check the list</Heading>
+            {list.problem && <ErrorText>{list.problem}</ErrorText>}
+            <Body>Tick what you are taking. Tap a name to fix it.</Body>
+            {list.rows.map((row) => (
+              <PhotoListRow
+                key={row.id}
+                row={row}
+                onChange={(to) => list.change(row.id, to)}
+                onLabel={() =>
+                  router.push({
+                    pathname: '/pickups/label',
+                    params: {
+                      pickupId,
+                      itemId: row.id,
+                      title: row.title.trim(),
+                      size: row.size,
+                      ...(stop?.things.some((t) => t.id === row.id) ? {} : { isNew: '1' }),
+                    },
+                  })
+                }
+              />
+            ))}
+            <Field
+              label="Something missing? Type it"
+              value={missed}
+              onChangeText={setMissed}
+              onSubmitEditing={addMissed}
+              maxLength={120}
+              returnKeyType="done"
+            />
+            {missed.trim() !== '' && <Button label="Add it" onPress={addMissed} />}
+            <Button
+              label="Take another photo"
+              variant="secondary"
+              onPress={() => setStep('photo')}
+            />
+            <Button
+              label={
+                list.bin.length > 0
+                  ? `Pack ${things(list.bin.length)} in a bin`
+                  : 'Tick what goes in the bin'
+              }
+              variant="go"
+              onPress={() => {
+                if (list.bin.length > 0) setStep('bin');
+              }}
+            />
+          </>
+        )}
+
+        {step === 'bin' && (
+          <>
+            <Heading>{`Pack ${things(list.bin.length)}`}</Heading>
+            <Body>
+              Put them all in one bin, then scan the bin&apos;s label. New bin? Stick a blank label
+              on it and scan that.
+            </Body>
+            {error && <ErrorText>{error}</ErrorText>}
+            {busy ? (
+              <View style={{ gap: 10, alignItems: 'center', padding: 30 }}>
+                <ActivityIndicator size="large" color={colors.green} />
+                <Text style={{ fontSize: 17, color: colors.ink }}>Saving…</Text>
+              </View>
+            ) : (
+              <Scanner prompt="Scan the bin" onScan={(code) => void onBin(code)} />
+            )}
+            <Button label="Back to the list" variant="secondary" onPress={() => setStep('check')} />
+          </>
+        )}
+
+        <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

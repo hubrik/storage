@@ -16,6 +16,7 @@ const cacheSchema = z.object({ date: z.string(), stops: z.array(pickupSchema) })
 // stop list fetched before it arrived would no longer count it; this record keeps it counted.
 const SCANS_KEY = 'storage.staff.doorScans.v1';
 type DoorScan = Extract<QueueOp, { kind: 'door_scan' }>;
+export type LoadBin = Extract<QueueOp, { kind: 'load_bin' }>;
 const scansSchema = z.object({ date: z.string(), scans: z.array(doorScanOpSchema) });
 const listeners = new Set<() => void>();
 
@@ -28,8 +29,28 @@ async function readScans(date: string): Promise<DoorScan[]> {
 
 /** Call when a door scan is queued. */
 export async function rememberDoorScan(op: DoorScan, date = today()): Promise<void> {
-  const scans = (await readScans(date)).filter((s) => s.itemId !== op.itemId);
-  await AsyncStorage.setItem(SCANS_KEY, JSON.stringify({ date, scans: [...scans, op] }));
+  await rememberScans([op], date);
+}
+
+/** Call when a bin is loaded: its things count as scanned, with the bin's label. */
+export async function rememberLoad(op: LoadBin, date = today()): Promise<void> {
+  await rememberScans(
+    op.things.map((t) => ({
+      kind: 'door_scan' as const,
+      pickupId: op.pickupId,
+      itemId: t.id,
+      labelCode: op.binCode,
+      title: t.title,
+      size: t.size,
+    })),
+    date,
+  );
+}
+
+async function rememberScans(ops: DoorScan[], date: string): Promise<void> {
+  const ids = new Set(ops.map((o) => o.itemId));
+  const scans = (await readScans(date)).filter((s) => !ids.has(s.itemId));
+  await AsyncStorage.setItem(SCANS_KEY, JSON.stringify({ date, scans: [...scans, ...ops] }));
   listeners.forEach((l) => l());
 }
 
@@ -101,14 +122,14 @@ export function useStops(date = today()) {
       const signedOffQueued = entries.some(
         (e) => e.op.kind === 'sign_off' && e.op.pickupId === stop.id,
       );
-      const things: StopThing[] = stop.pickup_items.map(({ item }) => {
+      const things: StopThing[] = stop.pickup_items.map(({ item, load }) => {
         const queued = queuedScans.find((q) => q.itemId === item.id);
         return {
           id: item.id,
-          title: item.title ?? 'Unnamed thing',
+          title: (item.status === 'expected' && queued?.title) || item.title || 'Unnamed thing',
           size: item.size_category,
           scanned: item.status !== 'expected' || !!queued,
-          label: item.label?.code ?? queued?.labelCode,
+          label: item.label?.code ?? load?.bin_name ?? queued?.labelCode,
         };
       });
       // Things added at the door that the server has not seen yet.

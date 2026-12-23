@@ -21,3 +21,10 @@ export async function requireTeam() {
   if (!isStaffRole(user.role)) redirect('/sign-in?error=not-team');
   return user;
 }
+
+/** For pages about the team and their pay: only admins. */
+export async function requireAdmin() {
+  const user = await requireTeam();
+  if (user.role !== 'admin') redirect('/admin');
+  return user;
+}

@@ -9,6 +9,25 @@ A short guide for the people who run the unit, drive pickups and use the back of
 
 Sign in to either with your work email. You get a 6-digit code by email.
 
+## Your account and hours
+
+In the staff app, **My account** has:
+
+- **Edit my details**: your name, phone, home address, who to call in an emergency, and your emails. To sign in with another email, add it, enter the code we send there, then tap **Make main email**.
+- **My work**: hours, pickups, things put in storage, moves, handovers and answers, for today, 7 days or 30 days.
+- **My hours and pay**: this pay period so far, your rate, your shifts and what has been paid.
+
+**Clock in** when you start and **Clock out** when you stop; it asks how long your unpaid break was. It needs a signal. Forgot? Clock out, then ask an admin to correct the time.
+
+## The team (admins)
+
+**Back office → Staff** lists everyone, who is clocked in, and hours and pay so far.
+
+- **Add someone**: name, work email, role and usual site. They get an email that says how to sign in. An email that a customer uses here is refused.
+- Pick a name to change their details, role, site or **pay rate**: per hour, per pickup, a fixed amount each pay period, or a mix. A new rate counts from the day you choose.
+- **Hours and pay**: open a shift to correct or delete it, or add one. Pay periods are the 1st to the 15th and the 16th to the end of the month. When one is over, pay the person the way you normally do (BC law gives you 8 days), then **Record as paid**. This does not send money, and does not work out overtime, vacation pay, tax or deductions; days over 8 hours are pointed out. **Undo** opens the hours again.
+- **Remove**: they lose access at once. Their hours, pay and scans stay, and adding the same email brings them back.
+
 ## Labels
 
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
@@ -20,9 +39,15 @@ Sign in to either with your work email. You get a 6-digit code by email.
 ## Pickup day (drivers)
 
 1. **Staff app → Today's pickups.** Stops are in order. Tap a stop to see what the customer listed, their address and phone (tap to call).
-2. At the door, for each thing: stick a label on it, scan it, take the photo the app asks for. Things the customer did not list: **Add a thing not on the list**.
-3. When everything is labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. That count is what they are billed intake for.
-4. Back at the unit, go straight to **Receive a pickup**. Scan the bin or floor spot, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
+2. At the door, tap **Photograph it all**:
+   1. Lay everything out so nothing is hidden, and take one photo of all of it.
+   2. Check the list. Tick what you are taking, tap a name to fix it, and type anything it missed. If the list does not come, type it yourself.
+   3. Tap **Pack N things in a bin**, put them all in one bin, and scan the bin's label. For a new bin, stick a blank label on it and scan that: the app makes the bin.
+   4. A thing too big for a bin gets its own label: tap **Label it** next to it.
+   - More than one bin? Photograph and pack one bin's worth at a time.
+   - To label one thing on its own, tap it on the list, or **Add a thing not on the list**. Stick a label on it, scan it, take the photo.
+3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label.
+4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it on a shelf and scan the shelf: everything in it is stored. For things with their own label, scan the bin or floor spot they go into, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
 
 If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.
 

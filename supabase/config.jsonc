@@ -551,5 +551,6 @@
     "cancel-order": { "verify_jwt": false },
     "sync-listings": { "verify_jwt": false },
     "suggest-details": { "verify_jwt": false },
+    "list-pickup-photo": { "verify_jwt": false },
   },
 }

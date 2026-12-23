@@ -36,6 +36,14 @@ export default function SignOff() {
             ? ` ${stop.things.length - count} stay here for another pickup.`
             : ''}
         </Body>
+        {stop && (
+          <Body muted>
+            {stop.things
+              .filter((t) => t.scanned)
+              .map((t) => t.title)
+              .join(', ')}
+          </Body>
+        )}
         <Field
           label="Your name"
           value={name}

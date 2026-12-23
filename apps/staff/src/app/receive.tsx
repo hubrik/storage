@@ -1,4 +1,5 @@
 // Arriving pickups: scan a bin or floor spot, then each thing's label, then take its photo.
+// A bin packed at the door goes on a shelf in one scan, with everything in it.
 // Only this stores a thing. The photo is the one the customer and the shop see: door photos stay
 // private, because they can show the inside of someone's home.
 import { colors } from '@storage/ui';
@@ -20,6 +21,7 @@ export default function Receive() {
   const [container, setContainer] = useState<{ code: string; name: string }>();
   const [count, setCount] = useState(0);
   const [last, setLast] = useState<string>();
+  const [packed, setPacked] = useState<{ code: string; name: string; things: number }>();
   const [arriving, setArriving] = useState<Arriving>();
   const [checking, setChecking] = useState(false);
   const [note, setNote] = useState<string>();
@@ -35,6 +37,23 @@ export default function Receive() {
     queue.add({ kind: 'receive', containerCode: container.code, itemCode: code });
     setCount((n) => n + 1);
     setLast(name);
+  }
+
+  async function onShelf(code: string) {
+    if (!packed) return;
+    setError(undefined);
+    const label = await checkLabel(code);
+    if (code === packed.code || (label && label.target_type !== 'shelf')) {
+      feedback.error();
+      setError('That is not a shelf.');
+      return;
+    }
+    queue.add({ kind: 'receive_bin', binCode: packed.code, shelfCode: code });
+    feedback.done();
+    setNote(
+      `Bin ${packed.name} is on ${label?.location_name ?? code}, with ${packed.things} ${packed.things === 1 ? 'thing' : 'things'} in it.`,
+    );
+    setPacked(undefined);
   }
 
   function finish(code: string) {
@@ -89,15 +108,41 @@ export default function Receive() {
         automaticallyAdjustKeyboardInsets
       >
         <Screen>
-          <Heading>{container ? `Into ${container.name}` : 'Receive a pickup'}</Heading>
+          <Heading>
+            {packed
+              ? `Bin ${packed.name}`
+              : container
+                ? `Into ${container.name}`
+                : 'Receive a pickup'}
+          </Heading>
           <SyncBanner />
-          {!container ? (
+          {packed ? (
             <>
+              <Body>
+                {packed.things} {packed.things === 1 ? 'thing' : 'things'} came in it from a pickup.
+                Put the bin on a shelf, then scan the shelf.
+              </Body>
+              <Scanner prompt="Scan the shelf" onScan={(code) => void onShelf(code)} />
+              <Button
+                label="Put other things in it first"
+                variant="secondary"
+                onPress={() => {
+                  setContainer({ code: packed.code, name: packed.name });
+                  setCount(0);
+                  setLast(undefined);
+                  setPacked(undefined);
+                }}
+              />
+            </>
+          ) : !container ? (
+            <>
+              {note && <Body>{note}</Body>}
               <Body>Scan the bin or floor spot the things go into.</Body>
               <Scanner
                 prompt="Scan a bin or spot"
                 onScan={async (code) => {
                   setError(undefined);
+                  setNote(undefined);
                   const label = await checkLabel(code);
                   if (
                     label &&
@@ -108,6 +153,14 @@ export default function Receive() {
                     return;
                   }
                   feedback.ok();
+                  if (label?.arriving) {
+                    setPacked({
+                      code,
+                      name: label.location_name ?? code,
+                      things: label.arriving,
+                    });
+                    return;
+                  }
                   setContainer({ code, name: label?.location_name ?? code });
                   setCount(0);
                   setLast(undefined);

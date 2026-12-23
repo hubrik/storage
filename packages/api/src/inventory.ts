@@ -256,6 +256,8 @@ export const labelLookupSchema = z.object({
   target_id: z.string().uuid().nullable().optional(),
   location_name: z.string().nullable().optional(),
   item_count: z.number().nullable().optional(),
+  /** Things packed into this bin at a customer's door and not stored yet. */
+  arriving: z.number().nullable().optional(),
   item_id: z.string().uuid().nullable().optional(),
   title: z.string().nullable().optional(),
   status: itemStatusSchema.nullable().optional(),
