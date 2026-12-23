@@ -1,7 +1,6 @@
 // Everything at once: one photo, or one of each thing. Then check the list, pack it, scan the bin.
-import { colors, radii } from '@storage/ui';
+import { colors } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -11,8 +10,10 @@ import { PhotoListRow } from '@/components/photo-list-row';
 import { PhotoStep } from '@/components/photo-step';
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
+import { SnapEach } from '@/components/snap-each';
 import { useFeedback } from '@/lib/feedback';
-import { usePhotoList, type Shot } from '@/lib/photo-list';
+import { usePhotoList } from '@/lib/photo-list';
+import type { Shot } from '@/lib/snaps';
 import { useStops, type Stop } from '@/lib/stops';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
@@ -40,7 +41,6 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
   const feedback = useFeedback();
 
   const unnamed = list.rows.filter((r) => r.naming && !r.title.trim()).length;
-  const last = list.rows.at(-1)?.picture;
 
   async function readPhoto(shot: Shot) {
     setStep('check');
@@ -57,20 +57,6 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
   function openCamera(way: 'photo' | 'each') {
     setCamera(way);
     setStep(way);
-  }
-
-  function snap(shot: Shot) {
-    feedback.ok();
-    list.snap(shot);
-  }
-
-  async function chooseEach() {
-    const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      orderedSelection: true,
-    });
-    if (!picked.canceled) picked.assets.forEach(list.snap);
   }
 
   function addMissed() {
@@ -157,45 +143,7 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
 
         {step === 'each' && (
           <>
-            <Heading>Snap each thing</Heading>
-            <Body>One photo for each thing. Keep going: the names fill in by themselves.</Body>
-            <PhotoStep label="Snap" each={snap} />
-            {list.problem && <ErrorText>{list.problem}</ErrorText>}
-            {list.snapped > 0 && (
-              <>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  {last && (
-                    <Image
-                      source={{ uri: last.uri }}
-                      style={{ width: 64, height: 64, borderRadius: radii.sm }}
-                      contentFit="cover"
-                      accessibilityLabel="The last photo"
-                    />
-                  )}
-                  <Text style={{ flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink }}>
-                    {`${things(list.snapped)} snapped`}
-                  </Text>
-                </View>
-                <Button label="Check the list" onPress={() => setStep('check')} />
-                <Button
-                  label="Take back the last one"
-                  variant="secondary"
-                  onPress={list.undoSnap}
-                />
-              </>
-            )}
-            {list.snapped === 0 && list.rows.length > 0 && (
-              <Button
-                label="Back to the list"
-                variant="secondary"
-                onPress={() => setStep('check')}
-              />
-            )}
-            <Button
-              label="Choose photos from this phone"
-              variant="secondary"
-              onPress={() => void chooseEach()}
-            />
+            <SnapEach list={list} onCheck={() => setStep('check')} />
             <Button
               label="One photo of everything instead"
               variant="secondary"

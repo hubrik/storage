@@ -1,10 +1,10 @@
-// Lists what is in one photo taken at a customer's door, so the driver checks a list instead of
+// Lists what is in one photo taken at a customer's door or at the unit, so staff check a list instead of
 // labelling and typing each thing. Nothing is saved here. What leaves: the photo, the names of
 // things on the booking, and names already listed. Never the customer's name or address.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { z } from 'npm:zod@4';
-import { adminClient, getCaller } from '../_shared/auth.ts';
+import { adminClient, getCaller, type Caller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
@@ -15,7 +15,8 @@ const PER_DAY_EACH = 600;
 const MAX_THINGS = 80;
 
 const bodySchema = z.object({
-  pickup_id: z.uuid(),
+  // Null at the unit, where staff add things to a bin without a pickup.
+  pickup_id: z.uuid().nullable(),
   // About 6 MB of photo. The app sends around 1 MB.
   photo: z.string().min(1).max(8_000_000),
   width: z.number().int().min(1).max(2576),
@@ -69,6 +70,29 @@ ${MAKE_RULES}
 
 const ONE = `This photo was taken of one thing, and other photos cover the rest. Return exactly one entry: the thing the photo is of, usually the biggest or nearest the middle. Leave out whatever is behind or beside it. A box or bag with its contents showing is one thing, named for what is in it. Put its colour in the name when that tells it from another thing of the same kind. Set sure to true.`;
 
+type Booked = { id: string; title: string | null; status: string };
+
+/** What is still to be picked up at a pickup this person works on, or why they cannot list it. */
+async function openPickup(
+  db: ReturnType<typeof adminClient>,
+  id: string,
+  caller: Caller,
+): Promise<Booked[] | Response> {
+  const pickup = await db
+    .from('pickups')
+    .select('id, driver_id, status, pickup_items(item:items(id, title, status))')
+    .eq('id', id)
+    .maybeSingle();
+  if (pickup.error) throw new Error(pickup.error.message);
+  // The same rule as private.works_pickup: staff always, a driver when it is theirs.
+  if (!pickup.data || (caller.role === 'driver' && pickup.data.driver_id !== caller.id))
+    return errorResponse('This pickup is not yours', 404);
+  if (pickup.data.status !== 'booked') return errorResponse('This pickup is closed', 409);
+  return (pickup.data.pickup_items as unknown as { item: Booked }[])
+    .map((p) => p.item)
+    .filter((i) => i.status === 'expected');
+}
+
 serve('list-pickup-photo', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
@@ -85,16 +109,10 @@ serve('list-pickup-photo', async (req) => {
   if (!settings.data.pickup_photo_lists)
     return errorResponse('Lists from photos are switched off.', 403);
 
-  const pickup = await db
-    .from('pickups')
-    .select('id, driver_id, status, pickup_items(item:items(id, title, status))')
-    .eq('id', body.data.pickup_id)
-    .maybeSingle();
-  if (pickup.error) throw new Error(pickup.error.message);
-  // The same rule as private.works_pickup: staff always, a driver when it is theirs.
-  if (!pickup.data || (caller.role === 'driver' && pickup.data.driver_id !== caller.id))
-    return errorResponse('This pickup is not yours', 404);
-  if (pickup.data.status !== 'booked') return errorResponse('This pickup is closed', 409);
+  if (!body.data.pickup_id && caller.role === 'driver')
+    return errorResponse('This is for staff at the unit', 403);
+  const pickup = body.data.pickup_id ? await openPickup(db, body.data.pickup_id, caller) : null;
+  if (pickup instanceof Response) return pickup;
 
   const { photo, width, height, listed, one } = body.data;
   // Each list costs money. If the count fails, stop rather than spend without a limit.
@@ -107,13 +125,7 @@ serve('list-pickup-photo', async (req) => {
   if (limited.data === true)
     return errorResponse('That is all the photo lists for today. Type the list instead.', 429);
 
-  const booked = (
-    pickup.data.pickup_items as unknown as {
-      item: { id: string; title: string | null; status: string };
-    }[]
-  )
-    .map((p) => p.item)
-    .filter((i) => i.status === 'expected');
+  const booked = pickup ?? [];
   const lines = booked.map((b, i) => `${i + 1}. ${b.title ?? 'Unnamed thing'}`).join('\n');
 
   const client = new Anthropic({

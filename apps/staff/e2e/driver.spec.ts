@@ -336,6 +336,24 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
     .toBe(4);
 });
 
+/** What Claude answers for a photo of one thing. */
+const oneThing = (title: string, booking_line: number | null = null, more = {}) => ({
+  things: [
+    {
+      name: title,
+      brand: null,
+      model: null,
+      maybe_brand: null,
+      maybe_model: null,
+      size: 'medium',
+      sure: true,
+      booking_line,
+      box: { left: 0, top: 0, right: 500, bottom: 500 },
+      ...more,
+    },
+  ],
+});
+
 test('things are snapped one after another, and named while the driver goes on', async ({
   page,
 }) => {
@@ -343,23 +361,8 @@ test('things are snapped one after another, and named while the driver goes on',
   const svc = admin();
   const claude = new AnthropicStandIn();
   await claude.start();
-  const one = (title: string, booking_line: number | null = null) => ({
-    things: [
-      {
-        name: title,
-        brand: null,
-        model: null,
-        maybe_brand: null,
-        maybe_model: null,
-        size: 'medium',
-        sure: true,
-        booking_line,
-        box: { left: 0, top: 0, right: 500, bottom: 500 },
-      },
-    ],
-  });
-  claude.queue.push(one('Red snowshoes', 1), one('Blue helmet'), { things: [] });
-  claude.answer = one('Green rope');
+  claude.queue.push(oneThing('Red snowshoes', 1), oneThing('Blue helmet'), { things: [] });
+  claude.answer = oneThing('Green rope');
   const button = (label: string | RegExp) => page.getByRole('button', { name: label });
   try {
     await svc.from('settings').update({ pickup_photo_lists: true }).eq('id', true);
@@ -412,6 +415,85 @@ test('things are snapped one after another, and named while the driver goes on',
   const items = await packed();
   expect(items.map((i) => i.title).sort()).toEqual(['Blue helmet', 'Green rope', 'Red snowshoes']);
   expect(items.find((i) => i.title === 'Red snowshoes')?.id).toBe(things[0]!.id);
+});
+
+test('someone brings more for their bin: snapped, checked and added at once', async ({ page }) => {
+  const { codes, name, email } = await todaysPickup();
+  const svc = admin();
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const binName = `T-${codes[0]}`;
+  const { data: bin } = await svc
+    .from('locations')
+    .insert({ parent_id: shelf!.id, kind: 'bin', name: binName })
+    .select('id')
+    .single();
+  const staff = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  await staff.auth.signInWithPassword({ email: 'staff@storage.test', password: 'password123' });
+  const bound = await staff.rpc('bind_label', {
+    p_code: codes[0],
+    p_target_type: 'bin',
+    p_target_id: bin!.id,
+  });
+  expect(bound.error).toBeNull();
+  const { data: shelfLabel } = await svc
+    .from('labels')
+    .select('code')
+    .eq('target_id', shelf!.id)
+    .is('retired_at', null)
+    .single();
+
+  const claude = new AnthropicStandIn();
+  await claude.start();
+  claude.queue.push(oneThing('Blue helmet', null, { brand: 'Petzl' }));
+  claude.answer = oneThing('Green rope');
+  const button = (label: string | RegExp) => page.getByRole('button', { name: label });
+  try {
+    await svc.from('settings').update({ pickup_photo_lists: true }).eq('id', true);
+    await ignoreCameraLabels(page);
+    await signIn(page, 'staff@storage.test');
+    await button('Start intake').click();
+    await page.getByLabel('Name, email or phone').fill(name);
+    await page.getByText(name, { exact: true }).click();
+    await typeCode(page, codes[0]!);
+    await button('Snap').click();
+    await expect(page.getByText('1 thing snapped')).toBeVisible();
+    await button('Snap').click();
+    await expect(page.getByText('2 things snapped')).toBeVisible();
+
+    // Leaving now would lose them.
+    await button('Finish').click();
+    await expect(page.getByText('2 things are not in the bin yet.')).toBeVisible();
+    await button('Go back').click();
+
+    await button('Check the list').click();
+    await expect(page.getByText('Petzl', { exact: true })).toBeVisible();
+    await button(`Add 2 things to ${binName}`).click();
+    await expect(page.getByText(`Bin ${binName} · 2 added`)).toBeVisible();
+    await button(`Done with ${binName}: scan shelf`).click();
+    await typeCode(page, shelfLabel!.code as string);
+    await expect(page.getByText(/2 items · 1 done/)).toBeVisible();
+  } finally {
+    await svc.from('settings').update({ pickup_photo_lists: false }).eq('id', true);
+    await claude.stop();
+  }
+
+  const { data: owner } = await svc.from('profiles').select('id').eq('email', email).single();
+  const stored = async () =>
+    (
+      await svc
+        .from('items')
+        .select('title, brand, item_photos(kind)')
+        .eq('owner_id', owner!.id)
+        .eq('location_id', bin!.id)
+        .eq('status', 'stored')
+        .order('title')
+    ).data;
+  await expect.poll(stored, { timeout: 30_000 }).toEqual([
+    { title: 'Blue helmet', brand: 'Petzl', item_photos: [{ kind: 'intake' }] },
+    { title: 'Green rope', brand: null, item_photos: [{ kind: 'intake' }] },
+  ]);
 });
 
 test('a refused label never counts, and can be done again or removed', async ({ page }) => {

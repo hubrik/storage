@@ -59,8 +59,11 @@ If the signal drops, keep working. Scans and photos wait in the queue (the numbe
 
 1. **Start intake**, then pick the customer (or **Add a new customer**).
 2. Scan a bin (or a floor spot for oversized things).
-3. For each thing: scan its label, take a photo, pick the size, confirm. Aim for under a minute a thing.
-4. When the bin is full, scan the shelf it goes on. Everything in the bin moves with it.
+3. For a bin: tap **Snap** once for each thing, one after another. The names, sizes, brands and models fill in while you go on. Then tap **Check the list**, fix what is wrong, and tap **Add N things to** the bin.
+   - Without a signal, for a floor spot, or with **One at a time instead**: take a photo, pick the size, type a name, and tap **Add item**.
+4. When you are done with the bin, scan the shelf it goes on. Everything in the bin moves with it.
+
+Someone brings more for a bin they already have? Do the same: pick them, scan their bin, add the things, and scan the shelf it goes back on. A bin with another customer's things in it is refused. Each thing pays the fee for a thing.
 
 The customer sees each thing in their app as soon as it is scanned in, with its photo.
 

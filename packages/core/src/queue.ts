@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 const sizeSchema = z.enum(['small', 'medium', 'large', 'oversized']);
 
-/** Read on the thing, or confirmed by the driver. Never a guess. */
+/** Read on the thing, or confirmed by a person. Never a guess. */
 const makeShape = {
   brand: z.string().max(60).optional(),
   model: z.string().max(80).optional(),
@@ -23,6 +23,7 @@ export const intakeOpSchema = z.object({
   size: sizeSchema,
   title: z.string().max(200).optional(),
   itemLabelCode: z.string().optional(),
+  ...makeShape,
 });
 
 export const photoOpSchema = z.object({

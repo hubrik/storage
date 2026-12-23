@@ -15,7 +15,9 @@ import { useReducer, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
+import { Confirm } from '@/components/confirm';
 import { Scanner } from '@/components/scanner';
+import { SnapIntoBin } from '@/components/snap-into-bin';
 import { SyncBanner } from '@/components/sync-banner';
 import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
@@ -31,6 +33,11 @@ export default function IntakeSession() {
   const [unknownCode, setUnknownCode] = useState<string>();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string>();
+  /** Chosen by the person. Until then, snapping needs a signal, because the names do. */
+  const [byHand, setByHand] = useState<boolean>();
+  /** Snapped, and not in the bin yet. */
+  const [waiting, setWaiting] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const queue = useQueue();
   const feedback = useFeedback();
 
@@ -90,6 +97,11 @@ export default function IntakeSession() {
     dispatch({ type: 'shelf_scanned' });
   }
 
+  const snapping =
+    state.step === 'items' &&
+    state.container?.kind === 'bin' &&
+    !(byHand ?? !state.container.checked);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={styles.page}>
@@ -101,11 +113,28 @@ export default function IntakeSession() {
               done
             </Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.finish}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              if (snapping && waiting > 0) setLeaving(true);
+              else router.back();
+            }}
+            style={styles.finish}
+          >
             <Text style={styles.finishText}>Finish</Text>
           </Pressable>
         </View>
         <SyncBanner />
+        {leaving && (
+          <Confirm
+            question={`${waiting} ${waiting === 1 ? 'thing is' : 'things are'} not in the bin yet.`}
+            detail="Leaving now loses the photos."
+            yes="Leave without them"
+            no="Go back"
+            onYes={() => router.back()}
+            onNo={() => setLeaving(false)}
+          />
+        )}
 
         {state.step === 'container' && !unknownCode && (
           <>
@@ -132,11 +161,31 @@ export default function IntakeSession() {
           </View>
         )}
 
-        {state.step === 'items' && state.container && (
+        {snapping && state.container && (
+          <SnapIntoBin
+            key={state.container.code}
+            containerName={containerName ?? state.container.code}
+            containerCode={state.container.code}
+            ownerId={customerId}
+            count={state.itemsInContainer}
+            onAdded={(n) => {
+              for (let i = 0; i < n; i++) dispatch({ type: 'item_added' });
+            }}
+            onWaiting={setWaiting}
+            onByHand={() => setByHand(true)}
+            onDone={() => {
+              setMessage(undefined);
+              dispatch({ type: 'container_done' });
+            }}
+          />
+        )}
+
+        {state.step === 'items' && !snapping && state.container && (
           <ItemStep
             containerName={containerName ?? state.container.code}
             kind={state.container.kind}
             count={state.itemsInContainer}
+            onSnap={state.container.kind === 'bin' ? () => setByHand(false) : undefined}
             onAdd={(size, title, photo) => {
               const itemId = Crypto.randomUUID();
               queue.add({
@@ -184,12 +233,15 @@ function ItemStep({
   kind,
   count,
   onAdd,
+  onSnap,
   onDone,
 }: {
   containerName: string;
   kind: ContainerKind;
   count: number;
   onAdd: (size: SizeCategory, title: string, photo: Photo) => void;
+  /** Bins only. */
+  onSnap?: () => void;
   onDone: () => void;
 }) {
   const camera = useRef<CameraView>(null);
@@ -290,6 +342,9 @@ function ItemStep({
         variant="go"
         onPress={add}
       />
+      {onSnap && !photo && (
+        <Button label="Snap each thing instead" variant="secondary" onPress={onSnap} />
+      )}
       <Button
         label={
           count === 0
