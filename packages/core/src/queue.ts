@@ -176,8 +176,34 @@ export function retryEntry(queue: readonly QueueEntry[], id: string): QueueEntry
   return queue.map((e) => (e.id === id ? { ...e, failed: false, lastError: undefined } : e));
 }
 
+/** The things a step at the door says were picked up. */
+export function scannedBy(op: QueueOp): string[] {
+  if (op.kind === 'door_scan') return [op.itemId];
+  return op.kind === 'load_bin' ? op.things.map((t) => t.id) : [];
+}
+
+/** Give up on one step. A door scan takes the photos of its things with it: they have no use alone. */
 export function discardEntry(queue: readonly QueueEntry[], id: string): QueueEntry[] {
-  return queue.filter((e) => e.id !== id);
+  const gone = queue.find((e) => e.id === id);
+  const things = new Set(gone ? scannedBy(gone.op) : []);
+  return queue.filter((e) => e.id !== id && !(e.op.kind === 'photo' && things.has(e.op.itemId)));
+}
+
+/**
+ * The queue after a send. Someone can remove, retry or add a step while it runs, and what they did
+ * wins: a removed step must not come back.
+ */
+export function settleQueue(
+  before: readonly QueueEntry[],
+  after: readonly QueueEntry[],
+  current: readonly QueueEntry[],
+): QueueEntry[] {
+  return current.flatMap((entry) => {
+    const was = before.find((e) => e.id === entry.id);
+    if (!was || (was.failed && !entry.failed)) return [entry];
+    const now = after.find((e) => e.id === entry.id);
+    return now ? [now] : [];
+  });
 }
 
 export function queueSummary(queue: readonly QueueEntry[]) {

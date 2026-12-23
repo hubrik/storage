@@ -8,6 +8,7 @@ import {
   queueSchema,
   queueSummary,
   retryEntry,
+  settleQueue,
   type QueueEntry,
   type QueueOp,
 } from '@storage/core';
@@ -37,6 +38,8 @@ type QueueState = {
   online: boolean;
   syncing: boolean;
   lastError?: string;
+  /** What is in the queue this instant, ahead of the next render. */
+  now: () => QueueEntry[];
   add: (op: QueueOp) => void;
   syncNow: () => void;
   retry: (id: string) => void;
@@ -80,10 +83,7 @@ export function QueueProvider({ children }: { children: ReactNode }) {
         if (result.ok && op.kind === 'photo') forgetPhoto(op.uri);
         return result;
       });
-      // Entries added while sending go to the back of the line.
-      const startIds = new Set(snapshot.map((e) => e.id));
-      const added = entriesRef.current.filter((e) => !startIds.has(e.id));
-      save([...report.queue, ...added]);
+      save(settleQueue(snapshot, report.queue, entriesRef.current));
       setLastError(report.stoppedBy);
     } finally {
       running.current = false;
@@ -108,6 +108,8 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     };
   }, [drain]);
 
+  const now = useCallback(() => entriesRef.current, []);
+
   const value = useMemo<QueueState>(() => {
     const summary = queueSummary(entries);
     return {
@@ -116,6 +118,7 @@ export function QueueProvider({ children }: { children: ReactNode }) {
       online,
       syncing,
       lastError,
+      now,
       add: (op) => {
         save(enqueue(entriesRef.current, Crypto.randomUUID(), op));
         void drain();
@@ -126,12 +129,13 @@ export function QueueProvider({ children }: { children: ReactNode }) {
         void drain();
       },
       discard: (id) => {
-        const entry = entriesRef.current.find((e) => e.id === id);
-        if (entry?.op.kind === 'photo') forgetPhoto(entry.op.uri);
-        save(discardEntry(entriesRef.current, id));
+        const kept = discardEntry(entriesRef.current, id);
+        for (const e of entriesRef.current)
+          if (e.op.kind === 'photo' && !kept.includes(e)) forgetPhoto(e.op.uri);
+        save(kept);
       },
     };
-  }, [entries, online, syncing, lastError, save, drain]);
+  }, [entries, online, syncing, lastError, now, save, drain]);
 
   return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;
 }

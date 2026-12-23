@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  discardEntry,
   drainQueue,
   enqueue,
   queueSummary,
   retryEntry,
+  settleQueue,
   type QueueEntry,
   type QueueOp,
   type SendResult,
@@ -77,6 +79,25 @@ describe('offline queue', () => {
   it('a parked entry can be put back in line', () => {
     const parked = build().map((e) => ({ ...e, failed: true, lastError: 'x' }));
     expect(queueSummary(retryEntry(parked, 'a'))).toEqual({ waiting: 1, failed: 3 });
+  });
+
+  it('keeps what a person did while it was sending', () => {
+    const [a, b, c, d] = build();
+    const parked = { ...a!, failed: true };
+    const before = [parked, b!, c!];
+    // b was sent. Meanwhile a was removed and d was added.
+    expect(settleQueue(before, [parked, c!], [b!, c!, d!]).map((e) => e.id)).toEqual(['c', 'd']);
+    // Put back in line while sending: it stays in line.
+    expect(settleQueue(before, [parked, c!], [a!, b!, c!])[0]?.failed).toBe(false);
+  });
+
+  it('removing a door scan removes its photo too', () => {
+    const scan: QueueOp = { kind: 'door_scan', pickupId: owner, itemId: item, labelCode: 'S1' };
+    let q = enqueue([], 'a', scan);
+    q = enqueue(q, 'b', { kind: 'photo', photoId: photo, itemId: item, uri: 'file:///p.jpg' });
+    q = enqueue(q, 'c', { kind: 'photo', photoId: photo, itemId: other, uri: 'file:///q.jpg' });
+    expect(discardEntry(q, 'a').map((e) => e.id)).toEqual(['c']);
+    expect(discardEntry(q, 'b').map((e) => e.id)).toEqual(['a', 'c']);
   });
 
   it('rejects malformed operations', () => {

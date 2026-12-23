@@ -1,11 +1,12 @@
 // What is waiting to send, and anything the server refused.
-import type { QueueEntry } from '@storage/core';
+import { scannedBy, type QueueEntry } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { useQueue } from '@/lib/queue';
+import { forgetScans } from '@/lib/stops';
 
 function describe(entry: QueueEntry): string {
   const op = entry.op;
@@ -70,7 +71,14 @@ export default function QueueScreen() {
                     <Button label="Try again" onPress={() => retry(item.id)} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Button label="Remove" variant="secondary" onPress={() => discard(item.id)} />
+                    <Button
+                      label="Remove"
+                      variant="secondary"
+                      onPress={() => {
+                        discard(item.id);
+                        void forgetScans(scannedBy(item.op));
+                      }}
+                    />
                   </View>
                 </View>
               )}
