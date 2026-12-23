@@ -55,6 +55,8 @@ export async function listPickupPhoto(
     height: number;
     /** Names already on the list, from earlier photos. */
     listed: string[];
+    /** The photo is of one thing, so one comes back. */
+    one?: boolean;
   },
 ): Promise<PickupList> {
   return pickupListSchema.parse(
@@ -64,6 +66,7 @@ export async function listPickupPhoto(
       width: input.width,
       height: input.height,
       listed: input.listed,
+      one: input.one ?? false,
     }),
   );
 }

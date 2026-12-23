@@ -41,6 +41,7 @@ In the staff app, **My account** has:
 1. **Staff app → Today's pickups.** Stops are in order. Tap a stop to see what the customer listed, their address and phone (tap to call).
 2. At the door, tap **Photograph it all**:
    1. Lay everything out so nothing is hidden, and take one photo of all of it.
+      Or tap **Snap each thing instead** and take one photo of each thing, one after another. You do not have to wait between them: the names fill in while you go on. **Take back the last one** removes a bad photo. This gives each thing a better picture, and reads brands better.
    2. Check the list. Tick what you are taking, tap a name to fix it, and type anything it missed. If the list does not come, type it yourself.
       A brand or model it could read is under the name: tap **Wrong** if it is not right. **Maybe** means it is guessing. Tap **Yes** only if you can see it is right; otherwise leave it, and the guess is not saved.
    3. Tap **Pack N things in a bin**, put them all in one bin, and scan the bin's label. For a new bin, stick a blank label on it and scan that: the app makes the bin.

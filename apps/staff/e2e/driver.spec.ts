@@ -336,6 +336,84 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
     .toBe(4);
 });
 
+test('things are snapped one after another, and named while the driver goes on', async ({
+  page,
+}) => {
+  const { pickupId, things, codes, name } = await todaysPickup();
+  const svc = admin();
+  const claude = new AnthropicStandIn();
+  await claude.start();
+  const one = (title: string, booking_line: number | null = null) => ({
+    things: [
+      {
+        name: title,
+        brand: null,
+        model: null,
+        maybe_brand: null,
+        maybe_model: null,
+        size: 'medium',
+        sure: true,
+        booking_line,
+        box: { left: 0, top: 0, right: 500, bottom: 500 },
+      },
+    ],
+  });
+  claude.queue.push(one('Red snowshoes', 1), one('Blue helmet'), { things: [] });
+  claude.answer = one('Green rope');
+  const button = (label: string | RegExp) => page.getByRole('button', { name: label });
+  try {
+    await svc.from('settings').update({ pickup_photo_lists: true }).eq('id', true);
+    await ignoreCameraLabels(page);
+    await signIn(page, DRIVER);
+    await button("Today's pickups").click();
+    await button(new RegExp(name)).click();
+    await button('Photograph it all').click();
+    await button('Snap each thing instead').click();
+    for (const count of ['1 thing', '2 things', '3 things', '4 things']) {
+      await button('Snap').click();
+      await expect(page.getByText(`${count} snapped`)).toBeVisible();
+    }
+    // A bad one is taken back without leaving the camera.
+    await button('Take back the last one').click();
+    await expect(page.getByText('3 things snapped')).toBeVisible();
+    await button('Check the list').click();
+
+    // Two have names. The third could not be read: it is kept, and tried again.
+    await expect(page.getByRole('checkbox', { name: 'Take Red snowshoes' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Take Blue helmet' })).toBeChecked();
+    await expect(button('Pack 2 things in a bin')).toBeVisible();
+    await button('Try its name again').click();
+    await expect(page.getByRole('checkbox', { name: 'Take Green rope' })).toBeChecked();
+    await expect(page.getByRole('img', { name: /^Photo of/ })).toHaveCount(3);
+    await button('Pack 3 things in a bin').click();
+    await typeCode(page, codes[0]!);
+    await expect(button('Customer sign-off: 3 things')).toBeVisible();
+  } finally {
+    await svc.from('settings').update({ pickup_photo_lists: false }).eq('id', true);
+    await claude.stop();
+  }
+  const packed = async () =>
+    (
+      (
+        await svc
+          .from('pickup_items')
+          .select('item:items(id, title, status, item_photos(kind))')
+          .eq('pickup_id', pickupId)
+      ).data as unknown as {
+        item: { id: string; title: string; status: string; item_photos: { kind: string }[] };
+      }[]
+    )
+      .map((p) => p.item)
+      .filter((i) => i.status === 'in_transit');
+  // Each has its own photo, and the booked one is still the same thing.
+  await expect
+    .poll(async () => (await packed()).map((i) => i.item_photos.length), { timeout: 30_000 })
+    .toEqual([1, 1, 1]);
+  const items = await packed();
+  expect(items.map((i) => i.title).sort()).toEqual(['Blue helmet', 'Green rope', 'Red snowshoes']);
+  expect(items.find((i) => i.title === 'Red snowshoes')?.id).toBe(things[0]!.id);
+});
+
 test('a refused label never counts, and can be done again or removed', async ({ page }) => {
   const { things, codes, name, pickupId } = await todaysPickup();
   const svc = admin();

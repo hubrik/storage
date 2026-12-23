@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { assignIds, cropFor, listPhotoSize, splitForBin } from './photo-list';
+import {
+  assignIds,
+  cropFor,
+  listPhotoSize,
+  nameThing,
+  ONE_THING_EDGE,
+  splitForBin,
+  type ListedThing,
+} from './photo-list';
 
 /** What Claude counts: squares of 28 pixels. */
 const squares = (s: { width: number; height: number }) =>
@@ -17,6 +25,9 @@ describe('listPhotoSize', () => {
     expect(squares(size)).toBeLessThanOrEqual(4784);
     expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(2576);
     expect(size.width / size.height).toBeCloseTo(width / height, 2);
+  });
+  it('sends a photo of one thing smaller', () => {
+    expect(listPhotoSize(3024, 4032, ONE_THING_EDGE)).toEqual({ width: 1200, height: 1600 });
   });
   it('leaves a small photo alone', () => {
     expect(listPhotoSize(1200, 1600)).toEqual({ width: 1200, height: 1600 });
@@ -85,4 +96,42 @@ it('keeps big, unticked and unnamed things out of the bin', () => {
   ]);
   expect(bin.map((t) => t.title)).toEqual(['Rope']);
   expect(own.map((t) => t.title)).toEqual(['Couch']);
+});
+
+describe('nameThing', () => {
+  const found = {
+    title: 'Red helmet',
+    size: 'small' as const,
+    brand: 'Petzl',
+    model: null,
+    maybe_brand: null,
+    maybe_model: 'Boreo',
+    booked_id: 'line',
+  };
+  const waiting: ListedThing = { id: 'a', title: '', size: 'medium', taking: true, naming: true };
+
+  it('fills the thing in, in place of its line on the booking', () => {
+    expect(nameThing([waiting], 'a', found)).toEqual([
+      {
+        id: 'line',
+        title: 'Red helmet',
+        size: 'small',
+        brand: 'Petzl',
+        maybe: { model: 'Boreo' },
+        taking: true,
+        naming: false,
+      },
+    ]);
+  });
+  it('gives a line on the booking to one thing only', () => {
+    const list = nameThing([{ ...waiting, id: 'line' }, waiting], 'a', found);
+    expect(list.map((t) => t.id)).toEqual(['line', 'a']);
+  });
+  it('keeps the name the driver typed', () => {
+    expect(nameThing([{ ...waiting, title: 'My helmet' }], 'a', found)[0]?.title).toBe('My helmet');
+  });
+  it('leaves a thing that is no longer waiting alone', () => {
+    const packed = { ...waiting, title: 'My helmet', naming: false };
+    expect(nameThing([packed], 'a', found)).toEqual([packed]);
+  });
 });

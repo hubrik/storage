@@ -39,15 +39,16 @@ export async function keepPhoto(
   return target.uri;
 }
 
-/** A photo of many things: sharper than usual, at a size Claude reads without shrinking it. */
+/** A photo for Claude to read, at a size it does not shrink again. */
 export async function keepListPhoto(
   cameraUri: string,
   photoId: string,
   width: number,
   height: number,
+  maxEdge?: number,
 ): Promise<ListPhoto> {
   const context = ImageManipulator.manipulate(cameraUri);
-  context.resize(listPhotoSize(width, height));
+  context.resize(listPhotoSize(width, height, maxEdge));
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
   const target = new File(photoDir(), `${photoId}.jpg`);

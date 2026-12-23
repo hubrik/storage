@@ -13,11 +13,14 @@ export function PhotoStep({
   label,
   onPhoto,
   many,
+  each,
 }: {
   label: string;
   onPhoto?: (photo: KeptPhoto) => void;
   /** One photo of many things: a taller view, and the photo is handed over as it was taken. */
   many?: (shot: { uri: string; width: number; height: number }) => Promise<void>;
+  /** One thing after another: the camera stays open, and each photo is handed over at once. */
+  each?: (shot: { uri: string; width: number; height: number }) => void;
 }) {
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
@@ -30,6 +33,10 @@ export function PhotoStep({
     setError(undefined);
     try {
       const shot = await camera.current.takePictureAsync({ quality: 0.8 });
+      if (each) {
+        each(shot);
+        return;
+      }
       if (many) {
         await many(shot);
         return;

@@ -114,6 +114,20 @@ describe('a pickup listed from one photo', () => {
     expect(sent).not.toContain('Lee');
   });
 
+  it('gives back one thing for a photo of one thing', async () => {
+    claude.answer = { things: [seen('Red helmet', null), seen('Shelf behind it', null)] };
+    const { things } = await listPickupPhoto(driver, {
+      pickupId,
+      photo: Buffer.from('helmet').toString('base64'),
+      width: 1200,
+      height: 1600,
+      listed: [],
+      one: true,
+    });
+    expect(things.map((t) => t.title)).toEqual(['Red helmet']);
+    expect(JSON.stringify(claude.asked.at(-1))).toContain('Return exactly one entry');
+  });
+
   it('says so when the photo cannot be read', async () => {
     claude.stopReason = 'refusal';
     await expect(ask()).rejects.toThrow('could not be read');
