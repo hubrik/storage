@@ -44,10 +44,11 @@ In the staff app, **My account** has:
    2. Check the list. Tick what you are taking, tap a name to fix it, and type anything it missed. If the list does not come, type it yourself.
    3. Tap **Pack N things in a bin**, put them all in one bin, and scan the bin's label. For a new bin, stick a blank label on it and scan that: the app makes the bin.
    4. A thing too big for a bin gets its own label: tap **Label it** next to it.
-   - More than one bin? Photograph and pack one bin's worth at a time.
+   - More than one bin? Tick what goes in the first bin and pack it. The rest stays on the list: tick what goes in the next bin, and so on. Each can be a new bin, or one that already has this customer's things in it. Tap **Done** when the rest stays behind.
+   - Made a mistake? Tap **Change** next to a thing to fix its name, take it out of its bin (then put it in another one), or take it off the list.
    - To label one thing on its own, tap it on the list, or **Add a thing not on the list**. Stick a blank label on it, scan it, take the photo.
    - **Not saved** in red means a label or bin was refused, so that thing does not count yet. Tap it to label it again, or remove it under **need a look**. The customer can sign once nothing is red.
-3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label.
+3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label. If the list has to change after that, open the pickup and tap **Change the list**: the customer signs again for the new one. This works until something from it is stored.
 4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it on a shelf and scan the shelf: everything in it is stored. For things with their own label, scan the bin or floor spot they go into, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
 
 If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.

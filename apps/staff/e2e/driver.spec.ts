@@ -224,6 +224,11 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
     await page.getByRole('button', { name: 'Add it' }).click();
     await page.getByRole('button', { name: 'Pack 4 things in a bin' }).click();
     await typeCode(page, codes[0]!);
+    // The stool was not taken: it is still there to pack, or to leave.
+    await expect(page.getByRole('heading', { name: 'What is left' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Take Yellow stool' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Take Red snowshoes' })).toBeHidden();
+    await page.getByRole('button', { name: 'Done' }).click();
 
     // Back at the pickup: what was packed is counted, and the customer signs for all of it.
     await page.getByRole('button', { name: 'Customer sign-off: 4 things' }).click();
@@ -393,6 +398,80 @@ test('a refused label never counts, and can be done again or removed', async ({ 
       { timeout: 30_000 },
     )
     .toBe('collected');
+});
+
+test('one pickup goes in two bins, and the list can change after the sign-off', async ({
+  page,
+}) => {
+  const { things, codes, name, pickupId } = await todaysPickup();
+  const svc = admin();
+  const [first, second] = [things[0]!, things[1]!];
+  const button = (label: string | RegExp) => page.getByRole('button', { name: label });
+  await ignoreCameraLabels(page);
+  await signIn(page, DRIVER);
+  await button("Today's pickups").click();
+  await button(new RegExp(name)).click();
+  await button('Photograph it all').click();
+  await button('Type the list instead').click();
+  await button('Untick all').click();
+  await page.getByRole('checkbox', { name: `Take ${first.title}` }).click();
+  await button('Pack 1 thing in a bin').click();
+  await typeCode(page, codes[0]!);
+  await expect(page.getByRole('heading', { name: 'What is left' })).toBeVisible();
+  await page.getByRole('checkbox', { name: `Take ${second.title}` }).click();
+  await button('Pack 1 thing in a bin').click();
+  await typeCode(page, codes[1]!);
+  await expect(page.getByText(/^Bin B-\d+: 1 · Bin B-\d+: 1$/)).toBeVisible();
+
+  const sign = async (n: number) => {
+    await button(`Customer sign-off: ${n} things`).click();
+    await page.getByLabel('Your name').fill('Jordan');
+    await button(new RegExp(`I confirm ${n} thing`)).click();
+    await expect
+      .poll(
+        async () =>
+          (await svc.from('pickups').select('collected_count').eq('id', pickupId).single()).data
+            ?.collected_count,
+        { timeout: 30_000 },
+      )
+      .toBe(n);
+  };
+  await sign(2);
+
+  await button(new RegExp(name)).click();
+  await expect(button(`Change ${first.title}`)).toBeHidden();
+  await button('Change the list').click();
+  await expect(page.getByText(/the customer signs again/)).toBeVisible();
+  await button('Change the list').click();
+
+  // A new name, and from the first bin into the second.
+  await button(`Change ${first.title}`).click();
+  await page.getByLabel('Name', { exact: true }).fill('Tall snowshoes');
+  await button('Save the name').click();
+  await expect(page.getByRole('heading', { name: 'Tall snowshoes' })).toBeVisible();
+  await button(/^Take it out of bin/).click();
+  await button('Put it in a bin').click();
+  await button('Pack 1 thing in a bin').click();
+  await typeCode(page, codes[1]!);
+  await expect(page.getByText(/^Bin B-\d+: 2$/)).toBeVisible();
+
+  // The other one stays with the customer after all.
+  await button(`Change ${second.title}`).click();
+  await button('It is not going').click();
+  await button('Take it off the list').click();
+  await expect(page.getByText('1 OF 1 SCANNED', { exact: true })).toBeVisible();
+  await sign(1);
+
+  const { data: left } = await svc
+    .from('pickup_items')
+    .select('item:items(title, status)')
+    .eq('pickup_id', pickupId);
+  expect(left).toEqual([{ item: { title: 'Tall snowshoes', status: 'in_transit' } }]);
+  const { data: past } = await svc
+    .from('pickup_past_sign_offs')
+    .select('collected_count')
+    .eq('pickup_id', pickupId);
+  expect(past).toEqual([{ collected_count: 2 }]);
 });
 
 test('with photo lists switched off, the driver still packs a typed list', async ({ page }) => {

@@ -1,15 +1,24 @@
 // One stop: the customer's things, one tap each to label and scan, then sign-off.
-import { colors, radii, touch } from '@storage/ui';
+import { colors } from '@storage/ui';
+import { reopenPickup } from '@storage/api';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Heading, Screen } from '@/components/primitives';
+import { StopRow } from '@/components/stop-row';
 import { SyncBanner } from '@/components/sync-banner';
+import { plainError } from '@/lib/plain-error';
 import { useStops } from '@/lib/stops';
+import { supabase } from '@/lib/supabase';
+import { Confirm } from '@/components/confirm';
 
 export default function StopScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { stops, loading } = useStops();
+  const { stops, loading, reload } = useStops();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
   const stop = stops.find((s) => s.id === id);
 
   if (!stop) {
@@ -24,6 +33,22 @@ export default function StopScreen() {
   }
 
   const problems = stop.things.filter((t) => t.problem).length;
+  const bins = new Map<string, number>();
+  for (const t of stop.things) if (t.bin) bins.set(t.bin, (bins.get(t.bin) ?? 0) + 1);
+
+  async function reopen(pickupId: string) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await reopenPickup(supabase, pickupId);
+      await reload();
+      setAsking(false);
+    } catch (e) {
+      setError(plainError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
@@ -40,7 +65,7 @@ export default function StopScreen() {
         )}
         {!stop.signedOff && (
           <Button
-            label="Photograph it all"
+            label={stop.scanned > 0 ? 'Photograph more things' : 'Photograph it all'}
             variant="go"
             onPress={() =>
               router.push({ pathname: '/pickups/photo', params: { pickupId: stop.id } })
@@ -54,12 +79,14 @@ export default function StopScreen() {
         <Text style={{ fontSize: 15, fontWeight: '700', color: colors.muted, marginTop: 8 }}>
           {stop.scanned} OF {stop.things.length} SCANNED
         </Text>
+        {bins.size > 0 && (
+          <Body>{[...bins].map(([bin, n]) => `Bin ${bin}: ${n}`).join(' · ')}</Body>
+        )}
         {stop.things.map((thing) => (
-          <Pressable
+          <StopRow
             key={thing.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${thing.title}${thing.scanned ? ', scanned' : thing.problem ? ', not saved' : ', label and scan'}`}
-            disabled={thing.scanned || stop.signedOff}
+            thing={thing}
+            locked={stop.signedOff}
             onPress={() => {
               if (thing.problem === 'bin') {
                 router.push('/queue');
@@ -76,48 +103,13 @@ export default function StopScreen() {
                 },
               });
             }}
-            style={{
-              minHeight: touch.staff,
-              paddingHorizontal: 16,
-              paddingVertical: 12,
-              borderRadius: radii.md,
-              backgroundColor: thing.scanned ? colors.greenTint : colors.white,
-              borderWidth: 2,
-              borderColor: thing.problem
-                ? colors.danger
-                : thing.scanned
-                  ? colors.green
-                  : colors.border,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 19, fontWeight: '700', color: colors.ink }}>
-                {thing.title}
-              </Text>
-              {thing.size && (
-                <Text style={{ fontSize: 15, color: colors.muted }}>{thing.size}</Text>
-              )}
-              {thing.problem && (
-                <Text style={{ fontSize: 15, color: colors.danger }}>
-                  {thing.problem === 'label'
-                    ? 'Not saved: its label was refused. Tap to label it again.'
-                    : 'Not saved: its bin was refused. Tap to see why.'}
-                </Text>
-              )}
-            </View>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: '700',
-                color: thing.scanned ? colors.green : colors.ink,
-              }}
-            >
-              {thing.scanned ? `✓ ${thing.label ?? ''}` : 'Label it'}
-            </Text>
-          </Pressable>
+            onChange={() =>
+              router.push({
+                pathname: '/pickups/thing',
+                params: { pickupId: stop.id, itemId: thing.id },
+              })
+            }
+          />
         ))}
         {!stop.signedOff && (
           <>
@@ -153,6 +145,21 @@ export default function StopScreen() {
             storage.
           </Body>
         )}
+        {error && <ErrorText>{error}</ErrorText>}
+        {stop.status === 'collected' &&
+          (asking ? (
+            <Confirm
+              question="Change the list?"
+              detail="The sign-off stops counting. When you are done, the customer signs again for the new list."
+              yes="Change the list"
+              no="Leave it as signed"
+              busy={busy}
+              onYes={() => void reopen(stop.id)}
+              onNo={() => setAsking(false)}
+            />
+          ) : (
+            <Button label="Change the list" variant="secondary" onPress={() => setAsking(true)} />
+          ))}
         <Button label="All pickups" variant="secondary" onPress={() => router.back()} />
       </ScrollView>
     </SafeAreaView>

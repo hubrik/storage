@@ -232,6 +232,42 @@ export async function getStops(db: StorageClient, date: string): Promise<Pickup[
   return z.array(pickupSchema).parse(data);
 }
 
+/** Fix the name of a thing before the customer signs. */
+export async function renamePickupThing(
+  db: StorageClient,
+  pickupId: string,
+  itemId: string,
+  title: string,
+) {
+  const { error } = await db.rpc('rename_pickup_thing', {
+    p_pickup_id: pickupId,
+    p_item_id: itemId,
+    p_title: title,
+  });
+  if (error) fail(error);
+}
+
+/** Back out of its bin, or off its label: still on the list, not picked up. */
+export async function takeOutThing(db: StorageClient, pickupId: string, itemId: string) {
+  const { error } = await db.rpc('take_out_thing', { p_pickup_id: pickupId, p_item_id: itemId });
+  if (error) fail(error);
+}
+
+/** Off the list, and out of the customer's things. */
+export async function removePickupThing(db: StorageClient, pickupId: string, itemId: string) {
+  const { error } = await db.rpc('remove_pickup_thing', {
+    p_pickup_id: pickupId,
+    p_item_id: itemId,
+  });
+  if (error) fail(error);
+}
+
+/** The list has to change after the customer signed: they sign again. */
+export async function reopenPickup(db: StorageClient, pickupId: string) {
+  const { error } = await db.rpc('reopen_pickup', { p_pickup_id: pickupId });
+  if (error) fail(error);
+}
+
 export async function receiveItem(db: StorageClient, containerCode: string, itemCode: string) {
   const { data, error } = await db.rpc('receive_item', {
     p_container_code: containerCode,

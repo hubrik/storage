@@ -12,21 +12,28 @@ import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives
 import { Scanner } from '@/components/scanner';
 import { useFeedback } from '@/lib/feedback';
 import { usePhotoList } from '@/lib/photo-list';
-import { useStops } from '@/lib/stops';
+import { useStops, type Stop } from '@/lib/stops';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
 export default function PhotographItAll() {
-  const { pickupId } = useLocalSearchParams<{ pickupId: string }>();
+  const { pickupId, itemId } = useLocalSearchParams<{ pickupId: string; itemId?: string }>();
   const { stops } = useStops();
   const stop = stops.find((s) => s.id === pickupId);
-  const list = usePhotoList(stop);
-  const [step, setStep] = useState<'photo' | 'check' | 'bin'>('photo');
+  // To start from the booking, the booking has to be here first.
+  if (itemId && !stop) return <SafeAreaView style={{ flex: 1 }} />;
+  return <PackBins key={itemId} pickupId={pickupId} stop={stop} only={itemId} />;
+}
+
+function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; only?: string }) {
+  const list = usePhotoList(stop, only);
+  const [step, setStep] = useState<'photo' | 'check' | 'bin'>(only ? 'check' : 'photo');
+  const [packed, setPacked] = useState<string>();
   const [missed, setMissed] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // One id for this bin however often it is scanned, so a second try never loads it twice.
-  const [loadId] = useState(() => Crypto.randomUUID());
+  const [loadId, setLoadId] = useState(() => Crypto.randomUUID());
   const feedback = useFeedback();
 
   async function readPhoto(shot: { uri: string; width: number; height: number }) {
@@ -48,6 +55,8 @@ export default function PhotographItAll() {
   }
 
   async function onBin(binCode: string) {
+    const count = list.bin.length;
+    const left = list.rows.length - count;
     setBusy(true);
     setError(undefined);
     const refused = await list.load({
@@ -64,7 +73,14 @@ export default function PhotographItAll() {
       return;
     }
     feedback.done();
-    router.back();
+    if (left === 0) {
+      router.back();
+      return;
+    }
+    // Something is still on the list: it may go in the next bin.
+    setLoadId(Crypto.randomUUID());
+    setPacked(`Packed ${things(count)}.`);
+    setStep('check');
   }
 
   return (
@@ -118,9 +134,24 @@ export default function PhotographItAll() {
 
         {step === 'check' && !list.reading && (
           <>
-            <Heading>Check the list</Heading>
+            <Heading>{packed ? 'What is left' : 'Check the list'}</Heading>
+            {packed && (
+              <Body>{`${packed} Tick what goes in the next bin, or tap Done if the rest stays.`}</Body>
+            )}
             {list.problem && <ErrorText>{list.problem}</ErrorText>}
-            <Body>Tick what you are taking. Tap a name to fix it.</Body>
+            {!packed && (
+              <Body>
+                Tick what goes in the first bin. Tap a name to fix it. After you pack it, you can
+                put the rest in another bin.
+              </Body>
+            )}
+            {list.rows.length > 1 && (
+              <Button
+                label={list.rows.every((r) => r.taking) ? 'Untick all' : 'Tick all'}
+                variant="secondary"
+                onPress={() => list.tickAll(!list.rows.every((r) => r.taking))}
+              />
+            )}
             {list.rows.map((row) => (
               <PhotoListRow
                 key={row.id}
@@ -172,8 +203,9 @@ export default function PhotographItAll() {
           <>
             <Heading>{`Pack ${things(list.bin.length)}`}</Heading>
             <Body>
-              Put them all in one bin, then scan the bin&apos;s label. New bin? Stick a blank label
-              on it and scan that.
+              Put them all in one bin, then scan the bin&apos;s label. It can be a bin that already
+              has this customer&apos;s things in it. New bin? Stick a blank label on it and scan
+              that.
             </Body>
             {error && <ErrorText>{error}</ErrorText>}
             {busy ? (
@@ -188,7 +220,11 @@ export default function PhotographItAll() {
           </>
         )}
 
-        <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
+        <Button
+          label={packed ? 'Done' : 'Cancel'}
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </ScrollView>
     </SafeAreaView>
   );

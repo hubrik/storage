@@ -23,6 +23,7 @@ export type ItemStatus = z.infer<typeof itemStatusSchema>;
 export const ALLOWED_TRANSITIONS: ReadonlyArray<readonly [ItemStatus | null, ItemStatus]> = [
   [null, 'expected'],
   ['expected', 'in_transit'],
+  ['in_transit', 'expected'],
   [null, 'in_transit'],
   ['in_transit', 'stored'],
   [null, 'stored'],

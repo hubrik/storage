@@ -83,6 +83,7 @@ An item has exactly one status, and only the transitions below are allowed. Enfo
 | --- | --- | --- | --- |
 | (new) | `expected` | Customer pre-photos the item when booking a pickup | Awaiting pickup |
 | `expected` or (new) | `in_transit` | Driver labels, scans and photographs it at the door | In transit |
+| `in_transit` | `expected` | Driver takes it back out of its bin or off its label at the door (added after the first real pickup, see decisions.md) | Awaiting pickup |
 | `in_transit` or (new) | `stored` | Staff scan it into a bin and the bin onto a shelf | Stored |
 | `stored` | `for_sale` | Customer sets a floor price and taps Sell | For sale |
 | `for_sale` | `stored` | Customer withdraws it; all listings are pulled | Stored |

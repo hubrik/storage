@@ -14,8 +14,11 @@ type Shot = { uri: string; width: number; height: number };
 /** How long to wait for an answer about the bin before leaving it to the queue. */
 const LOAD_WAIT_MS = 12_000;
 
-export function usePhotoList(stop: Stop | undefined) {
-  const [rows, setRows] = useState<PhotoRow[]>([]);
+/** With `only`, the list starts as what is on the booking, with just that thing ticked. */
+export function usePhotoList(stop: Stop | undefined, only?: string) {
+  const [rows, setRows] = useState<PhotoRow[]>(() =>
+    only ? bookedRows([]).map((r) => ({ ...r, taking: r.id === only })) : [],
+  );
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
   const queue = useQueue();
@@ -97,6 +100,8 @@ export function usePhotoList(stop: Stop | undefined) {
   const change = (id: string, to: Partial<PhotoRow>) =>
     setRows((have) => have.map((r) => (r.id === id ? { ...r, ...to } : r)));
 
+  const tickAll = (taking: boolean) => setRows((have) => have.map((r) => ({ ...r, taking })));
+
   const add = (title: string) =>
     setRows((have) => [
       ...have,
@@ -136,5 +141,5 @@ export function usePhotoList(stop: Stop | undefined) {
     return null;
   }
 
-  return { rows: open, bin, own, reading, problem, read, typeInstead, change, add, load };
+  return { rows: open, bin, own, reading, problem, read, typeInstead, change, tickAll, add, load };
 }
