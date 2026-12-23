@@ -28,7 +28,7 @@ export default async function AppReturn({
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 p-6">
       <h1 className="font-display text-3xl font-bold">{message.title}</h1>
       {message.body && <p>{message.body}</p>}
-      <p className="text-muted">Close this page to go back to the Storage.ai app.</p>
+      <p className="text-muted">Close this page to go back to the STOR.iST app.</p>
     </main>
   );
 }

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/auth';
 
-export const metadata: Metadata = { title: 'Storage.ai label', robots: { index: false } };
+export const metadata: Metadata = { title: 'STOR.iST label', robots: { index: false } };
 
 /** What a phone camera opens when it scans a label. */
 export default async function LabelPage({ params }: { params: Promise<{ code: string }> }) {
@@ -59,7 +59,7 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
         <Shell>
           <h1 className="font-display text-3xl font-bold">{info.title ?? 'Your item'}</h1>
           {info.status && <p className="mt-2">{CUSTOMER_STATUS_LABELS[info.status]}</p>}
-          <p className="mt-4 text-muted">Open the Storage.ai app to sell it or bring it home.</p>
+          <p className="mt-4 text-muted">Open the STOR.iST app to sell it or bring it home.</p>
         </Shell>
       );
     }
@@ -67,12 +67,12 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
 
   return (
     <Shell>
-      <h1 className="font-display text-3xl font-bold">This is a Storage.ai label</h1>
+      <h1 className="font-display text-3xl font-bold">This is a STOR.iST label</h1>
       <p className="mt-2 text-muted">
-        {code ? `Label ${code}. ` : ''}It belongs to something kept at Storage.ai.
+        {code ? `Label ${code}. ` : ''}It belongs to something kept at STOR.iST.
       </p>
       <p className="mt-4">
-        Found this item? Contact Storage.ai. Team members can{' '}
+        Found this item? Contact STOR.iST. Team members can{' '}
         <Link href={`/sign-in?next=/l/${code ?? ''}`} className="underline">
           sign in
         </Link>{' '}

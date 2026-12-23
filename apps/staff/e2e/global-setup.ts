@@ -1,5 +1,5 @@
 // Builds a fake camera feed that shows a bin label and a shelf label, one second each,
-// so the browser's camera "sees" real Storage.ai labels.
+// so the browser's camera "sees" real STOR.iST labels.
 import { execFileSync, execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

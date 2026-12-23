@@ -1,4 +1,4 @@
-# Storage.ai
+# STOR.iST
 
 Storage and resale pilot for Nelson, BC: a customer app, a staff intake app, a back office and a storefront on one Supabase backend.
 

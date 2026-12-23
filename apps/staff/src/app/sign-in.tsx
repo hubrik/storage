@@ -2,7 +2,8 @@ import { emailSchema, otpSchema, sendEmailCode, verifyEmailCode } from '@storage
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Body, Button, ErrorText, Field, Heading, Screen } from '@/components/primitives';
+import { Logo } from '@/components/logo';
+import { Body, Button, ErrorText, Field, Screen } from '@/components/primitives';
 import { supabase } from '@/lib/supabase';
 
 export default function SignIn() {
@@ -47,10 +48,10 @@ export default function SignIn() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Screen>
-          <Heading>Storage.ai Staff</Heading>
+          <Logo label="STOR.iST Staff" />
           {!sent ? (
             <>
-              <Body muted>Team sign-in. We will email you a 6-digit code.</Body>
+              <Body muted>Staff app. We will email you a 6-digit code.</Body>
               <Field
                 label="Email"
                 value={email}
