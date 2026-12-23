@@ -232,13 +232,13 @@ export const adjustmentRowSchema = z.object({
   amount: z.number().int(),
   description: z.string(),
   created_at: z.string(),
-  customer: z.object({ full_name: z.string().nullable() }).nullable(),
+  customer: z.object({ full_name: z.string().nullable(), email: z.string().nullable() }).nullable(),
 });
 export async function listRecentAdjustments(db: StorageClient, limit = 20) {
   const { data, error } = await db
     .from('ledger_entries')
     .select(
-      'id, amount, description, created_at, customer:profiles!ledger_entries_customer_id_fkey(full_name)',
+      'id, amount, description, created_at, customer:profiles!ledger_entries_customer_id_fkey(full_name, email)',
     )
     .eq('type', 'adjustment')
     .order('created_at', { ascending: false })
