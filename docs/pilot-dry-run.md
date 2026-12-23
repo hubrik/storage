@@ -12,7 +12,7 @@ Use **staging** (its own Supabase project, Stripe in test mode, eBay sandbox). D
 - [ ] Preview builds of both apps installed from EAS (`eas build --profile preview`) on the driver's and the household's phones.
 - [ ] `pnpm db:restore-check <staging-dump>` passes on a dump from the staging project's latest backup.
 - [ ] 20 labels printed; a bin and a shelf labelled; collection times open for the week.
-- [ ] Settings checked: prices, commission, return window, payout minimum, pickup day; `ebay_enabled` on for the sandbox.
+- [ ] Settings checked: prices, commission, return window, payout minimum, pickup days; `ebay_enabled` on for the sandbox.
 
 ## The run
 

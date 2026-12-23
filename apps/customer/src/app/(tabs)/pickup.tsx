@@ -54,6 +54,9 @@ const dayName = (iso: string) =>
     timeZone: 'UTC',
   });
 
+/** A month ahead for one or two days a week. More days a week need no more to choose from. */
+const daysToOffer = (site?: Site) => (site && site.pickup_weekdays.length > 1 ? 8 : 4);
+
 const onlyOne = (sites: Site[]) => (sites.length === 1 ? sites[0] : undefined);
 
 export default function BookPickup() {
@@ -90,11 +93,11 @@ export default function BookPickup() {
         needsCard(supabase, userId),
       ]);
       setCardFirst(noCard);
-      const offered = all.filter((s) => s.pickup_weekday !== null);
+      const offered = all.filter((s) => s.pickup_weekdays.length > 0);
       // One place needs no choosing; with several, keep what was chosen.
       const at = offered.find((s) => s.id === asked.current) ?? onlyOne(offered);
       asked.current = at?.id;
-      const days = at ? await getPickupDates(supabase, at.id) : [];
+      const days = at ? await getPickupDates(supabase, at.id, daysToOffer(at)) : [];
       setOpen(pickup);
       setSites(offered);
       // Another place may have been tapped while these loaded.
@@ -158,7 +161,7 @@ export default function BookPickup() {
     setDates([]);
     setProblem((was) => (was?.where === 'site' || was?.where === 'day' ? undefined : was));
     try {
-      const days = await getPickupDates(supabase, id);
+      const days = await getPickupDates(supabase, id, daysToOffer(sites.find((s) => s.id === id)));
       if (asked.current === id) setDates(days);
     } catch {
       if (asked.current === id)

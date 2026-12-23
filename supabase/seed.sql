@@ -37,9 +37,9 @@ where u.email like '%@storage.test';
 insert into public.locations (id, parent_id, kind, name) values
   ('10000000-0000-4000-a000-000000000001', null, 'region', 'Kootenays');
 insert into public.locations
-  (id, parent_id, kind, name, city, timezone, pickup_weekday, pickup_notice_days, ebay_location_key) values
+  (id, parent_id, kind, name, city, timezone, pickup_weekdays, pickup_notice_days, ebay_location_key) values
   ('10000000-0000-4000-a000-000000000002', '10000000-0000-4000-a000-000000000001', 'site', 'Nelson unit',
-   'Nelson', 'America/Vancouver', 6, 1, 'nelson-unit');
+   'Nelson', 'America/Vancouver', '{6}', 1, 'nelson-unit');
 
 -- Locker A holds the front pick shelf and the collection shelf; B and C are back storage.
 insert into public.locations (id, parent_id, kind, name) values

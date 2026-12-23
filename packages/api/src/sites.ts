@@ -9,8 +9,8 @@ export const siteSchema = z.object({
   address: z.string().nullable(),
   city: z.string().nullable(),
   timezone: z.string(),
-  /** 0 = Sunday … 6 = Saturday. Null: no pickups. */
-  pickup_weekday: z.number().int().min(0).max(6).nullable(),
+  /** 0 = Sunday … 6 = Saturday. Empty: no pickups. */
+  pickup_weekdays: z.array(z.number().int().min(0).max(6)),
 });
 export type Site = z.infer<typeof siteSchema>;
 

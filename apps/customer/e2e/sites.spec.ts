@@ -25,7 +25,7 @@ test('with pickups in two cities, the place is chosen first and sets the days', 
     name: 'Yarmouth unit',
     city: 'Yarmouth',
     timezone: 'America/Halifax',
-    pickup_weekday: 2,
+    pickup_weekdays: [2, 4],
     pickup_notice_days: 1,
   });
   expect(made.error).toBeNull();
@@ -36,6 +36,7 @@ test('with pickups in two cities, the place is chosen first and sets the days', 
     await expect(page.getByText('Pick a place first.')).toBeVisible();
     await page.getByRole('radio', { name: 'Yarmouth' }).click();
     await expect(page.getByRole('radio', { name: /^Tuesday/ })).toHaveCount(4);
+    await expect(page.getByRole('radio', { name: /^Thursday/ })).toHaveCount(4);
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
     await page.getByRole('radio', { name: 'Nelson' }).click();
