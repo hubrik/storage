@@ -55,6 +55,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 - Postgres owns the truth. Status changes, scans, billing and listing sync run in database or edge functions; apps call one RPC per action.
 - Every custody change writes a scan event in the same transaction.
 - Every schema change is a new file in `supabase/migrations`, with RLS policies and pgTAP tests in the same change. Never edit the DB by hand. Regenerate types after.
+- A person signs in with `profiles.email`; confirmed extra emails are in `profile_emails`. Email people by inserting into `emails` for the main one: a trigger makes the copies.
 - RLS helper functions go in the `private` schema (not exposed by the API).
 - Money is integer cents (CAD). Prices and rules come from the `settings` table, never from constants.
 - TypeScript strict, no `any`, zod at every boundary. Screens stay thin.

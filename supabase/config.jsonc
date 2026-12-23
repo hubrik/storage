@@ -536,6 +536,7 @@
   "functions": {
     "create-customer": { "verify_jwt": false },
     "delete-account": { "verify_jwt": false },
+    "change-main-email": { "verify_jwt": false },
     "send-notifications": { "verify_jwt": false },
     "billing-card": { "verify_jwt": false },
     "stripe-webhook": { "verify_jwt": false },

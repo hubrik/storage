@@ -369,3 +369,11 @@ Accepted for the pilot, not changed:
 - **Search on Stuff** looks at the name, notes, place and status of the things already loaded, so it needs no request. Every word typed must match. The counts on the buttons follow the search.
 - **The Shop tab shows what other customers sell**, from the same public view as the website (`storefront_items`), without the customer's own things. The view never says who owns a thing. A thing appears once staff have checked it, and shows the same condition words as the website.
 - **Buying in the app opens the same Stripe page as the website**, in the in-app browser. The buyer books a time to collect from the link in their email.
+
+## Several emails on one account (December 2026)
+
+- **Extra emails get copies, the main one signs in.** Every email we send to the main address also goes to each extra one. Supabase keeps one sign-in email per person, so signing in with any of them would need our own sign-in service. That can be added later.
+- **An extra email is confirmed with a 6-digit code** before it is on the account: 15 minutes, five tries, six codes an hour. An email belongs to one account only, and cannot open a second one.
+- **Whether an email already has an account is only said after the code,** so nobody can use this to find out who our customers are.
+- **Any confirmed email can become the main one.** The old one stays as an extra and is told, so a change by someone else is noticed. It is also told when an email is added.
+- **An account that was never opened** (someone typed the email at sign-in and stopped) gives way when its owner adds that email elsewhere. One that was opened has to be deleted first.

@@ -14,6 +14,12 @@ export async function sendEmailCode(db: StorageClient, email: string, allowSignu
     email: parsed,
     options: { shouldCreateUser: allowSignup },
   });
+  // The database refuses a new account for an email that is an extra one on another account
+  // (private.check_auth_email); the auth server only passes on that the account was not saved.
+  if (error?.message.startsWith('Database error saving new user'))
+    throw new Error(
+      'We could not sign you in with this email. If you added it to your account as an extra email, use your main email.',
+    );
   if (error) throw error;
 }
 
