@@ -42,6 +42,8 @@ export async function rememberLoad(op: LoadBin, date = today()): Promise<void> {
       labelCode: op.binCode,
       title: t.title,
       size: t.size,
+      brand: t.brand,
+      model: t.model,
     })),
     date,
   );
@@ -72,6 +74,8 @@ export type StopThing = {
   id: string;
   title: string;
   size: string | null;
+  brand?: string;
+  model?: string;
   scanned: boolean;
   label?: string;
   /** The bin it was packed into, once the server has it. */
@@ -182,6 +186,8 @@ export function useStops(date = today()) {
           id: item.id,
           title: (item.status === 'expected' && queued?.title) || item.title || 'Unnamed thing',
           size: item.size_category,
+          brand: item.brand ?? queued?.brand,
+          model: item.model ?? queued?.model,
           scanned: item.status !== 'expected' || !!queued,
           label: item.label?.code ?? load?.bin_name ?? queued?.labelCode,
           bin: item.status === 'expected' ? undefined : load?.bin_name,
@@ -199,6 +205,8 @@ export function useStops(date = today()) {
             id: q.itemId,
             title: q.title ?? 'Added at the door',
             size: q.size ?? null,
+            brand: q.brand,
+            model: q.model,
             scanned: true,
             label: q.labelCode,
           });

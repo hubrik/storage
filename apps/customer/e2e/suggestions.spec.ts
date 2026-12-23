@@ -55,6 +55,9 @@ test('a suggestion from the photo fills in the name, notes and price only when u
         price: { low: 40000, ask: 60000 },
         category: { slug: 'outdoors', name: 'Camping, water and sports' },
         brand: 'Necky',
+        model: null,
+        maybe_brand: null,
+        maybe_model: 'Looksha IV',
         condition: 'good',
       },
     }),
@@ -69,6 +72,7 @@ test('a suggestion from the photo fills in the name, notes and price only when u
   await page.getByRole('button', { name: 'Suggest from the photo' }).click();
   await expect(page.getByText('Might sell for $400 to $600.')).toBeVisible();
   await expect(page.getByText('Camping, water and sports · Necky · Good condition')).toBeVisible();
+  await expect(page.getByText(/^Maybe Looksha IV\. We could not read that/)).toBeVisible();
   await expect(name).toHaveValue(before);
   expect(described).toBeUndefined();
   expect(await axe(page)).toEqual([]);
@@ -78,8 +82,11 @@ test('a suggestion from the photo fills in the name, notes and price only when u
   await expect(name).toHaveValue('Yellow sea kayak');
   await expect(page.getByLabel('Notes for buyers')).toHaveValue('Yellow, with two hatches.');
   await expect.poll(() => described).toMatchObject({ p_condition: 'good' });
-  await expect.poll(() => kind).toMatchObject({ p_category: 'outdoors', p_brand: 'Necky' });
+  await expect
+    .poll(() => kind)
+    .toMatchObject({ p_category: 'outdoors', p_brand: 'Necky', p_model: '' });
   await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('Necky');
+  await expect(page.getByLabel('Model', { exact: true })).toHaveValue('');
   await page.getByRole('radio', { name: /Sell it/ }).click();
   await expect(page.getByRole('button', { name: 'Sell it for $600' })).toBeVisible();
 });

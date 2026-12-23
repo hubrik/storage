@@ -25,6 +25,7 @@ export const listingDraftSchema = z.object({
   list_price: z.number().int().nullable(),
   category: z.string().nullable(),
   brand: z.string().nullable(),
+  model: z.string().nullable(),
   condition: itemConditionSchema.nullable(),
   condition_note: z.string().nullable(),
   width_cm: z.number().nullable(),
@@ -38,7 +39,7 @@ export const listingDraftSchema = z.object({
 export type ListingDraft = z.infer<typeof listingDraftSchema>;
 
 const DRAFT_SELECT =
-  'id, title, description, status, list_price, category, brand, condition, condition_note, width_cm, depth_cm, height_cm, listed_at, updated_at, location:locations!items_location_id_fkey(name, kind), photos:item_photos(id, storage_path, kind)';
+  'id, title, description, status, list_price, category, brand, model, condition, condition_note, width_cm, depth_cm, height_cm, listed_at, updated_at, location:locations!items_location_id_fkey(name, kind), photos:item_photos(id, storage_path, kind)';
 
 /** What owners want to sell and staff still have to check, longest waiting first. */
 export async function listThingsToList(db: StorageClient): Promise<ListingDraft[]> {
@@ -88,6 +89,7 @@ export const listingDetailsSchema = z.object({
   description: optional(4000),
   category: z.string().transform((v) => v || null),
   brand: optional(60),
+  model: optional(80),
   condition: z.union([z.literal('').transform(() => null), itemConditionSchema]),
   condition_note: optional(500),
   width_cm: centimetres,
@@ -109,6 +111,7 @@ export async function saveListingDetails(db: StorageClient, id: string, d: Listi
     p_width_cm: d.width_cm as number,
     p_depth_cm: d.depth_cm as number,
     p_height_cm: d.height_cm as number,
+    p_model: d.model,
   });
   if (error) fail(error);
 }

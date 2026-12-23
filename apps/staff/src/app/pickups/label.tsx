@@ -24,6 +24,8 @@ export default function LabelThing() {
     isNew?: string;
     /** Set when it came from a photo list: its name and size are already checked. */
     size?: SizeCategory;
+    brand?: string;
+    model?: string;
   }>();
   const isNew = params.isNew === '1';
   const [itemId] = useState(() => params.itemId ?? Crypto.randomUUID());
@@ -138,6 +140,8 @@ export default function LabelThing() {
                   pickupId: params.pickupId,
                   itemId,
                   labelCode: code,
+                  ...(params.brand ? { brand: params.brand } : {}),
+                  ...(params.model ? { model: params.model } : {}),
                   ...(isNew ? { title: title.trim(), size } : {}),
                 };
                 // This replaces a scan of the same thing that was refused, and its photo.

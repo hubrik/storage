@@ -12,6 +12,9 @@ const LAMP = {
   price: { low: 40, ask: 60 },
   category: 'home',
   brand: ' Acme ',
+  model: null,
+  maybe_brand: 'Other',
+  maybe_model: ' Banker 200 ',
   condition: 'good',
 };
 
@@ -49,6 +52,10 @@ describe('suggestions from photos', () => {
       price: { low: 4000, ask: 6000 },
       category: { slug: 'home', name: 'Home and decor' },
       brand: 'Acme',
+      model: null,
+      // A brand that was read leaves no room for a guess at it.
+      maybe_brand: null,
+      maybe_model: 'Banker 200',
       condition: 'good',
     });
     const images = claude.asked.at(-1)!.messages[0]!.content.filter((c) => c.type === 'image');

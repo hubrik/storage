@@ -65,6 +65,10 @@ export function ListingForm({
           Brand, if it has one
           <input name="brand" defaultValue={draft.brand ?? ''} maxLength={60} className={input} />
         </label>
+        <label className={label}>
+          Model, if you can read it
+          <input name="model" defaultValue={draft.model ?? ''} maxLength={80} className={input} />
+        </label>
       </div>
       <fieldset>
         <legend className="text-sm font-semibold">Condition</legend>

@@ -22,6 +22,7 @@ export async function putInShop(itemId: string) {
     description: draft.description ?? '',
     category: 'outdoors',
     brand: 'Acme',
+    model: '',
     condition: 'good',
     condition_note: 'Scuffed at one end.',
     width_cm: 60,

@@ -29,6 +29,7 @@ import {
   conditionInfo,
   formatCents,
   mainPhoto,
+  makeText,
   OFFICE_TZ,
   settingsSchema,
   windowLabel,
@@ -279,7 +280,11 @@ export default function ItemScreen() {
       // Once we have checked it, what we found stands.
       ...(item?.listed_at
         ? {}
-        : { category: s.category?.slug ?? details.category, brand: s.brand ?? details.brand }),
+        : {
+            category: s.category?.slug ?? details.category,
+            brand: s.brand ?? details.brand,
+            model: s.model ?? details.model,
+          }),
     });
     const prices = suggestedPrices(s.price, minPrice);
     // A thing already for sale keeps its price until they change it.
@@ -297,11 +302,17 @@ export default function ItemScreen() {
 
   const guess = [
     suggestion?.category?.name,
-    suggestion?.brand,
+    makeText({ brand: suggestion?.brand ?? undefined, model: suggestion?.model ?? undefined }),
     suggestion?.condition && `${conditionInfo(suggestion.condition).label} condition`,
   ]
     .filter(Boolean)
     .join(' · ');
+
+  // Recognised, not read: shown so they can check, and never filled in for them.
+  const maybe = makeText({
+    brand: suggestion?.maybe_brand ?? undefined,
+    model: suggestion?.maybe_model ?? undefined,
+  });
 
   const messageAt = (where: Message['where']) =>
     message?.where === where && (
@@ -583,6 +594,11 @@ export default function ItemScreen() {
                     <Text style={styles.choiceLabel}>{suggestion.title}</Text>
                     <Text style={styles.homeText}>{suggestion.description}</Text>
                     {guess && <Text style={styles.homeText}>{guess}</Text>}
+                    {maybe !== '' && (
+                      <Text style={styles.homeText}>
+                        Maybe {maybe}. We could not read that on it, so we do not fill it in.
+                      </Text>
+                    )}
                     {suggestion.price && (
                       <Text style={styles.homeText}>
                         Might sell for {formatCents(suggestion.price.low)} to{' '}
@@ -663,6 +679,21 @@ export default function ItemScreen() {
                     onChangeText={(brand) => details.change({ brand })}
                     maxLength={60}
                     placeholder="If it has one"
+                    placeholderTextColor={colors.muted}
+                    style={styles.input}
+                  />
+                </View>
+                <View>
+                  <Text style={styles.label} nativeID="model-label">
+                    Model
+                  </Text>
+                  <TextInput
+                    accessibilityLabelledBy="model-label"
+                    accessibilityLabel="Model"
+                    value={details.model}
+                    onChangeText={(model) => details.change({ model })}
+                    maxLength={80}
+                    placeholder="If you know it"
                     placeholderTextColor={colors.muted}
                     style={styles.input}
                   />

@@ -21,6 +21,7 @@ export const storefrontItemSchema = z.object({
   category: z.string(),
   category_name: z.string(),
   brand: z.string().nullable(),
+  model: z.string().nullish(),
   condition: itemConditionSchema,
   condition_note: z.string().nullable(),
   width_cm: z.number().nullable(),

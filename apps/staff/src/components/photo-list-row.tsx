@@ -1,5 +1,5 @@
 // One thing on the list made from a photo: tick it, fix its name, or send it to its own label.
-import type { ListedThing } from '@storage/core';
+import { makeText, type ListedThing } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -19,6 +19,8 @@ export function PhotoListRow({
   onChange: (change: Partial<PhotoRow>) => void;
   onLabel: () => void;
 }) {
+  const known = makeText(row);
+  const maybe = makeText(row.maybe);
   const tooBig = row.taking && row.size === 'oversized';
   return (
     <View style={[styles.card, row.taking && styles.taking]}>
@@ -53,6 +55,35 @@ export function PhotoListRow({
           style={[styles.name, !row.taking && styles.staying]}
         />
       </View>
+      {known !== '' && (
+        <View style={styles.make}>
+          <Text style={[styles.note, styles.known]}>{known}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${known}`}
+            onPress={() => onChange({ brand: '', model: '' })}
+            style={styles.wrong}
+          >
+            <Text style={styles.wrongText}>Wrong</Text>
+          </Pressable>
+        </View>
+      )}
+      {maybe !== '' && (
+        <View style={styles.big}>
+          <Text style={styles.note}>{`Maybe ${maybe}? This is a guess, so check it.`}</Text>
+          <Button
+            label={`Yes, it is ${maybe}`}
+            variant="secondary"
+            onPress={() =>
+              onChange({
+                brand: row.maybe?.brand ?? row.brand,
+                model: row.maybe?.model ?? row.model,
+                maybe: undefined,
+              })
+            }
+          />
+        </View>
+      )}
       {tooBig && (
         <View style={styles.big}>
           <Text style={styles.note}>Looks too big for a bin, so it needs its own label.</Text>
@@ -107,5 +138,14 @@ const styles = StyleSheet.create({
   },
   staying: { color: colors.muted, fontWeight: '400' },
   big: { gap: 10, paddingLeft: 14, paddingBottom: 12 },
+  make: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14 },
+  known: { flex: 1 },
+  wrong: { minHeight: touch.staff, minWidth: touch.staff, justifyContent: 'center' },
+  wrongText: {
+    fontSize: 16,
+    color: colors.ink,
+    textDecorationLine: 'underline',
+    textAlign: 'right',
+  },
   note: { fontSize: 16, color: colors.ink },
 });

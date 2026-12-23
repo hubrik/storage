@@ -136,6 +136,12 @@ export default async function ItemPage({ params }: Props) {
               <dd>{item.brand}</dd>
             </>
           )}
+          {item.model && (
+            <>
+              <dt className="text-muted">Model</dt>
+              <dd>{item.model}</dd>
+            </>
+          )}
           {size && (
             <>
               <dt className="text-muted">Size</dt>

@@ -64,7 +64,13 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
       loadId,
       pickupId,
       binCode,
-      things: list.bin.map((r) => ({ id: r.id, title: r.title.trim(), size: r.size })),
+      things: list.bin.map((r) => ({
+        id: r.id,
+        title: r.title.trim(),
+        size: r.size,
+        brand: r.brand,
+        model: r.model,
+      })),
     });
     setBusy(false);
     if (refused) {
@@ -165,6 +171,8 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
                       itemId: row.id,
                       title: row.title.trim(),
                       size: row.size,
+                      ...(row.brand ? { brand: row.brand } : {}),
+                      ...(row.model ? { model: row.model } : {}),
                       ...(stop?.things.some((t) => t.id === row.id) ? {} : { isNew: '1' }),
                     },
                   })

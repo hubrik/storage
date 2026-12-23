@@ -42,10 +42,11 @@ In the staff app, **My account** has:
 2. At the door, tap **Photograph it all**:
    1. Lay everything out so nothing is hidden, and take one photo of all of it.
    2. Check the list. Tick what you are taking, tap a name to fix it, and type anything it missed. If the list does not come, type it yourself.
+      A brand or model it could read is under the name: tap **Wrong** if it is not right. **Maybe** means it is guessing. Tap **Yes** only if you can see it is right; otherwise leave it, and the guess is not saved.
    3. Tap **Pack N things in a bin**, put them all in one bin, and scan the bin's label. For a new bin, stick a blank label on it and scan that: the app makes the bin.
    4. A thing too big for a bin gets its own label: tap **Label it** next to it.
    - More than one bin? Tick what goes in the first bin and pack it. The rest stays on the list: tick what goes in the next bin, and so on. Each can be a new bin, or one that already has this customer's things in it. Tap **Done** when the rest stays behind.
-   - Made a mistake? Tap **Change** next to a thing to fix its name, take it out of its bin (then put it in another one), or take it off the list.
+   - Made a mistake? Tap **Change** next to a thing to fix its name, brand or model, take it out of its bin (then put it in another one), or take it off the list.
    - To label one thing on its own, tap it on the list, or **Add a thing not on the list**. Stick a blank label on it, scan it, take the photo.
    - **Not saved** in red means a label or bin was refused, so that thing does not count yet. Tap it to label it again, or remove it under **need a look**. The customer can sign once nothing is red.
 3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label. If the list has to change after that, open the pickup and tap **Change the list**: the customer signs again for the new one. This works until something from it is stored.
@@ -100,7 +101,7 @@ With more than one site, **Collection** and the **Pick list** show a button for 
   4. Press **Put it in the shop**. It needs a photo, a name, a category and a condition. The owner is told it is there.
 - To correct something later: **Back office → Inventory**, open the thing, **Change the listing**.
 - **Back office → Questions** has questions from the shop. Go and look at the thing, then write the answer and press **Publish the answer**. Both show on its page for everyone, so take out names, phone numbers and anything about the owner. If the person left an email, they get the answer too. **Remove** hides a question.
-- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes, a price, a category, a brand and a condition. These are guesses. You check all but the price, and a wrong price is the customer's to fix in the app.
+- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes, a price, a category, a brand, a model and a condition. These are guesses. You check all but the price, and a wrong price is the customer's to fix in the app.
 - Shoppers search by the words you write. Use the plain name of the thing first ("Kayak, 10 ft, red"), then the brand, and pick the category that fits best.
 - A thing says "Photo coming soon" in the shop? New photos take a minute. If it stays, **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:

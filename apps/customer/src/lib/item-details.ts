@@ -1,11 +1,17 @@
-// An item's name, notes, category and brand, saved as they are typed so that nothing on the screen can lose them.
+// An item's name, notes, category, brand and model, saved as they are typed so that nothing on the screen can lose them.
 import { setMyItemKind, updateMyItem, type MyItem } from '@storage/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { plainError } from './plain-error';
 import { supabase } from './supabase';
 
-type Details = { title: string; description: string; category: string | null; brand: string };
-const EMPTY: Details = { title: '', description: '', category: null, brand: '' };
+type Details = {
+  title: string;
+  description: string;
+  category: string | null;
+  brand: string;
+  model: string;
+};
+const EMPTY: Details = { title: '', description: '', category: null, brand: '', model: '' };
 const PAUSE_MS = 800;
 
 export function useItemDetails(id: string) {
@@ -24,6 +30,7 @@ export function useItemDetails(id: string) {
       description: item.description ?? '',
       category: item.category,
       brand: item.brand ?? '',
+      model: item.model ?? '',
     };
     latest.current = next;
     saved.current = next;
@@ -42,10 +49,12 @@ export function useItemDetails(id: string) {
           description: latest.current.description.trim(),
           category: latest.current.category,
           brand: latest.current.brand.trim(),
+          model: latest.current.model.trim(),
         };
         const was = saved.current;
         const words = next.title !== was.title || next.description !== was.description;
-        const kind = next.category !== was.category || next.brand !== was.brand;
+        const kind =
+          next.category !== was.category || next.brand !== was.brand || next.model !== was.model;
         if (!words && !kind) return;
         setError(undefined);
         try {
@@ -53,7 +62,8 @@ export function useItemDetails(id: string) {
           // Apart, because a thing without a name can still be given a category.
           if (kind) {
             await setMyItemKind(supabase, id, next);
-            saved.current = { ...saved.current, category: next.category, brand: next.brand };
+            const { category, brand, model } = next;
+            saved.current = { ...saved.current, category, brand, model };
           }
           if (words) {
             if (!next.title) throw new Error('Give it a name, so we can save your notes.');

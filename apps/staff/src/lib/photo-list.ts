@@ -44,6 +44,8 @@ export function usePhotoList(stop: Stop | undefined, only?: string) {
         id: t.id,
         title: t.title,
         size: (t.size as PhotoRow['size'] | null) ?? 'medium',
+        brand: t.brand,
+        model: t.model,
         taking: true,
       }));
   }
@@ -82,7 +84,16 @@ export function usePhotoList(stop: Stop | undefined, only?: string) {
         const crop = t.box && cropFor(t.box, photo);
         const picture = crop ? { id, uri: await cutPhoto(photo.uri, id, crop) } : undefined;
         if (picture) files.current.add(picture.uri);
-        found.push({ id: t.id, title: t.title, size: t.size, taking: t.sure, picture });
+        found.push({
+          id: t.id,
+          title: t.title,
+          size: t.size,
+          taking: t.sure,
+          picture,
+          brand: t.brand ?? undefined,
+          model: t.model ?? undefined,
+          maybe: { brand: t.maybe_brand ?? undefined, model: t.maybe_model ?? undefined },
+        });
       }
       if (!current()) return;
       if (found.length === 0) {

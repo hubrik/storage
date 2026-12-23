@@ -6,6 +6,7 @@ import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/z
 import { z } from 'npm:zod@4';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
+import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
 
 const PER_DAY = 150;
@@ -26,6 +27,7 @@ const listSchema = z.object({
       name: z
         .string()
         .describe('A short plain name its owner would recognise, up to 60 characters'),
+      ...makeFields,
       size: z
         .enum(['small', 'medium', 'large', 'oversized'])
         .describe(
@@ -52,6 +54,7 @@ List every thing in the photo once.
 
 - One entry is what a person would ask for by name. A pair of shoes is one. A set or bundle that is tied, clipped or racked together is one, named as such ("Set of nuts on a carabiner"). Loose small things of the same kind lying together are one, with the count ("3 loose carabiners"). Two ropes are two entries, and so are two helmets.
 - When several entries are the same kind of thing, tell them apart by colour or by a brand you can read ("Pink climbing rope", "Olive climbing rope").
+${MAKE_RULES}
 - Look over the whole photo, edges and background too, before you finish. A missed thing is worse than a doubtful one, because the customer relies on this list.
 - Set sure to false for things that may belong to the room: furniture, cushions, books on a shelf, shoes by the door. Leave out the building itself, pets, and people.
 - Name only what you can see. If you cannot tell what something is, describe it ("Blue fabric bag").
@@ -152,6 +155,7 @@ List the things in this photo.`,
         .slice(0, MAX_THINGS)
         .map((t) => ({
           title: t.name.trim().slice(0, 120),
+          ...readMake(t),
           size: t.size,
           sure: t.sure,
           booked_id: (t.booking_line && booked[t.booking_line - 1]?.id) || null,

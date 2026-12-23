@@ -59,6 +59,7 @@ function toThing(item: MyItem, categories: Category[]): Thing {
     find: searchable([
       itemName(item),
       item.brand,
+      item.model,
       item.description,
       categories.find((c) => c.slug === item.category)?.name,
       placeName(item),

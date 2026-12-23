@@ -400,6 +400,14 @@ Accepted for the pilot, not changed:
 - **One pickup can fill several bins,** new or existing. Each is a load of its own, and each has the packed-bin fee, also when the bin already had things in it from an earlier pickup.
 - **A scan the server refused does not count.** The phone counts only what the server has or has not answered yet, and the customer cannot sign while something is refused.
 
+## Brand and model from photos (December 2026)
+
+- **What was read and what was guessed are kept apart** (`_shared/make.ts`). A name or logo Claude can see on the thing goes straight into brand and model. A thing it only recognises by its shape comes back as `maybe_brand` and `maybe_model`, and the app says "Maybe". A wrong model misleads a buyer, and one photo of a whole pile seldom shows a model number.
+- **A guess is saved only when a person says it is right.** The driver taps **Yes, it is …**; otherwise it is dropped. In the customer app a guess is shown and never filled in.
+- **A lost brand never holds up a pickup.** For a thing with its own label the brand is sent right after the scan, and the scan counts even if the brand is refused.
+- **Staff still check both** before a thing goes in the shop. The shop shows the model and finds things by it.
+- **Things stored before this keep what they have.** Their only photos are from the door, and `suggest-details` never sends those.
+
 ## Staff and staff accounts (December 2026)
 
 - **The role still decides access.** `staff_members` holds the job and personal details, and a trigger on `profiles.role` keeps it in step, so someone removed (their role becomes `customer`) loses every door at once.
