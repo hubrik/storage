@@ -61,7 +61,7 @@ The customer sees each thing in their app as soon as it is scanned in, with its 
 Then set how it runs:
 
 - **Time zone.** Customers can use the site once this is set. Collection times are typed on the clock there.
-- **Pickup day** and **Days ahead to book**. Choose "No pickups" if drivers do not go out from this site.
+- **Pickup days** and **Days ahead to book**. Tick every day drivers go out from this site, or none if they do not. Pickups already booked stay on their day when you change this.
 - **eBay location key**, if you sell on eBay: the key of the site's inventory location in the eBay account.
 
 With more than one site, **Collection** and the **Pick list** show a button for each. A thing with a collection booked cannot move to another site until the booking is cancelled.

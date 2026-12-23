@@ -17,7 +17,7 @@ select plan(42);
 -- Pickups run two days from now, booked at least a day ahead.
 \set site '''10000000-0000-4000-a000-000000000002'''
 select (private.site_today(:site) + 2)::text as day, (private.site_today(:site) + 3)::text as day3 \gset
-update public.locations set pickup_weekday = extract(dow from :'day'::date), pickup_notice_days = 1 where id = :site;
+update public.locations set pickup_weekdays = array[extract(dow from :'day'::date)]::smallint[], pickup_notice_days = 1 where id = :site;
 
 create temporary table ids (k text primary key, id uuid, code text) on commit drop;
 grant all on ids to authenticated;

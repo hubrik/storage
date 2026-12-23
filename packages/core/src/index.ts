@@ -11,3 +11,4 @@ export * from './search';
 export * from './shop-search';
 export * from './stuff-search';
 export * from './staff';
+export * from './pickup-choices';

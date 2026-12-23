@@ -1,8 +1,9 @@
-// Book a pickup: the day, the address, and a list of things. Then add photos while waiting.
+// Book a pickup: the day, the address, and roughly what there is, by tapping. Then add photos while waiting.
 import {
   ActionError,
   bookPickup,
   cancelPickup,
+  getLastPickupAddress,
   getMyOpenPickup,
   getPickupDates,
   listMyItems,
@@ -14,7 +15,15 @@ import {
   type Pickup,
   type Site,
 } from '@storage/api';
-import { SIZE_LABELS, type SizeCategory } from '@storage/core';
+import {
+  addOne,
+  lastOf,
+  MAX_PICKUP_THINGS,
+  namedThings,
+  SIZE_LABELS,
+  type PickupChoice,
+  type PickupThing,
+} from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
@@ -31,6 +40,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
+import { PickupChoices } from '@/components/pickup-choices';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
@@ -38,13 +48,11 @@ import { useSession } from '@/lib/session';
 import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
 
-type Thing = { id: string; title: string; size?: SizeCategory };
 /** What went wrong, shown next to the part it is about. */
 type Problem = {
   where: 'load' | 'site' | 'day' | 'address' | 'card' | 'book' | 'cancel' | { photoOf: string };
   text: string;
 };
-const SIZES: SizeCategory[] = ['small', 'medium', 'large', 'oversized'];
 
 const dayName = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', {
@@ -53,6 +61,9 @@ const dayName = (iso: string) =>
     day: 'numeric',
     timeZone: 'UTC',
   });
+
+/** A month ahead for one or two days a week. More days a week need no more to choose from. */
+const daysToOffer = (site?: Site) => (site && site.pickup_weekdays.length > 1 ? 8 : 4);
 
 const onlyOne = (sites: Site[]) => (sites.length === 1 ? sites[0] : undefined);
 
@@ -67,15 +78,15 @@ export default function BookPickup() {
   const [date, setDate] = useState<string>();
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
-  const [things, setThings] = useState<Thing[]>([]);
-  const [draft, setDraft] = useState('');
-  const [draftSize, setDraftSize] = useState<SizeCategory>();
+  const [things, setThings] = useState<PickupThing[]>([]);
   const [cardFirst, setCardFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
   const [asking, setAsking] = useState(false);
-  const [kept, setKept] = useState(false);
-  const removed = useRef(new Set<string>());
+  const [kept, setKept] = useState<string[]>([]);
+  // Taken off the list by the customer: not offered again, unless they want one more after all.
+  const takenOff = useRef(new Map<string, PickupThing>());
+  const addressOffered = useRef(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const tops = useRef({ site: 0, day: 0, address: 0 });
   const asked = useRef<string>(undefined);
@@ -90,11 +101,11 @@ export default function BookPickup() {
         needsCard(supabase, userId),
       ]);
       setCardFirst(noCard);
-      const offered = all.filter((s) => s.pickup_weekday !== null);
+      const offered = all.filter((s) => s.pickup_weekdays.length > 0);
       // One place needs no choosing; with several, keep what was chosen.
       const at = offered.find((s) => s.id === asked.current) ?? onlyOne(offered);
       asked.current = at?.id;
-      const days = at ? await getPickupDates(supabase, at.id) : [];
+      const days = at ? await getPickupDates(supabase, at.id, daysToOffer(at)) : [];
       setOpen(pickup);
       setSites(offered);
       // Another place may have been tapped while these loaded.
@@ -109,10 +120,16 @@ export default function BookPickup() {
         setPhotos(await photoUrls(supabase, paths).catch(() => ({})));
       } else {
         // Things from a cancelled pickup are still ours to collect: offer them again.
-        const waiting = (await listMyItems(supabase, userId)).filter(
-          (i) => i.status === 'expected' && i.title && !removed.current.has(i.id),
+        const [mine, lastAddress] = await Promise.all([
+          listMyItems(supabase, userId),
+          addressOffered.current ? null : getLastPickupAddress(supabase, userId).catch(() => null),
+        ]);
+        addressOffered.current = true;
+        if (lastAddress) setAddress((now) => now || lastAddress);
+        const waiting = mine.filter(
+          (i) => i.status === 'expected' && i.title && !takenOff.current.has(i.id),
         );
-        setKept(waiting.length > 0);
+        setKept(waiting.map((i) => i.id));
         setThings((now) => [
           ...waiting
             .filter((i) => !now.some((t) => t.id === i.id))
@@ -137,18 +154,16 @@ export default function BookPickup() {
     }, [load]),
   );
 
-  // Something typed but not added yet still counts.
-  const all: Thing[] = draft.trim()
-    ? [...things, { id: 'draft', title: draft.trim(), size: draftSize }]
-    : things;
+  function more(choice: PickupChoice) {
+    const id = Crypto.randomUUID();
+    const off = [...takenOff.current.values()];
+    setThings((now) => addOne(now, choice, off, () => id));
+  }
 
-  function addThing(): Thing[] {
-    if (!draft.trim()) return things;
-    const next = all.map((t) => (t.id === 'draft' ? { ...t, id: Crypto.randomUUID() } : t));
-    setThings(next);
-    setDraft('');
-    setDraftSize(undefined);
-    return next;
+  function takeOff(thing: PickupThing | undefined) {
+    if (!thing) return;
+    takenOff.current.set(thing.id, thing);
+    setThings((now) => now.filter((t) => t.id !== thing.id));
   }
 
   async function chooseSite(id: string) {
@@ -158,7 +173,7 @@ export default function BookPickup() {
     setDates([]);
     setProblem((was) => (was?.where === 'site' || was?.where === 'day' ? undefined : was));
     try {
-      const days = await getPickupDates(supabase, id);
+      const days = await getPickupDates(supabase, id, daysToOffer(sites.find((s) => s.id === id)));
       if (asked.current === id) setDates(days);
     } catch {
       if (asked.current === id)
@@ -176,7 +191,6 @@ export default function BookPickup() {
     if (!siteId) return show('site', 'Pick the place closest to you.');
     if (!date) return show('day', 'Pick a day.');
     if (address.trim().length < 5) return show('address', 'Add your street address.');
-    const list = addThing();
     setBusy(true);
     setProblem(undefined);
     try {
@@ -186,10 +200,10 @@ export default function BookPickup() {
         date,
         address,
         notes,
-        things: list,
+        things,
       });
       setThings([]);
-      removed.current.clear();
+      takenOff.current.clear();
       setNotice(`Booked for ${dayName(date)}. Add photos below if you like.`);
       await load();
       scroll.current?.scrollTo({ y: 0, animated: true });
@@ -197,7 +211,7 @@ export default function BookPickup() {
       if (e instanceof ActionError && e.hint === 'no_card') setCardFirst(true);
       setProblem({
         where: 'book',
-        text: plainError(e, 'Check your list: each thing needs a short name.'),
+        text: plainError(e, 'Check what you picked and try again.'),
       });
     } finally {
       setBusy(false);
@@ -262,6 +276,7 @@ export default function BookPickup() {
     }
   }
 
+  const named = namedThings(things);
   const problemAt = (where: Problem['where']) =>
     problem?.where === where && (
       <Text accessibilityRole="alert" style={styles.error}>
@@ -331,9 +346,9 @@ export default function BookPickup() {
                   )}
                   <View style={{ flex: 1 }}>
                     <Text style={styles.thingName}>{item.title}</Text>
-                    <Text style={styles.small}>
-                      {item.size_category ? SIZE_LABELS[item.size_category] : 'Size not given'}
-                    </Text>
+                    {item.size_category && (
+                      <Text style={styles.small}>{SIZE_LABELS[item.size_category]}</Text>
+                    )}
                     {typeof problem?.where === 'object' && problem.where.photoOf === item.id && (
                       <Text accessibilityRole="alert" style={[styles.error, { marginTop: 4 }]}>
                         {problem.text}
@@ -468,74 +483,49 @@ export default function BookPickup() {
               autoComplete="street-address"
             />
             {problemAt('address')}
-            <TextInput
-              accessibilityLabel="Notes for the driver"
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Notes for the driver (optional)"
-              placeholderTextColor={colors.muted}
-              style={[styles.input, { marginTop: 8 }]}
-            />
 
             <Text style={styles.section}>What are we picking up?</Text>
-            {kept && things.length > 0 && (
-              <Text style={[styles.small, { marginBottom: 8 }]}>
-                Kept from last time. Remove anything we should leave this time.
+            <Text style={[styles.small, { marginBottom: 10 }]}>
+              Tap what you have. A rough count is fine: the driver counts everything with you at
+              your door.
+            </Text>
+            {things.some((t) => kept.includes(t.id)) && (
+              <Text style={[styles.small, { marginBottom: 10 }]}>
+                Kept from last time. Take off anything we should leave this time.
               </Text>
             )}
-            {things.map((t) => (
+            {named.map((t) => (
               <View key={t.id} style={styles.thing}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.thingName}>{t.title}</Text>
-                  <Text style={styles.small}>
-                    {t.size ? SIZE_LABELS[t.size] : 'Size not given'}
-                  </Text>
+                  {t.size && <Text style={styles.small}>{SIZE_LABELS[t.size]}</Text>}
                 </View>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${t.title}`}
-                  onPress={() => {
-                    removed.current.add(t.id);
-                    setThings((now) => now.filter((x) => x.id !== t.id));
-                  }}
+                  onPress={() => takeOff(t)}
                   style={styles.smallButton}
                 >
                   <Text style={styles.smallButtonText}>Remove</Text>
                 </Pressable>
               </View>
             ))}
+            <PickupChoices
+              things={things}
+              full={things.length >= MAX_PICKUP_THINGS}
+              onMore={more}
+              onFewer={(choice) => takeOff(lastOf(things, choice))}
+            />
+
+            <Text style={styles.section}>Anything the driver should know?</Text>
             <TextInput
-              accessibilityLabel="Name of a thing"
-              value={draft}
-              onChangeText={setDraft}
-              placeholder="e.g. Skis, box of books"
+              accessibilityLabel="Notes for the driver"
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Optional, e.g. stairs, or a heavy dresser"
               placeholderTextColor={colors.muted}
               style={styles.input}
-              onSubmitEditing={() => addThing()}
-              returnKeyType="done"
             />
-            <View style={[styles.wrap, { marginTop: 8 }]}>
-              {SIZES.map((s) => (
-                <Pressable
-                  key={s}
-                  accessibilityRole="radio"
-                  aria-checked={draftSize === s}
-                  onPress={() => setDraftSize(s)}
-                  style={[styles.chip, draftSize === s && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, draftSize === s && { color: colors.white }]}>
-                    {SIZE_LABELS[s]}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => addThing()}
-              style={[styles.secondary, { marginTop: 10 }]}
-            >
-              <Text style={styles.secondaryText}>Add to the list</Text>
-            </Pressable>
 
             {cardFirst && (
               <>
@@ -559,20 +549,23 @@ export default function BookPickup() {
             {problemAt('book')}
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: busy || cardFirst || all.length === 0 }}
-              disabled={busy || cardFirst || all.length === 0}
+              accessibilityState={{ disabled: busy || cardFirst || things.length === 0 }}
+              disabled={busy || cardFirst || things.length === 0}
               onPress={() => void book()}
-              style={[styles.primary, (busy || cardFirst || all.length === 0) && { opacity: 0.6 }]}
+              style={[
+                styles.primary,
+                (busy || cardFirst || things.length === 0) && { opacity: 0.6 },
+              ]}
             >
               {busy ? (
                 <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.primaryText}>
-                  {all.length === 0
-                    ? 'Add your things first'
+                  {things.length === 0
+                    ? 'Tap what you have first'
                     : cardFirst
                       ? 'Add a card first'
-                      : `Book pickup of ${all.length} ${all.length === 1 ? 'thing' : 'things'}`}
+                      : `Book pickup of ${things.length} ${things.length === 1 ? 'thing' : 'things'}`}
                 </Text>
               )}
             </Pressable>

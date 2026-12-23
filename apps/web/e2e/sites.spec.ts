@@ -33,13 +33,28 @@ test('a second site in another time zone gets its own collection times', async (
     await page.goto('/admin/locations');
     await page.getByText(`Edit ${name}`).click();
     const form = page.locator('details[open]');
-    await form.getByLabel('Pickup day').selectOption({ label: 'Tuesday' });
+    await form.getByLabel('Tuesday').check();
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form.getByText('Pick a time zone before a pickup day.')).toBeVisible();
     await form.getByLabel('Time zone').selectOption(ATLANTIC);
-    await form.getByLabel('Pickup day').selectOption({ label: 'Tuesday' });
+    await form.getByLabel('Tuesday').check();
+    await form.getByLabel('Saturday').check();
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form.getByText('Saved.')).toBeVisible();
+    const days = async () =>
+      (await svc.from('locations').select('pickup_weekdays').eq('id', id).single()).data
+        ?.pickup_weekdays;
+    expect(await days()).toEqual([2, 6]);
+
+    // The saved days are ticked, and can all be taken off again.
+    await page.reload();
+    await page.getByText(`Edit ${name}`).click();
+    await expect(form.getByRole('checkbox', { checked: true })).toHaveCount(2);
+    await form.getByLabel('Tuesday').uncheck();
+    await form.getByLabel('Saturday').uncheck();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form.getByText('Saved.')).toBeVisible();
+    expect(await days()).toEqual([]);
 
     // Its times are typed and shown on its own clock.
     await page.goto('/admin/collection');

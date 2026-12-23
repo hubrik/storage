@@ -10,7 +10,7 @@ type SiteDetails = {
   phone: string | null;
   email: string | null;
   timezone: string | null;
-  pickup_weekday: number | null;
+  pickup_weekdays: number[];
   pickup_notice_days: number | null;
   ebay_location_key: string | null;
 };
@@ -156,21 +156,25 @@ export function NodeForms({
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 font-semibold">
-                Pickup day
-                <select
-                  name="pickup_weekday"
-                  defaultValue={site.pickup_weekday ?? ''}
-                  className={input}
-                >
-                  <option value="">No pickups</option>
+              <fieldset className="basis-full">
+                <legend className="font-semibold">Pickup days</legend>
+                <p className="text-muted">Tick every day drivers go out. None means no pickups.</p>
+                <input type="hidden" name="pickup_weekdays" value="" />
+                <div className="mt-1 flex flex-wrap gap-x-4">
                   {WEEKDAYS.map((day, i) => (
-                    <option key={day} value={i}>
+                    <label key={day} className="flex min-h-10 items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name="pickup_weekdays"
+                        value={i}
+                        defaultChecked={site.pickup_weekdays.includes(i)}
+                        className="size-5"
+                      />
                       {day}
-                    </option>
+                    </label>
                   ))}
-                </select>
-              </label>
+                </div>
+              </fieldset>
               <label className="flex flex-col gap-1 font-semibold">
                 Days ahead to book
                 <input

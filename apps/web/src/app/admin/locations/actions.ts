@@ -69,10 +69,7 @@ const editSchema = z.object({
     .union([z.literal(''), z.enum(CANADIAN_TIME_ZONES.map((t) => t.id))])
     .transform((v) => v || null)
     .optional(),
-  pickup_weekday: z
-    .union([z.literal(''), z.coerce.number().int().min(0).max(6)])
-    .transform((v) => (v === '' ? null : v))
-    .optional(),
+  pickup_weekdays: z.array(z.coerce.number().int().min(0).max(6)).optional(),
   pickup_notice_days: z.coerce
     .number('How many days ahead must a pickup be booked?')
     .int()
@@ -89,11 +86,17 @@ const editSchema = z.object({
 
 export async function editLocation(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const { supabase } = await requireTeam();
-  const parsed = editSchema.safeParse(Object.fromEntries(form));
+  const parsed = editSchema.safeParse({
+    ...Object.fromEntries(form),
+    // One entry per ticked day. The form also sends an empty one, so that no days can be saved.
+    pickup_weekdays: form.has('pickup_weekdays')
+      ? form.getAll('pickup_weekdays').filter((day) => day !== '')
+      : undefined,
+  });
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the fields.' };
   const { id, ...changes } = parsed.data;
-  if (typeof changes.pickup_weekday === 'number' && !changes.timezone)
+  if (changes.pickup_weekdays?.length && !changes.timezone)
     return { ok: false, message: 'Pick a time zone before a pickup day.' };
   const { error } = await supabase.from('locations').update(changes).eq('id', id);
   if (error)

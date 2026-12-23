@@ -81,7 +81,7 @@ export default async function LocationsPage() {
             phone: node.phone,
             email: node.email,
             timezone: node.timezone,
-            pickup_weekday: node.pickup_weekday,
+            pickup_weekdays: node.pickup_weekdays,
             pickup_notice_days: node.pickup_notice_days,
             ebay_location_key: node.ebay_location_key,
           }}
