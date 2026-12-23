@@ -74,6 +74,8 @@ export type StopThing = {
   size: string | null;
   scanned: boolean;
   label?: string;
+  /** The bin it was packed into, once the server has it. */
+  bin?: string;
   /** The server refused its scan, so it does not count until someone fixes it. */
   problem?: 'label' | 'bin';
 };
@@ -182,6 +184,7 @@ export function useStops(date = today()) {
           size: item.size_category,
           scanned: item.status !== 'expected' || !!queued,
           label: item.label?.code ?? load?.bin_name ?? queued?.labelCode,
+          bin: item.status === 'expected' ? undefined : load?.bin_name,
           problem:
             item.status === 'expected' && !queued
               ? refused.find((r) => r.id === item.id)?.problem

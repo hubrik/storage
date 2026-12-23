@@ -391,6 +391,15 @@ Accepted for the pilot, not changed:
 - **It is off** (`settings.pickup_photo_lists`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. This is a separate switch from suggestions, because this photo can show the inside of a home, and the driver takes it, not the customer. The draft privacy policy says so. The customer's name and address are never sent. When it is off, or there is no signal, the driver types the list and packs the bin the same way.
 - **The photo is sent at the largest size Claude reads without shrinking it,** so the places it gives match the photo the phone cuts up.
 
+## Changing the list at a pickup (December 2026)
+
+- **Until the customer signs, the driver can change anything:** rename a thing, take it out of its bin or off its label (`in_transit` back to `expected`), or take it off the list. These need a signal, so a change is never half done.
+- **After the customer signed, the list is opened again first** (`reopen_pickup`), and they sign for the new one. What they signed before is kept in `pickup_past_sign_offs`, with the names of the things, and no longer counts. This stops once anything from the pickup is stored, or the customer has booked again.
+- **A thing taken off the list is hidden, not deleted** (`items.removed_at`), because its scans are kept. Nobody sees it any more, and booking it again brings it back.
+- **A label that was taken off is retired.** It is torn or lost by then, and a new one is a cent.
+- **One pickup can fill several bins,** new or existing. Each is a load of its own, and each has the packed-bin fee, also when the bin already had things in it from an earlier pickup.
+- **A scan the server refused does not count.** The phone counts only what the server has or has not answered yet, and the customer cannot sign while something is refused.
+
 ## Staff and staff accounts (December 2026)
 
 - **The role still decides access.** `staff_members` holds the job and personal details, and a trigger on `profiles.role` keeps it in step, so someone removed (their role becomes `customer`) loses every door at once.

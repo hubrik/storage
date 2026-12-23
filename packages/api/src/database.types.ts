@@ -553,6 +553,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -576,6 +577,7 @@ export type Database = {
           listed_at?: string | null;
           location_id?: string | null;
           owner_id: string;
+          removed_at?: string | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title?: string | null;
@@ -598,6 +600,7 @@ export type Database = {
           listed_at?: string | null;
           location_id?: string | null;
           owner_id?: string;
+          removed_at?: string | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
           status?: Database['public']['Enums']['item_status'];
           title?: string | null;
@@ -1340,6 +1343,55 @@ export type Database = {
             columns: ['pickup_id'];
             isOneToOne: false;
             referencedRelation: 'pickups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      pickup_past_sign_offs: {
+        Row: {
+          collected_count: number;
+          created_at: string;
+          id: string;
+          pickup_id: string;
+          reopened_by: string | null;
+          signed_off_at: string;
+          signed_off_name: string;
+          things: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          collected_count: number;
+          created_at?: string;
+          id?: string;
+          pickup_id: string;
+          reopened_by?: string | null;
+          signed_off_at: string;
+          signed_off_name: string;
+          things: string[];
+        };
+        Update: {
+          collected_count?: number;
+          created_at?: string;
+          id?: string;
+          pickup_id?: string;
+          reopened_by?: string | null;
+          signed_off_at?: string;
+          signed_off_name?: string;
+          things?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pickup_past_sign_offs_pickup_id_fkey';
+            columns: ['pickup_id'];
+            isOneToOne: false;
+            referencedRelation: 'pickups';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_past_sign_offs_reopened_by_fkey';
+            columns: ['reopened_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -2577,6 +2629,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -2863,6 +2916,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -2900,6 +2954,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -2990,6 +3045,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3054,6 +3110,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3086,6 +3143,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3117,6 +3175,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3259,6 +3318,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3334,6 +3394,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3365,6 +3426,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3397,6 +3459,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3621,7 +3684,13 @@ export type Database = {
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       reject_payout: { Args: { p_note: string; p_payout_id: string }; Returns: undefined };
       remove_email: { Args: { p_email: string }; Returns: undefined };
+      remove_pickup_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
       remove_staff: { Args: { p_profile_id: string }; Returns: undefined };
+      rename_pickup_thing: {
+        Args: { p_item_id: string; p_pickup_id: string; p_title: string };
+        Returns: undefined;
+      };
+      reopen_pickup: { Args: { p_pickup_id: string }; Returns: undefined };
       request_email_code: { Args: { p_email: string }; Returns: undefined };
       request_payout: {
         Args: { p_payout_id: string };
@@ -3717,6 +3786,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3758,6 +3828,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3805,6 +3876,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3943,6 +4015,7 @@ export type Database = {
       staff_pay_period: { Args: { p_on?: string; p_profile_id: string }; Returns: Json };
       statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
       stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
+      take_out_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
@@ -3962,6 +4035,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
@@ -3993,6 +4067,7 @@ export type Database = {
           listed_at: string | null;
           location_id: string | null;
           owner_id: string;
+          removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
