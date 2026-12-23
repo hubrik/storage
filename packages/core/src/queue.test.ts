@@ -82,13 +82,15 @@ describe('offline queue', () => {
   });
 
   it('keeps what a person did while it was sending', () => {
-    const [a, b, c, d] = build();
-    const parked = { ...a!, failed: true };
-    const before = [parked, b!, c!];
-    // b was sent. Meanwhile a was removed and d was added.
-    expect(settleQueue(before, [parked, c!], [b!, c!, d!]).map((e) => e.id)).toEqual(['c', 'd']);
+    const all = build();
+    const only = (...ids: string[]) => all.filter((e) => ids.includes(e.id));
+    const parked = only('a').map((e) => ({ ...e, failed: true }));
+    const before = [...parked, ...only('b', 'c')];
+    const after = [...parked, ...only('c')]; // b was sent
+    // Meanwhile a was removed and d was added.
+    expect(settleQueue(before, after, only('b', 'c', 'd')).map((e) => e.id)).toEqual(['c', 'd']);
     // Put back in line while sending: it stays in line.
-    expect(settleQueue(before, [parked, c!], [a!, b!, c!])[0]?.failed).toBe(false);
+    expect(settleQueue(before, after, only('a', 'b', 'c'))[0]?.failed).toBe(false);
   });
 
   it('removing a door scan removes its photo too', () => {
