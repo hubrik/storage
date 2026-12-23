@@ -7,8 +7,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoStep } from '@/components/photo-step';
-import { Body, Button, Field, Heading } from '@/components/primitives';
+import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
+import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
 import { useQueue } from '@/lib/queue';
 import { rememberDoorScan } from '@/lib/stops';
@@ -32,8 +33,31 @@ export default function LabelThing() {
     isNew && !(params.title && params.size) ? 'details' : 'scan',
   );
   const [code, setCode] = useState<string>();
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string>();
   const queue = useQueue();
   const feedback = useFeedback();
+
+  // A label that is already on something is refused here, while the driver can still swap it. With
+  // no signal the scan counts, and the stop shows it if the server refuses it later.
+  async function onLabel(scanned: string) {
+    setError(undefined);
+    setChecking(true);
+    const label = await checkLabel(scanned);
+    setChecking(false);
+    if (label && (!label.found || label.retired || (label.bound && label.item_id !== itemId))) {
+      feedback.error();
+      setError(
+        label.found
+          ? `That label is already ${label.location_name ? `on ${label.location_name}` : 'used'}. Put a blank label on this thing and scan that.`
+          : 'Not a STOR.iST label.',
+      );
+      return;
+    }
+    feedback.ok();
+    setCode(scanned);
+    setStep('photo');
+  }
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
@@ -93,14 +117,12 @@ export default function LabelThing() {
 
         {step === 'scan' && (
           <>
-            <Body>Put a new label on it, then scan the label.</Body>
+            <Body>Put a blank label on it, then scan the label.</Body>
+            {error && <ErrorText>{error}</ErrorText>}
             <Scanner
               prompt="Scan its new label"
-              onScan={(scanned) => {
-                feedback.ok();
-                setCode(scanned);
-                setStep('photo');
-              }}
+              paused={checking}
+              onScan={(scanned) => void onLabel(scanned)}
             />
           </>
         )}
@@ -118,6 +140,14 @@ export default function LabelThing() {
                   labelCode: code,
                   ...(isNew ? { title: title.trim(), size } : {}),
                 };
+                // This replaces a scan of the same thing that was refused, and its photo.
+                for (const e of queue.entries)
+                  if (
+                    e.failed &&
+                    (e.op.kind === 'door_scan' || e.op.kind === 'photo') &&
+                    e.op.itemId === itemId
+                  )
+                    queue.discard(e.id);
                 queue.add(scan);
                 void rememberDoorScan(scan);
                 queue.add({

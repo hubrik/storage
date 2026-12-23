@@ -2,7 +2,7 @@
 // What has been scanned comes from the server and from scans still waiting in the queue.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getStops, pickupSchema, type Pickup } from '@storage/api';
-import { doorScanOpSchema, type QueueOp } from '@storage/core';
+import { doorScanOpSchema, scannedBy, type QueueOp } from '@storage/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
@@ -47,6 +47,15 @@ export async function rememberLoad(op: LoadBin, date = today()): Promise<void> {
   );
 }
 
+/** Call when a refused scan is given up on, or the server turns out not to have it. */
+export async function forgetScans(itemIds: readonly string[], date = today()): Promise<void> {
+  const scans = await readScans(date);
+  const kept = scans.filter((s) => !itemIds.includes(s.itemId));
+  if (kept.length === scans.length) return;
+  await AsyncStorage.setItem(SCANS_KEY, JSON.stringify({ date, scans: kept }));
+  listeners.forEach((l) => l());
+}
+
 async function rememberScans(ops: DoorScan[], date: string): Promise<void> {
   const ids = new Set(ops.map((o) => o.itemId));
   const scans = (await readScans(date)).filter((s) => !ids.has(s.itemId));
@@ -65,15 +74,39 @@ export type StopThing = {
   size: string | null;
   scanned: boolean;
   label?: string;
+  /** The server refused its scan, so it does not count until someone fixes it. */
+  problem?: 'label' | 'bin';
 };
-export type Stop = Pickup & { things: StopThing[]; scanned: number; signedOff: boolean };
+export type Stop = Pickup & {
+  things: StopThing[];
+  scanned: number;
+  signedOff: boolean;
+  /** Why the last sign-off was refused. */
+  signOffProblem?: string;
+};
+
+function refusedThings(op: QueueOp, pickupId: string): StopThing[] {
+  if (op.kind === 'door_scan' && op.pickupId === pickupId)
+    return [
+      {
+        id: op.itemId,
+        title: op.title ?? 'Added at the door',
+        size: op.size ?? null,
+        scanned: false,
+        problem: 'label',
+      },
+    ];
+  if (op.kind === 'load_bin' && op.pickupId === pickupId)
+    return op.things.map((t) => ({ ...t, scanned: false, problem: 'bin' as const }));
+  return [];
+}
 
 export function useStops(date = today()) {
   const [stops, setStops] = useState<Pickup[]>([]);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [doneScans, setDoneScans] = useState<DoorScan[]>([]);
-  const { entries } = useQueue();
+  const { entries, now } = useQueue();
 
   useEffect(() => {
     const refresh = () => void readScans(date).then(setDoneScans);
@@ -87,7 +120,19 @@ export function useStops(date = today()) {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
+      const remembered = await readScans(date);
+      const unsent = new Set(now().flatMap((e) => scannedBy(e.op)));
       const fresh = await getStops(supabase, date);
+      // Sent before we asked, and the server still does not have it: it was refused and removed.
+      const known = new Set(
+        fresh.flatMap((s) =>
+          s.pickup_items.flatMap(({ item }) => (item.status === 'expected' ? [] : [item.id])),
+        ),
+      );
+      await forgetScans(
+        remembered.map((s) => s.itemId).filter((id) => !unsent.has(id) && !known.has(id)),
+        date,
+      );
       setStops(fresh);
       setOffline(false);
       await AsyncStorage.setItem(KEY, JSON.stringify({ date, stops: fresh }));
@@ -98,7 +143,7 @@ export function useStops(date = today()) {
     } finally {
       setLoading(false);
     }
-  }, [date]);
+  }, [date, now]);
 
   useEffect(() => {
     const t = setTimeout(() => void reload(), 0);
@@ -113,14 +158,21 @@ export function useStops(date = today()) {
   const merged: Stop[] = useMemo(() => {
     return stops.map((stop) => {
       const queued = entries.flatMap((e) =>
-        e.op.kind === 'door_scan' && e.op.pickupId === stop.id ? [e.op] : [],
+        e.op.kind === 'door_scan' && e.op.pickupId === stop.id && !e.failed ? [e.op] : [],
       );
+      const refused = entries.flatMap((e) => (e.failed ? refusedThings(e.op, stop.id) : []));
       const remembered = doneScans.filter(
-        (d) => d.pickupId === stop.id && !queued.some((q) => q.itemId === d.itemId),
+        (d) =>
+          d.pickupId === stop.id &&
+          !queued.some((q) => q.itemId === d.itemId) &&
+          !refused.some((r) => r.id === d.itemId),
       );
       const queuedScans = [...queued, ...remembered];
       const signedOffQueued = entries.some(
-        (e) => e.op.kind === 'sign_off' && e.op.pickupId === stop.id,
+        (e) => e.op.kind === 'sign_off' && e.op.pickupId === stop.id && !e.failed,
+      );
+      const signOffRefused = entries.find(
+        (e) => e.op.kind === 'sign_off' && e.op.pickupId === stop.id && e.failed,
       );
       const things: StopThing[] = stop.pickup_items.map(({ item, load }) => {
         const queued = queuedScans.find((q) => q.itemId === item.id);
@@ -130,8 +182,13 @@ export function useStops(date = today()) {
           size: item.size_category,
           scanned: item.status !== 'expected' || !!queued,
           label: item.label?.code ?? load?.bin_name ?? queued?.labelCode,
+          problem:
+            item.status === 'expected' && !queued
+              ? refused.find((r) => r.id === item.id)?.problem
+              : undefined,
         };
       });
+      for (const r of refused) if (!things.some((t) => t.id === r.id)) things.push(r);
       // Things added at the door that the server has not seen yet.
       for (const q of queuedScans) {
         if (!things.some((t) => t.id === q.itemId)) {
@@ -149,6 +206,7 @@ export function useStops(date = today()) {
         things,
         scanned: things.filter((t) => t.scanned).length,
         signedOff: stop.status === 'collected' || signedOffQueued,
+        signOffProblem: stop.status === 'collected' ? undefined : signOffRefused?.lastError,
       };
     });
   }, [stops, entries, doneScans]);

@@ -310,6 +310,91 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
     .toBe(4);
 });
 
+test('a refused label never counts, and can be done again or removed', async ({ page }) => {
+  const { things, codes, name, pickupId } = await todaysPickup();
+  const svc = admin();
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const { data: used } = await svc
+    .from('labels')
+    .select('code')
+    .eq('target_id', shelf!.id)
+    .is('retired_at', null)
+    .single();
+  await ignoreCameraLabels(page);
+  await signIn(page, DRIVER);
+  await expect(page.getByRole('button', { name: "Today's pickups" })).toBeVisible();
+  // Left behind by an earlier version: a scan the server refused, already removed from the queue.
+  await page.evaluate(
+    ([pickup, itemId]) =>
+      localStorage.setItem(
+        'storage.staff.doorScans.v1',
+        JSON.stringify({
+          date: new Date().toLocaleDateString('en-CA'),
+          scans: [
+            {
+              kind: 'door_scan',
+              pickupId: pickup,
+              itemId,
+              labelCode: '33EZN257',
+              title: 'Ghost couch',
+              size: 'oversized',
+            },
+          ],
+        }),
+      ),
+    [pickupId, randomUUID()],
+  );
+  await page.getByRole('button', { name: "Today's pickups" }).click();
+  await page.getByRole('button', { name: new RegExp(name) }).click();
+  await expect(page.getByText('0 OF 2 SCANNED', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ghost couch')).toBeHidden();
+
+  // With signal, a label that is on something is refused as it is scanned.
+  const labelIt = (title: string) =>
+    page.getByRole('button', { name: `${title}, label and scan` }).click();
+  await labelIt(things[0]!.title);
+  await typeCode(page, used!.code as string);
+  await expect(page.getByText(/^That label is already used/)).toBeVisible();
+
+  // Without an answer it counts for now, and shows as not saved once the server refuses it.
+  await page.route('**/rpc/lookup_label', (route) => route.abort());
+  await typeCode(page, used!.code as string);
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  const refused = page.getByRole('button', { name: `${things[0]!.title}, not saved` });
+  await expect(refused).toBeVisible();
+  await expect(page.getByText('0 OF 2 SCANNED', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fix 1 not saved first' })).toBeVisible();
+  await refused.click();
+  await typeCode(page, codes[0]!);
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByText('1 OF 2 SCANNED', { exact: true })).toBeVisible();
+
+  // One added at the door and refused goes from the list when it is removed.
+  await page.getByRole('button', { name: 'Add a thing not on the list' }).click();
+  await page.getByLabel('What is it?').fill('Big sled');
+  await page.getByRole('radio').last().click();
+  await page.getByRole('button', { name: 'Next: scan its label' }).click();
+  await typeCode(page, used!.code as string);
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByRole('button', { name: 'Big sled, not saved' })).toBeVisible();
+  await page.getByRole('button', { name: /need a look/ }).click();
+  await page.getByRole('button', { name: 'Remove' }).first().click();
+  await expect(page.getByText('Everything is sent.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByText('Big sled').filter({ visible: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Customer sign-off: 1 things' }).click();
+  await page.getByLabel('Your name').fill('Jordan');
+  await page.getByRole('button', { name: 'I confirm 1 thing' }).click();
+  await expect
+    .poll(
+      async () =>
+        (await svc.from('pickups').select('status').eq('id', pickupId).single()).data?.status,
+      { timeout: 30_000 },
+    )
+    .toBe('collected');
+});
+
 test('with photo lists switched off, the driver still packs a typed list', async ({ page }) => {
   const { name, codes, pickupId } = await todaysPickup();
   await ignoreCameraLabels(page);

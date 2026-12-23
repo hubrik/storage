@@ -62,6 +62,9 @@ export default function SignOff() {
               return;
             }
             if (count < 1) return;
+            for (const e of queue.entries)
+              if (e.failed && e.op.kind === 'sign_off' && e.op.pickupId === pickupId)
+                queue.discard(e.id);
             queue.add({ kind: 'sign_off', pickupId, name: name.trim(), count });
             feedback.done();
             router.dismissTo('/pickups');
