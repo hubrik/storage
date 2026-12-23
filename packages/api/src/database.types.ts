@@ -920,7 +920,7 @@ export type Database = {
           parent_id: string | null;
           phone: string | null;
           pickup_notice_days: number | null;
-          pickup_weekday: number | null;
+          pickup_weekdays: number[];
           timezone: string | null;
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
@@ -938,7 +938,7 @@ export type Database = {
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
-          pickup_weekday?: number | null;
+          pickup_weekdays?: number[];
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
@@ -955,7 +955,7 @@ export type Database = {
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
-          pickup_weekday?: number | null;
+          pickup_weekdays?: number[];
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
@@ -3491,7 +3491,7 @@ export type Database = {
           city: string;
           id: string;
           name: string;
-          pickup_weekday: number;
+          pickup_weekdays: number[];
           timezone: string;
         }[];
       };

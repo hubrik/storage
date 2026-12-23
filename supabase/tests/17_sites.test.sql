@@ -1,7 +1,7 @@
 -- Several sites in several cities: each has its own time zone, pickup day, collection times and
 -- eBay location, and things are only collected at the site they are kept at.
 begin;
-select plan(46);
+select plan(53);
 
 \set staff  '''00000000-0000-4000-a000-000000000002'''
 \set maya   '''00000000-0000-4000-a000-000000000011'''
@@ -39,13 +39,13 @@ select results_eq(format($$ with u as (update public.locations set timezone = 'A
 select tests.act_as(:staff);
 select throws_ok(format($$ update public.locations set timezone = 'Mars/Olympus' where id = %L $$, :halifax), '22023', null,
   'a time zone has to exist');
-select throws_ok(format($$ update public.locations set pickup_weekday = 2, pickup_notice_days = 1 where id = %L $$, :halifax), '23514', null,
+select throws_ok(format($$ update public.locations set pickup_weekdays = '{2}', pickup_notice_days = 1 where id = %L $$, :halifax), '23514', null,
   'a pickup day needs a time zone');
 select throws_ok(format($$ update public.locations set timezone = 'America/Halifax' where id = %L $$, :hshelf), '23514', null,
   'only a site has a time zone');
-select lives_ok(format($$ update public.locations set city = 'Halifax', timezone = 'America/Halifax', pickup_weekday = 2,
+select lives_ok(format($$ update public.locations set city = 'Halifax', timezone = 'America/Halifax', pickup_weekdays = '{2}',
   pickup_notice_days = 3, ebay_location_key = 'halifax-unit' where id = %L $$, :halifax), 'staff set the site up');
-select throws_ok(format($$ update public.locations set timezone = null, pickup_weekday = null where id = %L $$, :halifax), '22023', null,
+select throws_ok(format($$ update public.locations set timezone = null, pickup_weekdays = '{}' where id = %L $$, :halifax), '22023', null,
   'and it keeps a time zone');
 
 -- Each site has its own today and pickup day ---------------------------------------------------
@@ -64,6 +64,25 @@ select lives_ok(format($$ select public.book_pickup('31000000-0000-4000-a000-000
   :halifax, (select min(d) from public.pickup_dates(:halifax, 1) d), gen_random_uuid()), 'a pickup is booked with a site');
 select is((select site_id from public.pickups where id = '31000000-0000-4000-a000-0000000000a1'), :halifax::uuid, 'and remembers it');
 select is((select count(*)::int from public.pickup_dates('11000000-0000-4000-a000-000000000003', 4)), 0, 'a locker has no pickup days');
+
+-- Several pickup days a week.
+select tests.act_as(:staff);
+select throws_ok(format($$ update public.locations set pickup_weekdays = '{2,7}' where id = %L $$, :halifax), '23514', null,
+  'a pickup day is a day of the week');
+select throws_ok(format($$ update public.locations set pickup_weekdays = '{2}' where id = %L $$, :hshelf), '23514', null,
+  'only a site has pickup days');
+select lives_ok(format($$ update public.locations set pickup_weekdays = '{2,6}' where id = %L $$, :halifax), 'a site can have two');
+select tests.act_as(:jordan);
+select results_eq(format($$ select extract(dow from d)::int, count(*)::int from public.pickup_dates(%L, 8) d group by 1 order by 1 $$, :halifax),
+  $$ values (2, 4), (6, 4) $$, 'both are offered, week after week');
+select is((select max(d) - min(d) from public.pickup_dates(:halifax, 8) d) < 28, true, 'soonest first, with none left out');
+select tests.reset_role();
+update public.pickups set status = 'cancelled' where customer_id = :jordan and status = 'booked';
+select tests.act_as(:jordan);
+select lives_ok(format($$ select public.book_pickup(gen_random_uuid(), %L, %L::date, '12 Barrington St', '[{"id":"%s","title":"Desk"}]') $$,
+  :halifax, (select max(d) from public.pickup_dates(:halifax, 2) d), gen_random_uuid()), 'the second day can be booked too');
+select throws_ok(format($$ select public.book_pickup(gen_random_uuid(), %L, %L::date, '12 Barrington St', '[{"id":"%s","title":"Desk"}]') $$,
+  :halifax, (select min(d) + 1 from public.pickup_dates(:halifax, 1) d), gen_random_uuid()), '22023', null, 'a day between them cannot');
 
 -- Collection times -----------------------------------------------------------------------------
 select tests.reset_role();
