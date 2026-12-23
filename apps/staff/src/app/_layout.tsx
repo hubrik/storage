@@ -41,6 +41,10 @@ function RootStack() {
         <Stack.Screen name="pick" />
         <Stack.Screen name="pick-item" />
         <Stack.Screen name="handover" />
+        <Stack.Screen name="account/index" />
+        <Stack.Screen name="account/details" />
+        <Stack.Screen name="account/work" />
+        <Stack.Screen name="account/pay" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />

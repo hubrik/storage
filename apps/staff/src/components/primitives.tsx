@@ -34,6 +34,45 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
+/** What came of pressing a button, shown right under it. */
+export function Outcome({ text, ok }: { text: string; ok?: boolean }) {
+  return (
+    <Text accessibilityRole="alert" style={[styles.error, ok && { color: colors.green }]}>
+      {text}
+    </Text>
+  );
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  return <View style={styles.card}>{children}</View>;
+}
+
+export function Subheading({ children }: { children: ReactNode }) {
+  return (
+    <Text accessibilityRole="header" style={styles.subheading}>
+      {children}
+    </Text>
+  );
+}
+
+/** A name on the left and its value on the right. */
+export function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.body, { flexShrink: 1 }, strong && styles.strong]}>{label}</Text>
+      <Text
+        style={[
+          styles.body,
+          { textAlign: 'right', flexShrink: 0, maxWidth: '78%' },
+          strong && styles.strong,
+        ]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 export function Button({
   label,
   onPress,
@@ -93,6 +132,17 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
   muted: { color: colors.muted },
   error: { fontSize: 15, color: colors.danger },
+  subheading: { fontSize: 20, fontWeight: '700', color: colors.ink, marginTop: 8 },
+  strong: { fontWeight: '700' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
+  card: {
+    padding: 16,
+    gap: 10,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
   label: { fontSize: 14, fontWeight: '600', color: colors.ink },
   input: {
     minHeight: touch.staff,

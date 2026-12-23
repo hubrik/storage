@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const LINKS = [
+const LINKS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/inventory', label: 'Inventory' },
   { href: '/admin/locations', label: 'Locations' },
@@ -15,18 +15,19 @@ const LINKS = [
   { href: '/admin/listings', label: 'Listings' },
   { href: '/admin/feedback', label: 'Feedback' },
   { href: '/admin/billing', label: 'Billing' },
+  { href: '/admin/staff', label: 'Staff', adminOnly: true },
   { href: '/admin/legal', label: 'Terms' },
   { href: '/admin/settings', label: 'Settings' },
 ];
 
-export function AdminNav() {
+export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   return (
     <nav
       aria-label="Back office"
       className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3"
     >
-      {LINKS.map((l) => {
+      {LINKS.filter((l) => isAdmin || !l.adminOnly).map((l) => {
         const active = l.href === '/admin' ? path === '/admin' : path.startsWith(l.href);
         return (
           <Link

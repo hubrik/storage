@@ -377,3 +377,14 @@ Accepted for the pilot, not changed:
 - **Whether an email already has an account is only said after the code,** so nobody can use this to find out who our customers are.
 - **Any confirmed email can become the main one.** The old one stays as an extra and is told, so a change by someone else is noticed. It is also told when an email is added.
 - **An account that was never opened** (someone typed the email at sign-in and stopped) gives way when its owner adds that email elsewhere. One that was opened has to be deleted first.
+
+## Staff and staff accounts (December 2026)
+
+- **The role still decides access.** `staff_members` holds the job and personal details, and a trigger on `profiles.role` keeps it in step, so someone removed (their role becomes `customer`) loses every door at once.
+- **A customer cannot also be staff with the same email,** because only the `customer` role is billed. Someone with things or bills here needs another email for work.
+- **Pay is any mix of per hour, per pickup and a fixed amount each period,** each from a date on, because how staff are paid was not decided when this was built.
+- **Pay periods are twice a month** (1st to 15th, 16th to the end), the longest BC's Employment Standards Act allows. All on the Vancouver clock, like the bills.
+- **The app works out pay before overtime, vacation pay, tax and deductions, and never sends money.** Payroll is done elsewhere. Days over 8 hours are pointed out, since BC overtime starts there. Weekly overtime (over 40 hours) is not pointed out.
+- **Recorded pay is a copy of the amounts at that moment,** and its hours and rates are locked until an admin undoes it.
+- **People see only their own hours, pay and work;** admins see everyone's. Work is counted from scans, so it needs nothing extra from staff. `pickups.collected_by` is who did a pickup, which can differ from the driver it was given to.
+- **Clocking in needs a connection,** so the time is the server's and not the phone's.

@@ -9,6 +9,25 @@ A short guide for the people who run the unit, drive pickups and use the back of
 
 Sign in to either with your work email. You get a 6-digit code by email.
 
+## Your account and hours
+
+In the staff app, **My account** has:
+
+- **Edit my details**: your name, phone, home address, who to call in an emergency, and your emails. To sign in with another email, add it, enter the code we send there, then tap **Make main email**.
+- **My work**: hours, pickups, things put in storage, moves, handovers and answers, for today, 7 days or 30 days.
+- **My hours and pay**: this pay period so far, your rate, your shifts and what has been paid.
+
+**Clock in** when you start and **Clock out** when you stop; it asks how long your unpaid break was. It needs a signal. Forgot? Clock out, then ask an admin to correct the time.
+
+## The team (admins)
+
+**Back office → Staff** lists everyone, who is clocked in, and hours and pay so far.
+
+- **Add someone**: name, work email, role and usual site. They get an email that says how to sign in. An email that a customer uses here is refused.
+- Pick a name to change their details, role, site or **pay rate**: per hour, per pickup, a fixed amount each pay period, or a mix. A new rate counts from the day you choose.
+- **Hours and pay**: open a shift to correct or delete it, or add one. Pay periods are the 1st to the 15th and the 16th to the end of the month. When one is over, pay the person the way you normally do (BC law gives you 8 days), then **Record as paid**. This does not send money, and does not work out overtime, vacation pay, tax or deductions; days over 8 hours are pointed out. **Undo** opens the hours again.
+- **Remove**: they lose access at once. Their hours, pay and scans stay, and adding the same email brings them back.
+
 ## Labels
 
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
