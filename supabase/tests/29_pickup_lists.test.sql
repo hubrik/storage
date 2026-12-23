@@ -17,8 +17,7 @@ select plan(37);
 \set l1     '''40000000-0000-4000-a000-000000000091'''
 \set l2     '''40000000-0000-4000-a000-000000000092'''
 
-select (private.site_today(:site) + 2)::text as day \gset
-update public.locations set pickup_weekday = extract(dow from :'day'::date), pickup_notice_days = 1 where id = :site;
+select d as day from public.pickup_dates(:site, 1) d \gset
 insert into public.labels (code) values ('PMA22222'), ('PMA33333'), ('PMA44444');
 insert into public.labels (code) values ('PMA55555');
 create temporary table n on commit drop as
