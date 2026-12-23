@@ -80,7 +80,7 @@ export default function BookPickup() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
   const [asking, setAsking] = useState(false);
-  const [kept, setKept] = useState(false);
+  const [kept, setKept] = useState<string[]>([]);
   // Taken off the list by the customer: not offered again, unless they want one more after all.
   const takenOff = useRef(new Map<string, PickupThing>());
   const addressOffered = useRef(false);
@@ -126,7 +126,7 @@ export default function BookPickup() {
         const waiting = mine.filter(
           (i) => i.status === 'expected' && i.title && !takenOff.current.has(i.id),
         );
-        setKept(waiting.length > 0);
+        setKept(waiting.map((i) => i.id));
         setThings((now) => [
           ...waiting
             .filter((i) => !now.some((t) => t.id === i.id))
@@ -486,7 +486,7 @@ export default function BookPickup() {
               Tap what you have. A rough count is fine: the driver counts everything with you at
               your door.
             </Text>
-            {kept && things.length > 0 && (
+            {things.some((t) => kept.includes(t.id)) && (
               <Text style={[styles.small, { marginBottom: 10 }]}>
                 Kept from last time. Take off anything we should leave this time.
               </Text>
