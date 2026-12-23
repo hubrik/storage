@@ -65,7 +65,15 @@ async function todaysPickup() {
     auth: { persistSession: false },
   });
   await customer.auth.signInWithPassword({ email, password: 'password123' });
-  await customer.rpc('accept_agreement', { p_version: 1 });
+  const { data: agreement, error: agreementError } = await svc
+    .from('legal_documents')
+    .select('version')
+    .eq('kind', 'agreement')
+    .order('version', { ascending: false })
+    .limit(1)
+    .single();
+  if (agreementError) throw agreementError;
+  await customer.rpc('accept_agreement', { p_version: agreement.version as number });
   const { data: days } = await customer.rpc('pickup_dates', { p_site_id: SITE_ID, p_count: 1 });
   const pickupId = randomUUID();
   const things = [
