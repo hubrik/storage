@@ -1,4 +1,4 @@
-import { itemConditionSchema } from '@storage/core';
+import { itemConditionSchema, photoBoxSchema } from '@storage/core';
 import { z } from 'zod';
 import { invoke } from './billing';
 import type { StorageClient } from './client';
@@ -17,6 +17,46 @@ export type Suggestion = z.infer<typeof suggestionSchema>;
 /** A name, notes, price, category, brand and condition suggested from the photos of one of the customer's things. */
 export async function suggestDetails(db: StorageClient, itemId: string): Promise<Suggestion> {
   return suggestionSchema.parse(await invoke(db, 'suggest-details', { item_id: itemId }));
+}
+
+const pickupListSchema = z.object({
+  things: z.array(
+    z.object({
+      title: z.string().min(1).max(120),
+      size: z.enum(['small', 'medium', 'large', 'oversized']),
+      /** Clearly laid out to be taken. When false, the driver decides. */
+      sure: z.boolean(),
+      /** The thing on the booking that this is, or is part of. */
+      booked_id: z.uuid().nullable(),
+      /** Where it is in the photo that was sent, in pixels. */
+      box: photoBoxSchema.nullable(),
+    }),
+  ),
+});
+export type PickupList = z.infer<typeof pickupListSchema>;
+
+/** Every thing Claude sees in one photo taken at a pickup. Nothing is saved. */
+export async function listPickupPhoto(
+  db: StorageClient,
+  input: {
+    pickupId: string;
+    /** JPEG, base64. */
+    photo: string;
+    width: number;
+    height: number;
+    /** Names already on the list, from earlier photos. */
+    listed: string[];
+  },
+): Promise<PickupList> {
+  return pickupListSchema.parse(
+    await invoke(db, 'list-pickup-photo', {
+      pickup_id: input.pickupId,
+      photo: input.photo,
+      width: input.width,
+      height: input.height,
+      listed: input.listed,
+    }),
+  );
 }
 
 /** The prices to fill in: never below what we accept, and null when it is worth less than that. */

@@ -27,6 +27,7 @@ const formSchema = z.object({
   bin_price: dollars('Bin price'),
   oversized_price: dollars('Oversized price'),
   intake_fee: dollars('Intake fee'),
+  bin_intake_fee: dollars('Intake fee for a packed bin'),
   commission: percent('Commission'),
   payout_minimum: dollars('Payout minimum'),
   privacy_email: z
@@ -64,6 +65,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       bin_price_cents: f.bin_price,
       oversized_price_cents: f.oversized_price,
       intake_fee_cents: f.intake_fee,
+      bin_intake_fee_cents: f.bin_intake_fee,
       commission_rate_bps: f.commission,
       payout_minimum_cents: f.payout_minimum,
       return_window_days: f.return_window_days,
@@ -77,6 +79,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',
+      pickup_photo_lists: form.get('pickup_photo_lists') === 'on',
     });
   } catch (e) {
     return { ok: false, message: errorMessage(e) };

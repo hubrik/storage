@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { AnthropicStandIn } from '../../../packages/api/integration/anthropic-stand-in';
 
 /** The seeded site. */
 const SITE_ID = '10000000-0000-4000-a000-000000000002';
@@ -166,6 +167,157 @@ async function ignoreCameraLabels(page: Page) {
     });
   });
 }
+
+/** A photo to choose on the pickup screen: coloured blocks, 1200 by 900. */
+function gearPhoto(): Buffer {
+  return execFileSync(
+    'ffmpeg',
+    '-v error -f lavfi -i testsrc=size=1200x900 -frames:v 1 -f mjpeg -'.split(' '),
+    { maxBuffer: 10_000_000 },
+  );
+}
+
+async function choosePhoto(page: Page) {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose a photo from this phone' }).click();
+  await (await chooser).setFiles({ name: 'gear.jpg', mimeType: 'image/jpeg', buffer: gearPhoto() });
+}
+
+test('one photo lists everything, it all goes in a new bin, and one scan stores it', async ({
+  page,
+}) => {
+  const { pickupId, things, codes, name } = await todaysPickup();
+  const svc = admin();
+  const claude = new AnthropicStandIn();
+  await claude.start();
+  const seen = (title: string, booking_line: number | null, left: number, more = {}) => ({
+    name: title,
+    size: 'medium',
+    sure: true,
+    booking_line,
+    box: { left, top: 100, right: left + 250, bottom: 500 },
+    ...more,
+  });
+  claude.answer = {
+    things: [
+      seen('Red snowshoes', 1, 50),
+      seen('Folding camp chair', 2, 350),
+      seen('Yellow stool', null, 650, { sure: false }),
+      seen('Canoe paddle', null, 900, { size: 'oversized' }),
+    ],
+  };
+  try {
+    await svc.from('settings').update({ pickup_photo_lists: true }).eq('id', true);
+    await ignoreCameraLabels(page);
+    await signIn(page, DRIVER);
+    await page.getByRole('button', { name: "Today's pickups" }).click();
+    await page.getByRole('button', { name: new RegExp(name) }).click();
+    await page.getByRole('button', { name: 'Photograph it all' }).click();
+    await choosePhoto(page);
+
+    await expect(page.getByRole('heading', { name: 'Check the list' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Take Red snowshoes' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Take Yellow stool' })).not.toBeChecked();
+    await expect(page.getByText(/Looks too big for a bin/)).toBeVisible();
+    await page.getByRole('button', { name: 'It fits in the bin' }).click();
+    await page.getByLabel('Something missing? Type it').fill('Tent pegs');
+    await page.getByRole('button', { name: 'Add it' }).click();
+    await page.getByRole('button', { name: 'Pack 4 things in a bin' }).click();
+    await typeCode(page, codes[0]!);
+
+    // Back at the pickup: what was packed is counted, and the customer signs for all of it.
+    await page.getByRole('button', { name: 'Customer sign-off: 4 things' }).click();
+    await expect(page.getByText(/Tent pegs/).filter({ visible: true })).toBeVisible();
+    await page.getByLabel('Your name').fill('Jordan');
+    await page.getByRole('button', { name: 'I confirm 4 things' }).click();
+    await expect
+      .poll(
+        async () =>
+          (await svc.from('pickups').select('status').eq('id', pickupId).single()).data?.status,
+        { timeout: 30_000 },
+      )
+      .toBe('collected');
+  } finally {
+    await svc.from('settings').update({ pickup_photo_lists: false }).eq('id', true);
+    await claude.stop();
+  }
+
+  const { data: packed } = await svc
+    .from('pickup_items')
+    .select('item:items(id, title, status, item_photos(kind))')
+    .eq('pickup_id', pickupId);
+  const items = (packed as unknown as { item: { id: string; title: string } }[]).map((p) => p.item);
+  expect(items.map((i) => i.title).sort()).toEqual([
+    'Canoe paddle',
+    'Folding camp chair',
+    'Red snowshoes',
+    'Tent pegs',
+  ]);
+  // What was booked became the thing in the photo, not a second one.
+  expect(items.find((i) => i.title === 'Red snowshoes')?.id).toBe(things[0]!.id);
+  await expect
+    .poll(
+      async () =>
+        (
+          await svc
+            .from('item_photos')
+            .select('id', { count: 'exact', head: true })
+            .in(
+              'item_id',
+              items.map((i) => i.id),
+            )
+        ).count,
+      { timeout: 30_000 },
+    )
+    .toBe(4);
+
+  await page.evaluate(() => localStorage.clear());
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: 'Receive a pickup' }).click();
+  await typeCode(page, codes[0]!);
+  const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
+  const { data: label } = await svc
+    .from('labels')
+    .select('code')
+    .eq('target_id', shelf!.id)
+    .is('retired_at', null)
+    .single();
+  await typeCode(page, label!.code as string);
+  await expect
+    .poll(
+      async () =>
+        (
+          await svc
+            .from('items')
+            .select('status')
+            .in(
+              'id',
+              items.map((i) => i.id),
+            )
+        ).data?.filter((i) => i.status === 'stored').length,
+      { timeout: 30_000 },
+    )
+    .toBe(4);
+});
+
+test('with photo lists switched off, the driver still packs a typed list', async ({ page }) => {
+  const { name, codes, pickupId } = await todaysPickup();
+  await ignoreCameraLabels(page);
+  await signIn(page, DRIVER);
+  await page.getByRole('button', { name: "Today's pickups" }).click();
+  await page.getByRole('button', { name: new RegExp(name) }).click();
+  await page.getByRole('button', { name: 'Photograph it all' }).click();
+  await choosePhoto(page);
+  await expect(page.getByText('Lists from photos are switched off.')).toBeVisible();
+  await page.getByRole('button', { name: 'Pack 2 things in a bin' }).click();
+  await typeCode(page, codes[0]!);
+  await expect(page.getByRole('button', { name: 'Customer sign-off: 2 things' })).toBeVisible();
+  const { count } = await admin()
+    .from('pickup_loads')
+    .select('id', { count: 'exact', head: true })
+    .eq('pickup_id', pickupId);
+  expect(count).toBe(1);
+});
 
 test('staff label a new bin, receive a pickup into it and take the shop photo', async ({
   page,

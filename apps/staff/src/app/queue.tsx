@@ -18,6 +18,10 @@ function describe(entry: QueueEntry): string {
       return `Bin ${op.binCode} onto shelf ${op.shelfCode}`;
     case 'door_scan':
       return `Picked up${op.title ? `: ${op.title}` : ''} with label ${op.labelCode}`;
+    case 'load_bin':
+      return `${op.things.length} things into bin ${op.binCode}`;
+    case 'receive_bin':
+      return `Bin ${op.binCode} and what is in it onto shelf ${op.shelfCode}`;
     case 'sign_off':
       return `Sign-off by ${op.name}: ${op.count} things`;
     case 'receive':

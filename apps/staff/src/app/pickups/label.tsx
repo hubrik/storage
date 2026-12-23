@@ -21,12 +21,16 @@ export default function LabelThing() {
     itemId?: string;
     title?: string;
     isNew?: string;
+    /** Set when it came from a photo list: its name and size are already checked. */
+    size?: SizeCategory;
   }>();
   const isNew = params.isNew === '1';
   const [itemId] = useState(() => params.itemId ?? Crypto.randomUUID());
   const [title, setTitle] = useState(params.title ?? '');
-  const [size, setSize] = useState<SizeCategory>();
-  const [step, setStep] = useState<'details' | 'scan' | 'photo'>(isNew ? 'details' : 'scan');
+  const [size, setSize] = useState<SizeCategory | undefined>(params.size);
+  const [step, setStep] = useState<'details' | 'scan' | 'photo'>(
+    isNew && !(params.title && params.size) ? 'details' : 'scan',
+  );
   const [code, setCode] = useState<string>();
   const queue = useQueue();
   const feedback = useFeedback();

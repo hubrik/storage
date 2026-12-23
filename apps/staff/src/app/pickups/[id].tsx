@@ -35,6 +35,15 @@ export default function StopScreen() {
             onPress={() => void Linking.openURL(`tel:${stop.customer?.phone}`)}
           />
         )}
+        {!stop.signedOff && (
+          <Button
+            label="Photograph it all"
+            variant="go"
+            onPress={() =>
+              router.push({ pathname: '/pickups/photo', params: { pickupId: stop.id } })
+            }
+          />
+        )}
         <Text style={{ fontSize: 15, fontWeight: '700', color: colors.muted, marginTop: 8 }}>
           {stop.scanned} OF {stop.things.length} SCANNED
         </Text>

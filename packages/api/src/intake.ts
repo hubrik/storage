@@ -118,6 +118,22 @@ export async function sendQueueOp(
         if (error) return classify(status, error.message, error.code);
         return { ok: true };
       }
+      case 'load_bin': {
+        const { error, status } = await db.rpc('load_bin', {
+          p_load_id: op.loadId,
+          p_pickup_id: op.pickupId,
+          p_bin_code: op.binCode,
+          p_things: op.things,
+        });
+        return error ? classify(status, error.message, error.code) : { ok: true };
+      }
+      case 'receive_bin': {
+        const { error, status } = await db.rpc('receive_bin', {
+          p_bin_code: op.binCode,
+          p_shelf_code: op.shelfCode,
+        });
+        return error ? classify(status, error.message, error.code) : { ok: true };
+      }
       case 'sign_off': {
         const { error, status } = await db.rpc('sign_off_pickup', {
           p_pickup_id: op.pickupId,

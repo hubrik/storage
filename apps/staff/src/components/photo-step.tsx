@@ -12,9 +12,12 @@ export type KeptPhoto = { id: string; uri: string };
 export function PhotoStep({
   label,
   onPhoto,
+  many,
 }: {
   label: string;
-  onPhoto: (photo: KeptPhoto) => void;
+  onPhoto?: (photo: KeptPhoto) => void;
+  /** One photo of many things: a taller view, and the photo is handed over as it was taken. */
+  many?: (shot: { uri: string; width: number; height: number }) => Promise<void>;
 }) {
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
@@ -27,8 +30,12 @@ export function PhotoStep({
     setError(undefined);
     try {
       const shot = await camera.current.takePictureAsync({ quality: 0.8 });
+      if (many) {
+        await many(shot);
+        return;
+      }
       const id = Crypto.randomUUID();
-      onPhoto({ id, uri: await keepPhoto(shot.uri, id, shot.width, shot.height) });
+      onPhoto?.({ id, uri: await keepPhoto(shot.uri, id, shot.width, shot.height) });
     } catch {
       setError('The photo did not save. Try again.');
     } finally {
@@ -38,7 +45,7 @@ export function PhotoStep({
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={styles.box}>
+      <View style={[styles.box, many && styles.tall]}>
         <CameraView
           ref={camera}
           style={StyleSheet.absoluteFill}
@@ -58,5 +65,6 @@ export function PhotoStep({
 }
 
 const styles = StyleSheet.create({
+  tall: { height: 460 },
   box: { height: 320, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.ink },
 });

@@ -1228,15 +1228,18 @@ export type Database = {
       pickup_items: {
         Row: {
           item_id: string;
+          load_id: string | null;
           pickup_id: string;
         };
         ComputedFields: never;
         Insert: {
           item_id: string;
+          load_id?: string | null;
           pickup_id: string;
         };
         Update: {
           item_id?: string;
+          load_id?: string | null;
           pickup_id?: string;
         };
         Relationships: [
@@ -1269,7 +1272,71 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'pickup_items_load_id_fkey';
+            columns: ['load_id'];
+            isOneToOne: false;
+            referencedRelation: 'pickup_loads';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'pickup_items_pickup_id_fkey';
+            columns: ['pickup_id'];
+            isOneToOne: false;
+            referencedRelation: 'pickups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      pickup_loads: {
+        Row: {
+          bin_id: string;
+          bin_name: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          pickup_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bin_id: string;
+          bin_name: string;
+          created_at?: string;
+          created_by?: string | null;
+          id: string;
+          pickup_id: string;
+        };
+        Update: {
+          bin_id?: string;
+          bin_name?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          pickup_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pickup_loads_bin_id_fkey';
+            columns: ['bin_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_loads_bin_id_fkey';
+            columns: ['bin_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_loads_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickup_loads_pickup_id_fkey';
             columns: ['pickup_id'];
             isOneToOne: false;
             referencedRelation: 'pickups';
@@ -1678,6 +1745,7 @@ export type Database = {
       };
       settings: {
         Row: {
+          bin_intake_fee_cents: number;
           bin_price_cents: number;
           card_required: boolean;
           commission_rate_bps: number;
@@ -1691,6 +1759,7 @@ export type Database = {
           payment_retry_days: number[];
           payout_minimum_cents: number;
           photo_suggestions: boolean;
+          pickup_photo_lists: boolean;
           privacy_email: string | null;
           prorate_rentals: boolean;
           return_window_days: number;
@@ -1700,6 +1769,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          bin_intake_fee_cents?: number;
           bin_price_cents?: number;
           card_required?: boolean;
           commission_rate_bps?: number;
@@ -1713,6 +1783,7 @@ export type Database = {
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
           photo_suggestions?: boolean;
+          pickup_photo_lists?: boolean;
           privacy_email?: string | null;
           prorate_rentals?: boolean;
           return_window_days?: number;
@@ -1721,6 +1792,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          bin_intake_fee_cents?: number;
           bin_price_cents?: number;
           card_required?: boolean;
           commission_rate_bps?: number;
@@ -1734,6 +1806,7 @@ export type Database = {
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
           photo_suggestions?: boolean;
+          pickup_photo_lists?: boolean;
           privacy_email?: string | null;
           prorate_rentals?: boolean;
           return_window_days?: number;
@@ -2884,6 +2957,23 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      load_bin: {
+        Args: { p_bin_code: string; p_load_id: string; p_pickup_id: string; p_things: Json };
+        Returns: {
+          bin_id: string;
+          bin_name: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          pickup_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickup_loads';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       lookup_label: { Args: { p_code: string }; Returns: Json };
       mark_listing_photo: {
         Args: { p_photo_id: string; p_published: boolean };
@@ -3047,6 +3137,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      receive_bin: { Args: { p_bin_code: string; p_shelf_code: string }; Returns: number };
       receive_item: {
         Args: { p_container_code: string; p_item_code: string };
         Returns: {

@@ -1,0 +1,111 @@
+// One thing on the list made from a photo: tick it, fix its name, or send it to its own label.
+import type { ListedThing } from '@storage/core';
+import { colors, radii, touch } from '@storage/ui';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Button } from './primitives';
+
+export type PhotoRow = ListedThing & {
+  /** Its own piece of the photo. */
+  picture?: { id: string; uri: string };
+};
+
+export function PhotoListRow({
+  row,
+  onChange,
+  onLabel,
+}: {
+  row: PhotoRow;
+  onChange: (change: Partial<PhotoRow>) => void;
+  onLabel: () => void;
+}) {
+  const tooBig = row.taking && row.size === 'oversized';
+  return (
+    <View style={[styles.card, row.taking && styles.taking]}>
+      <View style={styles.line}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={`Take ${row.title || 'this'}`}
+          aria-checked={row.taking}
+          onPress={() => onChange({ taking: !row.taking })}
+          style={styles.tick}
+        >
+          <View style={[styles.box, row.taking && styles.boxOn]}>
+            {row.taking && <Text style={styles.check}>✓</Text>}
+          </View>
+        </Pressable>
+        {row.picture && (
+          <Image
+            source={{ uri: row.picture.uri }}
+            style={styles.picture}
+            contentFit="cover"
+            accessibilityLabel={`Photo of ${row.title}`}
+          />
+        )}
+        <TextInput
+          accessibilityLabel="Name"
+          value={row.title}
+          onChangeText={(title) => onChange({ title })}
+          maxLength={120}
+          multiline
+          submitBehavior="blurAndSubmit"
+          returnKeyType="done"
+          style={[styles.name, !row.taking && styles.staying]}
+        />
+      </View>
+      {tooBig && (
+        <View style={styles.big}>
+          <Text style={styles.note}>Looks too big for a bin, so it needs its own label.</Text>
+          <Button label="Label it" onPress={onLabel} />
+          <Button
+            label="It fits in the bin"
+            variant="secondary"
+            onPress={() => onChange({ size: 'large' })}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: radii.md,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    paddingRight: 12,
+  },
+  taking: { borderColor: colors.green },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tick: {
+    width: touch.staff,
+    minHeight: touch.staff + 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  box: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.borderField,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxOn: { backgroundColor: colors.green, borderColor: colors.green },
+  check: { color: colors.white, fontSize: 20, fontWeight: '800' },
+  picture: { width: 60, height: 60, borderRadius: radii.sm, backgroundColor: colors.soldTint },
+  name: {
+    flex: 1,
+    minHeight: touch.staff,
+    paddingVertical: 12,
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.ink,
+    textAlignVertical: 'center',
+  },
+  staying: { color: colors.muted, fontWeight: '400' },
+  big: { gap: 10, paddingLeft: 14, paddingBottom: 12 },
+  note: { fontSize: 16, color: colors.ink },
+});

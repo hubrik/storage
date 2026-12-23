@@ -1,0 +1,152 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { bookPickup, getPickupDates, listPickupPhoto, lookupLabel, sendQueueOp } from '../src';
+import { AnthropicStandIn } from './anthropic-stand-in';
+import { accept, newCustomer } from './customers';
+import { serviceClient, signedIn } from './setup';
+
+const claude = new AnthropicStandIn();
+const SITE_ID = '10000000-0000-4000-a000-000000000002';
+const DRIVER_ID = '00000000-0000-4000-a000-000000000003';
+const svc = serviceClient();
+const turn = (on: boolean) =>
+  svc.from('settings').update({ pickup_photo_lists: on }).eq('id', true);
+const code = () =>
+  Array.from(
+    { length: 8 },
+    () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)],
+  ).join('');
+const noPhoto = () => Promise.reject(new Error('no photo'));
+const box = { left: 10, top: 20, right: 110, bottom: 220 };
+const seen = (name: string, booking_line: number | null, sure = true, size = 'medium') => ({
+  name,
+  size,
+  sure,
+  booking_line,
+  box,
+});
+
+let pickupId: string;
+let bunch: string;
+let driver: Awaited<ReturnType<typeof signedIn>>;
+let customer: Awaited<ReturnType<typeof newCustomer>>;
+
+const ask = (db = driver, listed: string[] = []) =>
+  listPickupPhoto(db, {
+    pickupId,
+    photo: Buffer.from('gear').toString('base64'),
+    width: 1200,
+    height: 1600,
+    listed,
+  });
+
+describe('a pickup listed from one photo', () => {
+  beforeAll(async () => {
+    await claude.start();
+    await turn(true);
+    customer = await newCustomer('Lee');
+    await accept(customer.db);
+    pickupId = randomUUID();
+    bunch = randomUUID();
+    await bookPickup(customer.db, {
+      pickupId,
+      siteId: SITE_ID,
+      date: (await getPickupDates(customer.db, SITE_ID, 1))[0]!,
+      address: '9 Secret Lane, Nelson',
+      things: [{ id: bunch, title: 'A bunch of things', size: 'medium' }],
+    });
+    driver = await signedIn('driver@storage.test');
+  });
+  afterAll(async () => {
+    await turn(false);
+    await claude.stop();
+  });
+
+  it('is only for the driver who has the pickup, and only when it is on', async () => {
+    await expect(ask()).rejects.toThrow('not yours');
+    await expect(ask(customer.db)).rejects.toThrow('for drivers');
+    await svc.from('pickups').update({ driver_id: DRIVER_ID }).eq('id', pickupId);
+    await turn(false);
+    await expect(ask()).rejects.toThrow('switched off');
+    await turn(true);
+    expect(claude.asked).toHaveLength(0);
+  });
+
+  it('lists each thing, and ties it to the booking', async () => {
+    claude.answer = {
+      things: [
+        seen(' Pink climbing rope ', 1),
+        seen('Yellow stool', null, false, 'large'),
+        seen('Nut tool', 7, true, 'small'),
+        seen('  ', null),
+      ],
+    };
+    expect(await ask(driver, ['White helmet'])).toEqual({
+      things: [
+        { title: 'Pink climbing rope', size: 'medium', sure: true, booked_id: bunch, box },
+        { title: 'Yellow stool', size: 'large', sure: false, booked_id: null, box },
+        // A line that is not on the booking is left out.
+        { title: 'Nut tool', size: 'small', sure: true, booked_id: null, box },
+      ],
+    });
+    const sent = JSON.stringify(claude.asked.at(-1));
+    expect(sent).toContain('1. A bunch of things');
+    expect(sent).toContain('- White helmet');
+    expect(sent).not.toContain('Secret Lane');
+    expect(sent).not.toContain('Lee');
+  });
+
+  it('says so when the photo cannot be read', async () => {
+    claude.stopReason = 'refusal';
+    await expect(ask()).rejects.toThrow('could not be read');
+    claude.stopReason = 'end_turn';
+  });
+
+  it('packs the list into a new bin, then stores it all with one shelf scan', async () => {
+    const bin = code();
+    await svc.from('labels').insert({ code: bin });
+    const rope = randomUUID();
+    const load = {
+      kind: 'load_bin' as const,
+      loadId: randomUUID(),
+      pickupId,
+      binCode: bin,
+      things: [
+        { id: bunch, title: 'Pink climbing rope', size: 'medium' as const },
+        { id: rope, title: 'Nut tool', size: 'small' as const },
+      ],
+    };
+    expect(await sendQueueOp(driver, load, noPhoto)).toEqual({ ok: true });
+    expect(await sendQueueOp(driver, load, noPhoto)).toEqual({ ok: true });
+    expect(
+      await sendQueueOp(driver, { ...load, loadId: randomUUID(), binCode: 'ZZZZZZZZ' }, noPhoto),
+    ).toMatchObject({ ok: false, retry: false });
+
+    const staff = await signedIn('staff@storage.test');
+    expect(await lookupLabel(staff, bin)).toMatchObject({ target_type: 'bin', arriving: 2 });
+    const { data: shelf } = await svc
+      .from('labels')
+      .select('code')
+      .eq('target_type', 'shelf')
+      .is('retired_at', null)
+      .limit(1)
+      .single();
+    const receive = { kind: 'receive_bin' as const, binCode: bin, shelfCode: shelf!.code };
+    expect(await sendQueueOp(staff, receive, noPhoto)).toEqual({ ok: true });
+    const { data: things } = await customer.db
+      .from('items')
+      .select('title, status')
+      .in('id', [bunch, rope])
+      .order('title');
+    expect(things).toEqual([
+      { title: 'Nut tool', status: 'stored' },
+      { title: 'Pink climbing rope', status: 'stored' },
+    ]);
+    const { data: fees } = await svc
+      .from('ledger_entries')
+      .select('amount')
+      .eq('customer_id', customer.id)
+      .eq('type', 'intake');
+    expect(fees).toEqual([{ amount: 1000 }]);
+  });
+});

@@ -59,6 +59,17 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <Field
+          label="Intake, per bin packed at a pickup ($)"
+          hint="Once per bin, instead of the fee for each thing in it."
+        >
+          <input
+            name="bin_intake_fee"
+            defaultValue={dollars(s.bin_intake_fee_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
         <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
           <input
             type="checkbox"
@@ -189,6 +200,22 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
               Sends the photos to Anthropic when a customer asks, for a few cents each time. Add the
               ANTHROPIC_API_KEY secret in Supabase first, and check that your privacy policy says
               so.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm font-semibold sm:col-span-3">
+          <input
+            type="checkbox"
+            name="pickup_photo_lists"
+            defaultChecked={s.pickup_photo_lists}
+            className="size-5"
+          />
+          <span>
+            List a pickup from one photo
+            <span className="block font-normal text-muted">
+              Sends the driver&apos;s photo to Anthropic, for a few cents each time. It can show the
+              inside of a customer&apos;s home. Needs the same ANTHROPIC_API_KEY secret, and your
+              privacy policy has to say so. When this is off, drivers type the list.
             </span>
           </span>
         </label>

@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import type { SizeCategory } from './intake-session';
+
+/** Where a thing is in a photo, in pixels from the top left. */
+export const photoBoxSchema = z.object({
+  left: z.number(),
+  top: z.number(),
+  right: z.number(),
+  bottom: z.number(),
+});
+export type PhotoBox = z.infer<typeof photoBoxSchema>;
+
+/**
+ * The most detail Claude reads from a photo. A bigger one is shrunk before it is read, and then
+ * the places it gives no longer match ours: 4,784 squares of 28 pixels, and 2,576 on the long edge.
+ */
+const MAX_PIXELS = 3_600_000;
+const MAX_EDGE = 2500;
+
+/** The size to send a photo at so that nothing shrinks it again. Never bigger than it was. */
+export function listPhotoSize(width: number, height: number): { width: number; height: number } {
+  const scale = Math.min(
+    1,
+    MAX_EDGE / Math.max(width, height),
+    Math.sqrt(MAX_PIXELS / (width * height)),
+  );
+  return { width: Math.floor(width * scale), height: Math.floor(height * scale) };
+}
+
+/** The part of the photo to keep for one thing: its box with some room around it. */
+export function cropFor(
+  box: PhotoBox,
+  photo: { width: number; height: number },
+): { originX: number; originY: number; width: number; height: number } | null {
+  const room = 0.12 * Math.max(box.right - box.left, box.bottom - box.top);
+  const left = Math.floor(Math.max(0, box.left - room));
+  const top = Math.floor(Math.max(0, box.top - room));
+  const right = Math.ceil(Math.min(photo.width, box.right + room));
+  const bottom = Math.ceil(Math.min(photo.height, box.bottom + room));
+  // Too small to be a picture of anything: use the whole photo.
+  if (!(right - left >= 24 && bottom - top >= 24)) return null;
+  return { originX: left, originY: top, width: right - left, height: bottom - top };
+}
+
+export type ListedThing = {
+  id: string;
+  title: string;
+  size: SizeCategory;
+  /** Ticked: it goes in the bin. */
+  taking: boolean;
+};
+
+/**
+ * The ids for things found in a photo. The first one that belongs to a line on the booking takes
+ * that line's place, so "A bunch of things" does not stay behind as still to be picked up.
+ */
+export function assignIds<T extends { booked_id: string | null; sure: boolean }>(
+  found: readonly T[],
+  used: ReadonlySet<string>,
+  newId: () => string,
+): (T & { id: string })[] {
+  const taken = new Set(used);
+  const ids = new Map<number, string>();
+  // Things surely going first: a doubtful one may be left behind, and the line with it.
+  for (const sure of [true, false])
+    found.forEach((thing, i) => {
+      if (thing.sure !== sure || !thing.booked_id || taken.has(thing.booked_id)) return;
+      taken.add(thing.booked_id);
+      ids.set(i, thing.booked_id);
+    });
+  return found.map((thing, i) => ({ ...thing, id: ids.get(i) ?? newId() }));
+}
+
+/** What can go into the bin now, and what is ticked but needs its own label. */
+export function splitForBin<T extends ListedThing>(list: readonly T[]) {
+  const taking = list.filter((t) => t.taking && t.title.trim());
+  return {
+    bin: taking.filter((t) => t.size !== 'oversized'),
+    own: taking.filter((t) => t.size === 'oversized'),
+  };
+}
