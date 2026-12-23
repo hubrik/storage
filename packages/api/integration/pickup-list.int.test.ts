@@ -18,8 +18,10 @@ const code = () =>
   ).join('');
 const noPhoto = () => Promise.reject(new Error('no photo'));
 const box = { left: 10, top: 20, right: 110, bottom: 220 };
+const unknown = { brand: null, model: null, maybe_brand: null, maybe_model: null };
 const seen = (name: string, booking_line: number | null, sure = true, size = 'medium') => ({
   name,
+  ...unknown,
   size,
   sure,
   booking_line,
@@ -75,7 +77,7 @@ describe('a pickup listed from one photo', () => {
   it('lists each thing, and ties it to the booking', async () => {
     claude.answer = {
       things: [
-        seen(' Pink climbing rope ', 1),
+        { ...seen(' Pink climbing rope ', 1), brand: ' Petzl ', maybe_model: 'Volta' },
         seen('Yellow stool', null, false, 'large'),
         seen('Nut tool', 7, true, 'small'),
         seen('  ', null),
@@ -83,10 +85,26 @@ describe('a pickup listed from one photo', () => {
     };
     expect(await ask(driver, ['White helmet'])).toEqual({
       things: [
-        { title: 'Pink climbing rope', size: 'medium', sure: true, booked_id: bunch, box },
-        { title: 'Yellow stool', size: 'large', sure: false, booked_id: null, box },
+        {
+          title: 'Pink climbing rope',
+          ...unknown,
+          brand: 'Petzl',
+          maybe_model: 'Volta',
+          size: 'medium',
+          sure: true,
+          booked_id: bunch,
+          box,
+        },
+        {
+          title: 'Yellow stool',
+          ...unknown,
+          size: 'large',
+          sure: false,
+          booked_id: null,
+          box,
+        },
         // A line that is not on the booking is left out.
-        { title: 'Nut tool', size: 'small', sure: true, booked_id: null, box },
+        { title: 'Nut tool', ...unknown, size: 'small', sure: true, booked_id: null, box },
       ],
     });
     const sent = JSON.stringify(claude.asked.at(-1));
@@ -112,7 +130,7 @@ describe('a pickup listed from one photo', () => {
       pickupId,
       binCode: bin,
       things: [
-        { id: bunch, title: 'Pink climbing rope', size: 'medium' as const },
+        { id: bunch, title: 'Pink climbing rope', size: 'medium' as const, brand: 'Petzl' },
         { id: rope, title: 'Nut tool', size: 'small' as const },
       ],
     };
@@ -135,12 +153,12 @@ describe('a pickup listed from one photo', () => {
     expect(await sendQueueOp(staff, receive, noPhoto)).toEqual({ ok: true });
     const { data: things } = await customer.db
       .from('items')
-      .select('title, status')
+      .select('title, status, brand')
       .in('id', [bunch, rope])
       .order('title');
     expect(things).toEqual([
-      { title: 'Nut tool', status: 'stored' },
-      { title: 'Pink climbing rope', status: 'stored' },
+      { title: 'Nut tool', status: 'stored', brand: null },
+      { title: 'Pink climbing rope', status: 'stored', brand: 'Petzl' },
     ]);
     const { data: fees } = await svc
       .from('ledger_entries')

@@ -224,6 +224,7 @@ test('shop: things other customers sell, never your own', async ({ page }) => {
       description: '',
       category: 'outdoors',
       brand: '',
+      model: '',
       condition: 'good',
       condition_note: 'One dented corner.',
       width_cm: null,

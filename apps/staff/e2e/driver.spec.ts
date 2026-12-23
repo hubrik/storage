@@ -192,6 +192,10 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
   await claude.start();
   const seen = (title: string, booking_line: number | null, left: number, more = {}) => ({
     name: title,
+    brand: null,
+    model: null,
+    maybe_brand: null,
+    maybe_model: null,
     size: 'medium',
     sure: true,
     booking_line,
@@ -200,8 +204,8 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
   });
   claude.answer = {
     things: [
-      seen('Red snowshoes', 1, 50),
-      seen('Folding camp chair', 2, 350),
+      seen('Red snowshoes', 1, 50, { brand: 'MSR', maybe_model: 'Lightning Ascent' }),
+      seen('Folding camp chair', 2, 350, { maybe_brand: 'Helinox' }),
       seen('Yellow stool', null, 650, { sure: false }),
       seen('Canoe paddle', null, 900, { size: 'oversized' }),
     ],
@@ -219,6 +223,11 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
     await expect(page.getByRole('checkbox', { name: 'Take Red snowshoes' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Take Yellow stool' })).not.toBeChecked();
     await expect(page.getByText(/Looks too big for a bin/)).toBeVisible();
+    // What was read is filled in. A guess waits for the driver, and is dropped if they say nothing.
+    await expect(page.getByText('MSR', { exact: true })).toBeVisible();
+    await expect(page.getByText('Maybe Helinox? This is a guess, so check it.')).toBeVisible();
+    await page.getByRole('button', { name: 'Yes, it is Lightning Ascent' }).click();
+    await expect(page.getByText('MSR Lightning Ascent', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'It fits in the bin' }).click();
     await page.getByLabel('Something missing? Type it').fill('Tent pegs');
     await page.getByRole('button', { name: 'Add it' }).click();
@@ -249,15 +258,27 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
 
   const { data: packed } = await svc
     .from('pickup_items')
-    .select('item:items(id, title, status, item_photos(kind))')
+    .select('item:items(id, title, brand, model, status, item_photos(kind))')
     .eq('pickup_id', pickupId);
-  const items = (packed as unknown as { item: { id: string; title: string } }[]).map((p) => p.item);
+  const items = (
+    packed as unknown as {
+      item: { id: string; title: string; brand: string | null; model: string | null };
+    }[]
+  ).map((p) => p.item);
   expect(items.map((i) => i.title).sort()).toEqual([
     'Canoe paddle',
     'Folding camp chair',
     'Red snowshoes',
     'Tent pegs',
   ]);
+  expect(items.find((i) => i.title === 'Red snowshoes')).toMatchObject({
+    brand: 'MSR',
+    model: 'Lightning Ascent',
+  });
+  expect(items.find((i) => i.title === 'Folding camp chair')).toMatchObject({
+    brand: null,
+    model: null,
+  });
   // What was booked became the thing in the photo, not a second one.
   expect(items.find((i) => i.title === 'Red snowshoes')?.id).toBe(things[0]!.id);
   await expect
@@ -447,7 +468,8 @@ test('one pickup goes in two bins, and the list can change after the sign-off', 
   // A new name, and from the first bin into the second.
   await button(`Change ${first.title}`).click();
   await page.getByLabel('Name', { exact: true }).fill('Tall snowshoes');
-  await button('Save the name').click();
+  await page.getByLabel('Brand', { exact: true }).fill('MSR');
+  await button('Save').click();
   await expect(page.getByRole('heading', { name: 'Tall snowshoes' })).toBeVisible();
   await button(/^Take it out of bin/).click();
   await button('Put it in a bin').click();
@@ -464,9 +486,9 @@ test('one pickup goes in two bins, and the list can change after the sign-off', 
 
   const { data: left } = await svc
     .from('pickup_items')
-    .select('item:items(title, status)')
+    .select('item:items(title, brand, status)')
     .eq('pickup_id', pickupId);
-  expect(left).toEqual([{ item: { title: 'Tall snowshoes', status: 'in_transit' } }]);
+  expect(left).toEqual([{ item: { title: 'Tall snowshoes', brand: 'MSR', status: 'in_transit' } }]);
   const { data: past } = await svc
     .from('pickup_past_sign_offs')
     .select('collected_count')

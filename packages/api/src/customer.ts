@@ -17,6 +17,7 @@ export const myItemSchema = z.object({
   created_at: z.string(),
   category: z.string().nullable(),
   brand: z.string().nullable(),
+  model: z.string().nullable(),
   location: z.object({ name: z.string(), kind: z.string() }).nullable(),
   photos: z.array(
     z.object({
@@ -34,7 +35,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, category, brand, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
+  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, category, brand, model, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
 
 /** The signed-in customer's things. RLS also refuses anyone else's. */
 export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {
@@ -117,12 +118,13 @@ export async function describeMyItem(db: StorageClient, id: string, guess: ItemG
 export async function setMyItemKind(
   db: StorageClient,
   id: string,
-  kind: { category: string | null; brand: string },
+  kind: { category: string | null; brand: string; model: string },
 ) {
   const { error } = await db.rpc('set_my_item_kind', {
     p_item_id: id,
     p_category: kind.category ?? '',
     p_brand: kind.brand,
+    p_model: kind.model,
   });
   if (error) throw new Error(error.message);
 }

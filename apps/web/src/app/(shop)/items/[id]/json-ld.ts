@@ -20,6 +20,7 @@ export function productJsonLd(item: StorefrontItem, page: { url: string; photos:
     sku: item.id,
     category: item.category_name,
     brand: item.brand ? { '@type': 'Brand', name: item.brand } : undefined,
+    model: item.model ?? undefined,
     width: centimetres(item.width_cm),
     depth: centimetres(item.depth_cm),
     height: centimetres(item.height_cm),

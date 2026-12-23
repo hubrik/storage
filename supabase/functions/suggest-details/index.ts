@@ -1,4 +1,4 @@
-// Suggests a name, notes for buyers, a price, a category, a brand and a condition from the photos of one thing. The customer asks
+// Suggests a name, notes for buyers, a price, a category, a brand, a model and a condition from the photos of one thing. The customer asks
 // for it and decides what to use; nothing is saved here. Only the photos leave: no name, no notes.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
@@ -6,6 +6,7 @@ import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
+import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
 
 const MAX_PHOTOS = 3;
@@ -15,7 +16,9 @@ const bodySchema = z.object({ item_id: z.uuid() });
 const CONDITIONS = ['like_new', 'very_good', 'good', 'worn'] as const;
 const suggestionSchema = z.object({
   recognized: z.boolean().describe('False when the photos do not clearly show one thing to sell'),
-  name: z.string().describe('What it is, up to 60 characters. Brand and model only if visible'),
+  name: z
+    .string()
+    .describe('What it is, up to 60 characters. Brand and model only if they can be read'),
   notes: z.string().describe('One to three short sentences for a buyer'),
   price: z
     .object({
@@ -25,7 +28,7 @@ const suggestionSchema = z.object({
     .nullable()
     .describe('Null when the photos do not show enough to price it'),
   category: z.string().nullable().describe('One of the category ids you are given, or null'),
-  brand: z.string().nullable().describe('Only if it can be read or is unmistakable, else null'),
+  ...makeFields,
   condition: z
     .enum(CONDITIONS)
     .nullable()
@@ -36,11 +39,11 @@ const suggestionSchema = z.object({
 
 const SYSTEM = `You help people sell second-hand household things in a small town in British Columbia, Canada. You get one or more photos of the same thing.
 
-Suggest a name, notes for buyers, a second-hand price for local pickup, a category, the brand, and the condition.
+Suggest a name, notes for buyers, a second-hand price for local pickup, a category, the brand and model, and the condition.
 
 - Describe only what the photos show. Do not guess the size, age, material, or whether it works. Mention wear or damage you can see.
 - Write plainly, as the owner would. No sales talk.
-- Name a brand or model only when it can be read or is unmistakable.
+${MAKE_RULES}
 - Price it as used, not new. If you cannot tell, give null.
 - Judge the condition only by the wear you can see. A person checks it later, so give null rather than guess.
 - Never describe or name people, and never repeat names, addresses, phone numbers or other personal details visible in the photos.
@@ -146,7 +149,7 @@ serve('suggest-details', async (req) => {
       description: s.notes.trim().slice(0, 2000),
       price: priced ? { low: dollars[0], ask: dollars[1] } : null,
       category: categories.data.find((c) => c.slug === s.category) ?? null,
-      brand: s.brand?.trim().slice(0, 60) || null,
+      ...readMake(s),
       condition: s.condition,
     });
   } catch (e) {

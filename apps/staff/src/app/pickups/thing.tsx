@@ -1,5 +1,10 @@
 // Change one thing on a pickup before the customer signs: its name, its bin, or whether it goes.
-import { removePickupThing, renamePickupThing, takeOutThing } from '@storage/api';
+import {
+  removePickupThing,
+  renamePickupThing,
+  setPickupThingMake,
+  takeOutThing,
+} from '@storage/api';
 import { scannedBy } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -18,6 +23,8 @@ export default function ChangeThing() {
   const { stops, loading, reload } = useStops();
   const thing = stops.find((s) => s.id === pickupId)?.things.find((t) => t.id === itemId);
   const [name, setName] = useState<string>();
+  const [brand, setBrand] = useState<string>();
+  const [model, setModel] = useState<string>();
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -61,7 +68,20 @@ export default function ChangeThing() {
       await forgetScans([itemId]);
     }, true);
 
-  const typed = name?.trim();
+  const typed = name?.trim() || thing?.title || '';
+  const make = {
+    brand: (brand ?? thing?.brand ?? '').trim(),
+    model: (model ?? thing?.model ?? '').trim(),
+  };
+  const renamed = !!thing && typed !== thing.title;
+  const remade =
+    !!thing && (make.brand !== (thing.brand ?? '') || make.model !== (thing.model ?? ''));
+
+  const save = () =>
+    run(async () => {
+      if (renamed) await renamePickupThing(supabase, pickupId, itemId, typed);
+      if (remade) await setPickupThingMake(supabase, pickupId, itemId, make);
+    });
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
@@ -106,14 +126,22 @@ export default function ChangeThing() {
                       maxLength={120}
                       returnKeyType="done"
                     />
-                    {typed && typed !== thing.title && (
-                      <Button
-                        label="Save the name"
-                        busy={busy}
-                        onPress={() =>
-                          void run(() => renamePickupThing(supabase, pickupId, itemId, typed))
-                        }
-                      />
+                    <Field
+                      label="Brand"
+                      value={brand ?? thing.brand ?? ''}
+                      onChangeText={setBrand}
+                      maxLength={60}
+                      returnKeyType="done"
+                    />
+                    <Field
+                      label="Model"
+                      value={model ?? thing.model ?? ''}
+                      onChangeText={setModel}
+                      maxLength={80}
+                      returnKeyType="done"
+                    />
+                    {(renamed || remade) && (
+                      <Button label="Save" busy={busy} onPress={() => void save()} />
                     )}
                     {thing.scanned ? (
                       <>

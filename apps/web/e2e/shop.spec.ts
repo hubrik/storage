@@ -114,6 +114,7 @@ async function putInShop(
     description: 'Light and sturdy.',
     category: 'outdoors',
     brand: '',
+    model: '',
     condition,
     condition_note: '',
     width_cm: null,

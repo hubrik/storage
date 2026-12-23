@@ -3,18 +3,26 @@ import { z } from 'zod';
 import { invoke } from './billing';
 import type { StorageClient } from './client';
 
+/** Read on the thing: filled in. Recognised only: a guess, for a person to confirm. */
+const makeSchema = {
+  brand: z.string().max(60).nullable().default(null),
+  model: z.string().max(80).nullable().default(null),
+  maybe_brand: z.string().max(60).nullable().default(null),
+  maybe_model: z.string().max(80).nullable().default(null),
+};
+
 export const suggestionSchema = z.object({
   title: z.string(),
   description: z.string(),
   /** In cents; null when the photos do not show enough to price it. */
   price: z.object({ low: z.number().int(), ask: z.number().int() }).nullable(),
   category: z.object({ slug: z.string(), name: z.string() }).nullable(),
-  brand: z.string().nullable(),
+  ...makeSchema,
   condition: itemConditionSchema.nullable(),
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;
 
-/** A name, notes, price, category, brand and condition suggested from the photos of one of the customer's things. */
+/** A name, notes, price, category, brand, model and condition suggested from the photos of one of the customer's things. */
 export async function suggestDetails(db: StorageClient, itemId: string): Promise<Suggestion> {
   return suggestionSchema.parse(await invoke(db, 'suggest-details', { item_id: itemId }));
 }
@@ -23,6 +31,7 @@ const pickupListSchema = z.object({
   things: z.array(
     z.object({
       title: z.string().min(1).max(120),
+      ...makeSchema,
       size: z.enum(['small', 'medium', 'large', 'oversized']),
       /** Clearly laid out to be taken. When false, the driver decides. */
       sure: z.boolean(),

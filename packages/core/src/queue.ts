@@ -9,6 +9,12 @@ import { z } from 'zod';
 
 const sizeSchema = z.enum(['small', 'medium', 'large', 'oversized']);
 
+/** Read on the thing, or confirmed by the driver. Never a guess. */
+const makeShape = {
+  brand: z.string().max(60).optional(),
+  model: z.string().max(80).optional(),
+};
+
 export const intakeOpSchema = z.object({
   kind: z.literal('intake'),
   itemId: z.uuid(),
@@ -43,6 +49,7 @@ export const doorScanOpSchema = z.object({
   labelCode: z.string().min(1),
   title: z.string().max(120).optional(),
   size: sizeSchema.optional(),
+  ...makeShape,
 });
 
 /** At a customer's door: everything on a list goes into one bin. */
@@ -52,7 +59,14 @@ export const loadBinOpSchema = z.object({
   pickupId: z.uuid(),
   binCode: z.string().min(1),
   things: z
-    .array(z.object({ id: z.uuid(), title: z.string().min(1).max(120), size: sizeSchema }))
+    .array(
+      z.object({
+        id: z.uuid(),
+        title: z.string().min(1).max(120),
+        size: sizeSchema,
+        ...makeShape,
+      }),
+    )
     .min(1)
     .max(100),
 });

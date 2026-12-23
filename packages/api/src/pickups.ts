@@ -72,6 +72,9 @@ const pickupItemSchema = z.object({
   title: z.string().nullable(),
   status: z.string(),
   size_category: sizeSchema.nullable(),
+  // Missing in a list this phone kept from before.
+  brand: z.string().nullish(),
+  model: z.string().nullish(),
   label: z.object({ code: z.string() }).nullable(),
   photos: z.array(z.object({ storage_path: z.string(), kind: z.string() })),
 });
@@ -100,7 +103,7 @@ export const pickupSchema = z.object({
 export type Pickup = z.infer<typeof pickupSchema>;
 
 const PICKUP_SELECT =
-  'id, site_id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(load:pickup_loads(bin_name), item:items(id, title, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
+  'id, site_id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(load:pickup_loads(bin_name), item:items(id, title, brand, model, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
 const ADMIN_PICKUP_SELECT = `${PICKUP_SELECT}, driver:profiles!pickups_driver_id_fkey(full_name)`;
 
 /** The customer's booked pickup, if any. */
@@ -250,6 +253,22 @@ export async function renamePickupThing(
 /** Back out of its bin, or off its label: still on the list, not picked up. */
 export async function takeOutThing(db: StorageClient, pickupId: string, itemId: string) {
   const { error } = await db.rpc('take_out_thing', { p_pickup_id: pickupId, p_item_id: itemId });
+  if (error) fail(error);
+}
+
+/** Who made it and which model it is. Empty empties it. */
+export async function setPickupThingMake(
+  db: StorageClient,
+  pickupId: string,
+  itemId: string,
+  make: { brand: string; model: string },
+) {
+  const { error } = await db.rpc('set_pickup_thing_make', {
+    p_pickup_id: pickupId,
+    p_item_id: itemId,
+    p_brand: make.brand,
+    p_model: make.model,
+  });
   if (error) fail(error);
 }
 

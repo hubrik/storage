@@ -116,6 +116,18 @@ export async function sendQueueOp(
           p_size: op.size,
         });
         if (error) return classify(status, error.message, error.code);
+        if (op.brand || op.model) {
+          const make = await db.rpc('set_pickup_thing_make', {
+            p_pickup_id: op.pickupId,
+            p_item_id: op.itemId,
+            // Null leaves what is there; the generated types cannot say so.
+            p_brand: (op.brand ?? null) as string,
+            p_model: (op.model ?? null) as string,
+          });
+          // The scan counts either way: only a lost signal is worth another try.
+          const sent = make.error && classify(make.status, make.error.message, make.error.code);
+          if (sent && !sent.ok && sent.retry) return sent;
+        }
         return { ok: true };
       }
       case 'load_bin': {

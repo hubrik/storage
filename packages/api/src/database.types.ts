@@ -552,6 +552,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -576,6 +577,7 @@ export type Database = {
           list_price?: number | null;
           listed_at?: string | null;
           location_id?: string | null;
+          model?: string | null;
           owner_id: string;
           removed_at?: string | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
@@ -599,6 +601,7 @@ export type Database = {
           list_price?: number | null;
           listed_at?: string | null;
           location_id?: string | null;
+          model?: string | null;
           owner_id?: string;
           removed_at?: string | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
@@ -2344,6 +2347,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           listed_at: string | null;
+          model: string | null;
           photos: string[];
           pickup_city: string | null;
           price: number | null;
@@ -2628,6 +2632,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -2915,6 +2920,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -2953,6 +2959,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3044,6 +3051,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3109,6 +3117,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3142,6 +3151,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3174,6 +3184,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3317,6 +3328,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3393,6 +3405,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3425,6 +3438,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3458,6 +3472,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3767,6 +3782,7 @@ export type Database = {
           p_description: string;
           p_height_cm: number;
           p_item_id: string;
+          p_model?: string;
           p_title: string;
           p_width_cm: number;
         };
@@ -3785,6 +3801,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3827,6 +3844,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3875,6 +3893,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -3925,12 +3944,16 @@ export type Database = {
         Returns: undefined;
       };
       set_my_item_kind: {
-        Args: { p_brand: string; p_category: string; p_item_id: string };
+        Args: { p_brand: string; p_category: string; p_item_id: string; p_model?: string };
         Returns: undefined;
       };
       set_my_main_photo: { Args: { p_item_id: string; p_photo_id: string }; Returns: undefined };
       set_payout_account: {
         Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
+        Returns: undefined;
+      };
+      set_pickup_thing_make: {
+        Args: { p_brand: string; p_item_id: string; p_model: string; p_pickup_id: string };
         Returns: undefined;
       };
       set_staff_job: {
@@ -4034,6 +4057,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
@@ -4066,6 +4090,7 @@ export type Database = {
           list_price: number | null;
           listed_at: string | null;
           location_id: string | null;
+          model: string | null;
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;

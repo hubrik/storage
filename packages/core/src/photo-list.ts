@@ -42,10 +42,21 @@ export function cropFor(
   return { originX: left, originY: top, width: right - left, height: bottom - top };
 }
 
+export type Make = { brand?: string; model?: string };
+
+/** "Black Diamond Camalot C4", or nothing. */
+export const makeText = (make: Make | undefined) =>
+  [make?.brand, make?.model].filter(Boolean).join(' ');
+
 export type ListedThing = {
   id: string;
   title: string;
   size: SizeCategory;
+  /** Read on it, or confirmed by the driver. */
+  brand?: string;
+  model?: string;
+  /** Recognised, not read. Saved only when the driver says it is right. */
+  maybe?: Make;
   /** Ticked: it goes in the bin. */
   taking: boolean;
 };
