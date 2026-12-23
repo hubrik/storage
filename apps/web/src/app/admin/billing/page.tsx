@@ -248,7 +248,8 @@ export default async function BillingPage({
             <ul className="mt-2 flex flex-col gap-1">
               {decided.map((p) => (
                 <li key={p.id}>
-                  {p.customer?.full_name ?? 'Customer'}: {formatCents(p.amount)}, {p.status}
+                  {p.customer?.full_name ?? p.customer?.email ?? 'Customer'}:{' '}
+                  {formatCents(p.amount)}, {p.status}
                   {p.note ? ` (${p.note})` : ''}
                 </li>
               ))}
@@ -271,8 +272,9 @@ export default async function BillingPage({
           <ul className="flex flex-col gap-1 text-sm">
             {adjustments.map((a) => (
               <li key={a.id}>
-                {a.customer?.full_name ?? 'Customer'}: {a.amount < 0 ? 'credit' : 'charge'}{' '}
-                {formatCents(Math.abs(a.amount))}, {a.description}
+                {a.customer?.full_name ?? a.customer?.email ?? 'Customer'}:{' '}
+                {a.amount < 0 ? 'credit' : 'charge'} {formatCents(Math.abs(a.amount))},{' '}
+                {a.description}
               </li>
             ))}
           </ul>

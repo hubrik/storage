@@ -3,6 +3,8 @@ import { sellItem, withdrawItem } from '@storage/api';
 import { axe, openApp as signIn, smallTargets } from './helpers';
 import { asJordan, putInShop } from './jordan';
 
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+
 test('Maya sees her own things, finds them by typing; the screens pass contrast and target-size checks', async ({
   page,
 }) => {
@@ -167,6 +169,40 @@ test('money: this month, card, money from sales and past bills', async ({ page }
   await expect(page.getByRole('heading', { name: 'Past bills' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+});
+
+test('money: a payout that fails says so right under its button', async ({ page }) => {
+  await page.route('**/rest/v1/rpc/payout_summary*', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cors,
+      json: {
+        credit: 3200,
+        owed: 0,
+        payable: 3200,
+        pending_credit: 0,
+        next_available_at: null,
+        minimum: 2500,
+        bank_ready: false,
+        open_request: null,
+      },
+    }),
+  );
+  const said = 'Could not open the bank account page. Try again in a minute.';
+  await page.route('**/functions/v1/payout-onboarding', (route) =>
+    route.fulfill({ status: 502, headers: cors, json: { error: said } }),
+  );
+  await signIn(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  const button = page.getByRole('button', { name: 'Add your bank account' });
+  await button.click();
+  const message = page.getByRole('alert').filter({ hasText: said });
+  await expect(message).toBeInViewport();
+  const [b, m] = [await button.boundingBox(), await message.boundingBox()];
+  const gap = m!.y - (b!.y + b!.height);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(24);
+  expect(await axe(page)).toEqual([]);
 });
 
 test('shop: things other customers sell, never your own', async ({ page }) => {

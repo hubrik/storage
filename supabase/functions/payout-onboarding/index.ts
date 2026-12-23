@@ -71,12 +71,12 @@ serve('payout-onboarding', async (req) => {
     if (saved.error) throw new Error(saved.error.message);
     if (ready) return json({ ready: true });
 
+    // Stripe works out which configurations to onboard; naming them is an error since 2026-09-30.
     const link = (await stripe.v2.core.accountLinks.create({
       account: accountId,
       use_case: {
         type: 'account_onboarding',
         account_onboarding: {
-          configurations: ['recipient'],
           refresh_url: returnUrl('payouts', 'retry'),
           return_url: returnUrl('payouts', 'done'),
         },

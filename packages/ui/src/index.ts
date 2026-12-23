@@ -25,6 +25,7 @@ export const colors = {
   soldGrey: '#4A4F4C',
   soldTint: '#ECEBE6',
   danger: '#A3271F',
+  dangerTint: '#FBE9E7',
 } as const;
 
 export const fonts = {
