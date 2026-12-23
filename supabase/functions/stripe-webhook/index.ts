@@ -24,6 +24,12 @@ async function cardSaved(stripe: Stripe, db: Db, session: Stripe.Checkout.Sessio
   });
   const pm = setupIntent.payment_method;
   if (!pm || typeof pm === 'string') throw new Error('The setup gave no card');
+  // The card page takes only cards. Anything else would be charged but look like no card in the
+  // app, so keep the card already on file. Not an error: a retry would bring the same thing.
+  if (!pm.card) {
+    console.error('stripe-webhook: a setup saved something other than a card', pm.type);
+    return;
+  }
   // Future bills use this card.
   await stripe.customers.update(customerId, {
     invoice_settings: { default_payment_method: pm.id },
@@ -31,8 +37,8 @@ async function cardSaved(stripe: Stripe, db: Db, session: Stripe.Checkout.Sessio
   await rpc(db, 'save_card', {
     p_stripe_customer_id: customerId,
     p_payment_method_id: pm.id,
-    p_brand: pm.card?.brand ?? pm.type,
-    p_last4: pm.card?.last4 ?? '',
+    p_brand: pm.card.brand,
+    p_last4: pm.card.last4,
   });
 }
 

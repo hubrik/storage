@@ -85,6 +85,11 @@ describe('billing with Stripe (stand-in)', () => {
     const sessionCall = stripe.callsTo('POST', '/v1/checkout/sessions').at(-1)!;
     expect(sessionCall.body.mode).toBe('setup');
     expect(sessionCall.body.currency).toBe('cad');
+    // Only a card, and no Link: Stripe can offer Link even when only cards are allowed.
+    expect(sessionCall.body['allowed_payment_method_types[0]']).toBe('card');
+    expect(sessionCall.body['allowed_payment_method_types[1]']).toBeUndefined();
+    expect(sessionCall.body['wallet_options[link][display]']).toBe('never');
+    // Removed from Stripe's API in 2026-09-30.
     expect(Object.keys(sessionCall.body).some((k) => k.startsWith('payment_method_types'))).toBe(
       false,
     );
@@ -114,6 +119,16 @@ describe('billing with Stripe (stand-in)', () => {
     expect(await getMyCard(ann.db, ann.id)).toEqual({ brand: 'visa', last4: '4242' });
     expect((await sendWebhook(completed)).body.duplicate).toBe(true);
     expect((await sendWebhook(completed, 'whsec_wrong')).status).toBe(400);
+
+    // A setup that saved something other than a card leaves the card on file alone.
+    stripe.nextCard = 'link';
+    await startCardSetup(ann.db);
+    const notACard = structuredClone(completed);
+    notACard.id = `evt_${randomUUID()}`;
+    notACard.data.object.setup_intent = stripe.lastSetupIntent;
+    expect((await sendWebhook(notACard)).status).toBe(200);
+    expect(await getMyCard(ann.db, ann.id)).toEqual({ brand: 'visa', last4: '4242' });
+    stripe.nextCard = 'visa';
 
     // Last month's statement: a whole month of one bin.
     const admin = await signedIn('admin@storage.test');

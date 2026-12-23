@@ -48,6 +48,10 @@ serve('billing-card', async (req) => {
       mode: 'setup',
       currency: 'cad',
       customer: customerId,
+      // Bills are charged to a card, and Money shows its last four digits. Link has to be hidden
+      // on its own: Stripe can offer it wherever cards are taken, and it saves no card digits.
+      allowed_payment_method_types: ['card'],
+      wallet_options: { link: { display: 'never' } },
       success_url: returnUrl('card', 'saved'),
       cancel_url: returnUrl('card', 'cancelled'),
       metadata: { profile_id: profile.id },
