@@ -3,6 +3,7 @@ import { colors, radii } from '@storage/ui';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Logo } from '@/components/logo';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
@@ -10,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 
 const STEPS = [
   {
-    title: 'Welcome to Storage.ai',
+    title: 'Welcome to STOR.iST',
     points: [
       'Book a pickup and list what we are collecting. A driver comes to your door.',
       'We label and photograph everything, and keep it safe in our storage.',
@@ -61,6 +62,7 @@ export default function Welcome() {
         <Text style={styles.progress} accessibilityLabel={`Step ${step + 1} of ${STEPS.length}`}>
           {step + 1} of {STEPS.length}
         </Text>
+        {step === 0 && <Logo width={160} decorative />}
         <Heading>{current.title}</Heading>
         <View style={styles.card}>
           {current.points.map((p) => (

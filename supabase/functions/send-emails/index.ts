@@ -17,7 +17,7 @@ type Email = {
 };
 
 const FROM_EMAIL = Deno.env.get('EMAIL_FROM') ?? 'shop@storage.test';
-const FROM_NAME = 'Storage.ai';
+const FROM_NAME = 'STOR.iST';
 
 async function send(email: Email, text: string): Promise<void> {
   const url = requireEnv('EMAIL_API_URL');

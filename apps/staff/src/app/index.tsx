@@ -2,7 +2,8 @@ import { ROLE_LABELS, isStaffRole, roleSchema } from '@storage/core';
 import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Body, Button, Heading, Screen } from '@/components/primitives';
+import { Logo } from '@/components/logo';
+import { Body, Button, Screen } from '@/components/primitives';
 import { SyncBanner } from '@/components/sync-banner';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -17,14 +18,12 @@ export default function Home() {
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <Screen>
-          <Heading>Storage.ai Staff</Heading>
+          <Logo label="STOR.iST Staff" />
           <Body muted>
             {profile?.full_name ?? session?.user.email} · {role ? ROLE_LABELS[role] : '…'}
           </Body>
           {role && !isStaffRole(role) && (
-            <Body>
-              This app is for the Storage.ai team. Use the Storage.ai app to see your things.
-            </Body>
+            <Body>This app is for the STOR.iST team. Use the STOR.iST app to see your things.</Body>
           )}
           {canDrive && <SyncBanner />}
           {role === 'driver' && (

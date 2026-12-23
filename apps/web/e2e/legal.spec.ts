@@ -31,11 +31,9 @@ test('visitors can read the agreement and privacy policy, and see how to delete 
   await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
 
   await page.getByRole('link', { name: 'Delete your account' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Delete your Storage.ai account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Delete your STOR.iST account' })).toBeVisible();
   // An address with no account gets the same answer as one that has it.
-  await page
-    .getByLabel('The email you use for Storage.ai')
-    .fill(`nobody-${Date.now()}@storage.test`);
+  await page.getByLabel('The email you use for STOR.iST').fill(`nobody-${Date.now()}@storage.test`);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await expect(page.getByLabel('6-digit code')).toBeVisible();
 });

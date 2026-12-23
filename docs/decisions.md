@@ -354,6 +354,15 @@ Accepted for the pilot, not changed:
 - **"Stored over 6 months"** counts from the day the thing was added, because nothing records when someone last looked at or used it.
 - **Photos first, then the view and order used last,** kept on the phone.
 
+## The name and the logo (December 2026)
+
+- **The app is called STOR.iST.** In text it is written STOR.iST. The logo is drawn with a capital I and is never typed.
+- **The logo is path data in `packages/ui/src/logo.ts`,** so the website, both apps and the label PDF draw the same shapes. The customer app's icon is a white box on orange, the staff app's an orange box on black, so a phone with both shows which is which.
+- **Labels carry the logo up the left edge,** outside the blank margin the QR code needs, in black. Labels already printed still work.
+- **Colours and fonts have not changed.** Only the icons and splash screens use the logo's orange.
+- **The legal documents got a new version each,** because a published version never changes. Customers accept the storage agreement again before their next pickup.
+- **Names people do not see are as they were:** the bundle ids (`ai.storage.*`), Expo slugs and link schemes, package names, the Supabase projects, the sender address and Stripe's integration ids.
+
 ## Money and Shop tabs in the customer app (December 2026)
 
 - **Everything about money is under Money:** this month's bill (moved from Stuff), the card, payouts and past bills (moved from Account). Account keeps contact details, feedback, the agreement, sign out and deleting the account. Emails and messages that said "go to Account" now say Money.

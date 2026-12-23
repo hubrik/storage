@@ -1,4 +1,5 @@
-import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from 'pdf-lib';
+import { logo } from '@storage/ui';
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage, type PDFFont } from 'pdf-lib';
 import QRCode from 'qrcode';
 
 export type LabelLayout = 'thermal' | 'sheet';
@@ -51,7 +52,20 @@ function drawLabel(
     font: bold,
     color: INK,
   });
-  const caption = (label.caption ?? 'Storage.ai').slice(0, 28);
+  // The logo runs up the left edge. A QR code needs four blank cells around it, so it stops there.
+  const logoLength = 0.58 * INCH;
+  const scale = logoLength / logo.width;
+  for (const path of [logo.letters, logo.box]) {
+    page.drawSvgPath(path, {
+      x: qrX - 4 * cell - logo.height * scale,
+      y: qrTop - (qrSize + logoLength) / 2,
+      scale,
+      rotate: degrees(90),
+      color: rgb(0, 0, 0),
+    });
+  }
+  if (!label.caption) return;
+  const caption = label.caption.slice(0, 28);
   const capSize = 8;
   page.drawText(caption, {
     x: x + (LABEL - font.widthOfTextAtSize(caption, capSize)) / 2,
@@ -72,7 +86,7 @@ export async function renderLabelsPdf(
   siteUrl: string,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`Storage.ai labels (${labels.length})`);
+  doc.setTitle(`STOR.iST labels (${labels.length})`);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 

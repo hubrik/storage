@@ -68,7 +68,7 @@ select is(public.buyer_order((select id from ids where k = 'buyer_a')) ->> 'why'
 update public.locations set address = null, city = null, phone = null, email = null where kind = 'site';
 select public.record_storefront_payment('cs_ui3', 'pi_ui3', (select id from ids where k = 'board'), 22000,
   gen_random_uuid(), 'Cy Buyer', 'cy@ui.test', null);
-select ok((select body like '%Pick it up at the Storage.ai unit. Book a collection time here:%' and body not like '%Questions%'
+select ok((select body like '%Pick it up at the STOR.iST unit. Book a collection time here:%' and body not like '%Questions%'
   from public.emails where to_email = 'cy@ui.test'), 'a site without details leaves them out');
 
 -- A Facebook sale: pay at the handover ---------------------------------------------------------

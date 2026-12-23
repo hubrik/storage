@@ -59,7 +59,7 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   await page.getByLabel('6-digit code').fill(await codeFor(email));
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Welcome to Storage.ai' })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Welcome to STOR.iST' })).toBeVisible({
     timeout: 20_000,
   });
   expect(await axe(page)).toEqual([]);
@@ -86,7 +86,7 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   // Once only.
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: 'Welcome to Storage.ai' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Welcome to STOR.iST' })).toHaveCount(0);
 
   // Feedback from Account.
   await page.getByRole('tab', { name: /Account/ }).click();

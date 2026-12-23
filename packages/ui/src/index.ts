@@ -1,3 +1,5 @@
+export { APP_NAME, logo, logoColors } from './logo';
+
 /** Design tokens from the customer mockup. Framework-free so web and native share them. */
 export const colors = {
   green: '#1F6F54',

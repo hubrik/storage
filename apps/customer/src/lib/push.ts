@@ -22,7 +22,7 @@ async function register(): Promise<void> {
   if (Platform.OS === 'web' || !Device.isDevice) return;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Storage.ai',
+      name: 'STOR.iST',
       importance: AndroidImportance.DEFAULT,
     });
   }

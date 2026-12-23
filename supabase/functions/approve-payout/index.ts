@@ -75,7 +75,7 @@ serve('approve-payout', async (req) => {
           currency: 'cad',
           destination: accountId,
           transfer_group: transferGroup,
-          description: 'Storage.ai sales credit',
+          description: 'STOR.iST sales credit',
           metadata: { payout_id: payoutId },
         },
         { idempotencyKey: transferGroup },

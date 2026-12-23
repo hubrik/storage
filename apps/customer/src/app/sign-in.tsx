@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LegalButton } from '@/components/legal-button';
-import { Body, Button, ErrorText, Field, Heading, Screen } from '@/components/primitives';
+import { Logo } from '@/components/logo';
+import { Body, Button, ErrorText, Field, Screen } from '@/components/primitives';
 import { supabase } from '@/lib/supabase';
 
 export default function SignIn() {
@@ -48,7 +49,7 @@ export default function SignIn() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Screen>
-          <Heading>Storage.ai</Heading>
+          <Logo />
           {!sent ? (
             <>
               <Body muted>Sign in with your email. We will send you a 6-digit code.</Body>

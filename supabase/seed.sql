@@ -130,7 +130,7 @@ update public.settings set minimum_price_cents = 100, card_required = false;
 
 -- Seeded customers have accepted the storage agreement (tested in 20_agreement_and_accounts.test.sql).
 insert into public.agreement_acceptances (customer_id, version)
-select id, 1 from public.profiles where role = 'customer';
+select id, private.current_agreement() from public.profiles where role = 'customer';
 
 -- Phase 4: collection times over the next week, and a booked pickup for Jordan on the next pickup day.
 insert into public.collection_windows (site_id, starts_at, ends_at, capacity)

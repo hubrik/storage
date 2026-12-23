@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Storage.ai Staff",
+    "name": "STOR.iST Staff",
     "slug": "storage-staff",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,12 +8,11 @@
     "scheme": "storage-staff",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "ai.storage.staff"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F6F5F1",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -31,15 +30,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1B1F1D",
+          "backgroundColor": "#000000",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 96
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "The camera reads Storage.ai labels and takes item photos.",
+          "cameraPermission": "The camera reads STOR.iST labels and takes item photos.",
           "recordAudioAndroid": false
         }
       ],

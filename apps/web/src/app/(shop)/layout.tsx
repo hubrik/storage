@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { Logo } from '@/components/logo';
 import { FooterReturns } from './returns';
 import { SearchBox, SearchBoxWithWords } from './search-box';
 
@@ -14,8 +15,8 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
       </a>
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 px-5 py-2">
-          <Link href="/" className="flex min-h-11 items-center font-display text-xl font-bold">
-            Storage.ai shop
+          <Link href="/" className="flex min-h-11 items-center">
+            <Logo className="h-7 w-auto" label="STOR.iST shop" />
           </Link>
           <div className="order-last w-full pb-2 lg:order-none lg:w-auto lg:flex-1 lg:pb-0">
             <Suspense fallback={<SearchBox />}>
@@ -40,7 +41,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <Suspense>
           <FooterReturns />
         </Suspense>
-        <nav aria-label="About Storage.ai" className="mt-3 flex flex-wrap gap-x-5">
+        <nav aria-label="About STOR.iST" className="mt-3 flex flex-wrap gap-x-5">
           {[
             { href: '/about', label: 'How it works' },
             { href: '/returns', label: 'Returns' },
