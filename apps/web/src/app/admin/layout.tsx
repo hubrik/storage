@@ -15,8 +15,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </Link>
         <div className="flex items-center gap-4 text-sm">
           <span>
-            {profile.full_name ?? profile.email} ·{' '}
-            <span className="text-muted">{ROLE_LABELS[role]}</span>
+            {role === 'admin' ? (
+              <Link href={`/admin/staff/${profile.id}`} className="underline">
+                {profile.full_name ?? profile.email}
+              </Link>
+            ) : (
+              (profile.full_name ?? profile.email)
+            )}{' '}
+            · <span className="text-muted">{ROLE_LABELS[role]}</span>
           </span>
           <form action={signOutAction}>
             <button type="submit" className="min-h-10 rounded-lg border border-line-strong px-3">
@@ -25,7 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </form>
         </div>
       </header>
-      <AdminNav />
+      <AdminNav isAdmin={role === 'admin'} />
       <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
     </div>
   );

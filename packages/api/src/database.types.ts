@@ -920,7 +920,7 @@ export type Database = {
           parent_id: string | null;
           phone: string | null;
           pickup_notice_days: number | null;
-          pickup_weekday: number | null;
+          pickup_weekdays: number[];
           timezone: string | null;
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
@@ -938,7 +938,7 @@ export type Database = {
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
-          pickup_weekday?: number | null;
+          pickup_weekdays?: number[];
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
@@ -955,7 +955,7 @@ export type Database = {
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
-          pickup_weekday?: number | null;
+          pickup_weekdays?: number[];
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
@@ -1347,6 +1347,7 @@ export type Database = {
       pickups: {
         Row: {
           address: string;
+          collected_by: string | null;
           collected_count: number | null;
           created_at: string;
           customer_id: string;
@@ -1363,6 +1364,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address: string;
+          collected_by?: string | null;
           collected_count?: number | null;
           created_at?: string;
           customer_id: string;
@@ -1378,6 +1380,7 @@ export type Database = {
         };
         Update: {
           address?: string;
+          collected_by?: string | null;
           collected_count?: number | null;
           created_at?: string;
           customer_id?: string;
@@ -1392,6 +1395,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'pickups_collected_by_fkey';
+            columns: ['collected_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'pickups_customer_id_fkey';
             columns: ['customer_id'];
@@ -1816,6 +1826,197 @@ export type Database = {
         };
         Relationships: [];
       };
+      staff_members: {
+        Row: {
+          address: string | null;
+          created_at: string;
+          emergency_name: string | null;
+          emergency_phone: string | null;
+          ended_on: string | null;
+          profile_id: string;
+          site_id: string | null;
+          started_on: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          created_at?: string;
+          emergency_name?: string | null;
+          emergency_phone?: string | null;
+          ended_on?: string | null;
+          profile_id: string;
+          site_id?: string | null;
+          started_on?: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          created_at?: string;
+          emergency_name?: string | null;
+          emergency_phone?: string | null;
+          ended_on?: string | null;
+          profile_id?: string;
+          site_id?: string | null;
+          started_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'staff_members_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'staff_members_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'staff_members_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      staff_pay: {
+        Row: {
+          adjustment: number;
+          adjustment_note: string | null;
+          fixed_amount: number;
+          hours_amount: number;
+          id: string;
+          minutes: number;
+          paid_at: string;
+          period_end: string;
+          period_start: string;
+          pickups: number;
+          pickups_amount: number;
+          profile_id: string;
+          total: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          adjustment?: number;
+          adjustment_note?: string | null;
+          fixed_amount: number;
+          hours_amount: number;
+          id?: string;
+          minutes: number;
+          paid_at?: string;
+          period_end: string;
+          period_start: string;
+          pickups: number;
+          pickups_amount: number;
+          profile_id: string;
+          total?: never;
+        };
+        Update: {
+          adjustment?: number;
+          adjustment_note?: string | null;
+          fixed_amount?: number;
+          hours_amount?: number;
+          id?: string;
+          minutes?: number;
+          paid_at?: string;
+          period_end?: string;
+          period_start?: string;
+          pickups?: number;
+          pickups_amount?: number;
+          profile_id?: string;
+          total?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'staff_pay_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff_members';
+            referencedColumns: ['profile_id'];
+          },
+        ];
+      };
+      staff_pay_rates: {
+        Row: {
+          created_at: string;
+          effective_from: string;
+          hourly_cents: number;
+          per_period_cents: number;
+          per_pickup_cents: number;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          effective_from: string;
+          hourly_cents?: number;
+          per_period_cents?: number;
+          per_pickup_cents?: number;
+          profile_id: string;
+        };
+        Update: {
+          created_at?: string;
+          effective_from?: string;
+          hourly_cents?: number;
+          per_period_cents?: number;
+          per_pickup_cents?: number;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'staff_pay_rates_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff_members';
+            referencedColumns: ['profile_id'];
+          },
+        ];
+      };
+      staff_shifts: {
+        Row: {
+          break_minutes: number;
+          changed_at: string | null;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          profile_id: string;
+          started_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          break_minutes?: number;
+          changed_at?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          profile_id: string;
+          started_at?: string;
+        };
+        Update: {
+          break_minutes?: number;
+          changed_at?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          profile_id?: string;
+          started_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'staff_shifts_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff_members';
+            referencedColumns: ['profile_id'];
+          },
+        ];
+      };
       statement_entries: {
         Row: {
           entry_id: string;
@@ -2235,6 +2436,7 @@ export type Database = {
         Args: { p_driver_id: string; p_pickup_id: string };
         Returns: {
           address: string;
+          collected_by: string | null;
           collected_count: number | null;
           created_at: string;
           customer_id: string;
@@ -2336,6 +2538,7 @@ export type Database = {
         };
         Returns: {
           address: string;
+          collected_by: string | null;
           collected_count: number | null;
           created_at: string;
           customer_id: string;
@@ -2456,6 +2659,7 @@ export type Database = {
         Args: { p_pickup_id: string };
         Returns: {
           address: string;
+          collected_by: string | null;
           collected_count: number | null;
           created_at: string;
           customer_id: string;
@@ -2551,6 +2755,42 @@ export type Database = {
           stripe_payment_method_id: string;
         }[];
       };
+      clock_in: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          break_minutes: number;
+          changed_at: string | null;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          profile_id: string;
+          started_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'staff_shifts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      clock_out: {
+        Args: { p_break_minutes?: number };
+        Returns: {
+          break_minutes: number;
+          changed_at: string | null;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          profile_id: string;
+          started_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'staff_shifts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       collection_slots: {
         Args: { p_item_id: string };
         Returns: {
@@ -2599,6 +2839,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      delete_staff_shift: { Args: { p_id: string }; Returns: undefined };
       describe_my_item: {
         Args: {
           p_brand: string;
@@ -3263,6 +3504,16 @@ export type Database = {
         Args: { p_amount: number; p_payment_intent_id: string; p_refund_id: string };
         Returns: boolean;
       };
+      record_staff_pay: {
+        Args: {
+          p_adjustment: number;
+          p_note: string;
+          p_period_start: string;
+          p_profile_id: string;
+          p_seen: number;
+        };
+        Returns: undefined;
+      };
       record_statement_failure: {
         Args: {
           p_attempt?: number;
@@ -3370,6 +3621,7 @@ export type Database = {
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       reject_payout: { Args: { p_note: string; p_payout_id: string }; Returns: undefined };
       remove_email: { Args: { p_email: string }; Returns: undefined };
+      remove_staff: { Args: { p_profile_id: string }; Returns: undefined };
       request_email_code: { Args: { p_email: string }; Returns: undefined };
       request_payout: {
         Args: { p_payout_id: string };
@@ -3478,6 +3730,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      save_staff_shift: {
+        Args: {
+          p_break_minutes: number;
+          p_ended_at: string;
+          p_id: string;
+          p_profile_id: string;
+          p_started_at: string;
+        };
+        Returns: undefined;
+      };
       scan_item_into_bin: {
         Args: { p_bin_code: string; p_item_id: string };
         Returns: {
@@ -3582,7 +3844,7 @@ export type Database = {
           city: string;
           id: string;
           name: string;
-          pickup_weekday: number;
+          pickup_weekdays: number[];
           timezone: string;
         }[];
       };
@@ -3597,6 +3859,25 @@ export type Database = {
       set_my_main_photo: { Args: { p_item_id: string; p_photo_id: string }; Returns: undefined };
       set_payout_account: {
         Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
+        Returns: undefined;
+      };
+      set_staff_job: {
+        Args: {
+          p_profile_id: string;
+          p_role: Database['public']['Enums']['user_role'];
+          p_site_id: string;
+          p_started_on: string;
+        };
+        Returns: undefined;
+      };
+      set_staff_pay_rate: {
+        Args: {
+          p_from: string;
+          p_hourly: number;
+          p_per_period: number;
+          p_per_pickup: number;
+          p_profile_id: string;
+        };
         Returns: undefined;
       };
       set_stripe_customer: {
@@ -3634,6 +3915,7 @@ export type Database = {
         Args: { p_count: number; p_name: string; p_pickup_id: string };
         Returns: {
           address: string;
+          collected_by: string | null;
           collected_count: number | null;
           created_at: string;
           customer_id: string;
@@ -3654,8 +3936,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      staff_activity: {
+        Args: { p_from: string; p_profile_id: string; p_to: string };
+        Returns: Json;
+      };
+      staff_pay_period: { Args: { p_on?: string; p_profile_id: string }; Returns: Json };
       statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
       stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
+      undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
         Returns: {

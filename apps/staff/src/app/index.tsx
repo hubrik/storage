@@ -2,6 +2,7 @@ import { ROLE_LABELS, isStaffRole, roleSchema } from '@storage/core';
 import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ClockCard } from '@/components/clock-card';
 import { Logo } from '@/components/logo';
 import { Body, Button, Screen } from '@/components/primitives';
 import { SyncBanner } from '@/components/sync-banner';
@@ -26,6 +27,7 @@ export default function Home() {
             <Body>This app is for the STOR.iST team. Use the STOR.iST app to see your things.</Body>
           )}
           {canDrive && <SyncBanner />}
+          {canDrive && profile && <ClockCard profileId={profile.id} />}
           {role === 'driver' && (
             <Button label="Today's pickups" variant="go" onPress={() => router.push('/pickups')} />
           )}
@@ -51,6 +53,13 @@ export default function Home() {
                 onPress={() => router.push('/lookup')}
               />
             </>
+          )}
+          {canDrive && (
+            <Button
+              label="My account"
+              variant="secondary"
+              onPress={() => router.push('/account')}
+            />
           )}
           <Button
             label="Sign out"

@@ -40,7 +40,7 @@ select ok((select count(*) from public.locations where kind = 'bin') = 40, 'staf
 
 -- Admin
 select tests.act_as(:admin);
-select lives_ok($$ select public.set_user_role('00000000-0000-4000-a000-000000000012', 'driver') $$,
+select lives_ok($$ select public.set_user_role('00000000-0000-4000-a000-000000000002', 'driver') $$,
   'an admin can change a role');
 
 -- Anonymous

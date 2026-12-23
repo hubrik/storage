@@ -7,7 +7,7 @@ const site = (id: string, name: string, city: string | null): Site => ({
   city,
   address: null,
   timezone: 'America/Vancouver',
-  pickup_weekday: 6,
+  pickup_weekdays: [6],
 });
 
 describe('siteLabel', () => {

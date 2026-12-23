@@ -115,6 +115,22 @@ export async function getMyOpenPickup(db: StorageClient, userId: string): Promis
   return data ? pickupSchema.parse(data) : null;
 }
 
+/** Where we last came for this customer's things, to save typing it again. */
+export async function getLastPickupAddress(
+  db: StorageClient,
+  userId: string,
+): Promise<string | null> {
+  const { data, error } = await db
+    .from('pickups')
+    .select('address')
+    .eq('customer_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) fail(error);
+  return data?.address ?? null;
+}
+
 // ---------------------------------------------------------------------------
 // Customer: collection
 // ---------------------------------------------------------------------------

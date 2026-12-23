@@ -75,8 +75,9 @@ Accepted for the pilot, not changed:
 
 ## Phase 4: Pickups and collection
 
-- **Pickup day is set per site.** `locations.pickup_weekday` (0 = Sunday … 6 = Saturday) and `locations.pickup_notice_days` (how far ahead to book); see "Several sites and cities". The app offers the next four pickup days. One open pickup per customer at a time; a customer with more to send cancels and rebooks, or the driver adds things at the door.
+- **Pickup days are set per site.** `locations.pickup_weekdays` (one or more, 0 = Sunday … 6 = Saturday) and `locations.pickup_notice_days` (how far ahead to book); see "Several sites and cities". The app offers the next four pickup days, or the next eight for a site with several a week. One open pickup per customer at a time; a customer with more to send cancels and rebooks, or the driver adds things at the door.
 - **Booking a pickup creates the items** as `expected`, with ids chosen on the phone, so sending it twice changes nothing. The customer can add photos (`customer_pre`) once booked. Cancelling a pickup leaves its things `expected` ("Awaiting pickup"), because the status table has no way back from `expected`; they can go on the next pickup.
+- **Customers tap what they have instead of typing a list.** `PICKUP_CHOICES` in `packages/core` holds the kinds; each one counted becomes one `expected` thing, so the driver can label each. A rough count is fine: extra ones are added at the door, and ones not handed over stay "Awaiting pickup" and are counted again on the next booking. A size is set only where the kind settles it. The last pickup's address is filled in.
 - **At the door** the driver puts a new label on each thing, scans it and takes a verification photo (`door_scan`, photo kind `door_verification`). That binds the label and moves the thing to `in_transit`. A thing the customer forgot to list is added at the door with a name and size. The customer then confirms the count on the driver's phone (`sign_off_pickup`): the count must equal the things scanned, and anything not scanned stays "Awaiting pickup". Door scans, photos and sign-off go through the staff app's offline queue, in that order. Drivers see only the pickups given to them, and the things, photos and customer names on those.
 - **Labels can be typed.** Every scanner in the staff app has "Type the code instead", for torn or wet labels. The code form replaces the camera at the top of the screen, because the phone's keyboard covers anything below it. The binding logic moved to `private.bind_label_internal` so a driver's door scan can bind without the staff check; `bind_label` keeps it.
 - **Only a scan into a bin or spot stores a thing.** `receive_item` (bin or spot label, then the thing's label) is the only way from `in_transit` to `stored`; it reuses `move_item`, so rentals open as at intake. Sign-off does not store anything.
@@ -296,7 +297,7 @@ Accepted for the pilot, not changed:
 
 ## Several sites and cities (December 2026)
 
-- **A site opens when it has a time zone.** Until then customers do not see it and it takes no collection times. Its time zone, pickup day, days of notice and eBay location key are in **Back office → Locations**. No pickup day means no pickups. Nothing is filled in for a new site; the existing one kept Vancouver time, its pickup day and `nelson-unit`.
+- **A site opens when it has a time zone.** Until then customers do not see it and it takes no collection times. Its time zone, pickup days, days of notice and eBay location key are in **Back office → Locations**. No pickup days means no pickups. Nothing is filled in for a new site; the existing one kept Vancouver time, its pickup day and `nelson-unit`.
 - **Collection times and pickups belong to a site** (`site_id`). Owners and buyers are offered only times at the site their thing is at, and the database refuses any other. Staff type times on the clock at the site.
 - **Things can move between sites**, except one with a collection booked: its owner or buyer would come to the wrong place. A thing for sale that moves has its listings sent again, as they name the city. eBay's documentation does not say whether a live listing's inventory location can change, so check that in the sandbox; if eBay refuses, the listing shows the error under **Listings**.
 - **Bills stay on one clock** (`OFFICE_TZ`, America/Vancouver). One bill covers a customer's things at every site, so months cannot start at different times. Back office records (orders, labels, feedback) use it too.
@@ -389,3 +390,14 @@ Accepted for the pilot, not changed:
 - **Each thing keeps its own piece of the photo,** cut out on the phone and saved as a door photo. The owner sees it; the shop never does, because it can show a home. A thing for sale still needs a proper photo.
 - **It is off** (`settings.pickup_photo_lists`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. This is a separate switch from suggestions, because this photo can show the inside of a home, and the driver takes it, not the customer. The draft privacy policy says so. The customer's name and address are never sent. When it is off, or there is no signal, the driver types the list and packs the bin the same way.
 - **The photo is sent at the largest size Claude reads without shrinking it,** so the places it gives match the photo the phone cuts up.
+
+## Staff and staff accounts (December 2026)
+
+- **The role still decides access.** `staff_members` holds the job and personal details, and a trigger on `profiles.role` keeps it in step, so someone removed (their role becomes `customer`) loses every door at once.
+- **A customer cannot also be staff with the same email,** because only the `customer` role is billed. Someone with things or bills here needs another email for work.
+- **Pay is any mix of per hour, per pickup and a fixed amount each period,** each from a date on, because how staff are paid was not decided when this was built.
+- **Pay periods are twice a month** (1st to 15th, 16th to the end), the longest BC's Employment Standards Act allows. All on the Vancouver clock, like the bills.
+- **The app works out pay before overtime, vacation pay, tax and deductions, and never sends money.** Payroll is done elsewhere. Days over 8 hours are pointed out, since BC overtime starts there. Weekly overtime (over 40 hours) is not pointed out.
+- **Recorded pay is a copy of the amounts at that moment,** and its hours and rates are locked until an admin undoes it.
+- **People see only their own hours, pay and work;** admins see everyone's. Work is counted from scans, so it needs nothing extra from staff. `pickups.collected_by` is who did a pickup, which can differ from the driver it was given to.
+- **Clocking in needs a connection,** so the time is the server's and not the phone's.
