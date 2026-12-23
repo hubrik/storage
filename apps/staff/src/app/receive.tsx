@@ -28,9 +28,16 @@ export default function Receive() {
   const [error, setError] = useState<string>();
   const queue = useQueue();
   const feedback = useFeedback();
-  // The thing just finished is often still in front of the camera: leave it alone until the
-  // camera has looked away for a few seconds, or it would ask for the same photo again.
+  // The label just used is often still in front of the camera when the next step starts: leave it
+  // alone until the camera has looked away for a few seconds, or it would be read as a wrong label
+  // for that step, or ask for the same photo again.
   const finished = useRef<{ code: string; at: number } | null>(null);
+
+  function stillInView(code: string) {
+    if (finished.current?.code !== code || Date.now() - finished.current.at >= 5000) return false;
+    finished.current.at = Date.now();
+    return true;
+  }
 
   function store(code: string, name: string) {
     if (!container) return;
@@ -40,9 +47,11 @@ export default function Receive() {
   }
 
   async function onShelf(code: string) {
-    if (!packed) return;
+    if (!packed || stillInView(code)) return;
     setError(undefined);
+    setChecking(true);
     const label = await checkLabel(code);
+    setChecking(false);
     if (code === packed.code || (label && label.target_type !== 'shelf')) {
       feedback.error();
       setError('That is not a shelf.');
@@ -54,6 +63,7 @@ export default function Receive() {
       `Bin ${packed.name} is on ${label?.location_name ?? code}, with ${packed.things} ${packed.things === 1 ? 'thing' : 'things'} in it.`,
     );
     setPacked(undefined);
+    finished.current = { code, at: Date.now() };
   }
 
   function finish(code: string) {
@@ -62,11 +72,7 @@ export default function Receive() {
   }
 
   async function onThing(code: string) {
-    if (!container) return;
-    if (finished.current?.code === code && Date.now() - finished.current.at < 5000) {
-      finished.current.at = Date.now();
-      return;
-    }
+    if (!container || stillInView(code)) return;
     setError(undefined);
     setNote(undefined);
     if (code === container.code) {
@@ -122,7 +128,11 @@ export default function Receive() {
                 {packed.things} {packed.things === 1 ? 'thing' : 'things'} came in it from a pickup.
                 Put the bin on a shelf, then scan the shelf.
               </Body>
-              <Scanner prompt="Scan the shelf" onScan={(code) => void onShelf(code)} />
+              <Scanner
+                prompt="Scan the shelf"
+                paused={checking}
+                onScan={(code) => void onShelf(code)}
+              />
               <Button
                 label="Put other things in it first"
                 variant="secondary"
@@ -140,10 +150,14 @@ export default function Receive() {
               <Body>Scan the bin or floor spot the things go into.</Body>
               <Scanner
                 prompt="Scan a bin or spot"
+                paused={checking}
                 onScan={async (code) => {
+                  if (stillInView(code)) return;
                   setError(undefined);
                   setNote(undefined);
+                  setChecking(true);
                   const label = await checkLabel(code);
+                  setChecking(false);
                   if (
                     label &&
                     (!label.found || (label.target_type !== 'bin' && label.target_type !== 'spot'))
@@ -153,6 +167,7 @@ export default function Receive() {
                     return;
                   }
                   feedback.ok();
+                  finished.current = { code, at: Date.now() };
                   if (label?.arriving) {
                     setPacked({
                       code,

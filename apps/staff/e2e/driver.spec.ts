@@ -275,6 +275,10 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
   await signIn(page, 'staff@storage.test');
   await page.getByRole('button', { name: 'Receive a pickup' }).click();
   await typeCode(page, codes[0]!);
+  // The label just used is often still in view: reading it again is not a mistake.
+  await expect(page.getByText(/^4 things came in it/)).toBeVisible();
+  await typeCode(page, codes[0]!);
+  await expect(page.getByText('That is not a shelf.')).toBeHidden();
   const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
   const { data: label } = await svc
     .from('labels')
@@ -283,6 +287,12 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
     .is('retired_at', null)
     .single();
   await typeCode(page, label!.code as string);
+  const saved = page.getByText(/^Bin .+ is on B1, with 4 things in it\.$/);
+  await expect(saved).toBeVisible();
+  await typeCode(page, label!.code as string);
+  await page.waitForTimeout(1_000);
+  await expect(saved).toBeVisible();
+  await expect(page.getByText('That is not a bin or floor spot.')).toBeHidden();
   await expect
     .poll(
       async () =>
