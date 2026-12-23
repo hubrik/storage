@@ -34,6 +34,15 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
+/** What came of pressing a button, in a box right under it. */
+export function Outcome({ text, ok }: { text: string; ok?: boolean }) {
+  return (
+    <Text accessibilityRole="alert" style={[styles.outcome, ok && styles.outcomeOk]}>
+      {text}
+    </Text>
+  );
+}
+
 export function Button({
   label,
   onPress,
@@ -87,6 +96,23 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
   muted: { color: colors.muted },
   error: { fontSize: 15, color: colors.danger },
+  outcome: {
+    padding: 14,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    backgroundColor: colors.dangerTint,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+    color: colors.danger,
+    overflow: 'hidden',
+  },
+  outcomeOk: {
+    borderColor: colors.green,
+    backgroundColor: colors.greenTint,
+    color: colors.greenDark,
+  },
   label: { fontSize: 14, fontWeight: '600', color: colors.ink },
   input: {
     minHeight: touch.min + 8,
@@ -104,6 +130,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
+    paddingVertical: 10,
   },
   buttonPrimary: { backgroundColor: colors.ink },
   buttonSecondary: {
@@ -111,5 +138,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  buttonText: { fontSize: 16, fontWeight: '600', color: colors.white },
+  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center', color: colors.white },
 });

@@ -21,8 +21,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BillCard } from '@/components/bill-card';
-import { Body, Button, ErrorText, Heading, Screen } from '@/components/primitives';
+import { Body, Button, ErrorText, Heading, Outcome, Screen } from '@/components/primitives';
 import { type } from '@/lib/fonts';
+import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
@@ -57,6 +58,8 @@ function billLine(s: Statement): string {
   return parts.join(', ');
 }
 
+type Result = { of: 'card' | 'payout'; text: string; ok?: boolean };
+
 export default function Money() {
   const userId = useSession().session?.user.id;
   const [bill, setBill] = useState<BillPreview | null>(null);
@@ -65,8 +68,9 @@ export default function Money() {
   const [bills, setBills] = useState<Statement[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<'card' | 'payout' | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // What came of a button, shown under that button.
+  const [outcome, setOutcome] = useState<Result | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -81,8 +85,9 @@ export default function Money() {
       setCard(c);
       setPayouts(p);
       setBills(b);
+      setLoadError(null);
     } catch {
-      setError('Could not load your bill. Pull down to try again.');
+      setLoadError('Could not load your bill. Pull down to try again.');
     }
   }, [userId]);
   useEffect(() => {
@@ -97,19 +102,19 @@ export default function Money() {
 
   async function refresh() {
     setLoading(true);
-    setError(null);
+    setOutcome(null);
     await load();
     setLoading(false);
   }
 
   async function addCard() {
     setBusy('card');
-    setError(null);
+    setOutcome(null);
     try {
       await openStripe(await startCardSetup(supabase));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not open the card page.');
+      setOutcome({ of: 'card', text: plainError(e, 'Could not open the card page.') });
     } finally {
       setBusy(null);
     }
@@ -117,8 +122,7 @@ export default function Money() {
 
   async function payOut() {
     setBusy('payout');
-    setError(null);
-    setNotice(null);
+    setOutcome(null);
     try {
       if (!payouts?.bank_ready) {
         const onboarding = await startPayoutOnboarding(supabase);
@@ -127,28 +131,31 @@ export default function Money() {
           // Back from Stripe: is the bank account ready now?
           const again = await startPayoutOnboarding(supabase);
           if (!again.ready) {
-            setNotice(
-              'Stripe needs a few more details before we can pay you. Tap the button again to finish.',
-            );
+            setOutcome({
+              of: 'payout',
+              text: 'Stripe needs a few more details before we can pay you. Tap the button again to finish.',
+            });
             await load();
             return;
           }
         }
       }
       const { amount } = await requestPayout(supabase, Crypto.randomUUID());
-      setNotice(
-        `Asked for ${formatCents(amount)}. We check payouts every few days and send it to your bank.`,
-      );
+      setOutcome({
+        of: 'payout',
+        text: `Asked for ${formatCents(amount)}. We check payouts every few days and send it to your bank.`,
+        ok: true,
+      });
       await load();
     } catch (e) {
       const hint = e instanceof ActionError ? e.hint : undefined;
-      setError(
-        hint === 'not_available_yet'
-          ? 'That credit is still inside the buyer return window. Try again after it ends.'
-          : e instanceof Error
-            ? e.message
-            : 'Could not ask for a payout.',
-      );
+      setOutcome({
+        of: 'payout',
+        text:
+          hint === 'not_available_yet'
+            ? 'That credit is still inside the buyer return window. Try again after it ends.'
+            : plainError(e, 'Could not ask for a payout.'),
+      });
       await load();
     } finally {
       setBusy(null);
@@ -172,12 +179,7 @@ export default function Money() {
         <Screen>
           <Heading>Money</Heading>
           {bill && <BillCard bill={bill} />}
-          {error && <ErrorText>{error}</ErrorText>}
-          {notice && (
-            <Text accessibilityRole="alert" style={styles.notice}>
-              {notice}
-            </Text>
-          )}
+          {loadError && <ErrorText>{loadError}</ErrorText>}
 
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>
@@ -194,6 +196,7 @@ export default function Money() {
               busy={busy === 'card'}
               onPress={() => void addCard()}
             />
+            {outcome?.of === 'card' && <Outcome text={outcome.text} ok={outcome.ok} />}
           </View>
 
           {payouts && (
@@ -225,7 +228,7 @@ export default function Money() {
                   label={
                     payouts.bank_ready
                       ? `Pay out ${formatCents(payouts.payable)}`
-                      : 'Add your bank account to get paid'
+                      : 'Add your bank account'
                   }
                   busy={busy === 'payout'}
                   onPress={() => void payOut()}
@@ -235,6 +238,7 @@ export default function Money() {
                   You can ask for a payout once {formatCents(payouts.minimum)} is ready.
                 </Body>
               )}
+              {outcome?.of === 'payout' && <Outcome text={outcome.text} ok={outcome.ok} />}
             </View>
           )}
 
@@ -282,5 +286,4 @@ const styles = StyleSheet.create({
   amount: { fontFamily: type.bold, fontSize: 17, color: colors.ink },
   small: { fontFamily: type.body, fontSize: 14, color: colors.muted },
   bill: { gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border },
-  notice: { fontFamily: type.semibold, fontSize: 15, color: colors.green },
 });
