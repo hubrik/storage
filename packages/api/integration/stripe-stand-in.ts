@@ -2,10 +2,12 @@
 // Stripe account. It answers only the calls the functions make, the way Stripe documents them.
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 
-export type Card = 'visa' | 'declined';
-const CARDS: Record<Card, { id: string; last4: string }> = {
+export type Card = 'visa' | 'declined' | 'link';
+/** Link is a wallet: Stripe gives it no card brand or digits. */
+const CARDS: Record<Card, { id: string; last4?: string }> = {
   visa: { id: 'pm_card_visa', last4: '4242' },
   declined: { id: 'pm_card_chargeDeclined', last4: '0002' },
+  link: { id: 'pm_link' },
 };
 
 type Call = { method: string; path: string; body: Record<string, string>; idempotencyKey?: string };
@@ -135,8 +137,9 @@ export class StripeStandIn {
         payment_method: {
           id: card.id,
           object: 'payment_method',
-          type: 'card',
-          card: { brand: 'visa', last4: card.last4 },
+          ...(card.last4
+            ? { type: 'card', card: { brand: 'visa', last4: card.last4 } }
+            : { type: 'link', link: { email: 'link@storage.test' } }),
         },
       });
     }
