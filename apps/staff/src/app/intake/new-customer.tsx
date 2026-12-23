@@ -39,11 +39,7 @@ export default function NewCustomer() {
         params: { customerId: profile.id, name: profile.full_name ?? profile.email ?? '' },
       });
     } catch (e) {
-      setError(
-        e instanceof Error && e.message !== 'Failed to fetch'
-          ? e.message
-          : 'No signal. Adding a customer needs a connection.',
-      );
+      setError(e instanceof Error ? e.message : 'No signal. Adding a customer needs a connection.');
     } finally {
       setBusy(false);
     }

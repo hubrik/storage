@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { QueueOp, SendResult } from '@storage/core';
+import { invoke } from './billing';
 import type { StorageClient } from './client';
 import type { Tables } from './database.types';
 
@@ -43,18 +44,7 @@ const createCustomerResponse = z.object({
 /** Staff add a customer (or find the one with that email). Runs the create-customer edge function. */
 export async function createCustomer(db: StorageClient, input: NewCustomer) {
   const body = newCustomerSchema.parse(input);
-  const { data, error } = await db.functions.invoke('create-customer', { body });
-  if (error) {
-    const context: unknown = (error as { context?: unknown }).context;
-    if (context instanceof Response) {
-      const parsed = z
-        .object({ error: z.string() })
-        .safeParse(await context.json().catch(() => null));
-      if (parsed.success) throw new Error(parsed.data.error);
-    }
-    throw error;
-  }
-  return createCustomerResponse.parse(data);
+  return createCustomerResponse.parse(await invoke(db, 'create-customer', body));
 }
 
 export const PHOTO_BUCKET = 'item-photos';

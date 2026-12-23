@@ -14,6 +14,7 @@ export const GROUPS: { key: 'all' | CustomerGroup; label: string }[] = [
   { key: 'for_sale', label: 'For sale' },
   { key: 'coming_home', label: 'Coming home' },
   { key: 'sold', label: 'Sold' },
+  { key: 'other', label: 'On its way to us' },
 ];
 
 export function placeName(item: Pick<MyItem, 'location'>): string | null {
@@ -29,7 +30,12 @@ export function present(item: MyItem) {
   let meta: string;
   switch (item.status) {
     case 'for_sale':
-      meta = item.list_price != null ? `${formatCents(item.list_price)} · for sale` : 'For sale';
+      meta = [
+        item.list_price != null && formatCents(item.list_price),
+        item.listed_at ? 'for sale' : 'we are checking it',
+      ]
+        .filter(Boolean)
+        .join(' · ');
       break;
     case 'sold':
     case 'handed_over':

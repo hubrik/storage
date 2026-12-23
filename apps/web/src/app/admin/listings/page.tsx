@@ -6,7 +6,7 @@ import {
   siteOf,
   type ListingRow,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { conditionText, formatCents } from '@storage/core';
 import { env } from '@/lib/env';
 import { requireTeam } from '@/lib/auth';
 import { CopyButton, DoneButton, FacebookSaleForm, PostedForm, RetryButton } from './forms';
@@ -131,7 +131,14 @@ export default async function ListingsPage() {
                 <CopyButton text={title(l)} what="title" />
                 <CopyButton text={price.replace('$', '')} what="price" />
                 <CopyButton
-                  text={`${l.item?.description ?? title(l)}${city ? `\n\nPick up in ${city}.` : ''}`}
+                  text={[
+                    l.item?.description ?? title(l),
+                    l.item?.condition &&
+                      `Condition: ${conditionText(l.item.condition, l.item.condition_note)}`,
+                    city && `Pick up in ${city}.`,
+                  ]
+                    .filter(Boolean)
+                    .join('\n\n')}
                   what="description"
                 />
               </div>

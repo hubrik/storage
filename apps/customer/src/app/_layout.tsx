@@ -39,6 +39,7 @@ function RootStack() {
       <Stack.Protected guard={!!session && !needsWelcome && !needsAgreement}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="shop/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
       </Stack.Protected>

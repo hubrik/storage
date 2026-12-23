@@ -135,6 +135,7 @@ export default async function OrdersPage() {
                         <CancelOrderForm orderId={o.id} title={o.item?.title ?? 'item'} />
                       )}
                       {o.status === 'handed_over' &&
+                        o.return_window_ends_at &&
                         new Date(o.return_window_ends_at).getTime() > now && (
                           <CancelOrderForm
                             orderId={o.id}

@@ -7,7 +7,7 @@ function fail(error: { message: string; code?: string; hint?: string | null }): 
   throw new ActionError(error.message, error.code, error.hint ?? undefined);
 }
 
-export const legalKindSchema = z.enum(['agreement', 'privacy']);
+export const legalKindSchema = z.enum(['agreement', 'privacy', 'buyer_terms']);
 export type LegalKind = z.infer<typeof legalKindSchema>;
 
 export const legalDocumentSchema = z.object({

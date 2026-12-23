@@ -1,11 +1,22 @@
-// "Your stuff": the bill and every item, grouped as in the mockup.
-import type { CustomerGroup } from '@storage/core';
+// "Your stuff": everything they own, to search, filter and sort, as photos or as a list.
+import type { Category, MyItem } from '@storage/api';
+import {
+  ALL_STUFF,
+  countStuff,
+  filterStuff,
+  findThings,
+  searchable,
+  sortStuff,
+  STUFF_SORTS,
+  stuffFilterCount,
+  type Searchable,
+  type StuffFacts,
+} from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,136 +25,349 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BillCard } from '@/components/bill-card';
-import { BoxIcon } from '@/components/item-icon';
+import { LineIcon } from '@/components/line-icon';
+import { SearchField } from '@/components/search-field';
+import { NothingFound, NothingStored, StuffLoading } from '@/components/stuff-empty';
+import { SortSheet, StuffFilterSheet } from '@/components/stuff-sheets';
+import { ThingCard, ThingRow } from '@/components/thing-card';
 import { type } from '@/lib/fonts';
-import { GROUPS, present } from '@/lib/present';
+import { GROUPS, placeName, present } from '@/lib/present';
 import { useSession } from '@/lib/session';
-import { itemName, useStuff } from '@/lib/stuff';
+import { itemName, listPhoto, useStuff } from '@/lib/stuff';
+import { stuffChoices, toggle } from '@/lib/stuff-choices';
+import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
+import { tapped } from '@/lib/tap';
+
+type Thing = StuffFacts & { item: MyItem; find: Searchable };
+
+const VIEWS: { key: StuffView; label: string }[] = [
+  { key: 'photos', label: 'Photos' },
+  { key: 'list', label: 'List' },
+];
+
+function toThing(item: MyItem, categories: Category[]): Thing {
+  return {
+    id: item.id,
+    name: item.title,
+    status: item.status,
+    category: item.category,
+    size: item.size_category,
+    place: item.location,
+    hasPhoto: item.photos.length > 0,
+    since: item.created_at,
+    item,
+    find: searchable([
+      itemName(item),
+      item.brand,
+      item.description,
+      categories.find((c) => c.slug === item.category)?.name,
+      placeName(item),
+      present(item).label,
+    ]),
+  };
+}
+
+/** "14 things in 4 bins and 3 oversized spots" */
+function summary(things: Thing[]): string {
+  const places = (kind: string) =>
+    new Set(things.filter((t) => t.place?.kind === kind).map((t) => t.place!.name)).size;
+  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  const [bins, spots] = [places('bin'), places('spot')];
+  const where = [bins && count(bins, 'bin'), spots && count(spots, 'oversized spot')].filter(
+    Boolean,
+  );
+  return `${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}`;
+}
+
+const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
 export default function YourStuff() {
   const { profile } = useSession();
-  const { items, bill, photos, loading, error, reload } = useStuff();
-  const [filter, setFilter] = useState<'all' | CustomerGroup>('all');
+  const { items, photos, categories, sameWords, loading, error, reload } = useStuff();
+  const { view, sort, change } = useStuffPrefs();
+  const [filters, setFilters] = useState(ALL_STUFF);
+  const [query, setQuery] = useState('');
+  const [sheet, setSheet] = useState<'filters' | 'sort'>();
+  const [pulling, setPulling] = useState(false);
 
-  const visible = useMemo(
-    () =>
-      items.filter(
-        (i) => i.status !== 'returned' && (filter === 'all' || present(i).group === filter),
-      ),
-    [items, filter],
+  const things = useMemo(
+    () => items.filter((i) => i.status !== 'returned').map((i) => toThing(i, categories)),
+    [items, categories],
   );
-  const count = (key: 'all' | CustomerGroup) =>
-    items.filter((i) => i.status !== 'returned' && (key === 'all' || present(i).group === key))
-      .length;
-  const firstName = profile?.full_name?.split(' ')[0];
+  const search = useMemo(() => findThings(query, things, sameWords), [query, things, sameWords]);
+  const counts = useMemo(() => countStuff(search.found, filters), [search, filters]);
+  const visible = useMemo(
+    () => sortStuff(filterStuff(search.found, filters), sort),
+    [search, filters, sort],
+  );
 
+  const words = query.trim();
+  const filterCount = stuffFilterCount(filters);
+  const narrowed = !!words || filterCount > 0 || filters.group !== 'all';
+  const applied = useMemo(
+    () =>
+      stuffChoices(categories).flatMap(({ part, choices }) =>
+        choices
+          .filter((c) => (filters[part] as string[]).includes(c.key))
+          .map((c) => ({ ...c, part })),
+      ),
+    [categories, filters],
+  );
+  const firstName = profile?.full_name?.split(' ')[0];
+  const list = view === 'list';
+
+  async function refresh() {
+    setPulling(true);
+    await reload();
+    setPulling(false);
+  }
+
+  const renderItem = useCallback(
+    ({ item: { id, item } }: { item: Thing }) => {
+      const p = present(item);
+      const path = listPhoto(item);
+      const url = path && photos[path];
+      const Card = list ? ThingRow : ThingCard;
+      return (
+        <Card
+          id={id}
+          name={itemName(item)}
+          meta={p.meta}
+          chip={p.label}
+          photo={url ? { url, path } : undefined}
+          fg={p.fg}
+          bg={p.bg}
+          onOpen={openThing}
+        />
+      );
+    },
+    [photos, list],
+  );
+
+  const nothingYet = !loading && !error && things.length === 0;
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
+      <View style={styles.head}>
+        {firstName && <Text style={styles.small}>Hi {firstName},</Text>}
+        <Text accessibilityRole="header" style={styles.h1}>
+          Your stuff
+        </Text>
+        {things.length > 0 && (
+          <View style={styles.searchRow}>
+            <View style={{ flex: 1 }}>
+              <SearchField label="Search your stuff" value={query} onChange={setQuery} />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                filterCount > 0 ? `Filter your stuff, ${filterCount} on` : 'Filter your stuff'
+              }
+              onPress={() => setSheet('filters')}
+              style={[styles.filterButton, filterCount > 0 && styles.on]}
+            >
+              <LineIcon name="filters" color={filterCount > 0 ? colors.white : colors.ink} />
+              {filterCount > 0 && <Text style={styles.filterCount}>{filterCount}</Text>}
+            </Pressable>
+          </View>
+        )}
+      </View>
       <FlatList
+        // The number of columns cannot change on a list that is already there.
+        key={view}
         data={visible}
-        keyExtractor={(i) => i.id}
-        numColumns={2}
-        columnWrapperStyle={{ gap: 12 }}
-        contentContainerStyle={{ padding: 20, gap: 12 }}
+        keyExtractor={(t) => t.id}
+        renderItem={renderItem}
+        numColumns={list ? 1 : 2}
+        columnWrapperStyle={list ? undefined : { gap: 12 }}
+        initialNumToRender={10}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ padding: 20, paddingTop: 4, gap: list ? 8 : 12 }}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void reload()}
+            refreshing={pulling}
+            onRefresh={() => void refresh()}
             tintColor={colors.green}
           />
         }
         ListHeaderComponent={
-          <View style={{ marginBottom: 4 }}>
-            <View style={styles.brandRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <BoxIcon size={26} color={colors.green} />
-                <Text style={styles.brand}>Storage.ai</Text>
-              </View>
-            </View>
-            {firstName && <Text style={styles.hi}>Hi {firstName},</Text>}
-            <Text accessibilityRole="header" style={styles.h1}>
-              Your stuff
-            </Text>
-            <Text style={styles.lede}>Tap anything to keep it, sell it, or bring it home.</Text>
-            {bill && <BillCard bill={bill} />}
+          <View style={{ gap: 10, marginBottom: 2 }}>
             {error && (
               <Text style={styles.error} accessibilityRole="alert">
                 {error}
               </Text>
             )}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ marginTop: 20, marginHorizontal: -20 }}
-              contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-            >
-              {GROUPS.map((g) => {
-                const on = filter === g.key;
-                return (
-                  <Pressable
-                    key={g.key}
-                    accessibilityRole="button"
-                    aria-pressed={on}
-                    onPress={() => setFilter(g.key)}
-                    style={[styles.tab, on && styles.tabOn]}
+            {things.length > 0 && (
+              <>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  style={styles.bleed}
+                  contentContainerStyle={styles.bleedInside}
+                >
+                  {GROUPS.map((g) => {
+                    const on = filters.group === g.key;
+                    const n = (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0;
+                    // Most of the time nothing is on its way.
+                    if (g.key === 'other' && n === 0 && !on) return null;
+                    return (
+                      <Pressable
+                        key={g.key}
+                        accessibilityRole="button"
+                        aria-pressed={on}
+                        onPress={() => {
+                          tapped();
+                          setFilters((f) => ({ ...f, group: g.key }));
+                        }}
+                        style={[styles.tab, on && styles.on]}
+                      >
+                        <Text style={[styles.tabText, on && { color: colors.white }]}>
+                          {g.label} · {n}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+                {applied.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    style={styles.bleed}
+                    contentContainerStyle={styles.bleedInside}
                   >
-                    <Text style={[styles.tabText, on && { color: colors.white }]}>
-                      {g.label} · {count(g.key)}
+                    {applied.map((c) => (
+                      <Pressable
+                        key={`${c.part} ${c.key}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove filter: ${c.label}`}
+                        onPress={() => {
+                          tapped();
+                          setFilters((f) => toggle(f, c.part, c.key));
+                        }}
+                        style={styles.applied}
+                      >
+                        <Text style={styles.appliedText}>{c.label}</Text>
+                        <LineIcon name="close" size={14} color={colors.greenDark} />
+                      </Pressable>
+                    ))}
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setFilters((f) => ({ ...ALL_STUFF, group: f.group }))}
+                      style={styles.clear}
+                    >
+                      <Text style={styles.clearText}>Clear all</Text>
+                    </Pressable>
+                  </ScrollView>
+                )}
+                <View style={styles.bar}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Sort: ${STUFF_SORTS.find((s) => s.key === sort)!.label}`}
+                    onPress={() => setSheet('sort')}
+                    style={styles.sort}
+                  >
+                    <Text style={styles.tabText}>
+                      {STUFF_SORTS.find((s) => s.key === sort)!.label}
                     </Text>
+                    <LineIcon name="down" size={16} />
                   </Pressable>
-                );
-              })}
-            </ScrollView>
+                  <View role="group" aria-label="View" style={styles.views}>
+                    {VIEWS.map((v) => (
+                      <Pressable
+                        key={v.key}
+                        accessibilityRole="button"
+                        accessibilityLabel={v.label}
+                        aria-pressed={view === v.key}
+                        onPress={() => {
+                          tapped();
+                          change({ view: v.key });
+                        }}
+                        style={[styles.view, view === v.key && styles.viewOn]}
+                      >
+                        <LineIcon
+                          name={v.key}
+                          color={view === v.key ? colors.green : colors.muted}
+                        />
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+                <Text role="status" style={styles.small}>
+                  {!narrowed
+                    ? summary(things)
+                    : visible.length > 0
+                      ? `${search.close ? 'No exact match. Close: ' : ''}${visible.length} of ${things.length} things`
+                      : ''}
+                </Text>
+              </>
+            )}
           </View>
         }
         ListEmptyComponent={
-          !loading ? <Text style={styles.empty}>Nothing here yet.</Text> : undefined
+          loading ? (
+            <StuffLoading list={list} />
+          ) : nothingYet ? (
+            <NothingStored onBook={() => router.navigate('/pickup')} />
+          ) : things.length > 0 ? (
+            <NothingFound
+              query={words}
+              filtered={filterCount > 0 || filters.group !== 'all'}
+              onClearSearch={() => setQuery('')}
+              onClearFilters={() => setFilters(ALL_STUFF)}
+            />
+          ) : undefined
         }
-        renderItem={({ item }) => {
-          const p = present(item);
-          const photo = item.photos[0] ? photos[item.photos[0].storage_path] : undefined;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })}
-              style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-            >
-              <View style={[styles.tile, { backgroundColor: p.bg }]}>
-                {photo ? (
-                  <Image
-                    source={{ uri: photo }}
-                    style={StyleSheet.absoluteFill}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <BoxIcon size={52} color={p.fg} />
-                )}
-                <Text style={[styles.chip, { color: p.fg }]}>{p.label}</Text>
-              </View>
-              <View style={{ padding: 12, paddingTop: 10 }}>
-                <Text style={styles.name} numberOfLines={2}>
-                  {itemName(item)}
-                </Text>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {p.meta}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        }}
       />
+      {sheet === 'filters' && (
+        <StuffFilterSheet
+          things={search.found}
+          filters={filters}
+          categories={categories}
+          onClose={() => setSheet(undefined)}
+          onApply={(next) => {
+            setSheet(undefined);
+            setFilters(next);
+          }}
+        />
+      )}
+      {sheet === 'sort' && (
+        <SortSheet
+          value={sort}
+          onClose={() => setSheet(undefined)}
+          onChange={(next) => {
+            setSheet(undefined);
+            change({ sort: next });
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { fontFamily: type.heading, fontSize: 18, color: colors.ink },
-  hi: { marginTop: 22, fontFamily: type.body, fontSize: 14, color: colors.muted },
-  h1: { marginTop: 2, fontFamily: type.heading, fontSize: 32, lineHeight: 36, color: colors.ink },
-  lede: { marginTop: 6, fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-  error: { marginTop: 12, fontFamily: type.body, fontSize: 14, color: colors.danger },
+  head: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
+  h1: { fontFamily: type.heading, fontSize: 32, lineHeight: 38, color: colors.ink },
+  small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
+  searchRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  filterButton: {
+    minWidth: touch.min + 6,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.white,
+  },
+  filterCount: { fontFamily: type.bold, fontSize: 14, color: colors.white },
+  // Runs to the edges of the screen, to show that there is more.
+  bleed: { marginHorizontal: -20 },
+  bleedInside: { gap: 8, paddingHorizontal: 20 },
   tab: {
     minHeight: touch.min,
     justifyContent: 'center',
@@ -153,37 +377,39 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  tabOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  on: { backgroundColor: colors.ink, borderColor: colors.ink },
   tabText: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
-  empty: {
-    marginVertical: 32,
-    textAlign: 'center',
-    fontFamily: type.body,
+  applied: {
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    borderRadius: radii.pill,
+    backgroundColor: colors.greenTint,
+  },
+  appliedText: { fontFamily: type.semibold, fontSize: 14, color: colors.greenDark },
+  clear: { minHeight: touch.min, justifyContent: 'center', paddingHorizontal: 8 },
+  clearText: {
+    fontFamily: type.semibold,
     fontSize: 14,
-    color: colors.muted,
+    color: colors.ink,
+    textDecorationLine: 'underline',
   },
-  card: {
-    flex: 1,
-    maxWidth: '50%',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    backgroundColor: colors.white,
-    overflow: 'hidden',
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sort: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  views: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: radii.md,
+    backgroundColor: colors.border,
   },
-  tile: { height: 112, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  chip: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    overflow: 'hidden',
-    fontFamily: type.bold,
-    fontSize: 11,
-    backgroundColor: colors.white,
+  view: {
+    width: touch.min + 4,
+    height: touch.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.sm + 1,
   },
-  name: { fontFamily: type.semibold, fontSize: 14, lineHeight: 18, color: colors.ink },
-  meta: { marginTop: 4, fontFamily: type.body, fontSize: 12, color: colors.muted },
+  viewOn: { backgroundColor: colors.white },
 });

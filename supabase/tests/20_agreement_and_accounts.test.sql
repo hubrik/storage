@@ -22,7 +22,7 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- Reading ---------------------------------------------------------------------------------------
 select tests.act_as_anon();
-select is((select count(*)::int from public.legal_documents where draft), 2, 'visitors can read both documents, and both are drafts');
+select is((select count(*)::int from public.legal_documents where draft), 3, 'visitors can read all three documents, and all are drafts');
 select throws_ok($$ insert into public.legal_documents (kind, version, title, body) values ('privacy', 9, 'Mine', repeat('x', 30)) $$,
   '42501', null, 'visitors cannot write one');
 select throws_ok($$ select public.accept_agreement(1) $$, '42501', null, 'visitors cannot accept');
@@ -68,7 +68,7 @@ select ok(pg_temp.has(:jordan, 'You have a pickup booked%'), 'a booked pickup st
 insert into public.ledger_entries (customer_id, type, amount, description) values (:zoe, 'adjustment', 1250, 'Test');
 select is(pg_temp.blockers(:zoe), array['You owe $12.50.'], 'money owed stops it');
 insert into public.ledger_entries (customer_id, type, amount, description) values (:zoe, 'adjustment', -2000, 'Test');
-select ok(pg_temp.has(:zoe, 'We owe you $7.50.%'), 'money we owe them stops it');
+select ok(pg_temp.has(:zoe, 'We owe you $7.50. Ask for a payout under Money%'), 'money we owe them stops it');
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select throws_ok(format($$ select public.erase_account(%L) $$, :zoe), 'P0001', null, 'the account service refuses too');
 insert into public.ledger_entries (customer_id, type, amount, description) values (:zoe, 'adjustment', 750, 'Test');

@@ -1,17 +1,23 @@
 import { randomUUID } from 'node:crypto';
+import jpegJs from 'jpeg-js';
 import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  answerQuestion,
+  listQuestions,
+  listShopQuestions,
   bookBuyerCollection,
   createCustomer,
   getItem,
   handOver,
   moveItem,
   pullItem,
+  searchShop,
   sellItem,
   sendQueueOp,
   updateMyItem,
 } from '../src';
+import { addPhoto, putInShop } from './customers';
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
@@ -120,6 +126,8 @@ async function thingForSale(title: string) {
   const seller = await signedIn(email);
   await updateMyItem(seller, itemId, { title, description: 'Good shape' });
   await sellItem(seller, itemId, { listPrice: 12000, floorPrice: 10000 });
+  await addPhoto(itemId, 'intake', 'jpeg');
+  await putInShop(itemId);
   return { itemId, ownerId: profile.id, email };
 }
 
@@ -133,7 +141,13 @@ describe('storefront', () => {
 
     // Visitors see it in the shop, without owner or location.
     const shop = await anonClient().from('storefront_items').select('*').eq('id', itemId).single();
-    expect(shop.data).toMatchObject({ title, price: 12000 });
+    expect(shop.data).toMatchObject({
+      title,
+      price: 12000,
+      category_name: 'Camping, water and sports',
+      condition: 'good',
+      height_cm: 200.5,
+    });
     expect(Object.keys(shop.data!)).not.toContain('owner_id');
 
     // Both open Checkout before either pays.
@@ -223,6 +237,37 @@ describe('storefront', () => {
     expect(await inbox(winnerEmail)).toContain(`You bought ${title}`);
     expect(await inbox(email)).toContain(`${title} sold for $120.00`);
     expect(await inbox(loserEmail)).toContain(`Sorry, ${title} just sold`);
+  });
+
+  it('a visitor asks about a thing: once, unseen until staff answer, and only the asker is emailed', async () => {
+    const title = `Lamp ${Date.now().toString(36)}`;
+    const { itemId } = await thingForSale(title);
+    const asker = `asks-${Date.now()}@buyer.test`;
+    const ask = { id: randomUUID(), item_id: itemId, question: 'Does it fold?', email: asker };
+    expect((await callFunction('ask-question', { ...ask, question: ' ' })).status).toBe(400);
+    expect((await callFunction('ask-question', ask)).status).toBe(200);
+    expect((await callFunction('ask-question', ask)).status).toBe(200);
+    expect(
+      (await callFunction('ask-question', { ...ask, id: randomUUID(), item_id: randomUUID() }))
+        .status,
+    ).toBe(409);
+
+    // Nobody but staff sees it, or who asked.
+    expect(await listShopQuestions(anonClient(), itemId)).toEqual([]);
+    expect((await anonClient().from('item_questions').select('id')).data ?? []).toEqual([]);
+    const staff = await signedIn('staff@storage.test');
+    const mine = (await listQuestions(staff)).filter((q) => q.item.id === itemId);
+    expect(mine).toHaveLength(1);
+    await answerQuestion(staff, ask.id, { question: 'Does it fold?', answer: 'Yes, in half.' });
+    expect(await listShopQuestions(anonClient(), itemId)).toMatchObject([
+      { question: 'Does it fold?', answer: 'Yes, in half.' },
+    ]);
+    expect((await callFunction('send-emails', {}, SECRET_KEY)).status).toBe(200);
+    const res = await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${asker}"`)}`,
+    );
+    const { messages } = (await res.json()) as { messages: { Subject: string }[] };
+    expect(messages.map((m) => m.Subject)).toEqual([`Your question about ${title}`]);
   });
 
   it('an admin cancels an order: refunded once, credit reversed, back in the shop', async () => {
@@ -476,7 +521,8 @@ describe('storefront', () => {
       .select('photos')
       .eq('id', itemId)
       .single();
-    expect(shown!.photos).toHaveLength(1);
+    // The one from intake, and this one.
+    expect(shown!.photos).toHaveLength(2);
     const url = `${API_URL}/storage/v1/object/public/listing-photos/${shown!.photos[0]}`;
     expect((await fetch(url)).status).toBe(200);
     // The private original stays private.
@@ -490,6 +536,90 @@ describe('storefront', () => {
     expect((await publish()).status).toBe(200);
     expect((await fetch(url)).status).toBeGreaterThanOrEqual(400);
   });
+
+  it('lists get a small copy of each photo, which goes when the photo goes', async () => {
+    const title = `Sled ${Date.now().toString(36)}`;
+    const { itemId } = await thingForSale(title);
+    const svc = serviceClient();
+    const [width, height] = [1600, 1200];
+    const data = Buffer.alloc(width * height * 4, 200);
+    const path = `${itemId}/${randomUUID()}.jpg`;
+    const up = await svc.storage
+      .from('item-photos')
+      .upload(path, jpegJs.encode({ width, height, data }, 70).data, { contentType: 'image/jpeg' });
+    expect(up.error).toBeNull();
+    const row = await svc
+      .from('item_photos')
+      .insert({ item_id: itemId, storage_path: path, kind: 'listing' });
+    expect(row.error).toBeNull();
+
+    const inShop = async () => (await searchShop(anonClient(), { q: title })).items[0]!;
+    // A few at a time, and other tests leave photos waiting too.
+    await expect
+      .poll(
+        async () => {
+          await callFunction('publish-listing-photos', {}, SECRET_KEY);
+          return (await inShop()).small_photos;
+        },
+        { timeout: 60_000, interval: 500 },
+      )
+      .toContain(`${path}.small.jpg`);
+    const thing = await inShop();
+    expect(thing.photos).toContain(path);
+    expect(thing.small_photos).toHaveLength(thing.photos.length);
+    // The one from intake is not a real picture: lists fall back to it as it is.
+    expect(thing.small_photos).toContain(thing.photos.find((p) => p !== path));
+
+    const publicUrl = (p: string) => `${API_URL}/storage/v1/object/public/listing-photos/${p}`;
+    const small = await fetch(publicUrl(`${path}.small.jpg`));
+    expect(small.status).toBe(200);
+    const picture = jpegJs.decode(Buffer.from(await small.arrayBuffer()));
+    expect([picture.width, picture.height]).toEqual([640, 480]);
+
+    await callFunction('storefront-checkout', { item_id: itemId });
+    const session = stripe.paymentSessions.find((s) => s.metadata.item_id === itemId)!;
+    expect(await sendWebhook(paid(session, 'Bo'))).toBe(200);
+    expect((await callFunction('publish-listing-photos', {}, SECRET_KEY)).status).toBe(200);
+    expect((await fetch(publicUrl(path))).status).toBeGreaterThanOrEqual(400);
+    expect((await fetch(publicUrl(`${path}.small.jpg`))).status).toBeGreaterThanOrEqual(400);
+  }, 90_000);
+
+  it('owners get a private small copy of each photo, for sale or not', async () => {
+    const { itemId } = await thingForSale(`Chest ${Date.now().toString(36)}`);
+    const svc = serviceClient();
+    const [width, height] = [1200, 1600];
+    const data = Buffer.alloc(width * height * 4, 120);
+    const path = `${itemId}/${randomUUID()}.jpg`;
+    const bytes = jpegJs.encode({ width, height, data }, 70).data;
+    const photos = svc.storage.from('item-photos');
+    expect((await photos.upload(path, bytes, { contentType: 'image/jpeg' })).error).toBeNull();
+    // A door photo never goes to the shop.
+    const row = await svc
+      .from('item_photos')
+      .insert({ item_id: itemId, storage_path: path, kind: 'door_verification' });
+    expect(row.error).toBeNull();
+    const thumb = async () =>
+      (await svc.from('item_photos').select('thumb_path').eq('storage_path', path).single()).data!
+        .thumb_path;
+    await expect
+      .poll(
+        async () => {
+          await callFunction('publish-listing-photos', {}, SECRET_KEY);
+          return thumb();
+        },
+        { timeout: 60_000, interval: 500 },
+      )
+      .toBe(`${path}.small.jpg`);
+    const small = await photos.download(`${path}.small.jpg`);
+    const picture = jpegJs.decode(Buffer.from(await small.data!.arrayBuffer()));
+    expect([picture.width, picture.height]).toEqual([480, 640]);
+    // Nobody can open it without a link of their own.
+    const open = `${API_URL}/storage/v1/object/public`;
+    for (const bucket of ['item-photos', 'listing-photos'])
+      expect((await fetch(`${open}/${bucket}/${path}.small.jpg`)).status).toBeGreaterThanOrEqual(
+        400,
+      );
+  }, 90_000);
 
   it('a caller opening many checkouts is slowed down', async () => {
     const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}, ${Date.now()}`;

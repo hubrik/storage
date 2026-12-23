@@ -85,7 +85,17 @@ serve('sync-listings', async (req) => {
   // 2. Listings.
   const claimed = await db.rpc('claim_listing_work', { p_channel: 'ebay', p_limit: 25 });
   if (claimed.error) return errorResponse(claimed.error.message, 500);
-  for (const w of claimed.data as Work[]) {
+  const work = claimed.data as Work[];
+  const checked = await db
+    .from('items')
+    .select('id, condition, condition_note')
+    .in(
+      'id',
+      work.map((w) => w.item_id),
+    );
+  if (checked.error) return errorResponse(checked.error.message, 500);
+  const conditions = new Map(checked.data.map((i) => [i.id as string, i]));
+  for (const w of work) {
     const known: ChannelListing = { externalId: w.external_id, offerId: w.offer_id, url: null };
     try {
       let done: ChannelListing = known;
@@ -99,6 +109,8 @@ serve('sync-listings', async (req) => {
           itemId: w.item_id,
           title: w.title,
           description: w.description,
+          condition: conditions.get(w.item_id)?.condition ?? null,
+          conditionNote: conditions.get(w.item_id)?.condition_note ?? null,
           price: w.price,
           photoUrls: photoBase
             ? w.photos.map((p) => `${photoBase}/storage/v1/object/public/listing-photos/${p}`)

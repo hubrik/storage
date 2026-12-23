@@ -106,6 +106,11 @@ from (values
 ) as p (owner, loc, status, size, title, descr, floor, list);
 
 update public.items set status = 'for_sale' where list_price is not null;
+-- Staff have checked these two and put them in the shop.
+update public.items set listed_at = now(), category = 'snow', condition = 'good', brand = 'Burton',
+  condition_note = 'Scratches on the base, edges are fine.', width_cm = 30, height_cm = 156
+where title = 'Snowboard and bindings';
+update public.items set listed_at = now(), category = 'bikes', condition = 'very_good' where title = 'Kids'' bike';
 
 select set_config('storage.item_write', '', false);
 select set_config('storage.transition', '', false);

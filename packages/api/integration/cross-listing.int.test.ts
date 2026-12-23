@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCustomer, sellItem, sendQueueOp, updateMyItem } from '../src';
 import { EbayStandIn } from './ebay-stand-in';
+import { putInShop } from './customers';
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
@@ -80,6 +81,10 @@ async function thingForSale(title: string) {
   const seller = await signedIn(email);
   await updateMyItem(seller, itemId, { title, description: 'Well kept.' });
   await sellItem(seller, itemId, { listPrice: 12000, floorPrice: 10000 });
+  // Nothing goes anywhere until staff have checked it.
+  const { data: early } = await svc.from('listings').select('id').eq('item_id', itemId);
+  expect(early).toEqual([]);
+  await putInShop(itemId);
   return { itemId, seller };
 }
 
@@ -169,6 +174,9 @@ describe('cross-listing', () => {
     expect(
       (ebay.items.get(itemId) as { product: { imageUrls: string[] } }).product.imageUrls[0],
     ).toMatch(/listing-photos/);
+    expect(ebay.items.get(itemId)).toMatchObject({
+      conditionDescription: 'Good. Scuffed at one end.',
+    });
 
     // The owner lowers the price: the offer follows.
     await sellItem(seller, itemId, { listPrice: 11000, floorPrice: 10000 });

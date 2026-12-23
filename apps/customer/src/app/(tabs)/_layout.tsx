@@ -1,14 +1,18 @@
 import { colors } from '@storage/ui';
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { type } from '@/lib/fonts';
+
+const ICON = 30;
+const BAR_HEIGHT = 66;
 
 function TabIcon({ d, color }: { d: string; color: ColorValue }) {
   return (
     <Svg
-      width={22}
-      height={22}
+      width={ICON}
+      height={ICON}
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
@@ -22,6 +26,7 @@ function TabIcon({ d, color }: { d: string; color: ColorValue }) {
 }
 
 export default function TabsLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -32,8 +37,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.white,
           borderTopColor: colors.border,
-          minHeight: 64,
+          height: BAR_HEIGHT + bottom,
         },
+        tabBarIconStyle: { width: ICON + 4, height: ICON + 2 },
         sceneStyle: { backgroundColor: colors.paper },
       }}
     >
@@ -49,12 +55,33 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="pickup"
         options={{
-          title: 'Book a pickup',
+          title: 'Pickup',
           tabBarIcon: ({ color }) => (
             <TabIcon
               color={color}
               d="M3 7h11v9H3z M14 10h4l3 3v3h-7z M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"
             />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="money"
+        options={{
+          title: 'Money',
+          tabBarIcon: ({ color }) => (
+            <TabIcon
+              color={color}
+              d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15 9c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2.2 0 3.2 6 1.4 6 4.6 0 1.4-1.3 2.2-3 2.2-1.4 0-2.5-.5-3-1.5 M12 6v12"
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="shop"
+        options={{
+          title: 'Shop',
+          tabBarIcon: ({ color }) => (
+            <TabIcon color={color} d="M5 8h14l1 13H4z M8.5 11V7a3.5 3.5 0 0 1 7 0v4" />
           ),
         }}
       />

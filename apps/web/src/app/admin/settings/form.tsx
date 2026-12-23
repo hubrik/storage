@@ -106,7 +106,10 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
-        <Field label="Buyer return window (days)" hint="Sale credit can be paid out after this.">
+        <Field
+          label="Buyer return window (days)"
+          hint="Starts when the buyer collects. Sale credit can be paid out after it."
+        >
           <input
             name="return_window_days"
             type="number"

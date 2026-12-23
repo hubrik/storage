@@ -4,11 +4,32 @@ import {
   bookPickup,
   cancelPickup,
   createCustomer,
+  getListingDraft,
   getLegalDocument,
   getPickupDates,
+  listItem,
+  saveListingDetails,
   type StorageClient,
 } from '../src';
 import { serviceClient, signedIn } from './setup';
+
+/** Staff check a thing its owner is selling, and put it in the shop. It needs a shop photo. */
+export async function putInShop(itemId: string) {
+  const staff = await signedIn('staff@storage.test');
+  const draft = (await getListingDraft(staff, itemId))!;
+  await saveListingDetails(staff, itemId, {
+    title: draft.title ?? '',
+    description: draft.description ?? '',
+    category: 'outdoors',
+    brand: 'Acme',
+    condition: 'good',
+    condition_note: 'Scuffed at one end.',
+    width_cm: 60,
+    depth_cm: null,
+    height_cm: 200.5,
+  });
+  await listItem(staff, itemId);
+}
 
 const SITE_ID = '10000000-0000-4000-a000-000000000002';
 

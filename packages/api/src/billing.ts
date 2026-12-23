@@ -6,20 +6,32 @@ function fail(error: { message: string; code?: string; hint?: string | null }): 
   throw new ActionError(error.message, error.code, error.hint ?? undefined);
 }
 
-/** Call an edge function and turn its { error } body into a readable Error. */
+type Answer = { status: number; json: () => Promise<unknown> };
+const isAnswer = (x: unknown): x is Answer =>
+  typeof x === 'object' && x !== null && 'json' in x && typeof x.json === 'function';
+
+/**
+ * Call an edge function and turn its { error } body into a readable Error. Never passes on the
+ * client's own technical message.
+ */
 export async function invoke(db: StorageClient, name: string, body: unknown): Promise<unknown> {
   const { data, error } = await db.functions.invoke(name, {
     body: body as Record<string, unknown>,
   });
   if (error) {
     const context: unknown = (error as { context?: unknown }).context;
-    if (context instanceof Response) {
-      const parsed = z
-        .object({ error: z.string() })
-        .safeParse(await context.json().catch(() => null));
-      if (parsed.success) throw new ActionError(parsed.data.error, String(context.status));
-    }
-    throw error;
+    // Not `instanceof Response`: on a phone, Expo's fetch answers with a class of its own.
+    if (!isAnswer(context))
+      throw new ActionError('We could not reach the server. Check your connection and try again.');
+    const parsed = z
+      .object({ error: z.string().min(1) })
+      .safeParse(await context.json().catch(() => null));
+    throw new ActionError(
+      parsed.success
+        ? parsed.data.error
+        : 'Something went wrong on our side. Try again in a minute.',
+      String(context.status),
+    );
   }
   return data;
 }

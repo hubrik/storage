@@ -1,4 +1,4 @@
-import { itemStatusSchema } from '@storage/core';
+import { itemConditionSchema, itemStatusSchema, type SameWord } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { PHOTO_BUCKET } from './intake';
@@ -12,16 +12,29 @@ export const myItemSchema = z.object({
   size_category: z.enum(['small', 'medium', 'large', 'oversized']).nullable(),
   floor_price: z.number().int().nullable(),
   list_price: z.number().int().nullable(),
+  /** When staff put it in the shop. For sale without this: they still have to check it. */
+  listed_at: z.string().nullable(),
   created_at: z.string(),
+  category: z.string().nullable(),
+  brand: z.string().nullable(),
   location: z.object({ name: z.string(), kind: z.string() }).nullable(),
   photos: z.array(
-    z.object({ id: z.uuid(), storage_path: z.string(), kind: z.string(), created_at: z.string() }),
+    z.object({
+      id: z.uuid(),
+      storage_path: z.string(),
+      /** The small copy, once the photo job has made it. */
+      thumb_path: z.string().nullable(),
+      kind: z.string(),
+      /** The one its owner picked for their list. */
+      is_main: z.boolean(),
+      created_at: z.string(),
+    }),
   ),
 });
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, title, description, status, size_category, floor_price, list_price, created_at, location:locations(name, kind), photos:item_photos(id, storage_path, kind, created_at)';
+  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, category, brand, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
 
 /** The signed-in customer's things. RLS also refuses anyone else's. */
 export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {
@@ -78,6 +91,53 @@ export async function updateMyItem(
     p_description: parsed.description ?? '',
   });
   if (error) throw new Error(error.message);
+}
+
+export const itemGuessSchema = z.object({
+  category: z.string().nullable(),
+  brand: z.string().trim().max(60).nullable(),
+  condition: itemConditionSchema.nullable(),
+});
+export type ItemGuess = z.infer<typeof itemGuessSchema>;
+
+/** What the owner thinks it is. Staff check it before it goes in the shop. Null changes nothing. */
+export async function describeMyItem(db: StorageClient, id: string, guess: ItemGuess) {
+  const g = itemGuessSchema.parse(guess);
+  const { error } = await db.rpc('describe_my_item', {
+    p_item_id: id,
+    // Null is allowed; the generated types cannot say so.
+    p_category: g.category as string,
+    p_brand: g.brand as string,
+    p_condition: g.condition as NonNullable<ItemGuess['condition']>,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** What kind of thing it is and who made it, as its owner sees it: an empty one is emptied. */
+export async function setMyItemKind(
+  db: StorageClient,
+  id: string,
+  kind: { category: string | null; brand: string },
+) {
+  const { error } = await db.rpc('set_my_item_kind', {
+    p_item_id: id,
+    p_category: kind.category ?? '',
+    p_brand: kind.brand,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** The photo that stands for it in its owner's list. */
+export async function setMyMainPhoto(db: StorageClient, id: string, photoId: string) {
+  const { error } = await db.rpc('set_my_main_photo', { p_item_id: id, p_photo_id: photoId });
+  if (error) throw new Error(error.message);
+}
+
+/** Words that mean the same, for searching your own things. */
+export async function listSameWords(db: StorageClient): Promise<SameWord[]> {
+  const { data, error } = await db.rpc('same_words');
+  if (error) throw error;
+  return data;
 }
 
 export const sellSchema = z

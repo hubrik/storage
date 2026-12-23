@@ -13,6 +13,8 @@ export const colors = {
   white: '#FFFFFF',
   border: '#E3E0D8',
   borderStrong: '#D9D6CE',
+  /** Outlines of fields and controls: dark enough to see (3 to 1 on white and paper). */
+  borderField: '#85827A',
   saleOrange: '#9A4A12',
   saleTint: '#FBEADB',
   saleWash: '#FBF3EC',
@@ -21,6 +23,7 @@ export const colors = {
   soldGrey: '#4A4F4C',
   soldTint: '#ECEBE6',
   danger: '#A3271F',
+  dangerTint: '#FBE9E7',
 } as const;
 
 export const fonts = {

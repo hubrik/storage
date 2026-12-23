@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { agreementToAccept, getMyProfile, type LegalDocument, type Profile } from '@storage/api';
+import { Image } from 'expo-image';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from './supabase';
 
@@ -42,8 +43,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (data.session) await loadProfile();
       setLoading(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
+      // Photos of their things do not stay on a phone they signed out of.
+      if (event === 'SIGNED_OUT') {
+        void Image.clearDiskCache().catch(() => undefined);
+        void Image.clearMemoryCache().catch(() => undefined);
+      }
       // Defer: Supabase warns against awaiting other calls inside this callback.
       setTimeout(() => {
         if (next) void loadProfile();

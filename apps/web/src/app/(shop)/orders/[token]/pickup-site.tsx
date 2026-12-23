@@ -1,7 +1,11 @@
 import type { PickupSite } from '@storage/api';
 
 /** Who to ask about an order: the phone and email of the site it is kept at. */
-export function SiteContact({ site }: { site: PickupSite | null | undefined }) {
+export function SiteContact({
+  site,
+}: {
+  site: Pick<PickupSite, 'phone' | 'email'> | null | undefined;
+}) {
   if (!site?.phone && !site?.email) return null;
   return (
     <p className="mt-2">

@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "^22",
+    "jpeg-js": "^0.4.4",
     "stripe": "^23",
     "vitest": "^5.1.2"
   }

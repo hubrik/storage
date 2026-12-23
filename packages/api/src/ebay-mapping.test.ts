@@ -1,6 +1,8 @@
+import { ITEM_CONDITIONS } from '@storage/core';
 import { describe, expect, it } from 'vitest';
 import {
   centsFromEbay,
+  CONDITION_LABELS,
   ebayDescription,
   ebayTitle,
   inventoryItemBody,
@@ -12,6 +14,8 @@ const item = {
   itemId: '7b1e1c62-4d6f-4b7e-9a51-0c0f1a2b3c4d',
   title: 'Kids bike',
   description: '16 inch wheels.',
+  condition: 'very_good' as const,
+  conditionNote: ' New tires. ',
   price: 6050,
   photoUrls: ['https://x.test/a.jpg'],
   city: 'Nelson',
@@ -44,6 +48,7 @@ describe('eBay mapping', () => {
   it('builds a used, single-quantity, fixed-price GTC offer on eBay Canada', () => {
     expect(inventoryItemBody(item)).toMatchObject({
       condition: 'USED_GOOD',
+      conditionDescription: 'Very good. New tires.',
       availability: { shipToLocationAvailability: { quantity: 1 } },
       product: { title: 'Kids bike', imageUrls: ['https://x.test/a.jpg'] },
     });
@@ -57,13 +62,22 @@ describe('eBay mapping', () => {
     });
   });
 
+  it('uses the same words for the condition as the shop', () => {
+    expect(CONDITION_LABELS).toEqual(
+      Object.fromEntries(ITEM_CONDITIONS.map((c) => [c.key, c.label])),
+    );
+  });
+
   it('says where to pick it up, from the site it is at', () => {
-    expect(ebayDescription(item)).toBe('16 inch wheels.\n\nPick up in Nelson.');
-    expect(ebayDescription({ ...item, city: null })).toBe('16 inch wheels.');
+    expect(ebayDescription(item)).toBe(
+      '16 inch wheels.\n\nCondition: Very good. New tires.\n\nPick up in Nelson.',
+    );
+    expect(ebayDescription({ ...item, city: null, condition: null })).toBe('16 inch wheels.');
     const halifax = { ...item, city: 'Halifax', locationKey: 'halifax-unit' };
     expect(offerBody(halifax, config, '1')).toMatchObject({
       merchantLocationKey: 'halifax-unit',
-      listingDescription: '16 inch wheels.\n\nPick up in Halifax.',
+      listingDescription:
+        '16 inch wheels.\n\nCondition: Very good. New tires.\n\nPick up in Halifax.',
     });
   });
 

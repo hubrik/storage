@@ -19,14 +19,14 @@ Use **staging** (its own Supabase project, Stripe in test mode, eBay sandbox). D
 1. [ ] The household signs up in the customer app, sees the welcome once, adds a card (Stripe test card), books a pickup and lists 5 things with photos.
 2. [ ] The driver opens **Today's pickups**, labels and scans each thing at the door, takes the photos; the household signs off on the count. Try one scan with flight mode on; it syncs later.
 3. [ ] At the unit: **Receive a pickup**, then intake into a bin, bin onto a shelf. The household sees every thing as stored, with its photo.
-4. [ ] The household puts 2 things up for sale with prices. Both appear in the shop within a minute, on eBay sandbox within a minute or two, and in the **Post on Facebook** queue.
+4. [ ] The household puts 2 things up for sale with prices. Staff check both in **Back office → Ready to list** and put them in the shop. Both appear there at once, on eBay sandbox within a minute or two, and in the **Post on Facebook** queue.
 5. [ ] A buyer (someone else, test card) buys thing 1 in the shop. It disappears from the shop at once; the eBay listing ends within a minute; a **Take down on Facebook** task and a push arrive. Buyer and owner get emails.
 6. [ ] The buyer books a collection time from their email link; staff pick it (**Pick list**) and **Hand over**.
 7. [ ] Thing 2 sells as a Facebook sale: **Record Facebook sale**, agree a time with the buyer, **Orders → Book a collection time**, then handover with payment.
 8. [ ] The household asks for 1 thing back: books a collection time, staff pick and hand it over.
 9. [ ] The household sends feedback from the app; it shows in **Back office → Feedback**.
 10. [ ] Statement: a bill covers a whole month and can only be made once that month has ended, so start the dry run in the last days of a month and do this step on the 1st (the scheduled job makes them; **Billing → Make statements** does the same). The bill shows the bin, the floor spot, intake and the sale credit; credit is used before the card; the card charge succeeds.
-11. [ ] After the return window (set it to 1 day in Settings for the dry run): the household requests a payout; an admin approves it; the Stripe test transfer appears.
+11. [ ] After the return window (set it to 1 day in Settings before anyone buys; it starts at handover): the household requests a payout; an admin approves it; the Stripe test transfer appears.
 
 The same journey runs automatically on the local stack in `packages/api/integration/pilot-dry-run.int.test.ts`. Run it first; this list is for the real people, phones and accounts that it stands in for.
 

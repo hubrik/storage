@@ -6,11 +6,12 @@ import { photoBase } from '@/lib/supabase/public';
 export function ListingPhoto({
   path,
   alt,
-  priority,
+  first,
 }: {
   path?: string;
   alt: string;
-  priority?: boolean;
+  /** Near the top of the page, so load it at once instead of when it scrolls into view. */
+  first?: boolean;
 }) {
   if (!path) {
     return (
@@ -26,7 +27,7 @@ export function ListingPhoto({
       width={800}
       height={600}
       unoptimized
-      priority={priority}
+      loading={first ? 'eager' : 'lazy'}
       className="aspect-[4/3] w-full rounded-xl bg-line object-cover"
     />
   );

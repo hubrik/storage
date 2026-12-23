@@ -39,7 +39,8 @@ reset role;
 select is(
   (select array_agg(column_name::text order by column_name) from information_schema.columns
    where table_schema = 'public' and table_name = 'storefront_items'),
-  array['description', 'id', 'photos', 'pickup_city', 'price', 'size_category', 'title', 'updated_at'],
+  array['brand', 'category', 'category_name', 'condition', 'condition_note', 'depth_cm', 'description', 'height_cm', 'id',
+    'listed_at', 'photos', 'pickup_city', 'price', 'size_category', 'small_photos', 'title', 'updated_at', 'width_cm'],
   'the shop shows the city, never who owns a thing or its place');
 
 select tests.act_as(:jordan);
@@ -71,7 +72,8 @@ select is((select count(*)::int from public.storefront_items where id = (select 
 select is((select count(*)::int from public.scan_events
   where item_id = (select id from ids where k = 'board') and to_status = 'sold'), 1, 'the sale is in the item''s history');
 
--- The owner's credit: $220 less 30% commission, available after the 14-day return window.
+-- The owner's credit: $220 less 30% commission. It waits at least the 14-day return window, and longer
+-- if the buyer collects later (22_marketplace_trust.test.sql).
 select is((select array_agg(type::text || ' ' || amount order by type) from public.ledger_entries
   where ref_id = (select id from public.orders where item_id = (select id from ids where k = 'board'))),
   array['sale_credit -22000', 'commission 6600'], 'Maya''s credit is $220 less $66 commission');
