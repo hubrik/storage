@@ -19,6 +19,11 @@ export default function Account() {
           <Text style={styles.name}>{profile?.full_name ?? 'You'}</Text>
           <Body muted>{profile?.email ?? session?.user.email}</Body>
           {profile?.phone && <Body muted>{profile.phone}</Body>}
+          <Button
+            label="Edit name, phone and emails"
+            variant="secondary"
+            onPress={() => router.push('/edit-account')}
+          />
           <Body muted>
             We send a notification when something arrives, sells or is ready to collect. Your bill
             comes by email too.

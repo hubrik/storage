@@ -32,6 +32,17 @@ serve('create-customer', async (req) => {
       return errorResponse('That email belongs to a team member', 409);
     return json({ profile: existing.data, created: false });
   }
+  // It may be an extra email on someone's account.
+  const extra = await admin
+    .from('profile_emails')
+    .select('profile:profiles(*)')
+    .eq('email', email)
+    .maybeSingle();
+  const owner = extra.data?.profile as unknown as { role: string } | undefined;
+  if (owner) {
+    if (owner.role !== 'customer') return errorResponse('That email belongs to a team member', 409);
+    return json({ profile: owner, created: false });
+  }
 
   const { data, error } = await admin.auth.admin.createUser({
     email,

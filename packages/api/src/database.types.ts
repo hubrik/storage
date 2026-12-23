@@ -1355,6 +1355,33 @@ export type Database = {
           },
         ];
       };
+      profile_emails: {
+        Row: {
+          created_at: string;
+          email: string;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          profile_id: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'profile_emails_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           card_brand: string | null;
@@ -2482,6 +2509,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      confirm_email_code: { Args: { p_code: string; p_email: string }; Returns: string };
       create_label_batch: {
         Args: { p_count: number };
         Returns: {
@@ -3250,6 +3278,8 @@ export type Database = {
       };
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       reject_payout: { Args: { p_note: string; p_payout_id: string }; Returns: undefined };
+      remove_email: { Args: { p_email: string }; Returns: undefined };
+      request_email_code: { Args: { p_email: string }; Returns: undefined };
       request_payout: {
         Args: { p_payout_id: string };
         Returns: {
