@@ -82,7 +82,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
   await expect(page.getByRole('button', { name: /4-person tent/ })).toContainText('Bin B-14');
 });
 
-test('book a pickup, add to it, cancel it', async ({ page }) => {
+test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) => {
   await signIn(page);
   await page.getByRole('tab', { name: 'Pickup' }).click();
   const heading = page.getByRole('heading', { name: /Book a pickup|Your pickup/ });
@@ -93,24 +93,27 @@ test('book a pickup, add to it, cancel it', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
   }
   // Things kept from an earlier run.
-  const remove = page.getByRole('button', { name: /^Remove / });
+  const remove = page.getByRole('button', { name: /^(Remove |One fewer: )/ });
   while (await remove.count()) await remove.first().click();
   await page.getByLabel('Street address').fill('12 Baker St, Nelson');
-  await page.getByLabel('Name of a thing').fill('Skis');
-  await page.getByRole('radio', { name: 'Large' }).click();
-  await page.getByRole('button', { name: 'Add to the list' }).click();
-  // Typed but not added: it still counts.
-  await page.getByLabel('Name of a thing').fill('Lamp');
+  await expect(page.getByRole('button', { name: 'Tap what you have first' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Add Boxes' }).click();
+  await page.getByRole('button', { name: 'One more: Boxes' }).click();
+  await page.getByRole('button', { name: 'One more: Boxes' }).click();
+  await page.getByRole('button', { name: 'One fewer: Boxes' }).click();
+  await expect(page.getByLabel('Boxes: 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Add Bikes' }).click();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Book pickup of 2 things' }).click();
+  await page.getByRole('button', { name: 'Book pickup of 3 things' }).click();
   await expect(page.getByText('Pick a day.')).toBeInViewport();
   await page.getByRole('radio').first().click();
-  await page.getByRole('button', { name: 'Book pickup of 2 things' }).click();
+  await page.getByRole('button', { name: 'Book pickup of 3 things' }).click();
 
   await expect(page.getByRole('heading', { name: 'Your pickup' })).toBeVisible();
-  await expect(page.getByText('Skis', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add photo of Lamp' })).toBeVisible();
+  // One entry each, so the driver can label each.
+  await expect(page.getByRole('button', { name: 'Add photo of Box' })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Add photo of Bike' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Cancel this pickup' }).click();
@@ -120,8 +123,9 @@ test('book a pickup, add to it, cancel it', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes, cancel it' }).click();
   await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
   // The list is there for next time.
-  await expect(page.getByRole('button', { name: 'Remove Lamp' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Remove Skis' })).toBeVisible();
+  await expect(page.getByLabel('Boxes: 2')).toBeVisible();
+  await expect(page.getByLabel('Bikes: 1')).toBeVisible();
+  await expect(page.getByLabel('Street address')).toHaveValue('12 Baker St, Nelson');
 });
 
 test('bring something home at a booked time, change the time, then keep it', async ({ page }) => {
