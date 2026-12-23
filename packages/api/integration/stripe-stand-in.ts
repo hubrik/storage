@@ -196,12 +196,24 @@ export class StripeStandIn {
         },
       });
     }
-    if (method === 'POST' && path === '/v2/core/account_links')
+    if (method === 'POST' && path === '/v2/core/account_links') {
+      // Stripe removed this field in 2026-09-30.endive and refuses a request that sends it.
+      if (Object.keys(body).some((k) => k.includes('configurations')))
+        return {
+          status: 400,
+          body: {
+            error: {
+              code: 'invalid_fields',
+              message: "'use_case.account_onboarding.configurations: Unknown field.'",
+            },
+          },
+        };
       return ok({
         object: 'v2.core.account_link',
         account: body.account,
         url: `https://connect.stripe.com/setup/${body.account}`,
       });
+    }
 
     if (method === 'GET' && path === '/v1/transfers') {
       const data = this.transfers.filter(
