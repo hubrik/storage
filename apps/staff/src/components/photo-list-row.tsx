@@ -8,16 +8,20 @@ import { Button } from './primitives';
 export type PhotoRow = ListedThing & {
   /** Its own piece of the photo. */
   picture?: { id: string; uri: string };
+  /** Its photo was not read. It can be tried again. */
+  nameless?: boolean;
 };
 
 export function PhotoListRow({
   row,
   onChange,
   onLabel,
+  onNameAgain,
 }: {
   row: PhotoRow;
   onChange: (change: Partial<PhotoRow>) => void;
   onLabel: () => void;
+  onNameAgain: () => void;
 }) {
   const known = makeText(row);
   const maybe = makeText(row.maybe);
@@ -47,6 +51,8 @@ export function PhotoListRow({
         <TextInput
           accessibilityLabel="Name"
           value={row.title}
+          placeholder={row.naming ? 'Finding its name…' : 'Type its name'}
+          placeholderTextColor={colors.muted}
           onChangeText={(title) => onChange({ title })}
           maxLength={120}
           multiline
@@ -55,6 +61,11 @@ export function PhotoListRow({
           style={[styles.name, !row.taking && styles.staying]}
         />
       </View>
+      {row.nameless && !row.title.trim() && (
+        <View style={styles.big}>
+          <Button label="Try its name again" variant="secondary" onPress={onNameAgain} />
+        </View>
+      )}
       {known !== '' && (
         <View style={styles.make}>
           <Text style={[styles.note, styles.known]}>{known}</Text>

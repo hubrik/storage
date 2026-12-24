@@ -17,11 +17,18 @@ export type PhotoBox = z.infer<typeof photoBoxSchema>;
 const MAX_PIXELS = 3_600_000;
 const MAX_EDGE = 2500;
 
+/** The long edge for a photo of one thing: enough to read a brand, and quick to send. */
+export const ONE_THING_EDGE = 1600;
+
 /** The size to send a photo at so that nothing shrinks it again. Never bigger than it was. */
-export function listPhotoSize(width: number, height: number): { width: number; height: number } {
+export function listPhotoSize(
+  width: number,
+  height: number,
+  maxEdge = MAX_EDGE,
+): { width: number; height: number } {
   const scale = Math.min(
     1,
-    MAX_EDGE / Math.max(width, height),
+    maxEdge / Math.max(width, height),
     Math.sqrt(MAX_PIXELS / (width * height)),
   );
   return { width: Math.floor(width * scale), height: Math.floor(height * scale) };
@@ -59,7 +66,46 @@ export type ListedThing = {
   maybe?: Make;
   /** Ticked: it goes in the bin. */
   taking: boolean;
+  /** Its own photo is still being read. */
+  naming?: boolean;
 };
+
+export type NamedThing = {
+  title: string;
+  size: SizeCategory;
+  brand: string | null;
+  model: string | null;
+  maybe_brand: string | null;
+  maybe_model: string | null;
+  booked_id: string | null;
+};
+
+/**
+ * Fill in a thing from what was read in its own photo. A name the driver typed meanwhile stays,
+ * and a thing no longer waiting (removed, or packed under a typed name) is left as it is.
+ */
+export function nameThing<T extends ListedThing>(
+  list: readonly T[],
+  id: string,
+  found: NamedThing,
+): T[] {
+  // Its line on the booking, unless another thing has that line already.
+  const line = list.some((t) => t.id === found.booked_id) ? null : found.booked_id;
+  return list.map((t) =>
+    t.id === id && t.naming
+      ? {
+          ...t,
+          id: line ?? t.id,
+          title: t.title.trim() ? t.title : found.title,
+          size: found.size,
+          brand: found.brand ?? undefined,
+          model: found.model ?? undefined,
+          maybe: { brand: found.maybe_brand ?? undefined, model: found.maybe_model ?? undefined },
+          naming: false,
+        }
+      : t,
+  );
+}
 
 /**
  * The ids for things found in a photo. The first one that belongs to a line on the booking takes

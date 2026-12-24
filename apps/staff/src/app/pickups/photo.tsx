@@ -1,6 +1,7 @@
-// Everything at once: one photo, check the list, pack it all in a bin, scan the bin.
-import { colors } from '@storage/ui';
+// Everything at once: one photo, or one of each thing. Then check the list, pack it, scan the bin.
+import { colors, radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -11,7 +12,7 @@ import { PhotoStep } from '@/components/photo-step';
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { useFeedback } from '@/lib/feedback';
-import { usePhotoList } from '@/lib/photo-list';
+import { usePhotoList, type Shot } from '@/lib/photo-list';
 import { useStops, type Stop } from '@/lib/stops';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
@@ -27,7 +28,9 @@ export default function PhotographItAll() {
 
 function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; only?: string }) {
   const list = usePhotoList(stop, only);
-  const [step, setStep] = useState<'photo' | 'check' | 'bin'>(only ? 'check' : 'photo');
+  const [step, setStep] = useState<'photo' | 'each' | 'check' | 'bin'>(only ? 'check' : 'photo');
+  /** How the last photos were taken, to go on the same way. */
+  const [camera, setCamera] = useState<'photo' | 'each'>('photo');
   const [packed, setPacked] = useState<string>();
   const [missed, setMissed] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +39,10 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
   const [loadId, setLoadId] = useState(() => Crypto.randomUUID());
   const feedback = useFeedback();
 
-  async function readPhoto(shot: { uri: string; width: number; height: number }) {
+  const unnamed = list.rows.filter((r) => r.naming && !r.title.trim()).length;
+  const last = list.rows.at(-1)?.picture;
+
+  async function readPhoto(shot: Shot) {
     setStep('check');
     await list.read(shot);
     feedback.done();
@@ -46,6 +52,25 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
     const photo = picked.canceled ? undefined : picked.assets[0];
     if (photo) await readPhoto(photo);
+  }
+
+  function openCamera(way: 'photo' | 'each') {
+    setCamera(way);
+    setStep(way);
+  }
+
+  function snap(shot: Shot) {
+    feedback.ok();
+    list.snap(shot);
+  }
+
+  async function chooseEach() {
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      orderedSelection: true,
+    });
+    if (!picked.canceled) picked.assets.forEach(list.snap);
   }
 
   function addMissed() {
@@ -102,6 +127,11 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
             <Body>Lay everything out so nothing is hidden, then get it all in one photo.</Body>
             <PhotoStep label="Take photo" many={readPhoto} />
             <Button
+              label="Snap each thing instead"
+              variant="secondary"
+              onPress={() => openCamera('each')}
+            />
+            <Button
               label="Choose a photo from this phone"
               variant="secondary"
               onPress={() => void choose()}
@@ -122,6 +152,55 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
                 }}
               />
             )}
+          </>
+        )}
+
+        {step === 'each' && (
+          <>
+            <Heading>Snap each thing</Heading>
+            <Body>One photo for each thing. Keep going: the names fill in by themselves.</Body>
+            <PhotoStep label="Snap" each={snap} />
+            {list.problem && <ErrorText>{list.problem}</ErrorText>}
+            {list.snapped > 0 && (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  {last && (
+                    <Image
+                      source={{ uri: last.uri }}
+                      style={{ width: 64, height: 64, borderRadius: radii.sm }}
+                      contentFit="cover"
+                      accessibilityLabel="The last photo"
+                    />
+                  )}
+                  <Text style={{ flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink }}>
+                    {`${things(list.snapped)} snapped`}
+                  </Text>
+                </View>
+                <Button label="Check the list" onPress={() => setStep('check')} />
+                <Button
+                  label="Take back the last one"
+                  variant="secondary"
+                  onPress={list.undoSnap}
+                />
+              </>
+            )}
+            {list.snapped === 0 && list.rows.length > 0 && (
+              <Button
+                label="Back to the list"
+                variant="secondary"
+                onPress={() => setStep('check')}
+              />
+            )}
+            <Button
+              label="Choose photos from this phone"
+              variant="secondary"
+              onPress={() => void chooseEach()}
+            />
+            <Button
+              label="One photo of everything instead"
+              variant="secondary"
+              onPress={() => openCamera('photo')}
+            />
           </>
         )}
 
@@ -151,6 +230,7 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
                 put the rest in another bin.
               </Body>
             )}
+            {unnamed > 0 && <Body>{`Finding names for ${things(unnamed)}…`}</Body>}
             {list.rows.length > 1 && (
               <Button
                 label={list.rows.every((r) => r.taking) ? 'Untick all' : 'Tick all'}
@@ -163,6 +243,7 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
                 key={row.id}
                 row={row}
                 onChange={(to) => list.change(row.id, to)}
+                onNameAgain={() => list.nameAgain(row.id)}
                 onLabel={() =>
                   router.push({
                     pathname: '/pickups/label',
@@ -189,15 +270,17 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
             />
             {missed.trim() !== '' && <Button label="Add it" onPress={addMissed} />}
             <Button
-              label="Take another photo"
+              label={camera === 'each' ? 'Snap more things' : 'Take another photo'}
               variant="secondary"
-              onPress={() => setStep('photo')}
+              onPress={() => setStep(camera)}
             />
             <Button
               label={
                 list.bin.length > 0
                   ? `Pack ${things(list.bin.length)} in a bin`
-                  : 'Tick what goes in the bin'
+                  : unnamed > 0
+                    ? 'Finding names…'
+                    : 'Tick what goes in the bin'
               }
               variant="go"
               onPress={() => {

@@ -391,6 +391,8 @@ Accepted for the pilot, not changed:
 - **It is off** (`settings.pickup_photo_lists`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. This is a separate switch from suggestions, because this photo can show the inside of a home, and the driver takes it, not the customer. The draft privacy policy says so. The customer's name and address are never sent. When it is off, or there is no signal, the driver types the list and packs the bin the same way.
 - **The photo is sent at the largest size Claude reads without shrinking it,** so the places it gives match the photo the phone cuts up.
 
+- **Or one photo of each thing** (**Snap each thing instead**; Rik, Dec 23 2026). The camera stays open and each photo is read on its own while the driver goes on, three at a time. The same function does it (`one: true`), with a smaller photo and less thinking, and up to 600 a day for each person. A thing whose photo cannot be read, or that has no signal, stays on the list with its picture, to name by hand or try again. A thing with no name is never packed.
+
 ## Changing the list at a pickup (December 2026)
 
 - **Until the customer signs, the driver can change anything:** rename a thing, take it out of its bin or off its label (`in_transit` back to `expected`), or take it off the list. These need a signal, so a change is never half done.

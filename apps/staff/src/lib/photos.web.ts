@@ -17,9 +17,10 @@ export async function keepListPhoto(
   photoId: string,
   width: number,
   height: number,
+  maxEdge?: number,
 ): Promise<ListPhoto> {
   const context = ImageManipulator.manipulate(cameraUri);
-  context.resize(listPhotoSize(width, height));
+  context.resize(listPhotoSize(width, height, maxEdge));
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
   return {
