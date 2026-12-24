@@ -10,6 +10,7 @@ import {
   MAP_STEP,
   moveInside,
   overlaps,
+  roomParts,
   type MapDoor,
   type Rect,
   type Size,
@@ -73,6 +74,10 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
       start.placed.map(({ place, x, y, width, depth }) => [place.id, { x, y, width, depth }]),
     ),
   );
+  // The parts that are not in the room. They are moved and sized like everything else.
+  const [cuts, setCuts] = useState<Record<string, Rect>>(() =>
+    Object.fromEntries(room.cutouts.map((c, i) => [`cut ${i + 1}`, c])),
+  );
   const [selectedId, setSelectedId] = useState<string>();
   const [result, setResult] = useState<ActionResult>(null);
   const [saving, startSaving] = useTransition();
@@ -83,22 +88,74 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
   const selected = inside.find((p) => p.id === selectedId);
   const spot = selected && spots[selected.id];
   const missing = inside.filter((p) => !spots[p.id]);
+  const cut = selectedId !== undefined && cuts[selectedId];
+  const cutouts = Object.values(cuts);
+  /** What a place covers: a locker with a corner missing leaves that corner free. */
+  const covers = (p: SiteMapPlace): Rect[] => {
+    const rect = spots[p.id];
+    if (!rect) return [];
+    return roomParts(rect, p.cutouts).map((r) => ({ ...r, x: rect.x + r.x, y: rect.y + r.y }));
+  };
+  const outside = inside.filter((p) => {
+    const rect = spots[p.id];
+    return rect && cutouts.some((c) => overlaps(rect, c));
+  });
   const clashing = new Set(
     inside.flatMap((a) =>
       inside
-        .filter((b) => a.id !== b.id && spots[a.id] && spots[b.id])
-        .filter((b) => overlaps(spots[a.id]!, spots[b.id]!))
+        .filter((b) => a.id !== b.id)
+        .filter((b) => covers(a).some((x) => covers(b).some((y) => overlaps(x, y))))
         .map((b) => b.id),
     ),
   );
 
   /** Dragging snaps to half feet. A typed number is used as it is, to the inch. */
-  const put = (id: string, rect: Rect, step?: number) =>
-    setSpots((now) => ({ ...now, [id]: moveInside(rect, size, step) }));
+  const put = (id: string, rect: Rect, step?: number) => {
+    const set = id in cuts ? setCuts : setSpots;
+    set((now) => ({ ...now, [id]: moveInside(rect, size, step) }));
+  };
+  /** The next corner that is still there, starting at the top left. */
+  const cutOut = () => {
+    const part = {
+      width: Math.max(MAP_STEP, Math.round(size.width / 4 / MAP_STEP) * MAP_STEP),
+      depth: Math.max(MAP_STEP, Math.round(size.depth / 4 / MAP_STEP) * MAP_STEP),
+    };
+    const right = size.width - part.width;
+    const bottom = size.depth - part.depth;
+    const corners = [
+      { x: 0, y: 0 },
+      { x: right, y: 0 },
+      { x: 0, y: bottom },
+      { x: right, y: bottom },
+    ].map((corner) => ({ ...corner, ...part }));
+    const free = corners.find((c) => !cutouts.some((other) => overlaps(c, other)));
+    let n = 1;
+    while (`cut ${n}` in cuts) n++;
+    setCuts({ ...cuts, [`cut ${n}`]: free ?? { x: 0, y: 0, ...part } });
+    setSelectedId(`cut ${n}`);
+  };
+  const removeCut = (id: string) => {
+    setCuts(Object.fromEntries(Object.entries(cuts).filter(([key]) => key !== id)));
+    setSelectedId(undefined);
+  };
   const resize = (next: Size) => {
     setSize(next);
-    setSpots((now) =>
-      Object.fromEntries(Object.entries(now).map(([id, r]) => [id, moveInside(r, next, 1)])),
+    const keep = (now: Record<string, Rect>) =>
+      Object.fromEntries(Object.entries(now).map(([id, r]) => [id, moveInside(r, next, 1)]));
+    setSpots(keep);
+    setCuts((now) =>
+      keep(
+        Object.fromEntries(
+          Object.entries(now).map(([id, r]) => [
+            id,
+            {
+              ...r,
+              width: Math.min(r.width, next.width),
+              depth: Math.min(r.depth, next.depth),
+            },
+          ]),
+        ),
+      ),
     );
   };
   const turn = (id: string, r: Rect) => put(id, { ...r, width: r.depth, depth: r.width }, 1);
@@ -116,10 +173,103 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
           roomId: room.id,
           ...size,
           door,
+          cutouts,
           places: Object.entries(spots).map(([id, r]) => ({ id, ...r })),
         }),
       );
     });
+
+  /** Part of the plan that can be dragged, or moved with the arrow keys. */
+  const movable = (
+    id: string,
+    name: string,
+    rect: Rect,
+    drawing: React.ReactNode,
+    wrong = false,
+  ) => (
+    <g
+      key={id}
+      role="button"
+      tabIndex={0}
+      aria-pressed={id === selectedId}
+      aria-label={`${name}, ${inchesToFeet(rect.x)} feet from the left, ${inchesToFeet(rect.y)} feet from the top`}
+      className="cursor-move touch-none"
+      // The frame drawn around the selected part shows the focus.
+      style={{ outline: 'none' }}
+      onFocus={() => setSelectedId(id)}
+      onPointerDown={(e) => {
+        const p = at(e);
+        if (!p) return;
+        setSelectedId(id);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { id, dx: p.x - rect.x, dy: p.y - rect.y };
+      }}
+      onPointerMove={(e) => {
+        const p = at(e);
+        const d = drag.current;
+        if (p && d?.id === id) put(id, { ...rect, x: p.x - d.dx, y: p.y - d.dy });
+      }}
+      onPointerUp={() => {
+        drag.current = null;
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+      }}
+      onKeyDown={(e) => {
+        const step = ARROWS[e.key];
+        if (!step) return;
+        e.preventDefault();
+        put(id, { ...rect, x: rect.x + step[0], y: rect.y + step[1] });
+      }}
+    >
+      {drawing}
+      {(id === selectedId || wrong) && (
+        <rect
+          x={rect.x}
+          y={rect.y}
+          width={rect.width}
+          height={rect.depth}
+          strokeWidth={4}
+          vectorEffect="non-scaling-stroke"
+          className={`fill-transparent ${wrong ? 'stroke-danger' : 'stroke-green'}`}
+        />
+      )}
+    </g>
+  );
+
+  /** Where the selected part is and how big, in feet. */
+  const fields = (id: string, rect: Rect, sized: boolean) => (
+    <div className="mt-2 flex flex-wrap gap-3">
+      <Feet
+        label="From the left"
+        inches={rect.x}
+        min={0}
+        onChange={(x) => put(id, { ...rect, x }, 1)}
+      />
+      <Feet
+        label="From the top"
+        inches={rect.y}
+        min={0}
+        onChange={(y) => put(id, { ...rect, y }, 1)}
+      />
+      {sized && (
+        <>
+          <Feet
+            label="Its width"
+            inches={rect.width}
+            min={MAP_STEP}
+            onChange={(width) => put(id, { ...rect, width: Math.min(width, size.width) }, 1)}
+          />
+          <Feet
+            label="Its depth"
+            inches={rect.depth}
+            min={MAP_STEP}
+            onChange={(depth) => put(id, { ...rect, depth: Math.min(depth, size.depth) }, 1)}
+          />
+        </>
+      )}
+    </div>
+  );
 
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -144,63 +294,34 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
           </defs>
           <rect width={size.width} height={size.depth} className="fill-white" />
           <rect width={size.width} height={size.depth} fill="url(#foot)" />
+          {Object.entries(cuts).map(([id, rect]) =>
+            movable(
+              id,
+              `Not in the room, ${id}`,
+              rect,
+              <rect
+                x={rect.x}
+                y={rect.y}
+                width={rect.width}
+                height={rect.depth}
+                className="fill-line"
+              />,
+            ),
+          )}
           {inside.map((place) => {
             const rect = spots[place.id];
-            if (!rect) return null;
-            const isSelected = place.id === selectedId;
             return (
-              <g
-                key={place.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={isSelected}
-                aria-label={`${place.name}, ${inchesToFeet(rect.x)} feet from the left, ${inchesToFeet(rect.y)} feet from the top`}
-                className="cursor-move touch-none"
-                // The frame drawn around the selected place shows the focus.
-                style={{ outline: 'none' }}
-                onFocus={() => setSelectedId(place.id)}
-                onPointerDown={(e) => {
-                  const p = at(e);
-                  if (!p) return;
-                  setSelectedId(place.id);
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  drag.current = { id: place.id, dx: p.x - rect.x, dy: p.y - rect.y };
-                }}
-                onPointerMove={(e) => {
-                  const p = at(e);
-                  const d = drag.current;
-                  if (p && d?.id === place.id)
-                    put(place.id, { ...rect, x: p.x - d.dx, y: p.y - d.dy });
-                }}
-                onPointerUp={() => {
-                  drag.current = null;
-                }}
-                onPointerCancel={() => {
-                  drag.current = null;
-                }}
-                onKeyDown={(e) => {
-                  const step = ARROWS[e.key];
-                  if (!step) return;
-                  e.preventDefault();
-                  put(place.id, { ...rect, x: rect.x + step[0], y: rect.y + step[1] });
-                }}
-              >
-                <Piece places={places} place={place} rect={rect} />
-                {(isSelected || clashing.has(place.id)) && (
-                  <rect
-                    x={rect.x}
-                    y={rect.y}
-                    width={rect.width}
-                    height={rect.depth}
-                    strokeWidth={4}
-                    vectorEffect="non-scaling-stroke"
-                    className={`fill-transparent ${clashing.has(place.id) ? 'stroke-danger' : 'stroke-green'}`}
-                  />
-                )}
-              </g>
+              rect &&
+              movable(
+                place.id,
+                place.name,
+                rect,
+                <Piece places={places} place={place} rect={rect} />,
+                clashing.has(place.id) || outside.includes(place),
+              )
             );
           })}
-          <Walls rect={{ x: 0, y: 0, ...size }} door={door} named />
+          <Walls rect={{ x: 0, y: 0, ...size }} door={door} cutouts={cutouts} named />
         </svg>
       </div>
 
@@ -238,43 +359,43 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
               </select>
             </label>
           </div>
+          <p className="mt-3 text-sm text-muted">
+            Not a rectangle? Type its widest and deepest measurements, then cut out each part that
+            is not in the room.
+          </p>
+          <button
+            type="button"
+            onClick={cutOut}
+            disabled={cutouts.length >= 20}
+            className={`mt-2 ${button}`}
+          >
+            Cut out a corner
+          </button>
         </section>
 
-        {selected && spot ? (
+        {cut && selectedId ? (
+          <section className="rounded-xl border border-line bg-white p-4" aria-labelledby="piece">
+            <h2 id="piece" className="font-display text-lg font-bold">
+              Not in the room
+            </h2>
+            <p className="text-sm text-muted">
+              The walls go around this part. Drag it to where it is, and type its size.
+            </p>
+            {fields(selectedId, cut, true)}
+            <button
+              type="button"
+              onClick={() => removeCut(selectedId)}
+              className={`mt-3 ${button}`}
+            >
+              Put it back in the room
+            </button>
+          </section>
+        ) : selected && spot ? (
           <section className="rounded-xl border border-line bg-white p-4" aria-labelledby="piece">
             <h2 id="piece" className="font-display text-lg font-bold">
               {selected.name}
             </h2>
-            <div className="mt-2 flex flex-wrap gap-3">
-              <Feet
-                label="From the left"
-                inches={spot.x}
-                min={0}
-                onChange={(x) => put(selected.id, { ...spot, x }, 1)}
-              />
-              <Feet
-                label="From the top"
-                inches={spot.y}
-                min={0}
-                onChange={(y) => put(selected.id, { ...spot, y }, 1)}
-              />
-              {selected.kind !== 'locker' && (
-                <>
-                  <Feet
-                    label="Its width"
-                    inches={spot.width}
-                    min={MAP_STEP}
-                    onChange={(width) => put(selected.id, { ...spot, width }, 1)}
-                  />
-                  <Feet
-                    label="Its depth"
-                    inches={spot.depth}
-                    min={MAP_STEP}
-                    onChange={(depth) => put(selected.id, { ...spot, depth }, 1)}
-                  />
-                </>
-              )}
-            </div>
+            {fields(selected.id, spot, selected.kind !== 'locker')}
             {selected.kind === 'locker' ? (
               <p className="mt-3 text-sm text-muted">
                 Its size is set on its own map:{' '}
@@ -340,6 +461,12 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
           </section>
         )}
 
+        {outside.length > 0 && (
+          <p className="text-sm text-danger">
+            Going through a wall: {outside.map((p) => p.name).join(', ')}. Move{' '}
+            {outside.length === 1 ? 'it' : 'them'} before you save.
+          </p>
+        )}
         {clashing.size > 0 && (
           <p className="text-sm text-danger">
             On top of each other:{' '}

@@ -7,6 +7,13 @@ import { ActionError } from './pickups';
 const inches = z.number().int().nullable();
 export const mapDoorSchema = z.enum(['top', 'right', 'bottom', 'left']);
 
+const cutoutSchema = z.object({
+  x: z.number().int(),
+  y: z.number().int(),
+  width: z.number().int().min(1),
+  depth: z.number().int().min(1),
+});
+
 export const siteMapPlaceSchema = z.object({
   id: z.uuid(),
   parent_id: z.uuid().nullable(),
@@ -18,6 +25,8 @@ export const siteMapPlaceSchema = z.object({
   width: inches,
   depth: inches,
   door: mapDoorSchema.nullable(),
+  /** Of a site, floor or locker: the parts of its rectangle that are not in the room. */
+  cutouts: z.array(cutoutSchema),
   /** Of a floor: its order in the building. 1 is the main floor. */
   floor: z.number().int().nullable(),
   /** Of a shelf: how many levels it has, and how many bins fit side by side on one. */
@@ -47,6 +56,7 @@ export const mapPlanSchema = z.object({
   width: z.number().int().min(12, 'Too small.').max(12000, 'Too big.'),
   depth: z.number().int().min(12, 'Too small.').max(12000, 'Too big.'),
   door: mapDoorSchema.nullable(),
+  cutouts: z.array(cutoutSchema).max(20, 'Cut out at most 20 parts.'),
   places: z.array(
     z.object({
       id: z.uuid(),
@@ -68,6 +78,7 @@ export async function saveMap(db: StorageClient, plan: MapPlan) {
     // The generated types do not know that this may be null.
     p_door: plan.door as string,
     p_places: plan.places,
+    p_cutouts: plan.cutouts,
   });
   if (error) throw new ActionError(error.message, error.code, error.hint);
 }

@@ -465,6 +465,7 @@ Accepted for the pilot, not changed:
 
 - **A map is a floor plan seen from above,** drawn from Locations: a site with its lockers and floor spots, and each locker with its shelves and bins. It is not a street map.
 - **It works before anyone measures anything.** A place without a position gets a free spot and a usual size, and the page says that it is a sketch. **Arrange** sets the real sizes and positions.
+- **A room does not have to be a rectangle.** Its width and depth are the widest and deepest it gets, and parts that are not in the room are cut out as rectangles. That covers missing corners, L and T shapes and pillars. Walls at an angle are not drawn. Nothing can be saved in a part that is cut out.
 - **Sizes are whole inches, shown in feet.** Dragging snaps to half a foot; a typed number is kept to the inch.
 - **A site can have floors, between it and its lockers.** They are optional, so a site with one floor stays as it was. Each floor has its own plan, and the site shows them above each other, the top one first. A locker or floor spot is put on a floor in the back office without a scan, since what is in it stays in it. Pick lists name the floor before the locker.
 - **A shelf is the whole shelving unit, and can have levels.** Each bin on it then has a level (1 is the lowest) and a place along it, seen from the front. From above, bins that are stacked are drawn across the shelf, with the top level first. Until a shelf has levels, its bins are drawn in order of name.

@@ -148,6 +148,15 @@ test('a locker is measured and its shelves are dragged into place', async ({ pag
     await page.keyboard.press('Enter');
     await page.getByLabel('Door').selectOption('bottom');
 
+    // The top right corner is not in the room.
+    await page.getByRole('button', { name: 'Cut out a corner' }).click();
+    await page.getByRole('spinbutton', { name: 'From the left' }).fill('9');
+    await page.getByRole('spinbutton', { name: 'Its width' }).fill('1');
+    await page.getByRole('spinbutton', { name: 'Its depth' }).fill('2');
+    await page.keyboard.press('Enter');
+    await page.getByRole('spinbutton', { name: 'From the left' }).fill('9');
+    await page.keyboard.press('Enter');
+
     // Dragged down by 3 feet, whatever size the plan is drawn at.
     const shelf = page.getByRole('button', { name: /^M1,/ });
     await expect(shelf).toHaveAccessibleName(/0 feet from the left, 0 feet from the top/);
@@ -165,6 +174,9 @@ test('a locker is measured and its shelves are dragged into place', async ({ pag
     await page.getByRole('button', { name: /^M2,/ }).click();
     await page.getByRole('button', { name: 'Turn it' }).click();
     await page.getByRole('spinbutton', { name: 'From the left' }).fill('8.5');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Going through a wall: M2.')).toBeVisible();
+    await page.getByRole('spinbutton', { name: 'From the top' }).fill('2');
     await page.getByRole('button', { name: 'Save map' }).click();
     await expect(page.getByText('Seen from above, to scale.')).toBeVisible();
 
@@ -175,8 +187,10 @@ test('a locker is measured and its shelves are dragged into place', async ({ pag
       .order('name');
     expect(data).toEqual([
       { name: 'M1', map_x: 6, map_y: 36, map_width: 48, map_depth: 18 },
-      { name: 'M2', map_x: 102, map_y: 0, map_width: 18, map_depth: 48 },
+      { name: 'M2', map_x: 102, map_y: 24, map_width: 18, map_depth: 48 },
     ]);
+    const shape = await db.from('locations').select('map_cutouts').eq('id', locker.id).single();
+    expect(shape.data?.map_cutouts).toEqual([{ x: 108, y: 0, width: 12, depth: 24 }]);
   } finally {
     await db.from('locations').delete().eq('parent_id', locker.id);
     await db.from('locations').delete().eq('id', locker.id);

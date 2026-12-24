@@ -1,5 +1,14 @@
 import type { SiteMapPlace } from '@storage/api';
-import { binBoxes, shelfPlaceBox, type MapDoor, type Rect, type Size } from '@storage/core';
+import {
+  binBoxes,
+  doorWall,
+  roomParts,
+  roomWalls,
+  shelfPlaceBox,
+  type MapDoor,
+  type Rect,
+  type Size,
+} from '@storage/core';
 import { gridOf, placesIn, roomLayout, usageText } from '@/lib/site-map';
 
 /** Wraps a part of the drawing, to make it a link. */
@@ -165,7 +174,16 @@ function Locker({
   const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.depth / 2 };
   return (
     <>
-      <rect x={rect.x} y={rect.y} width={rect.width} height={rect.depth} className="fill-white" />
+      {roomParts(rect, place.cutouts).map((part) => (
+        <rect
+          key={`${part.x} ${part.y}`}
+          x={rect.x + part.x}
+          y={rect.y + part.y}
+          width={part.width}
+          height={part.depth}
+          className="fill-white"
+        />
+      ))}
       <g opacity={0.55}>
         {placed.map((p) => (
           <Piece
@@ -177,7 +195,7 @@ function Locker({
           />
         ))}
       </g>
-      <Walls rect={rect} door={place.door} />
+      <Walls rect={rect} door={place.door} cutouts={place.cutouts} />
       <g
         textAnchor="middle"
         dominantBaseline="central"
@@ -239,47 +257,53 @@ export function Piece({
 
 const DOOR = 36;
 
-/** The outside walls, with an opening where the door is. */
+/** The walls around a room, with an opening where the door is. */
 export function Walls({
   rect,
   door,
+  cutouts,
   named = false,
 }: {
   rect: Rect;
   door: MapDoor | null;
+  cutouts: readonly Rect[];
   named?: boolean;
 }) {
-  const { x, y, width, depth } = rect;
+  const walls = roomWalls(rect, cutouts);
+  const wall = door && doorWall(walls, door);
   const across = door === 'top' || door === 'bottom';
-  const half = Math.min(DOOR, (across ? width : depth) * 0.6) / 2;
-  const mid = { x: x + width / 2, y: y + depth / 2 };
-  const wall = { x: door === 'right' ? x + width : x, y: door === 'bottom' ? y + depth : y };
-  const size = Math.min(8, Math.max(5, width / 60));
+  const length = wall ? wall.x2 - wall.x1 + wall.y2 - wall.y1 : 0;
+  const half = Math.min(DOOR, length * 0.6) / 2;
+  const mid = {
+    x: rect.x + (wall ? (wall.x1 + wall.x2) / 2 : 0),
+    y: rect.y + (wall ? (wall.y1 + wall.y2) / 2 : 0),
+  };
+  const size = Math.min(8, Math.max(5, rect.width / 60));
   const label = across
-    ? { x: mid.x, y: wall.y + (door === 'top' ? -size : size) }
-    : { x: wall.x + (door === 'left' ? -size : size), y: mid.y };
+    ? { x: mid.x, y: mid.y + (door === 'top' ? -size : size) }
+    : { x: mid.x + (door === 'left' ? -size : size), y: mid.y };
   return (
     <g className="pointer-events-none">
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={depth}
+      <path
+        d={walls
+          .map((w) => `M${rect.x + w.x1} ${rect.y + w.y1}L${rect.x + w.x2} ${rect.y + w.y2}`)
+          .join('')}
         strokeWidth={3}
+        strokeLinecap="square"
         vectorEffect="non-scaling-stroke"
         className="fill-none stroke-ink"
       />
-      {door && (
+      {wall && (
         <line
           {...(across
-            ? { x1: mid.x - half, x2: mid.x + half, y1: wall.y, y2: wall.y }
-            : { x1: wall.x, x2: wall.x, y1: mid.y - half, y2: mid.y + half })}
+            ? { x1: mid.x - half, x2: mid.x + half, y1: mid.y, y2: mid.y }
+            : { x1: mid.x, x2: mid.x, y1: mid.y - half, y2: mid.y + half })}
           strokeWidth={5}
           vectorEffect="non-scaling-stroke"
           className="stroke-green-light"
         />
       )}
-      {door && named && (
+      {wall && named && (
         <text
           {...label}
           fontSize={size}

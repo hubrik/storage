@@ -928,6 +928,7 @@ export type Database = {
           floor_number: number | null;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
+          map_cutouts: Json | null;
           map_depth: number | null;
           map_door: string | null;
           map_width: number | null;
@@ -956,6 +957,7 @@ export type Database = {
           floor_number?: number | null;
           id?: string;
           kind: Database['public']['Enums']['location_kind'];
+          map_cutouts?: Json | null;
           map_depth?: number | null;
           map_door?: string | null;
           map_width?: number | null;
@@ -983,6 +985,7 @@ export type Database = {
           floor_number?: number | null;
           id?: string;
           kind?: Database['public']['Enums']['location_kind'];
+          map_cutouts?: Json | null;
           map_depth?: number | null;
           map_door?: string | null;
           map_width?: number | null;
@@ -3871,6 +3874,7 @@ export type Database = {
       };
       save_map: {
         Args: {
+          p_cutouts?: Json;
           p_depth: number;
           p_door: string;
           p_places: Json;
