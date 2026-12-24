@@ -469,6 +469,13 @@ Accepted for the pilot, not changed:
 - **Bins on a shelf have no position of their own.** They are drawn in order of name, because they move between shelves by scanning. A shelf, or a bin that stands on the floor, loses its position when it moves to another room, and keeps its size.
 - **Places may overlap on the map.** The page points it out and still saves, since one shelf can hang above another. Nothing may go through a wall.
 
+## Customers in the back office (December 2026)
+
+- **Staff see every customer, only admins change one** (Rik asked for the tab and editing, Dec 24 2026). It is the same rule row security already had.
+- **An admin can give a customer a new main email without a code,** because it is for someone who cannot read the old one. It goes through `change-main-email`, so the old email is told and stays as an extra one.
+- **An admin can take an extra email off** (`remove_customer_email`), because one that was typed wrong would keep getting someone's bills.
+- **Deleted accounts are not listed.** Their bills and history stay.
+
 ## Moving one thing (December 2026)
 
 - **Move is on the thing's page in both places** (Rik, Dec 24 2026): the back office, by choosing from a list, and the staff app, by scanning. In the staff app it used to sit behind "Remove it from", and was missed.
