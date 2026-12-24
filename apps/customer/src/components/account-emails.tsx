@@ -12,6 +12,7 @@ import {
 import { colors, radii } from '@storage/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { CodeField } from '@/components/code-field';
 import { Confirm } from '@/components/confirm';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
@@ -229,15 +230,11 @@ function AddEmail({
       ) : (
         <>
           <Body>We sent a 6-digit code to {email.trim()}. It can take a minute.</Body>
-          <Field
+          <CodeField
             label="6-digit code"
             value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-            maxLength={6}
-            onSubmitEditing={() => void confirm()}
+            onChange={setCode}
+            onSubmit={() => void confirm()}
           />
           <Button label="Add this email" busy={busy} onPress={() => void confirm()} />
           {error && <Outcome text={error} />}

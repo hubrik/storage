@@ -2,6 +2,7 @@ import { emailSchema, otpSchema, sendEmailCode, verifyEmailCode } from '@storage
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CodeField } from '@/components/code-field';
 import { LegalButton } from '@/components/legal-button';
 import { Logo } from '@/components/logo';
 import { Body, Button, ErrorText, Field, Screen } from '@/components/primitives';
@@ -20,6 +21,7 @@ export default function SignIn() {
     setBusy(true);
     try {
       await sendEmailCode(supabase, email);
+      setCode('');
       setSent(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send the code. Try again.');
@@ -71,16 +73,7 @@ export default function SignIn() {
           ) : (
             <>
               <Body muted>We sent a code to {email}.</Body>
-              <Field
-                label="6-digit code"
-                value={code}
-                onChangeText={setCode}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                maxLength={6}
-                onSubmitEditing={verify}
-              />
+              <CodeField label="6-digit code" value={code} onChange={setCode} onSubmit={verify} />
               {error && <ErrorText>{error}</ErrorText>}
               <Button label="Sign in" onPress={verify} busy={busy} />
               <Button

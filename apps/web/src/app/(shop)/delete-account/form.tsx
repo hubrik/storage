@@ -10,6 +10,7 @@ import {
   verifyEmailCode,
 } from '@storage/api';
 import { useState, type FormEvent } from 'react';
+import { CodeInput } from '@/components/code-input';
 import { env } from '@/lib/env';
 
 type Step = 'email' | 'code' | 'confirm' | 'blocked' | 'done';
@@ -133,17 +134,7 @@ export function DeleteForm({ help }: { help: string | null }) {
           <p className="text-sm text-muted">
             If {email} has an account, a 6-digit code is on its way to it.
           </p>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            6-digit code
-            <input
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className={field}
-            />
-          </label>
+          <CodeInput value={code} onChange={setCode} />
         </>
       )}
       {step === 'confirm' && (
