@@ -1,9 +1,10 @@
 // The STOR.IST logo, read out as the screen's heading unless a heading beside it says the name.
+// 160 is the smallest the brand guide allows for the whole logo; below that, use the cube alone.
 import { APP_NAME, logo, logoColors } from '@storage/ui';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-export function Logo({ width = 200, decorative }: { width?: number; decorative?: boolean }) {
+export function Logo({ width = 160, decorative }: { width?: number; decorative?: boolean }) {
   const spoken = decorative
     ? ({ 'aria-hidden': true } as const)
     : ({ accessible: true, accessibilityRole: 'header', accessibilityLabel: APP_NAME } as const);

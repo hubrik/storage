@@ -62,7 +62,7 @@ export default function Welcome() {
         <Text style={styles.progress} accessibilityLabel={`Step ${step + 1} of ${STEPS.length}`}>
           {step + 1} of {STEPS.length}
         </Text>
-        {step === 0 && <Logo width={160} decorative />}
+        {step === 0 && <Logo decorative />}
         <Heading>{current.title}</Heading>
         <View style={styles.card}>
           {current.points.map((p) => (
