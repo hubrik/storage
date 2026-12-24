@@ -20,6 +20,7 @@
       }
     },
     "testflight": {
+      "pnpm": "9.15.9",
       "autoIncrement": true,
       "channel": "testflight",
       "environment": "preview",
@@ -36,7 +37,11 @@
     }
   },
   "submit": {
-    "testflight": {},
+    "testflight": {
+      "ios": {
+        "ascAppId": "6851808760"
+      }
+    },
     "production": {
       "android": {
         "track": "internal",
