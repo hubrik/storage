@@ -28,6 +28,16 @@ In the staff app, **My account** has:
 - **Hours and pay**: open a shift to correct or delete it, or add one. Pay periods are the 1st to the 15th and the 16th to the end of the month. When one is over, pay the person the way you normally do (BC law gives you 8 days), then **Record as paid**. This does not send money, and does not work out overtime, vacation pay, tax or deductions; days over 8 hours are pointed out. **Undo** opens the hours again.
 - **Remove**: they lose access at once. Their hours, pay and scans stay, and adding the same email brings them back.
 
+## Customers
+
+**Back office → Customers** lists everyone who has an account, and how many of their things are here. Search by name, email or phone, and pick a name to see their details, things and latest pickups.
+
+Admins can change a customer there:
+
+- **Name and phone.**
+- **Main email**: the one they sign in with. Use it when they lost the old one or it was typed wrong, and make sure you are talking to the right person first, because whoever reads that email can open the account. The old email is told about it, and stays on the account to get copies of bills and notices.
+- **Remove** takes an extra email off the account, for example one that was typed wrong.
+
 ## Labels
 
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
