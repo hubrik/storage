@@ -33,8 +33,8 @@ In the staff app, **My account** has:
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
 - A label is blank until it is first scanned. The first scan ties it to a bin, a shelf, a floor spot or a thing. After that it never changes.
 - Any phone camera can scan a label. Staff see where it is; the owner sees their thing; anyone else sees a short note about STOR.IST.
-- To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top.
-- A damaged label on a bin, shelf or spot: do the same. The new label replaces the old one.
+- To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top. Or on a laptop: **Back office → Locations → Attach a label** next to the place, and type the code printed under the QR code.
+- A damaged label on a bin, shelf or spot: do the same (in the back office it says **Replace label**). The new label replaces the old one.
 
 ## Pickup day (drivers)
 

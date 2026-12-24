@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { bindLabel, parseLabelCode } from '@storage/api';
 import { CANADIAN_TIME_ZONES } from '@storage/core';
 import type { ActionResult } from '@/components/form-message';
 import { requireTeam } from '@/lib/auth';
@@ -106,6 +107,38 @@ export async function editLocation(_prev: ActionResult, form: FormData): Promise
     };
   revalidatePath('/admin/locations');
   return { ok: true, message: 'Saved.' };
+}
+
+const labelSchema = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(['bin', 'shelf', 'spot']),
+  code: z.string().max(300),
+});
+
+/** Put a blank printed label on a bin, shelf or spot. One it already had stops working. */
+export async function attachLabel(
+  _prev: ActionResult,
+  form: FormData,
+): Promise<ActionResult & { typed?: string }> {
+  const { supabase } = await requireTeam();
+  const parsed = labelSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, message: 'Check the code.' };
+  const { id, kind, code: typed } = parsed.data;
+  // Labels are printed as "K7MP Q2XZ". A handheld scanner types the whole web address.
+  const code = parseLabelCode(typed.replace(/[\s-]/g, ''));
+  if (!code)
+    return {
+      ok: false,
+      message: 'Type the 8 letters and numbers printed under the QR code.',
+      typed,
+    };
+  try {
+    await bindLabel(supabase, code, kind, id);
+  } catch (e) {
+    return { ok: false, message: errorMessage(e), typed };
+  }
+  revalidatePath('/admin/locations');
+  return { ok: true, message: `Attached ${code}. Stick that label on it.` };
 }
 
 export async function deleteLocation(_prev: ActionResult, form: FormData): Promise<ActionResult> {

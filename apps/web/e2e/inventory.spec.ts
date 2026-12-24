@@ -1,5 +1,14 @@
+import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import { createStorageClient } from '@storage/api';
 import { STAFF_STATE } from './auth';
+
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; SECRET_KEY: string };
 
 test.describe('back office inventory', () => {
   test.use({ storageState: STAFF_STATE });
@@ -67,6 +76,49 @@ test.describe('back office inventory', () => {
     await form.getByRole('button', { name: 'Add' }).click();
     await expect(form.getByText(`Added T${suffix}-1 to T${suffix}-2.`)).toBeVisible();
     await expect(page.getByText(`T${suffix}-2`, { exact: true })).toBeVisible();
+  });
+
+  test('a printed label is attached to a bin, then replaced', async ({ page }) => {
+    const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
+      auth: { persistSession: false },
+    });
+    const { data: blanks } = await db
+      .from('labels')
+      .select('code')
+      .is('target_id', null)
+      .is('retired_at', null)
+      .limit(2);
+    const [first, second] = blanks!.map((l) => l.code);
+    const bin = `L${String(Date.now()).slice(-6)}`;
+    await page.getByRole('link', { name: 'Locations' }).click();
+    await page.getByText('Edit B1', { exact: true }).click();
+    const edit = page.locator('details[open]');
+    await edit.getByLabel('Name', { exact: true }).last().fill(bin);
+    await edit.getByRole('button', { name: 'Add' }).click();
+    await expect(edit.getByText(`Added ${bin}.`)).toBeVisible();
+    await page.getByText('Edit B1', { exact: true }).click();
+
+    const row = page.getByRole('listitem').filter({ hasText: bin }).last();
+    await row.getByLabel(`Attach label for ${bin}`).click();
+    const code = row.getByLabel('Code on the label');
+    await code.fill('ABC');
+    await row.getByRole('button', { name: 'Attach label' }).click();
+    await expect(row.getByText('Type the 8 letters and numbers')).toBeVisible();
+    await expect(code).toHaveValue('ABC');
+    // As it is printed: in two groups.
+    await code.fill(`${first!.slice(0, 4)} ${first!.slice(4)}`.toLowerCase());
+    await row.getByRole('button', { name: 'Attach label' }).click();
+    await expect(row.getByText(`Attached ${first}.`)).toBeVisible();
+    await expect(row.getByRole('link', { name: first })).toBeVisible();
+
+    // As a handheld scanner types it: the whole address.
+    await code.fill(`https://stor.ist/l/${second}`);
+    await row.getByRole('button', { name: 'Replace label' }).click();
+    await expect(row.getByRole('link', { name: second })).toBeVisible();
+    await code.fill(first!);
+    await row.getByRole('button', { name: 'Replace label' }).click();
+    await expect(row.getByRole('alert')).toBeVisible();
+    await expect(row.getByRole('link', { name: second })).toBeVisible();
   });
 
   test('a region can be added with nothing above it, then a site inside it', async ({ page }) => {

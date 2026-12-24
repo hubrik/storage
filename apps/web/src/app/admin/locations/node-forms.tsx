@@ -2,7 +2,7 @@
 import { useActionState } from 'react';
 import { CANADIAN_TIME_ZONES } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
-import { addLocation, deleteLocation, editLocation } from './actions';
+import { addLocation, attachLabel, deleteLocation, editLocation } from './actions';
 
 type SiteDetails = {
   address: string | null;
@@ -51,6 +51,60 @@ export function AddRegionForm({ first }: { first: boolean }) {
   );
 }
 
+/** Attach a printed label. Stays on the page once there is one, to replace a damaged label. */
+export function LabelForm({
+  id,
+  kind,
+  name,
+  code,
+}: {
+  id: string;
+  kind: 'bin' | 'shelf' | 'spot';
+  name: string;
+  code: string | undefined;
+}) {
+  const [state, attach, attaching] = useActionState(attachLabel, null);
+  return (
+    <details className="mt-1 text-sm open:basis-full">
+      <summary
+        aria-label={`${code ? 'Replace' : 'Attach'} label for ${name}`}
+        className={`inline-block min-h-8 cursor-pointer underline ${code ? 'text-muted' : 'font-semibold'}`}
+      >
+        {code ? 'Replace label' : 'Attach a label'}
+      </summary>
+      <form
+        action={attach}
+        className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-line bg-paper p-3"
+      >
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="kind" value={kind} />
+        <p className="basis-full text-muted">
+          {code
+            ? `The label on ${name} is ${code}. A new one replaces it, and the old one stops working.`
+            : `Take a blank printed label and type the code under its QR code.`}
+        </p>
+        <label className="flex flex-col gap-1 font-semibold">
+          Code on the label
+          <input
+            name="code"
+            required
+            defaultValue={state?.typed}
+            placeholder="K7MP Q2XZ"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            className={`${input} font-mono`}
+          />
+        </label>
+        <button disabled={attaching} className={button}>
+          {code ? 'Replace label' : 'Attach label'}
+        </button>
+        <FormMessage state={state} />
+      </form>
+    </details>
+  );
+}
+
 export function NodeForms({
   id,
   kind,
@@ -72,7 +126,7 @@ export function NodeForms({
   const childKinds = CHILD_KINDS[kind];
 
   return (
-    <details className="mt-1 text-sm">
+    <details className="mt-1 text-sm open:basis-full">
       <summary className="inline-block min-h-8 cursor-pointer text-muted underline">
         Edit {name}
       </summary>
