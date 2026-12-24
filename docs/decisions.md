@@ -428,6 +428,12 @@ Accepted for the pilot, not changed:
 - **A thing listed by mistake is hidden, not deleted,** like one taken off a pickup. Its own intake fee is given back with an adjustment. The fee for a bin packed at the door is for the bin, so it stays.
 - **Taking the last thing out ends the bin's rental,** as every other way out does.
 
+## Photos first, then the place (December 2026)
+
+- **Staff can start from the photos** (Rik, Dec 24 2026): snap things or choose photos from the phone, check the AI's names, then scan or pick the bin or spot. **Start intake** still starts from the customer and the bin, and is the one that works without a signal.
+- **The place says whose the things are.** A bin or spot in use belongs to one customer, so the app takes the owner from it and shows the name before anything is added. Only an empty place asks for a customer.
+- **The place is a labelled bin or floor spot,** not a shelf, because a shelf holds bins.
+
 ## Staff and staff accounts (December 2026)
 
 - **The role still decides access.** `staff_members` holds the job and personal details, and a trigger on `profiles.role` keeps it in step, so someone removed (their role becomes `customer`) loses every door at once.

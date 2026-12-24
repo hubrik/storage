@@ -28,6 +28,7 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="add" options={{ gestureEnabled: false }} />
         <Stack.Screen name="intake/index" />
         <Stack.Screen name="intake/new-customer" />
         <Stack.Screen name="intake/session" options={{ gestureEnabled: false }} />

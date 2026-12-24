@@ -1,13 +1,16 @@
-// Things snapped at the unit for one bin: check them, then add them all to it at once.
+// Things snapped at the unit: check them, then add them all to one bin or floor spot at once.
 import { listPickupPhoto } from '@storage/api';
-import { splitForBin } from '@storage/core';
+import { splitForBin, type ContainerKind } from '@storage/core';
 import { useState } from 'react';
 import type { PhotoRow } from '@/components/photo-list-row';
 import { useQueue } from './queue';
 import { useKeptPhotos, useSnaps } from './snaps';
 import { supabase } from './supabase';
 
-export function useBinList(ownerId: string, containerCode: string) {
+/** A labelled place, and whose things go in it. */
+export type Into = { code: string; kind: ContainerKind; ownerId: string };
+
+export function useBinList() {
   const [rows, setRows] = useState<PhotoRow[]>([]);
   const [problem, setProblem] = useState<string>();
   const queue = useQueue();
@@ -26,20 +29,21 @@ export function useBinList(ownerId: string, containerCode: string) {
         one: true,
       }),
   });
-  const { bin } = splitForBin(rows);
+  const { bin, own } = splitForBin(rows);
 
   const change = (id: string, to: Partial<PhotoRow>) =>
     setRows((have) => have.map((r) => (r.id === id ? { ...r, ...to } : r)));
 
-  /** Everything ticked goes in the bin, through the queue. Returns how many. */
-  function addAll(): number {
-    const going = new Set(bin.map((r) => r.id));
+  /** Everything ticked that fits goes in, through the queue. Returns how many. */
+  function addAll({ code, kind, ownerId }: Into): number {
+    const fits = kind === 'bin' ? bin : [...bin, ...own];
+    const going = new Set(fits.map((r) => r.id));
     snaps.settle(going);
-    for (const row of bin) {
+    for (const row of fits) {
       queue.add({
         kind: 'intake',
         itemId: row.id,
-        containerCode,
+        containerCode: code,
         ownerId,
         size: row.size,
         title: row.title.trim(),
@@ -60,5 +64,5 @@ export function useBinList(ownerId: string, containerCode: string) {
     return going.size;
   }
 
-  return { rows, bin, problem, ...snaps, change, addAll };
+  return { rows, bin, own, problem, ...snaps, change, addAll };
 }

@@ -16,12 +16,15 @@ export function PhotoListRow({
   row,
   onChange,
   onLabel,
+  spotNext,
   onNameAgain,
 }: {
   row: PhotoRow;
   onChange: (change: Partial<PhotoRow>) => void;
   /** Left out where a thing does not get its own label. */
   onLabel?: () => void;
+  /** The place is chosen after the list, so a big thing can stay ticked. */
+  spotNext?: boolean;
   onNameAgain: () => void;
 }) {
   const known = makeText(row);
@@ -101,7 +104,9 @@ export function PhotoListRow({
           <Text style={styles.note}>
             {onLabel
               ? 'Looks too big for a bin, so it needs its own label.'
-              : 'Looks too big for a bin. Untick it here, then scan a floor spot for it.'}
+              : spotNext
+                ? 'Looks too big for a bin, so it goes on a floor spot.'
+                : 'Looks too big for a bin. Untick it here, then scan a floor spot for it.'}
           </Text>
           {onLabel && <Button label="Label it" onPress={onLabel} />}
           <Button
