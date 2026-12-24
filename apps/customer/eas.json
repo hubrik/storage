@@ -19,6 +19,14 @@
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
+    "testflight": {
+      "autoIncrement": true,
+      "channel": "testflight",
+      "environment": "preview",
+      "env": {
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production",
@@ -28,6 +36,7 @@
     }
   },
   "submit": {
+    "testflight": {},
     "production": {
       "android": {
         "track": "internal",

@@ -38,7 +38,7 @@ Stripe: test mode only. Locally the edge functions call a stand-in for the Strip
 eBay: sandbox only. Locally `sync-listings` calls a stand-in for eBay's Sell APIs on port 55397 (run by the API integration tests); setup steps for the real sandbox are in `docs/decisions.md` (Phase 7). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
 Sentry: off unless `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN` or the `SENTRY_DSN` edge secret is set. Edge functions start with `serve(name, handler)` from `_shared/sentry.ts`, not `Deno.serve`.
 Production: not set up yet; steps and backups are in `docs/production.md`.
-App store builds: `eas.json` in each Expo app (development, preview, production profiles). Staff guide: `docs/staff-guide.md`.
+App store builds: `eas.json` in each Expo app (development, preview, testflight, production profiles). Once set up, a merge to `main` reaches the website and testers' iPhones by itself (`docs/phone-apps.md`), so apply its migrations to staging first. Staff guide: `docs/staff-guide.md`.
 Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`. Sign in with the emailed code; scripts can use the password `password123`. The seed also books Jordan a pickup on the next pickup day and opens collection times over the next week.
 
 ## Layout

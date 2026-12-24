@@ -84,7 +84,7 @@ Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point 
 - [ ] **You:** an Apple developer account and a Google Play account.
 - [ ] Build and submit: `eas build --profile production`, then `eas submit`.
 - [ ] Give both stores the privacy policy (`/privacy`) and the account deletion page (`/delete-account`).
-- [ ] Every fix needs a new store build for now. Sending small fixes straight to phones needs `expo-updates`, which is not set up.
+- [ ] Small fixes can go straight to phones once the `production` profile has its own `channel`. It has none yet, and must never share `testflight`, which uses staging.
 
 ## 6. Settings in the back office
 
