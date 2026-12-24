@@ -1,14 +1,14 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { bindLabel, parseLabelCode } from '@storage/api';
+import { bindLabel, parseLabelCode, setFloor } from '@storage/api';
 import { CANADIAN_TIME_ZONES } from '@storage/core';
 import type { ActionResult } from '@/components/form-message';
 import { requireTeam } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { numberedNames } from '@/lib/locations';
 
-const kind = z.enum(['region', 'site', 'locker', 'shelf', 'bin', 'spot']);
+const kind = z.enum(['region', 'site', 'floor', 'locker', 'shelf', 'bin', 'spot']);
 const zone = z.enum(['front', 'back', '']).transform((z) => z || null);
 
 const addSchema = z.object({
@@ -58,6 +58,13 @@ const editSchema = z.object({
   name: z.string().trim().min(1, 'Give it a name.').max(60),
   // Only a shelf's form has this.
   zone: zone.optional(),
+  // Only a floor's form has this.
+  floor_number: z.coerce
+    .number('Give the floor a number.')
+    .int('Give the floor a whole number.')
+    .min(-20)
+    .max(200)
+    .optional(),
   // Only a site's form has these. Emptied ones are cleared.
   address: siteDetail(300),
   city: siteDetail(80),
@@ -107,6 +114,23 @@ export async function editLocation(_prev: ActionResult, form: FormData): Promise
     };
   revalidatePath('/admin/locations');
   return { ok: true, message: 'Saved.' };
+}
+
+/** Say which floor of its site a locker or floor spot is on. */
+export async function chooseFloor(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireTeam();
+  const parsed = z
+    .object({ id: z.string().uuid(), floor: z.string().uuid() })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, message: 'Pick a floor.' };
+  try {
+    await setFloor(supabase, parsed.data.id, parsed.data.floor);
+  } catch (e) {
+    const taken = z.object({ code: z.literal('23505') }).safeParse(e).success;
+    return { ok: false, message: taken ? 'That name is already used there.' : errorMessage(e) };
+  }
+  revalidatePath('/admin/locations');
+  return { ok: true, message: 'Moved.' };
 }
 
 const labelSchema = z.object({

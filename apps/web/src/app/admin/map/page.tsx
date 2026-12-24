@@ -3,9 +3,20 @@ import { CUSTOMER_STATUS_LABELS } from '@storage/core';
 import Link from 'next/link';
 import { z } from 'zod';
 import { requireTeam } from '@/lib/auth';
-import { mapHref, placesIn, roomLayout, usageText } from '@/lib/site-map';
+import {
+  floorsOf,
+  gridOf,
+  levelText,
+  mapHref,
+  onPlan,
+  placesIn,
+  roomLayout,
+  usageText,
+} from '@/lib/site-map';
 import { Piece, SHEET, viewBox, Walls, type Wrap } from './drawing';
 import { MapEditor } from './editor';
+import { ShelfEditor } from './shelf-editor';
+import { binStyle, ShelfFront } from './shelf-front';
 
 export const metadata = { title: 'Map' };
 
@@ -64,16 +75,20 @@ export default async function MapPage({
   const byId = new Map(places.map((p) => [p.id, p]));
   const place = (asked.success && byId.get(asked.data)) || site;
   let room: SiteMapPlace = place;
-  while (room.kind !== 'site' && room.kind !== 'locker') room = byId.get(room.parent_id!)!;
-  const lockers = placesIn(places, site.id).filter((p) => p.kind === 'locker');
+  while (!['site', 'floor', 'locker'].includes(room.kind)) room = byId.get(room.parent_id!)!;
+  const floors = floorsOf(places, site.id);
+  const lockersIn = (id: string) => placesIn(places, id).filter((p) => p.kind === 'locker');
+  const floor = floors.find((f) => f.id === room.id || f.id === room.parent_id);
   const arranging = params.arrange === '1';
-  const empty = placesIn(places, room.id).length === 0;
+  const empty = onPlan(places, room.id).length === 0;
+  // A site with floors is shown one floor at a time, or as all of them above each other.
+  const stacked = room.kind === 'site' && floors.length > 0;
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl font-bold">
-          {arranging ? `Arrange ${room.name}` : 'Map'}
+          {arranging ? `Arrange ${(place.kind === 'shelf' ? place : room).name}` : 'Map'}
         </h1>
         {!arranging && !empty && (
           <Link
@@ -84,7 +99,9 @@ export default async function MapPage({
           </Link>
         )}
       </div>
-      {arranging ? (
+      {arranging && place.kind === 'shelf' ? (
+        <ShelfEditor key={place.id} shelf={place} bins={placesIn(places, place.id)} />
+      ) : arranging ? (
         <MapEditor key={room.id} places={places} room={room} />
       ) : (
         <>
@@ -102,23 +119,17 @@ export default async function MapPage({
               ))}
             </nav>
           )}
-          {lockers.length > 0 && (
-            <nav aria-label="Part of the site" className="mt-4 flex flex-wrap gap-2">
-              {[site, ...lockers].map((p) => (
-                <Link
-                  key={p.id}
-                  href={mapHref(p.id)}
-                  aria-current={p.id === room.id ? 'page' : undefined}
-                  className={pill(p.id === room.id)}
-                >
-                  {p === site ? `All of ${site.name}` : p.name}
-                </Link>
-              ))}
-            </nav>
+          <Parts label="Part of the site" whole={site} current={floor ?? room}>
+            {[...floors, ...lockersIn(site.id)]}
+          </Parts>
+          {floor && (
+            <Parts label="Part of the floor" whole={floor} current={room}>
+              {lockersIn(floor.id)}
+            </Parts>
           )}
-          {empty ? (
+          {empty && !stacked ? (
             <p className="mt-6">
-              Nothing in {room.name} yet. Add {room.kind === 'site' ? 'lockers' : 'shelves'} and
+              Nothing in {room.name} yet. Add {room.kind === 'locker' ? 'shelves' : 'lockers'} and
               bins under{' '}
               <Link href="/admin/locations" className="underline">
                 Locations
@@ -126,7 +137,48 @@ export default async function MapPage({
               , and they show up here.
             </p>
           ) : (
-            <RoomMap places={places} room={room} place={place} supabase={supabase} />
+            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+              <div className="flex min-w-0 flex-col gap-6">
+                {stacked && (
+                  <p className="text-sm text-muted">
+                    Each floor, seen from above. Open a floor to arrange it.
+                  </p>
+                )}
+                {stacked &&
+                  floors.map((f) => (
+                    <section key={f.id} aria-labelledby={f.id}>
+                      <h2 id={f.id} className="font-display text-xl font-bold">
+                        <Link href={mapHref(f.id)} className="underline">
+                          {f.name}
+                        </Link>
+                      </h2>
+                      {onPlan(places, f.id).length > 0 ? (
+                        <RoomMap places={places} room={f} place={place} brief />
+                      ) : (
+                        <p className="text-sm text-muted">
+                          Nothing on this floor yet. To put a locker on it, choose Edit next to the
+                          locker under{' '}
+                          <Link href="/admin/locations" className="underline">
+                            Locations
+                          </Link>
+                          .
+                        </p>
+                      )}
+                    </section>
+                  ))}
+                {!empty && (
+                  <section aria-labelledby={stacked ? 'loose' : undefined}>
+                    {stacked && (
+                      <h2 id="loose" className="font-display text-xl font-bold">
+                        Not on a floor
+                      </h2>
+                    )}
+                    <RoomMap places={places} room={room} place={place} brief={stacked} />
+                  </section>
+                )}
+              </div>
+              <PlacePanel places={places} place={place} supabase={supabase} />
+            </div>
           )}
         </>
       )}
@@ -134,18 +186,49 @@ export default async function MapPage({
   );
 }
 
+/** Links to the parts of a site or floor, and to all of it. */
+function Parts({
+  label,
+  whole,
+  current,
+  children,
+}: {
+  label: string;
+  whole: SiteMapPlace;
+  current: SiteMapPlace;
+  children: SiteMapPlace[];
+}) {
+  if (children.length === 0) return null;
+  return (
+    <nav aria-label={label} className="mt-4 flex flex-wrap gap-2">
+      {[whole, ...children].map((p) => (
+        <Link
+          key={p.id}
+          href={mapHref(p.id)}
+          aria-current={p.id === current.id ? 'page' : undefined}
+          className={pill(p.id === current.id)}
+        >
+          {p === whole ? `All of ${whole.name}` : p.name}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function RoomMap({
   places,
   room,
   place,
-  supabase,
+  brief = false,
 }: {
   places: SiteMapPlace[];
   room: SiteMapPlace;
   place: SiteMapPlace;
-  supabase: Supabase;
+  /** One of several floors: the drawing, without the explanation and the key. */
+  brief?: boolean;
 }) {
   const layout = roomLayout(places, room);
+  const stacks = placesIn(places, room.id).some((p) => (p.levels ?? 1) > 1);
   const link: Wrap = (p, drawing) => (
     <Link
       href={mapHref(p.id)}
@@ -159,50 +242,51 @@ function RoomMap({
   );
   return (
     <>
-      <p className="mt-4 text-sm text-muted">
-        {room.width === null
-          ? `Seen from above. Nobody has measured ${room.name} yet, so this is a sketch: use Arrange to put everything where it really is.`
-          : 'Seen from above, to scale.'}{' '}
-        Tap anything to see what is in it.
-      </p>
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="min-w-0">
-          <div className="overflow-x-auto rounded-xl border border-line bg-white p-3">
-            <svg
-              viewBox={viewBox(layout.room)}
-              className={SHEET}
-              role="group"
-              aria-label={`Map of ${room.name}`}
-            >
-              {layout.placed.map((p) => (
-                <Piece
-                  key={p.place.id}
-                  places={places}
-                  place={p.place}
-                  rect={p}
-                  selectedId={place.id}
-                  wrap={link}
-                />
-              ))}
-              <Walls rect={{ x: 0, y: 0, ...layout.room }} door={room.door} named />
-            </svg>
-          </div>
-          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-            <Key className="border-green-dark bg-green-light">In use</Key>
-            <Key className="border-dashed border-field bg-white">Free</Key>
-            {room.kind === 'locker' && (
-              <Key className="border-ink-soft bg-sale-tint">Front pick shelf</Key>
-            )}
-          </ul>
-          {layout.unplaced.length > 0 && (
-            <p className="mt-2 text-sm text-sale">
-              No space on the map for {layout.unplaced.map((p) => p.name).join(', ')}. Use Arrange
-              to make room.
-            </p>
-          )}
-        </div>
-        <PlacePanel places={places} place={place} supabase={supabase} />
+      {!brief && (
+        <p className="text-sm text-muted">
+          {room.width === null
+            ? `Seen from above. Nobody has measured ${room.name} yet, so this is a sketch: use Arrange to put everything where it really is.`
+            : 'Seen from above, to scale.'}{' '}
+          Tap anything to see what is in it.
+          {stacks &&
+            ' Bins above each other are drawn side by side: tap a shelf to see its levels.'}
+        </p>
+      )}
+      <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-white p-3">
+        <svg
+          viewBox={viewBox(layout.room)}
+          className={SHEET}
+          role="group"
+          aria-label={`Map of ${room.name}`}
+        >
+          {layout.placed.map((p) => (
+            <Piece
+              key={p.place.id}
+              places={places}
+              place={p.place}
+              rect={p}
+              selectedId={place.id}
+              wrap={link}
+            />
+          ))}
+          <Walls rect={{ x: 0, y: 0, ...layout.room }} door={room.door} named />
+        </svg>
       </div>
+      {!brief && (
+        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+          <Key className="border-green-dark bg-green-light">In use</Key>
+          <Key className="border-dashed border-field bg-white">Free</Key>
+          {room.kind === 'locker' && (
+            <Key className="border-ink-soft bg-sale-tint">Front pick shelf</Key>
+          )}
+        </ul>
+      )}
+      {layout.unplaced.length > 0 && (
+        <p className="mt-2 text-sm text-sale">
+          No space on the map for {layout.unplaced.map((p) => p.name).join(', ')}. Use Arrange to
+          make room.
+        </p>
+      )}
     </>
   );
 }
@@ -228,8 +312,11 @@ async function PlacePanel({
 }) {
   const holds = place.kind === 'bin' || place.kind === 'spot';
   const contents = holds ? await listPlaceThings(supabase, place.id) : null;
-  const inside = placesIn(places, place.id);
+  const inside = [...floorsOf(places, place.id), ...onPlan(places, place.id)];
   const parent = places.find((p) => p.id === place.parent_id);
+  const shelf = place.kind === 'shelf' ? place : parent?.kind === 'shelf' ? parent : null;
+  const grid = shelf && gridOf(places, shelf);
+  const level = levelText(places, place);
   return (
     <section
       aria-labelledby="place"
@@ -239,13 +326,45 @@ async function PlacePanel({
         {place.name}
       </h2>
       <p className="text-muted">
-        {parent && `In ${parent.name} · `}
+        {parent && `In ${parent.name}${level ? `, ${level}` : ''} · `}
         {contents
           ? place.in_use
             ? (contents.owner?.full_name ?? contents.owner?.email ?? 'In use')
             : 'Free'
           : usageText(places, place)}
       </p>
+      {shelf && grid && (
+        <div className="mt-3">
+          <ShelfFront
+            small
+            name={shelf.name}
+            grid={grid}
+            bins={placesIn(places, shelf.id)}
+            cell={(bin) =>
+              bin && (
+                <Link
+                  href={mapHref(bin.id)}
+                  scroll={false}
+                  prefetch={false}
+                  aria-current={bin.id === place.id ? 'true' : undefined}
+                  className={binStyle(bin, bin.id === place.id, true)}
+                >
+                  {bin.name}
+                </Link>
+              )
+            }
+          />
+        </div>
+      )}
+      {shelf && (
+        <p className="mt-3">
+          <Link href={mapHref(shelf.id, true)} className="font-semibold underline">
+            {grid
+              ? `Arrange the bins on ${shelf.name}`
+              : `Bins above each other? Add levels to ${shelf.name}`}
+          </Link>
+        </p>
+      )}
       {contents && (
         <>
           {contents.things.length > 0 && (

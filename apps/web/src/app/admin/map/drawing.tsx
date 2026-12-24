@@ -1,6 +1,6 @@
 import type { SiteMapPlace } from '@storage/api';
-import { binBoxes, type MapDoor, type Rect, type Size } from '@storage/core';
-import { placesIn, roomLayout, usageText } from '@/lib/site-map';
+import { binBoxes, shelfPlaceBox, type MapDoor, type Rect, type Size } from '@storage/core';
+import { gridOf, placesIn, roomLayout, usageText } from '@/lib/site-map';
 
 /** Wraps a part of the drawing, to make it a link. */
 export type Wrap = (place: SiteMapPlace, drawing: React.ReactNode) => React.ReactNode;
@@ -76,11 +76,17 @@ function Shelf({
   const bins = placesIn(places, place.id);
   const strip = named ? Math.min(6, rect.depth * 0.3) : 0;
   const selected = place.id === selectedId;
-  const boxes = binBoxes(bins.length, {
+  const area = {
     x: rect.x,
     y: rect.y + strip,
     width: rect.width,
     depth: rect.depth - strip,
+  };
+  const grid = gridOf(places, place);
+  const even = binBoxes(bins.length, area);
+  const boxes = bins.map((bin, i) => {
+    const at = grid?.places[bin.id];
+    return grid && at ? shelfPlaceBox(grid, at, area) : even[i]!;
   });
   return (
     <>

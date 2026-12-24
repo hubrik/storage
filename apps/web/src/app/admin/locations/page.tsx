@@ -1,4 +1,4 @@
-import { buildLocationTree, listLocations, type LocationNode } from '@storage/api';
+import { buildLocationTree, listLocations, siteOf, type LocationNode } from '@storage/api';
 import { requireTeam } from '@/lib/auth';
 import { AddRegionForm, LabelForm, NodeForms } from './node-forms';
 import Link from 'next/link';
@@ -28,6 +28,23 @@ export default async function LocationsPage() {
     (rentals.data ?? []).map((r) => [r.location_id, r.customer?.full_name ?? 'a customer']),
   );
   const tree = buildLocationTree(rows);
+  /** Where a locker or floor spot can go, when its site has floors. */
+  const floorsFor = ({ id, kind, parent_id }: LocationNode) => {
+    const parent = rows.find((r) => r.id === parent_id);
+    if ((kind !== 'locker' && kind !== 'spot') || !parent || parent.kind === 'locker') return null;
+    const site = siteOf(rows, id);
+    const floors = rows
+      .filter((r) => r.kind === 'floor' && r.parent_id === site?.id)
+      .sort((a, b) => (b.floor_number ?? 0) - (a.floor_number ?? 0));
+    if (!site || floors.length === 0) return null;
+    return {
+      parentId: parent.id,
+      choices: [...floors, { id: site.id, name: 'Not on a floor' }].map(({ id, name }) => ({
+        id,
+        name,
+      })),
+    };
+  };
 
   const Node = ({ node }: { node: LocationNode }) => {
     const code = labelOf.get(node.id);
@@ -82,6 +99,8 @@ export default async function LocationsPage() {
             kind={node.kind}
             name={node.name}
             zone={node.zone}
+            floorNumber={node.floor_number}
+            floors={floorsFor(node)}
             site={{
               address: node.address,
               city: node.city,
@@ -110,9 +129,10 @@ export default async function LocationsPage() {
     <>
       <h1 className="font-display text-3xl font-bold">Locations</h1>
       <p className="mt-1 text-muted">
-        The location tree: region, site, lockers, shelves, bins and oversized spots. Bins move
-        between shelves by scanning in the staff app. To put a printed label on a bin, shelf or
-        spot, use Attach a label next to it, or Label a bin or shelf in the staff app.
+        The location tree: region, site, floors, lockers, shelves, bins and oversized spots. A site
+        with one floor can do without floors. Bins move between shelves by scanning in the staff
+        app. To put a printed label on a bin, shelf or spot, use Attach a label next to it, or Label
+        a bin or shelf in the staff app.
       </p>
       {tree.length === 0 ? (
         <p className="mt-6">

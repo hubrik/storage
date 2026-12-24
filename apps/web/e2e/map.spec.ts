@@ -30,6 +30,106 @@ test('the map goes from the site to a locker to a bin, and to the thing in it', 
   await expect(page.getByRole('region', { name: 'B-21' })).toBeVisible();
 });
 
+test('a site gets a floor, and a locker is put on it', async ({ page }) => {
+  const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const site = { id: randomUUID(), name: `Floors ${Date.now().toString(36)}` };
+  const region = '10000000-0000-4000-a000-000000000001';
+  const made = await db.from('locations').insert({ ...site, parent_id: region, kind: 'site' });
+  expect(made.error).toBeNull();
+  await db.from('locations').insert({ parent_id: site.id, kind: 'locker', name: 'Cold room' });
+  try {
+    await page.goto('/admin/locations');
+    const form = page.locator('details[open]');
+    await page.getByText(`Edit ${site.name}`).click();
+    for (const name of ['Main floor', 'Upstairs']) {
+      await form.locator('select[name=kind]').selectOption('floor');
+      await form.getByPlaceholder('B-41').fill(name);
+      await form.getByRole('button', { name: 'Add', exact: true }).click();
+      await expect(form.getByText(`Added ${name}.`)).toBeVisible();
+    }
+    await page.reload();
+    await page.getByText('Edit Cold room').click();
+    await page.getByRole('combobox', { name: 'Floor' }).selectOption('Upstairs');
+    await page.getByRole('button', { name: 'Move Cold room' }).click();
+    const upstairs = page
+      .getByRole('listitem')
+      .filter({ hasText: 'Edit Upstairs' })
+      .filter({ hasNotText: 'Edit Main floor' });
+    await expect(upstairs.getByText('Edit Cold room')).toBeVisible();
+
+    // The top floor is first, and the locker is on it.
+    await page.goto(`/admin/map?place=${site.id}`);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+      'Upstairs',
+      'Main floor',
+      site.name,
+    ]);
+    await page
+      .getByRole('group', { name: 'Map of Upstairs' })
+      .getByRole('link', { name: /^Cold room/ })
+      .click();
+    await expect(page.getByText('Nothing in Cold room yet.')).toBeVisible();
+  } finally {
+    const { data: floors } = await db.from('locations').select('id').eq('parent_id', site.id);
+    await db
+      .from('locations')
+      .delete()
+      .in(
+        'parent_id',
+        floors!.map((f) => f.id),
+      );
+    await db.from('locations').delete().eq('parent_id', site.id);
+    await db.from('locations').delete().eq('id', site.id);
+  }
+});
+
+test('a shelf gets levels, and its bins are put above each other', async ({ page }) => {
+  const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const locker = { id: randomUUID(), parent_id: NELSON, name: `Levels ${Date.now().toString(36)}` };
+  const shelf = { id: randomUUID(), parent_id: locker.id, name: 'Rack' };
+  const names = ['K-1', 'K-2', 'K-3'];
+  expect((await db.from('locations').insert({ ...locker, kind: 'locker' })).error).toBeNull();
+  await db.from('locations').insert({ ...shelf, kind: 'shelf' });
+  await db
+    .from('locations')
+    .insert(names.map((name) => ({ parent_id: shelf.id, kind: 'bin' as const, name })));
+  try {
+    await page.goto(`/admin/map?place=${shelf.id}`);
+    await page.getByRole('link', { name: /Add levels to Rack/ }).click();
+    await page.getByRole('combobox', { name: 'Levels' }).selectOption('2');
+    // Stacked in order: K-2 above K-1, and K-3 next to it.
+    await expect(page.getByRole('button', { name: 'K-2, level 2, place 1' })).toBeVisible();
+    await page.getByRole('button', { name: 'K-3, level 1, place 2' }).click();
+    await page.getByRole('button', { name: 'K-1, level 1, place 1' }).click();
+    await page
+      .getByRole('button', { name: 'K-1, level 1, place 2' })
+      .dragTo(page.getByRole('button', { name: 'Empty place, level 2, place 2' }));
+    await page.getByRole('button', { name: 'Save shelf' }).click();
+
+    const front = page.getByRole('table', { name: 'Rack from the front' });
+    await front.getByRole('link', { name: 'K-3' }).click();
+    await expect(page.getByText('In Rack, level 1, under K-2')).toBeVisible();
+    const { data } = await db
+      .from('locations')
+      .select('name, bin_level, bin_slot')
+      .eq('parent_id', shelf.id)
+      .order('name');
+    expect(data).toEqual([
+      { name: 'K-1', bin_level: 2, bin_slot: 2 },
+      { name: 'K-2', bin_level: 2, bin_slot: 1 },
+      { name: 'K-3', bin_level: 1, bin_slot: 1 },
+    ]);
+  } finally {
+    await db.from('locations').delete().eq('parent_id', shelf.id);
+    await db.from('locations').delete().eq('id', shelf.id);
+    await db.from('locations').delete().eq('id', locker.id);
+  }
+});
+
 test('a locker is measured and its shelves are dragged into place', async ({ page }) => {
   const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
     auth: { persistSession: false },

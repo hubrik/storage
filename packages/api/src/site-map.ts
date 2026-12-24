@@ -1,4 +1,5 @@
 // The floor plan of a site and its lockers. For staff.
+import { SHELF_MAX } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { ActionError } from './pickups';
@@ -9,7 +10,7 @@ export const mapDoorSchema = z.enum(['top', 'right', 'bottom', 'left']);
 export const siteMapPlaceSchema = z.object({
   id: z.uuid(),
   parent_id: z.uuid().nullable(),
-  kind: z.enum(['site', 'locker', 'shelf', 'bin', 'spot']),
+  kind: z.enum(['site', 'floor', 'locker', 'shelf', 'bin', 'spot']),
   name: z.string(),
   zone: z.enum(['front', 'back']).nullable(),
   x: inches,
@@ -17,6 +18,14 @@ export const siteMapPlaceSchema = z.object({
   width: inches,
   depth: inches,
   door: mapDoorSchema.nullable(),
+  /** Of a floor: its order in the building. 1 is the main floor. */
+  floor: z.number().int().nullable(),
+  /** Of a shelf: how many levels it has, and how many bins fit side by side on one. */
+  levels: z.number().int().nullable(),
+  slots: z.number().int().nullable(),
+  /** Of a bin on a shelf: 1 is the lowest level, and the left end of it. */
+  level: z.number().int().nullable(),
+  slot: z.number().int().nullable(),
   things: z.number().int(),
   /** Holds something, or a customer is renting it. */
   in_use: z.boolean(),
@@ -59,6 +68,27 @@ export async function saveMap(db: StorageClient, plan: MapPlan) {
     // The generated types do not know that this may be null.
     p_door: plan.door as string,
     p_places: plan.places,
+  });
+  if (error) throw new ActionError(error.message, error.code, error.hint);
+}
+
+export const shelfPlanSchema = z.object({
+  shelfId: z.uuid(),
+  levels: z.number().int().min(1).max(SHELF_MAX.levels),
+  slots: z.number().int().min(1).max(SHELF_MAX.slots),
+  bins: z.array(
+    z.object({ id: z.uuid(), level: z.number().int().min(1), slot: z.number().int().min(1) }),
+  ),
+});
+export type ShelfPlan = z.infer<typeof shelfPlanSchema>;
+
+/** Save how many levels a shelf has and where each bin on it is. */
+export async function saveShelf(db: StorageClient, plan: ShelfPlan) {
+  const { error } = await db.rpc('save_shelf', {
+    p_shelf_id: plan.shelfId,
+    p_levels: plan.levels,
+    p_slots: plan.slots,
+    p_bins: plan.bins,
   });
   if (error) throw new ActionError(error.message, error.code, error.hint);
 }

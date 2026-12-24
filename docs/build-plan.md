@@ -53,7 +53,7 @@ Every item is its own row that belongs to a customer and points at a location, a
 | Table | Holds | Key fields |
 | --- | --- | --- |
 | `profiles` | One row per signed-in person | `role` (customer, staff, driver, admin), name, phone, `stripe_customer_id`, `stripe_connect_account_id` |
-| `locations` | The location tree | `parent_id`, `kind` (region, site, locker, shelf, bin, spot), `name`, `zone` (front pick shelf or back) |
+| `locations` | The location tree | `parent_id`, `kind` (region, site, floor, locker, shelf, bin, spot), `name`, `zone` (front pick shelf or back) |
 | `labels` | Every printed QR label | `code` (short random string), `target_type` (bin, item, bag), `target_id`, `assigned_at` |
 | `rentals` | What a customer is billed for | `customer_id`, `location_id`, `kind` (bin, oversized), `started_at`, `ended_at` |
 | `items` | Every stored thing | `owner_id`, `location_id`, `label_id` (null while it shares a bin label), `status`, `size_category`, `title`, `description`, `floor_price`, `list_price` |

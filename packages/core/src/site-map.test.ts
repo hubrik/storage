@@ -6,6 +6,8 @@ import {
   layoutRoom,
   moveInside,
   overlaps,
+  shelfGrid,
+  shelfPlaceBox,
   type MapPlace,
 } from './site-map';
 
@@ -86,6 +88,54 @@ describe('moveInside', () => {
     expect(moveInside(rect, locker)).toMatchObject({ x: 12, y: 0 });
     expect(moveInside({ ...rect, x: 500, y: 500 }, locker)).toMatchObject({ x: 72, y: 102 });
     expect(moveInside(rect, locker, 1)).toMatchObject({ x: 14, y: 0 });
+  });
+});
+
+describe('shelfGrid', () => {
+  const bin = (id: string, level: number | null = null, slot: number | null = null) => ({
+    id,
+    level,
+    slot,
+  });
+  it('stacks bins nobody has placed from the bottom up', () => {
+    const { places, slots } = shelfGrid(
+      { levels: 2, slots: 1 },
+      ['a', 'b', 'c'].map((id) => bin(id)),
+    );
+    expect(places).toEqual({
+      a: { level: 1, slot: 1 },
+      b: { level: 2, slot: 1 },
+      c: { level: 1, slot: 2 },
+    });
+    expect(slots).toBe(2);
+  });
+  it('keeps placed bins and moves the ones on a level that is gone', () => {
+    const { places } = shelfGrid({ levels: 2, slots: 2 }, [
+      bin('gone', 3, 1),
+      bin('kept', 1, 1),
+      bin('new'),
+    ]);
+    expect(places).toEqual({
+      kept: { level: 1, slot: 1 },
+      gone: { level: 2, slot: 1 },
+      new: { level: 1, slot: 2 },
+    });
+  });
+  it('draws the top level first, along the longer side', () => {
+    const grid = shelfGrid({ levels: 2, slots: 4 }, []);
+    const long = { x: 0, y: 0, width: 80, depth: 20 };
+    expect(shelfPlaceBox(grid, { level: 2, slot: 1 }, long)).toEqual({
+      x: 0,
+      y: 0,
+      width: 20,
+      depth: 10,
+    });
+    expect(shelfPlaceBox(grid, { level: 1, slot: 2 }, { ...long, width: 20, depth: 80 })).toEqual({
+      x: 10,
+      y: 20,
+      width: 10,
+      depth: 20,
+    });
   });
 });
 
