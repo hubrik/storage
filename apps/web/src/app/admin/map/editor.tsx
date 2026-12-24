@@ -15,7 +15,7 @@ import {
   type Size,
 } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
-import { mapHref, placesIn, roomLayout } from '@/lib/site-map';
+import { mapHref, onPlan, roomLayout } from '@/lib/site-map';
 import { savePlan } from './actions';
 import { Piece, SHEET, viewBox, Walls } from './drawing';
 
@@ -79,7 +79,7 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null);
 
-  const inside = placesIn(places, room.id);
+  const inside = onPlan(places, room.id);
   const selected = inside.find((p) => p.id === selectedId);
   const spot = selected && spots[selected.id];
   const missing = inside.filter((p) => !spots[p.id]);
@@ -284,13 +284,24 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
                 . Save this one first.
               </p>
             ) : (
-              <button
-                type="button"
-                onClick={() => turn(selected.id, spot)}
-                className={`mt-3 ${button}`}
-              >
-                Turn it
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => turn(selected.id, spot)}
+                  className={`mt-3 ${button}`}
+                >
+                  Turn it
+                </button>
+                {selected.kind === 'shelf' && (
+                  <p className="mt-3 text-sm text-muted">
+                    Several levels? Save this map, then{' '}
+                    <Link href={mapHref(selected.id, true)} className="underline">
+                      arrange the bins on {selected.name}
+                    </Link>
+                    .
+                  </p>
+                )}
+              </>
             )}
           </section>
         ) : (

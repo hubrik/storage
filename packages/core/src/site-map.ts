@@ -1,7 +1,7 @@
-// The floor plan of a site or a locker, seen from above, in inches. Places that nobody has put in
+// The floor plan of a site, a floor or a locker, seen from above, in inches. Places that nobody has put in
 // position yet get a free spot, so a map is worth opening before anyone has arranged it.
 
-export type MapKind = 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
+export type MapKind = 'site' | 'floor' | 'locker' | 'shelf' | 'bin' | 'spot';
 export type MapDoor = 'top' | 'right' | 'bottom' | 'left';
 export type Size = { width: number; depth: number };
 export type Rect = Size & { x: number; y: number };
@@ -23,6 +23,7 @@ export const MAP_MAX = 12000;
 /** What a place takes up until someone measures it. */
 export const DEFAULT_SIZE: Record<MapKind, Size> = {
   site: { width: 360, depth: 120 },
+  floor: { width: 360, depth: 120 },
   locker: { width: 120, depth: 120 },
   shelf: { width: 48, depth: 18 },
   bin: { width: 24, depth: 18 },
@@ -137,6 +138,63 @@ export function binBoxes(count: number, area: Rect): Rect[] {
     width,
     depth,
   }));
+}
+
+export const SHELF_MAX = { levels: 12, slots: 60 };
+
+/** A bin's place on a shelf, seen from the front: level 1 is the lowest, slot 1 is on the left. */
+export type ShelfPlace = { level: number; slot: number };
+export type ShelfGrid = {
+  levels: number;
+  slots: number;
+  /** By the id of the bin. */
+  places: Record<string, ShelfPlace>;
+};
+
+/**
+ * Where each bin on a shelf is. A bin nobody has placed gets a free place: up one stack from the
+ * bottom, then the next one. The shelf is made longer when the bins do not fit.
+ */
+export function shelfGrid(
+  shelf: { levels: number; slots: number },
+  bins: readonly { id: string; level: number | null; slot: number | null }[],
+): ShelfGrid {
+  const { levels } = shelf;
+  const slots = Math.max(shelf.slots, Math.ceil(bins.length / levels));
+  const places: Record<string, ShelfPlace> = {};
+  const taken = new Set<string>();
+  const key = (p: ShelfPlace) => `${p.level}/${p.slot}`;
+  const waiting: string[] = [];
+  for (const { id, level, slot } of bins) {
+    if (level === null || slot === null || level > levels || slot > slots) waiting.push(id);
+    else if (taken.has(key({ level, slot }))) waiting.push(id);
+    else {
+      places[id] = { level, slot };
+      taken.add(key({ level, slot }));
+    }
+  }
+  let next = 0;
+  for (const id of waiting) {
+    const at = () => ({ level: (next % levels) + 1, slot: Math.floor(next / levels) + 1 });
+    while (taken.has(key(at()))) next++;
+    places[id] = at();
+    next++;
+  }
+  return { levels, slots, places };
+}
+
+/** A place on a shelf drawn from above: along the shelf by slot, with the top level first. */
+export function shelfPlaceBox(grid: ShelfGrid, place: ShelfPlace, area: Rect): Rect {
+  const down = grid.levels - place.level;
+  const along = place.slot - 1;
+  if (area.width >= area.depth) {
+    const width = area.width / grid.slots;
+    const depth = area.depth / grid.levels;
+    return { x: area.x + along * width, y: area.y + down * depth, width, depth };
+  }
+  const width = area.width / grid.levels;
+  const depth = area.depth / grid.slots;
+  return { x: area.x + down * width, y: area.y + along * depth, width, depth };
 }
 
 /** Kept inside the room, and snapped to half feet unless `step` says otherwise. */

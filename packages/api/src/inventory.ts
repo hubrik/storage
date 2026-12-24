@@ -82,6 +82,12 @@ export async function updateItemDetails(
   if (error) throw error;
 }
 
+/** Say which floor of its site a locker or floor spot is on. The site's own id: on none. */
+export async function setFloor(db: StorageClient, locationId: string, floorId: string) {
+  const { error } = await db.rpc('set_floor', { p_location_id: locationId, p_floor_id: floorId });
+  if (error) throw error;
+}
+
 /** The whole location tree, flat; build the tree with `buildLocationTree`. */
 export async function listLocations(db: StorageClient) {
   const { data, error } = await db.from('locations').select('*').order('name');
@@ -101,7 +107,12 @@ export function buildLocationTree(rows: Location[]): LocationNode[] {
     else roots.push(node);
   }
   const sort = (nodes: LocationNode[]) => {
-    nodes.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    // Floors as in the building, the top one first.
+    nodes.sort(
+      (a, b) =>
+        (b.floor_number ?? -Infinity) - (a.floor_number ?? -Infinity) ||
+        a.name.localeCompare(b.name, 'en', { numeric: true }),
+    );
     for (const n of nodes) sort(n.children);
   };
   sort(roots);
@@ -245,7 +256,7 @@ export async function moveItem(
   return data;
 }
 
-const locationKindSchema = z.enum(['region', 'site', 'locker', 'shelf', 'bin', 'spot']);
+const locationKindSchema = z.enum(['region', 'site', 'floor', 'locker', 'shelf', 'bin', 'spot']);
 
 export const labelLookupSchema = z.object({
   found: z.boolean(),

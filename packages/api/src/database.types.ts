@@ -919,10 +919,13 @@ export type Database = {
       locations: {
         Row: {
           address: string | null;
+          bin_level: number | null;
+          bin_slot: number | null;
           city: string | null;
           created_at: string;
           ebay_location_key: string | null;
           email: string | null;
+          floor_number: number | null;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
           map_depth: number | null;
@@ -935,6 +938,8 @@ export type Database = {
           phone: string | null;
           pickup_notice_days: number | null;
           pickup_weekdays: number[];
+          shelf_levels: number | null;
+          shelf_slots: number | null;
           timezone: string | null;
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
@@ -942,10 +947,13 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address?: string | null;
+          bin_level?: number | null;
+          bin_slot?: number | null;
           city?: string | null;
           created_at?: string;
           ebay_location_key?: string | null;
           email?: string | null;
+          floor_number?: number | null;
           id?: string;
           kind: Database['public']['Enums']['location_kind'];
           map_depth?: number | null;
@@ -958,16 +966,21 @@ export type Database = {
           phone?: string | null;
           pickup_notice_days?: number | null;
           pickup_weekdays?: number[];
+          shelf_levels?: number | null;
+          shelf_slots?: number | null;
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
         Update: {
           address?: string | null;
+          bin_level?: number | null;
+          bin_slot?: number | null;
           city?: string | null;
           created_at?: string;
           ebay_location_key?: string | null;
           email?: string | null;
+          floor_number?: number | null;
           id?: string;
           kind?: Database['public']['Enums']['location_kind'];
           map_depth?: number | null;
@@ -980,6 +993,8 @@ export type Database = {
           phone?: string | null;
           pickup_notice_days?: number | null;
           pickup_weekdays?: number[];
+          shelf_levels?: number | null;
+          shelf_slots?: number | null;
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
@@ -3860,6 +3875,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_shelf: {
+        Args: { p_bins: Json; p_levels: number; p_shelf_id: string; p_slots: number };
+        Returns: undefined;
+      };
       save_staff_shift: {
         Args: {
           p_break_minutes: number;
@@ -3988,6 +4007,7 @@ export type Database = {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
       };
+      set_floor: { Args: { p_floor_id: string; p_location_id: string }; Returns: undefined };
       set_intake_make: {
         Args: { p_brand: string; p_item_id: string; p_model: string };
         Returns: undefined;
@@ -4197,7 +4217,7 @@ export type Database = {
       legal_kind: 'agreement' | 'privacy' | 'buyer_terms';
       listing_goal: 'listed' | 'ended';
       listing_status: 'pending' | 'active' | 'ended' | 'failed';
-      location_kind: 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
+      location_kind: 'region' | 'site' | 'floor' | 'locker' | 'shelf' | 'bin' | 'spot';
       location_zone: 'front' | 'back';
       notification_kind:
         | 'item_arrived'
@@ -4366,7 +4386,7 @@ export const Constants = {
       legal_kind: ['agreement', 'privacy', 'buyer_terms'],
       listing_goal: ['listed', 'ended'],
       listing_status: ['pending', 'active', 'ended', 'failed'],
-      location_kind: ['region', 'site', 'locker', 'shelf', 'bin', 'spot'],
+      location_kind: ['region', 'site', 'floor', 'locker', 'shelf', 'bin', 'spot'],
       location_zone: ['front', 'back'],
       notification_kind: [
         'item_arrived',

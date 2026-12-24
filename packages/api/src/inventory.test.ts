@@ -26,6 +26,11 @@ const loc = (id: string, parent_id: string | null, name: string): Location => ({
   map_width: null,
   map_depth: null,
   map_door: null,
+  floor_number: null,
+  shelf_levels: null,
+  shelf_slots: null,
+  bin_level: null,
+  bin_slot: null,
   created_at: '',
   updated_at: '',
 });
