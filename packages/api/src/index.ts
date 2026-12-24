@@ -4,6 +4,7 @@ export * from './profiles';
 export * from './account';
 export * from './staff';
 export * from './inventory';
+export * from './places';
 export * from './sites';
 export * from './intake';
 export * from './customer';

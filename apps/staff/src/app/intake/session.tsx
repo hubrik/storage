@@ -1,4 +1,5 @@
 // The intake loop on one screen: scan a bin, add items (photo, size, confirm), scan the shelf.
+// Opened from a bin that was looked up, it adds to that bin, which stays where it is, and goes back.
 import {
   SIZE_LABELS,
   intakeReducer,
@@ -27,9 +28,24 @@ import { useQueue } from '@/lib/queue';
 type Photo = { id: string; uri: string };
 
 export default function IntakeSession() {
-  const { customerId, name } = useLocalSearchParams<{ customerId: string; name?: string }>();
-  const [state, dispatch] = useReducer(intakeReducer, undefined, newIntakeSession);
-  const [containerName, setContainerName] = useState<string>();
+  const { customerId, name, intoCode, intoName, intoKind } = useLocalSearchParams<{
+    customerId: string;
+    name?: string;
+    intoCode?: string;
+    intoName?: string;
+    intoKind?: ContainerKind;
+  }>();
+  const [state, dispatch] = useReducer(intakeReducer, undefined, () =>
+    intoCode && intoKind
+      ? intakeReducer(newIntakeSession(), {
+          type: 'container_scanned',
+          code: intoCode,
+          kind: intoKind,
+          checked: true,
+        })
+      : newIntakeSession(),
+  );
+  const [containerName, setContainerName] = useState<string | undefined>(intoName);
   const [unknownCode, setUnknownCode] = useState<string>();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string>();
@@ -109,8 +125,8 @@ export default function IntakeSession() {
           <View style={{ flex: 1 }}>
             <Text style={styles.customer}>{name || 'Customer'}</Text>
             <Text style={styles.count}>
-              {state.totalItems} {state.totalItems === 1 ? 'item' : 'items'} · {state.containers}{' '}
-              done
+              {state.totalItems} {state.totalItems === 1 ? 'item' : 'items'}
+              {intoCode ? ' added' : ` · ${state.containers} done`}
             </Text>
           </View>
           <Pressable
@@ -173,7 +189,9 @@ export default function IntakeSession() {
             }}
             onWaiting={setWaiting}
             onByHand={() => setByHand(true)}
+            doneLabel={intoCode ? 'Done' : undefined}
             onDone={() => {
+              if (intoCode) return router.back();
               setMessage(undefined);
               dispatch({ type: 'container_done' });
             }}
@@ -200,7 +218,9 @@ export default function IntakeSession() {
               feedback.ok();
               dispatch({ type: 'item_added' });
             }}
+            doneLabel={intoCode ? 'Done' : undefined}
             onDone={() => {
+              if (intoCode) return router.back();
               setMessage(undefined);
               if (state.container?.kind === 'spot' && state.itemsInContainer > 0) feedback.done();
               dispatch({ type: 'container_done' });
@@ -234,6 +254,7 @@ function ItemStep({
   count,
   onAdd,
   onSnap,
+  doneLabel,
   onDone,
 }: {
   containerName: string;
@@ -242,6 +263,8 @@ function ItemStep({
   onAdd: (size: SizeCategory, title: string, photo: Photo) => void;
   /** Bins only. */
   onSnap?: () => void;
+  /** When there is no shelf to scan next. */
+  doneLabel?: string;
   onDone: () => void;
 }) {
   const camera = useRef<CameraView>(null);
@@ -285,7 +308,7 @@ function ItemStep({
       automaticallyAdjustKeyboardInsets
     >
       <Text style={styles.container}>
-        {kind === 'bin' ? 'Bin' : 'Spot'} {containerName} · {count} in it
+        {kind === 'bin' ? 'Bin' : 'Spot'} {containerName} · {count} {doneLabel ? 'added' : 'in it'}
       </Text>
       <View style={styles.cameraBox}>
         {photo ? (
@@ -347,11 +370,12 @@ function ItemStep({
       )}
       <Button
         label={
-          count === 0
+          doneLabel ??
+          (count === 0
             ? 'Wrong bin? Scan again'
             : kind === 'bin'
               ? `Done with ${containerName}: scan shelf`
-              : `Done with ${containerName}`
+              : `Done with ${containerName}`)
         }
         variant="secondary"
         onPress={onDone}

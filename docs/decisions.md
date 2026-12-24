@@ -412,6 +412,13 @@ Accepted for the pilot, not changed:
 - **Staff still check both** before a thing goes in the shop. The shop shows the model and finds things by it.
 - **Things stored before this keep what they have.** Their only photos are from the door, and `suggest-details` never sends those.
 
+## What is in a bin (December 2026)
+
+- **Looking up a bin lists what is in it,** and things can be added or removed from there. Removing asks where the thing is going, because the three answers do different things: another bin moves it, home ends its storage, and a mistake hides it.
+- **A thing can go home without a booking** (`take_out_of_storage`, `stored` to `returned`), for a customer standing at the counter. One that is booked still goes through the pick list and **Hand over**. What the owner owes on past bills is shown first, as at handover, and does not stop it.
+- **A thing listed by mistake is hidden, not deleted,** like one taken off a pickup. Its own intake fee is given back with an adjustment. The fee for a bin packed at the door is for the bin, so it stays.
+- **Taking the last thing out ends the bin's rental,** as every other way out does.
+
 ## Staff and staff accounts (December 2026)
 
 - **The role still decides access.** `staff_members` holds the job and personal details, and a trigger on `profiles.role` keeps it in step, so someone removed (their role becomes `customer`) loses every door at once.

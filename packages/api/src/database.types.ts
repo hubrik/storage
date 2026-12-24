@@ -3133,6 +3133,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      item_owner_unpaid: { Args: { p_item_id: string }; Returns: number };
       item_site: { Args: { p_item_id: string }; Returns: Json };
       keep_stored: {
         Args: { p_item_id: string };
@@ -4042,6 +4043,7 @@ export type Database = {
       staff_pay_period: { Args: { p_on?: string; p_profile_id: string }; Returns: Json };
       statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
       stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
+      take_out_of_storage: { Args: { p_item_id: string; p_mistake: boolean }; Returns: undefined };
       take_out_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
       update_my_item: {

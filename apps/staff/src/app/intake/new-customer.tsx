@@ -1,5 +1,5 @@
 import { createCustomer, newCustomerSchema } from '@storage/api';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { rememberCustomer } from '@/lib/recent-customers';
 import { supabase } from '@/lib/supabase';
 
 export default function NewCustomer() {
+  const into = useLocalSearchParams<{ intoCode?: string; intoName?: string; intoKind?: string }>();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -36,7 +37,7 @@ export default function NewCustomer() {
       });
       router.replace({
         pathname: '/intake/session',
-        params: { customerId: profile.id, name: profile.full_name ?? profile.email ?? '' },
+        params: { ...into, customerId: profile.id, name: profile.full_name ?? profile.email ?? '' },
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No signal. Adding a customer needs a connection.');

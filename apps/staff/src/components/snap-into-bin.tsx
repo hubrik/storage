@@ -18,6 +18,7 @@ export function SnapIntoBin({
   onAdded,
   onWaiting,
   onByHand,
+  doneLabel,
   onDone,
 }: {
   containerName: string;
@@ -29,6 +30,8 @@ export function SnapIntoBin({
   /** How many are ticked and not in the bin yet. */
   onWaiting: (n: number) => void;
   onByHand: () => void;
+  /** When there is no shelf to scan next. */
+  doneLabel?: string;
   onDone: () => void;
 }) {
   const list = useBinList(ownerId, containerCode);
@@ -41,7 +44,10 @@ export function SnapIntoBin({
 
   const done = (
     <Button
-      label={count === 0 ? 'Wrong bin? Scan again' : `Done with ${containerName}: scan shelf`}
+      label={
+        doneLabel ??
+        (count === 0 ? 'Wrong bin? Scan again' : `Done with ${containerName}: scan shelf`)
+      }
       variant="secondary"
       onPress={onDone}
     />

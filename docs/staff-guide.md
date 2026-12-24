@@ -86,6 +86,13 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 - Scan a thing, then a bin: the thing moves into that bin.
 - A small thing that shared its bin's label and now leaves on its own: the app asks for a new label. Stick one on and scan it.
 - **Look up a label** tells you what any label is, where it is and whose it is.
+- For a bin or a floor spot it also lists what is in it. Tap a thing to see it. This needs a signal.
+  - **Add things** puts more in, for the same customer. The bin stays where it is, so there is no shelf to scan. Each thing pays the fee for a thing.
+  - To take one out, tap it, then **Remove it from** the bin, and say where it is going:
+    - **Into another bin**: scan that bin.
+    - **Home with its owner**: only when they are taking it now. If they booked a time to collect it, use the pick list and **Hand over** instead.
+    - **Nowhere: it was listed by mistake**: it goes from the customer's things. If it had its own intake fee, they get that back.
+  - A thing for sale can move to another bin, but cannot go home until its owner takes it off sale in the app.
 
 ## Collection days (things going home, and buyers collecting)
 

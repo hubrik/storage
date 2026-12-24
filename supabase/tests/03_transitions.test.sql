@@ -2,13 +2,13 @@
 begin;
 select plan(1 + 9 * 8 + 5);
 
--- The rule table matches docs/build-plan.md exactly (17 rules).
+-- The rule table matches docs/build-plan.md exactly (19 rules).
 select set_eq(
   $$ select coalesce(from_status::text, 'new'), to_status::text from private.item_transitions $$,
   $$ values ('new','expected'), ('expected','in_transit'), ('in_transit','expected'), ('new','in_transit'), ('in_transit','stored'),
             ('new','stored'), ('stored','for_sale'), ('for_sale','stored'), ('for_sale','sold'),
             ('sold','handed_over'), ('handed_over','stored'), ('sold','for_sale'), ('stored','return_requested'),
-            ('for_sale','return_requested'), ('return_requested','ready'), ('return_requested','stored'), ('ready','returned') $$,
+            ('for_sale','return_requested'), ('return_requested','ready'), ('return_requested','stored'), ('ready','returned'), ('stored','returned'), ('return_requested','returned') $$,
   'transition rules match the plan');
 
 -- One item per starting status, created directly (bypassing RPCs on purpose).
