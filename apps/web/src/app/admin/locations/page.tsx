@@ -1,6 +1,6 @@
 import { buildLocationTree, listLocations, type LocationNode } from '@storage/api';
 import { requireTeam } from '@/lib/auth';
-import { AddRegionForm, NodeForms } from './node-forms';
+import { AddRegionForm, LabelForm, NodeForms } from './node-forms';
 
 export const metadata = { title: 'Locations' };
 
@@ -70,23 +70,28 @@ export default async function LocationsPage() {
             )
           )}
         </div>
-        <NodeForms
-          id={node.id}
-          kind={node.kind}
-          name={node.name}
-          zone={node.zone}
-          site={{
-            address: node.address,
-            city: node.city,
-            phone: node.phone,
-            email: node.email,
-            timezone: node.timezone,
-            pickup_weekdays: node.pickup_weekdays,
-            pickup_notice_days: node.pickup_notice_days,
-            ebay_location_key: node.ebay_location_key,
-          }}
-          isAdmin={role === 'admin'}
-        />
+        <div className="flex flex-wrap gap-x-4">
+          {(node.kind === 'bin' || node.kind === 'shelf' || node.kind === 'spot') && (
+            <LabelForm id={node.id} kind={node.kind} name={node.name} code={code} />
+          )}
+          <NodeForms
+            id={node.id}
+            kind={node.kind}
+            name={node.name}
+            zone={node.zone}
+            site={{
+              address: node.address,
+              city: node.city,
+              phone: node.phone,
+              email: node.email,
+              timezone: node.timezone,
+              pickup_weekdays: node.pickup_weekdays,
+              pickup_notice_days: node.pickup_notice_days,
+              ebay_location_key: node.ebay_location_key,
+            }}
+            isAdmin={role === 'admin'}
+          />
+        </div>
         {node.children.length > 0 && (
           <ul className="mt-1 flex flex-col gap-1">
             {node.children.map((c) => (
@@ -103,8 +108,8 @@ export default async function LocationsPage() {
       <h1 className="font-display text-3xl font-bold">Locations</h1>
       <p className="mt-1 text-muted">
         The location tree: region, site, lockers, shelves, bins and oversized spots. Bins move
-        between shelves by scanning in the staff app. To put a label on a bin, shelf or spot, use
-        Label a bin or shelf in the staff app.
+        between shelves by scanning in the staff app. To put a printed label on a bin, shelf or
+        spot, use Attach a label next to it, or Label a bin or shelf in the staff app.
       </p>
       {tree.length === 0 ? (
         <p className="mt-6">
