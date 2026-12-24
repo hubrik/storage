@@ -63,3 +63,10 @@ jobs:
       - run: pnpm --filter @storage/customer test:e2e
         env:
           CI: 'true'
+      # What the browser saw when a test failed, to find out why.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/*/test-results
+          retention-days: 7
