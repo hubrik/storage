@@ -6,7 +6,7 @@ import {
   startCheckout,
   type StorefrontItem,
 } from '@storage/api';
-import { conditionInfo, conditionText, formatCents } from '@storage/core';
+import { conditionInfo, conditionText, formatCents, sizeText } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -123,6 +123,29 @@ export default function ShopItem() {
               <Body muted>{conditionInfo(item.condition).meaning}</Body>
             </View>
             {item.description && <Body>{item.description}</Body>}
+            <View style={{ gap: 4 }}>
+              {(
+                [
+                  ['Category', item.category_name],
+                  ['Brand', item.brand],
+                  ['Model', item.model],
+                  ['Colour', item.color],
+                  ['Size', sizeText(item)],
+                ] as const
+              ).map(
+                ([name, value]) =>
+                  value && (
+                    <View key={name} style={{ flexDirection: 'row', gap: 12 }}>
+                      <View style={{ width: 80 }}>
+                        <Body muted>{name}</Body>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Body>{value}</Body>
+                      </View>
+                    </View>
+                  ),
+              )}
+            </View>
             {gone ? (
               <Text accessibilityRole="alert" style={styles.gone}>
                 This is now sold. If you paid, we are emailing you a link to book a time to collect

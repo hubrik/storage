@@ -412,6 +412,14 @@ Accepted for the pilot, not changed:
 - **Staff still check both** before a thing goes in the shop. The shop shows the model and finds things by it.
 - **Things stored before this keep what they have.** Their only photos are from the door, and `suggest-details` never sends those.
 
+## Asking price, condition, marks and colour (December 2026)
+
+- **They are fields on the thing, not only on a sale** (Rik, Dec 24 2026). **Suggest from the photo** fills them in when the owner taps **Use this**, and the owner can change them. Before this the suggested condition was saved without being shown, and the price was lost unless the thing was put up for sale at once.
+- **An asking price does not put a thing up for sale.** It is `list_price` on a stored thing, and the shop shows only what its owner chose to sell and staff checked. Once it is for sale, only `sell_item` changes the price.
+- **Marks have a field of their own** (`condition_note`), which buyers see next to the condition. Claude lists what it can see and never says a thing has no faults, because a photo cannot show that.
+- **What the owner wrote is kept:** a suggestion never replaces their notes or their marks.
+- **Colour is one line of plain words,** and the shop finds things by it.
+
 ## What is in a bin (December 2026)
 
 - **Looking up a bin lists what is in it,** and things can be added or removed from there. Removing asks where the thing is going, because the three answers do different things: another bin moves it, home ends its storage, and a mistake hides it.

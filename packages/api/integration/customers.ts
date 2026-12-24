@@ -24,6 +24,7 @@ export async function putInShop(itemId: string) {
     brand: 'Acme',
     model: '',
     condition: 'good',
+    color: 'Black',
     condition_note: 'Scuffed at one end.',
     width_cm: 60,
     depth_cm: null,

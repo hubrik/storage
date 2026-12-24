@@ -112,7 +112,7 @@ With more than one site, **Collection** and the **Pick list** show a button for 
   4. Press **Put it in the shop**. It needs a photo, a name, a category and a condition. The owner is told it is there.
 - To correct something later: **Back office → Inventory**, open the thing, **Change the listing**.
 - **Back office → Questions** has questions from the shop. Go and look at the thing, then write the answer and press **Publish the answer**. Both show on its page for everyone, so take out names, phone numbers and anything about the owner. If the person left an email, they get the answer too. **Remove** hides a question.
-- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes, a price, a category, a brand, a model and a condition. These are guesses. You check all but the price, and a wrong price is the customer's to fix in the app.
+- If an admin has turned it on in **Settings**, customers can tap **Suggest from the photo** for a name, notes, an asking price, a category, a brand, a model, a colour, a condition, and marks and faults. These are guesses, and the customer can change each one. You check all but the price, and a wrong price is the customer's to fix in the app.
 - Shoppers search by the words you write. Use the plain name of the thing first ("Kayak, 10 ft, red"), then the brand, and pick the category that fits best.
 - A thing says "Photo coming soon" in the shop? New photos take a minute. If it stays, **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:

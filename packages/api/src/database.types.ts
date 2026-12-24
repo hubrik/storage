@@ -540,6 +540,7 @@ export type Database = {
         Row: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -565,6 +566,7 @@ export type Database = {
         Insert: {
           brand?: string | null;
           category?: string | null;
+          color?: string | null;
           condition?: Database['public']['Enums']['item_condition'] | null;
           condition_note?: string | null;
           created_at?: string;
@@ -589,6 +591,7 @@ export type Database = {
         Update: {
           brand?: string | null;
           category?: string | null;
+          color?: string | null;
           condition?: Database['public']['Enums']['item_condition'] | null;
           condition_note?: string | null;
           created_at?: string;
@@ -2340,6 +2343,7 @@ export type Database = {
           brand: string | null;
           category: string | null;
           category_name: string;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           depth_cm: number | null;
@@ -2620,6 +2624,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -2908,6 +2913,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -2947,6 +2953,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3039,6 +3046,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3105,6 +3113,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3140,6 +3149,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3173,6 +3183,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3317,6 +3328,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3394,6 +3406,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3427,6 +3440,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3461,6 +3475,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3777,6 +3792,7 @@ export type Database = {
         Args: {
           p_brand: string;
           p_category: string;
+          p_color?: string;
           p_condition: Database['public']['Enums']['item_condition'];
           p_condition_note: string;
           p_depth_cm: number;
@@ -3790,6 +3806,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3833,6 +3850,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3882,6 +3900,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -3953,6 +3972,17 @@ export type Database = {
         Returns: undefined;
       };
       set_my_main_photo: { Args: { p_item_id: string; p_photo_id: string }; Returns: undefined };
+      set_my_sale_details: {
+        Args: {
+          p_asking_price: number;
+          p_color: string;
+          p_condition: Database['public']['Enums']['item_condition'];
+          p_condition_note: string;
+          p_item_id: string;
+          p_lowest_price?: number;
+        };
+        Returns: undefined;
+      };
       set_payout_account: {
         Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
         Returns: undefined;
@@ -4051,6 +4081,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;
@@ -4084,6 +4115,7 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
           created_at: string;

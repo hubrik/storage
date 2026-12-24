@@ -8,14 +8,16 @@ const claude = new AnthropicStandIn();
 const LAMP = {
   recognized: true,
   name: 'Brass table lamp',
-  notes: 'Brass lamp with a green shade. Small dent in the base.',
+  notes: 'Brass lamp with a green shade.',
   price: { low: 40, ask: 60 },
   category: 'home',
   brand: ' Acme ',
   model: null,
   maybe_brand: 'Other',
   maybe_model: ' Banker 200 ',
+  color: ' Brass and green ',
   condition: 'good',
+  marks: 'Small dent in the base.',
 };
 
 let me: Awaited<ReturnType<typeof newCustomer>>;
@@ -56,16 +58,27 @@ describe('suggestions from photos', () => {
       // A brand that was read leaves no room for a guess at it.
       maybe_brand: null,
       maybe_model: 'Banker 200',
+      color: 'Brass and green',
       condition: 'good',
+      marks: 'Small dent in the base.',
     });
     const images = claude.asked.at(-1)!.messages[0]!.content.filter((c) => c.type === 'image');
     expect(images.map((i) => Buffer.from(i.source!.data, 'base64').toString())).toEqual(['lamp']);
     // A category we do not have is left out.
-    claude.answer = { ...LAMP, category: 'lamps', brand: null, condition: null };
+    claude.answer = {
+      ...LAMP,
+      category: 'lamps',
+      brand: null,
+      color: ' ',
+      condition: null,
+      marks: null,
+    };
     expect(await suggestDetails(me.db, id)).toMatchObject({
       category: null,
       brand: null,
+      color: null,
       condition: null,
+      marks: null,
     });
     // Nothing is saved until the customer uses it.
     const { data } = await serviceClient().from('items').select('title').eq('id', id).single();
