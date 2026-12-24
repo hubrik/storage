@@ -95,6 +95,7 @@ An item has exactly one status, and only the transitions below are allowed. Enfo
 | `return_requested` | `stored` | Customer keeps it after all, before staff pull it (added after the UI review, see decisions.md) | Stored |
 | `return_requested` | `ready` | Staff pull it on a retrieval day and scan it to the collection shelf | Ready to collect |
 | `ready` | `returned` | Staff scan it out to the customer | Returned |
+| `stored`, `return_requested` | `returned` | Staff take it out of its bin for good: it went home there and then, or it was listed by mistake (then it is also hidden) | Returned |
 
 Scan rules:
 

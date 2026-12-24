@@ -38,6 +38,8 @@ export const ALLOWED_TRANSITIONS: ReadonlyArray<readonly [ItemStatus | null, Ite
   ['return_requested', 'ready'],
   ['return_requested', 'stored'],
   ['ready', 'returned'],
+  ['stored', 'returned'],
+  ['return_requested', 'returned'],
 ];
 
 export function canTransition(from: ItemStatus | null, to: ItemStatus): boolean {

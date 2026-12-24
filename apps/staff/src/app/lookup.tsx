@@ -1,11 +1,12 @@
-// Scan any label to see what it is, where it is and whose it is.
+// Scan any label to see what it is, where it is and whose it is. A bin also lists what is in it.
 import { placePath, type LabelLookup } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PlaceContents } from '@/components/place-contents';
 import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { checkLabel } from '@/lib/check-label';
@@ -27,23 +28,48 @@ export default function Lookup() {
     setResult({ code, label });
   }
 
+  if (!result)
+    return (
+      <SafeAreaView style={{ flex: 1 }}>
+        <Screen>
+          <Heading>Look up</Heading>
+          <Scanner prompt="Scan any label" onScan={(c) => void onScan(c)} paused={busy} />
+          <Button label="Back" variant="secondary" onPress={() => router.back()} />
+        </Screen>
+      </SafeAreaView>
+    );
+
+  const { label } = result;
+  const itemId = label?.item_id;
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <Screen>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Heading>Look up</Heading>
-        {result ? (
-          <ResultCard result={result} />
-        ) : (
-          <Scanner prompt="Scan any label" onScan={(c) => void onScan(c)} paused={busy} />
+        <ResultCard result={result} />
+        {itemId && !label.retired && (
+          <Button
+            label="Open it"
+            onPress={() => router.push({ pathname: '/thing', params: { id: itemId } })}
+          />
         )}
-        {result && (
-          <Button label="Scan another" variant="go" onPress={() => setResult(undefined)} />
+        {label && placeKind(label) && label.target_id && (
+          <PlaceContents
+            id={label.target_id}
+            kind={placeKind(label)!}
+            name={label.location_name ?? result.code}
+            code={label.retired ? undefined : result.code}
+          />
         )}
+        <Button label="Scan another" variant="go" onPress={() => setResult(undefined)} />
         <Button label="Back" variant="secondary" onPress={() => router.back()} />
-      </Screen>
+      </ScrollView>
     </SafeAreaView>
   );
 }
+
+/** A place that holds things itself. A shelf holds bins, so it keeps its short card. */
+const placeKind = (label: LabelLookup) =>
+  label.target_type === 'bin' || label.target_type === 'spot' ? label.target_type : null;
 
 function ResultCard({ result }: { result: Result }) {
   const { code, label } = result;
@@ -68,10 +94,10 @@ function ResultCard({ result }: { result: Result }) {
   } else {
     title =
       `${label.target_type === 'bin' ? 'Bin' : label.target_type === 'shelf' ? 'Shelf' : label.target_type === 'spot' ? 'Spot' : 'Bag'} ${label.location_name ?? ''}`.trim();
-    if (label.item_count != null)
+    if (label.item_count != null && !placeKind(label))
       lines.push(`${label.item_count} ${label.item_count === 1 ? 'item' : 'items'} in it`);
     if (place) lines.push(`Where: ${place}`);
-    if (label.owner_name) lines.push(`Rented by ${label.owner_name}`);
+    if (label.owner_name && !placeKind(label)) lines.push(`Rented by ${label.owner_name}`);
     lines.push(`Label ${code}`);
   }
   if (label?.retired) lines.push('This label was replaced. Use the new one.');

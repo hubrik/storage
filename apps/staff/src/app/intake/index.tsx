@@ -1,7 +1,7 @@
-// Step 1 of intake: whose things are these?
+// Step 1 of intake: whose things are these? A bin that was looked up first (into…) goes along.
 import { searchCustomers } from '@storage/api';
 import { colors, radii, touch } from '@storage/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { loadRecent, rememberCustomer, type RecentCustomer } from '@/lib/recent-
 import { supabase } from '@/lib/supabase';
 
 export default function PickCustomer() {
+  const into = useLocalSearchParams<{ intoCode?: string; intoName?: string; intoKind?: string }>();
   const [text, setText] = useState('');
   const [results, setResults] = useState<RecentCustomer[]>([]);
   const [error, setError] = useState<string>();
@@ -41,7 +42,7 @@ export default function PickCustomer() {
     void rememberCustomer(c);
     router.replace({
       pathname: '/intake/session',
-      params: { customerId: c.id, name: c.full_name ?? c.email ?? '' },
+      params: { ...into, customerId: c.id, name: c.full_name ?? c.email ?? '' },
     });
   }
 
@@ -89,7 +90,7 @@ export default function PickCustomer() {
         <Button
           label="Add a new customer"
           variant="secondary"
-          onPress={() => router.push('/intake/new-customer')}
+          onPress={() => router.push({ pathname: '/intake/new-customer', params: into })}
         />
       </Screen>
     </SafeAreaView>

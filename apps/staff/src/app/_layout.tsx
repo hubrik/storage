@@ -32,6 +32,7 @@ function RootStack() {
         <Stack.Screen name="intake/new-customer" />
         <Stack.Screen name="intake/session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="lookup" />
+        <Stack.Screen name="thing" />
         <Stack.Screen name="queue" />
         <Stack.Screen name="pickups/index" />
         <Stack.Screen name="pickups/[id]" />
