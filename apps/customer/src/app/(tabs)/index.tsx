@@ -26,6 +26,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineIcon } from '@/components/line-icon';
+import { ScreenTitle } from '@/components/screen-title';
 import { SearchField } from '@/components/search-field';
 import { NothingFound, NothingStored, StuffLoading } from '@/components/stuff-empty';
 import { SortSheet, StuffFilterSheet } from '@/components/stuff-sheets';
@@ -150,9 +151,7 @@ export default function YourStuff() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={styles.head}>
         {firstName && <Text style={styles.small}>Hi {firstName},</Text>}
-        <Text accessibilityRole="header" style={styles.h1}>
-          Your stuff
-        </Text>
+        <ScreenTitle>Your stuff</ScreenTitle>
         {things.length > 0 && (
           <View style={styles.searchRow}>
             <View style={{ flex: 1 }}>
@@ -349,7 +348,6 @@ export default function YourStuff() {
 
 const styles = StyleSheet.create({
   head: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
-  h1: { fontFamily: type.heading, fontSize: 32, lineHeight: 38, color: colors.ink },
   small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
   searchRow: { flexDirection: 'row', gap: 8, marginTop: 10 },

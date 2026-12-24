@@ -21,7 +21,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BillCard } from '@/components/bill-card';
-import { Body, Button, ErrorText, Heading, Outcome, Screen } from '@/components/primitives';
+import { Body, Button, ErrorText, Outcome, Screen } from '@/components/primitives';
+import { ScreenTitle } from '@/components/screen-title';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
@@ -177,7 +178,7 @@ export default function Money() {
         }
       >
         <Screen>
-          <Heading>Money</Heading>
+          <ScreenTitle>Money</ScreenTitle>
           {bill && <BillCard bill={bill} />}
           {loadError && <ErrorText>{loadError}</ErrorText>}
 
