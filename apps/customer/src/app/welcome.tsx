@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 
 const STEPS = [
   {
-    title: 'Welcome to STOR.iST',
+    title: 'Welcome to STOR.IST',
     points: [
       'Book a pickup and list what we are collecting. A driver comes to your door.',
       'We label and photograph everything, and keep it safe in our storage.',

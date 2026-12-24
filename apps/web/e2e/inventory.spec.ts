@@ -89,5 +89,5 @@ test.describe('back office inventory', () => {
 test('a scanned label opens a useful page for anyone', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await page.goto('/l/ABCDEFGH');
-  await expect(page.getByRole('heading', { name: 'This is a STOR.iST label' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This is a STOR.IST label' })).toBeVisible();
 });

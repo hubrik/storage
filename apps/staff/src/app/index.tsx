@@ -19,12 +19,12 @@ export default function Home() {
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <Screen>
-          <Logo label="STOR.iST Staff" />
+          <Logo label="STOR.IST Staff" />
           <Body muted>
             {profile?.full_name ?? session?.user.email} · {role ? ROLE_LABELS[role] : '…'}
           </Body>
           {role && !isStaffRole(role) && (
-            <Body>This app is for the STOR.iST team. Use the STOR.iST app to see your things.</Body>
+            <Body>This app is for the STOR.IST team. Use the STOR.IST app to see your things.</Body>
           )}
           {canDrive && <SyncBanner />}
           {canDrive && profile && <ClockCard profileId={profile.id} />}

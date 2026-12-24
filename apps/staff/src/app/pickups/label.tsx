@@ -52,7 +52,7 @@ export default function LabelThing() {
       setError(
         label.found
           ? `That label is already ${label.location_name ? `on ${label.location_name}` : 'used'}. Put a blank label on this thing and scan that.`
-          : 'Not a STOR.iST label.',
+          : 'Not a STOR.IST label.',
       );
       return;
     }

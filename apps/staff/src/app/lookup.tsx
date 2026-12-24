@@ -80,7 +80,7 @@ function ResultCard({ result }: { result: Result }) {
     title = 'No signal';
     lines.push(`Label ${code}. Looking up needs a connection.`);
   } else if (!label.found) {
-    title = 'Not a STOR.iST label';
+    title = 'Not a STOR.IST label';
     lines.push(code);
   } else if (!label.bound) {
     title = 'Blank label';

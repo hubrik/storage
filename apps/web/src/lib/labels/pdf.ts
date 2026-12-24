@@ -1,4 +1,4 @@
-import { logo } from '@storage/ui';
+import { APP_NAME, cubeIcon } from '@storage/ui';
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage, type PDFFont } from 'pdf-lib';
 import QRCode from 'qrcode';
 
@@ -52,18 +52,31 @@ function drawLabel(
     font: bold,
     color: INK,
   });
-  // The logo runs up the left edge. A QR code needs four blank cells around it, so it stops there.
-  const logoLength = 0.58 * INCH;
-  const scale = logoLength / logo.width;
-  for (const path of [logo.letters, logo.box]) {
-    page.drawSvgPath(path, {
-      x: qrX - 4 * cell - logo.height * scale,
-      y: qrTop - (qrSize + logoLength) / 2,
-      scale,
-      rotate: degrees(90),
-      color: rgb(0, 0, 0),
-    });
-  }
+  // The cube and the name run up the left edge. The whole logo is too fine to print this small. A QR
+  // code needs four blank cells around it, so they stop there.
+  const nameSize = 6;
+  const edge = qrX - 4 * cell;
+  const cubeHeight = 0.09 * INCH;
+  const cubeScale = cubeHeight / cubeIcon.height;
+  const cubeWidth = cubeIcon.width * cubeScale;
+  const gap = 2.5;
+  const start = qrTop - (qrSize + cubeWidth + gap + bold.widthOfTextAtSize(APP_NAME, nameSize)) / 2;
+  page.drawSvgPath(cubeIcon.path, {
+    x: edge - cubeHeight,
+    y: start,
+    scale: cubeScale,
+    rotate: degrees(90),
+    color: rgb(0, 0, 0),
+  });
+  page.drawText(APP_NAME, {
+    // Capitals are about 0.72 of the type size: this centres them on the cube.
+    x: edge - (cubeHeight - 0.72 * nameSize) / 2,
+    y: start + cubeWidth + gap,
+    size: nameSize,
+    font: bold,
+    rotate: degrees(90),
+    color: rgb(0, 0, 0),
+  });
   if (!label.caption) return;
   const caption = label.caption.slice(0, 28);
   const capSize = 8;
@@ -86,7 +99,7 @@ export async function renderLabelsPdf(
   siteUrl: string,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`STOR.iST labels (${labels.length})`);
+  doc.setTitle(`${APP_NAME} labels (${labels.length})`);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 

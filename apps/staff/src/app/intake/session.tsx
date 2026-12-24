@@ -73,7 +73,7 @@ export default function IntakeSession() {
       setMessage(
         label.found
           ? `That is a ${label.target_type ?? 'blank'} label. Scan a bin or a floor spot.`
-          : 'Not a STOR.iST label.',
+          : 'Not a STOR.IST label.',
       );
       return;
     }

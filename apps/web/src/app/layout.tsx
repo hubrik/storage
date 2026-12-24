@@ -12,7 +12,7 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
-  title: { default: 'STOR.iST', template: '%s · STOR.iST' },
+  title: { default: 'STOR.IST', template: '%s · STOR.IST' },
   description:
     'Local storage and resale. We keep your things safe and sell what you no longer need.',
 };

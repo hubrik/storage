@@ -75,7 +75,7 @@ serve('approve-payout', async (req) => {
           currency: 'cad',
           destination: accountId,
           transfer_group: transferGroup,
-          description: 'STOR.iST sales credit',
+          description: 'STOR.IST sales credit',
           metadata: { payout_id: payoutId },
         },
         { idempotencyKey: transferGroup },

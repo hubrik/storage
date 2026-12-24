@@ -60,7 +60,7 @@ serve('storefront-checkout', async (req) => {
       ],
       phone_number_collection: { enabled: true },
       metadata,
-      payment_intent_data: { metadata, description: `STOR.iST shop: ${item.title as string}` },
+      payment_intent_data: { metadata, description: `STOR.IST shop: ${item.title as string}` },
       success_url: `${site}/orders/${buyerToken}?paid=1`,
       cancel_url: `${site}/items/${item.id as string}`,
       // Short, so a stale page cannot pay much later; the sale is still checked on payment.

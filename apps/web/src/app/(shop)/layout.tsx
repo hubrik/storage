@@ -22,7 +22,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 px-5 py-2">
           <Link href="/" className="flex min-h-11 items-center">
-            <Logo className="h-7 w-auto" label="STOR.iST shop" />
+            <Logo className="h-9 w-auto" label="STOR.IST shop" />
           </Link>
           <div className="order-last w-full pb-2 lg:order-none lg:w-auto lg:flex-1 lg:pb-0">
             <Suspense fallback={<SearchBox />}>
@@ -47,7 +47,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <Suspense>
           <FooterReturns />
         </Suspense>
-        <nav aria-label="About STOR.iST" className="mt-3 flex flex-wrap gap-x-5">
+        <nav aria-label="About STOR.IST" className="mt-3 flex flex-wrap gap-x-5">
           {[
             { href: '/about', label: 'How it works' },
             { href: '/returns', label: 'Returns' },

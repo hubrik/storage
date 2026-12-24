@@ -291,11 +291,11 @@
       // Sign-in emails show the 6-digit code; the apps use email one-time codes.
       "template": {
         "magic_link": {
-          "subject": "Your STOR.iST sign-in code",
+          "subject": "Your STOR.IST sign-in code",
           "content_path": "./supabase/templates/magic_link.html",
         },
         "invite": {
-          "subject": "You have been invited to STOR.iST",
+          "subject": "You have been invited to STOR.IST",
           "content_path": "./supabase/templates/invite.html",
         },
       },

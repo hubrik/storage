@@ -1,4 +1,4 @@
-// The STOR.iST logo, read out as the screen's heading.
+// The STOR.IST logo, read out as the screen's heading.
 import { APP_NAME, logo, logoColors } from '@storage/ui';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -12,7 +12,7 @@ export function Logo({ width = 200, label = APP_NAME }: { width?: number; label?
         viewBox={`0 0 ${logo.width} ${logo.height}`}
       >
         <Path d={logo.letters} fill={logoColors.letters} fillRule="evenodd" />
-        <Path d={logo.box} fill={logoColors.box} fillRule="evenodd" />
+        <Path d={logo.cube} fill={logoColors.cube} fillRule="evenodd" />
       </Svg>
     </View>
   );

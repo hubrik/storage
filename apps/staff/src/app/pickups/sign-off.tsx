@@ -31,7 +31,7 @@ export default function SignOff() {
           {count}
         </Text>
         <Body>
-          We are taking {count} {count === 1 ? 'thing' : 'things'} to the STOR.iST unit.
+          We are taking {count} {count === 1 ? 'thing' : 'things'} to the STOR.IST unit.
           {stop && stop.things.length > count
             ? ` ${stop.things.length - count} stay here for another pickup.`
             : ''}
