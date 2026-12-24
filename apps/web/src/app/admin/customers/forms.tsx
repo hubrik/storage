@@ -1,0 +1,64 @@
+'use client';
+import { ActionForm, Field, plain } from '@/components/action-form';
+import { changeEmail, removeEmail, saveDetails } from './actions';
+
+export function DetailsForm({
+  customer,
+}: {
+  customer: { id: string; full_name: string | null; phone: string | null };
+}) {
+  return (
+    <ActionForm action={saveDetails} submit="Save details">
+      <input type="hidden" name="customer_id" value={customer.id} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Name"
+          name="full_name"
+          autoComplete="off"
+          defaultValue={customer.full_name ?? ''}
+          maxLength={120}
+          required
+        />
+        <Field
+          label="Phone"
+          name="phone"
+          type="tel"
+          autoComplete="off"
+          defaultValue={customer.phone ?? ''}
+          maxLength={30}
+        />
+      </div>
+    </ActionForm>
+  );
+}
+
+export function EmailForm({ customerId, email }: { customerId: string; email: string | null }) {
+  return (
+    <ActionForm action={changeEmail} submit="Change email">
+      <input type="hidden" name="customer_id" value={customerId} />
+      <Field
+        key={email}
+        label="Main email"
+        name="email"
+        type="email"
+        autoComplete="off"
+        defaultValue={email ?? ''}
+        maxLength={254}
+        required
+      />
+      <p className="text-sm text-muted">
+        They sign in with this one. After a change, the old email is told about it and stays below,
+        where it still gets copies. Remove it if it was wrong.
+      </p>
+    </ActionForm>
+  );
+}
+
+export function RemoveEmailForm({ customerId, email }: { customerId: string; email: string }) {
+  return (
+    <ActionForm action={removeEmail} submit={`Remove ${email}`} buttonClass={plain}>
+      <input type="hidden" name="customer_id" value={customerId} />
+      <input type="hidden" name="email" value={email} />
+    </ActionForm>
+  );
+}

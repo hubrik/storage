@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 
 const LINKS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: '/admin', label: 'Overview' },
+  { href: '/admin/customers', label: 'Customers' },
   { href: '/admin/inventory', label: 'Inventory' },
   { href: '/admin/locations', label: 'Locations' },
   { href: '/admin/map', label: 'Map' },
