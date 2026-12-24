@@ -8,15 +8,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { useFeedback } from '@/lib/feedback';
+import { refusal } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 
 const KIND = { bin: 'Bin', shelf: 'Shelf', spot: 'Spot' } as const;
-
-/** Database refusals are written for people; anything else is a lost connection. */
-function refusal(e: unknown): string {
-  const known = e && typeof e === 'object' && 'code' in e && 'message' in e && e.code;
-  return known ? String(e.message) : 'No signal. Try again in a moment.';
-}
 
 export default function LabelPlaceScreen() {
   const [places, setPlaces] = useState<LabelPlace[]>();

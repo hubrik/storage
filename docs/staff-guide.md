@@ -74,6 +74,7 @@ For a few things that do not have a bin picked out yet:
 1. **Add things from photos**. Tap **Snap** once for each thing, or **Choose photos from this phone** for photos you already have, one photo for each thing. The names fill in by themselves.
 2. **Check the list**, fix what is wrong, and untick what is not going in. Then tap **Choose where N things go**.
 3. Scan the label of the bin or floor spot, or tap **Pick from a list** and find it by name.
+   - A new bin without a label? Scan a blank label and tap the bin it is for, or pick the bin and scan a blank label. Your photos stay.
 4. The app shows whose bin it is. If the place is empty, pick the customer. Then tap **Add N things to** it.
 
 What you unticked, and anything too big for the bin you chose, stays on the list, so you can choose another place for it. Choosing the place needs a signal. Each thing pays the fee for a thing.

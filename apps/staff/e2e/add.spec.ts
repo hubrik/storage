@@ -197,3 +197,62 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await claude.stop();
   }
 });
+
+test('a blank label goes on a new bin while adding, and the photos stay', async ({ page }) => {
+  const run = Date.now().toString(36);
+  const bins = [1, 2].map((n) => ({ id: randomUUID(), name: `N-${run}-${n}`, code: newCode() }));
+  const made = await svc
+    .from('locations')
+    .insert(bins.map(({ id, name }) => ({ id, name, kind: 'bin', parent_id: SITE_ID })));
+  if (made.error) throw made.error;
+  const blanks = await svc.from('labels').insert(bins.map(({ code }) => ({ code })));
+  if (blanks.error) throw blanks.error;
+  const [first, second] = [bins[0]!, bins[1]!];
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const typeCode = async (code: string) => {
+    await button('Type the code instead').click();
+    await page.getByLabel('Label code').fill(code);
+    await button('Use this code').click();
+  };
+  // Lists from photos are off here, so the names are typed.
+  const snap = async (name: string) => {
+    await button('Snap').click();
+    await button('Check the list').click();
+    await page.getByLabel('Name').fill(name);
+    await button('Choose where 1 thing goes').click();
+  };
+  const titles = async (place: string) =>
+    (await svc.from('items').select('title').eq('location_id', place)).data?.map((i) => i.title);
+
+  await signIn(page);
+  await button('Add things from photos').click();
+
+  // The label first, then which bin it is for.
+  await snap('Tent');
+  await typeCode(first.code);
+  await expect(page.getByText('That label is blank')).toBeVisible();
+  await page.getByLabel('Find a bin or spot').fill(run);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/4-blank.png` });
+  await button(new RegExp(`^Bin ${first.name}`)).click();
+  await page.getByLabel('Name, email or phone').fill('jordan');
+  await button(/^Jordan Customer/).click();
+  await button(`Add 1 thing to bin ${first.name}`).click();
+  await expect(page.getByText(`1 thing added to bin ${first.name}.`)).toBeVisible();
+
+  // The bin first, then its label. One that is in use is refused.
+  await snap('Stove');
+  await button('Pick from a list').click();
+  await page.getByLabel('Find a bin or spot').fill(second.name);
+  await button(new RegExp(`^Bin ${second.name}.*No label yet`)).click();
+  await typeCode(first.code);
+  await expect(page.getByText('That label is on something already.')).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/5-bare.png` });
+  await typeCode(second.code);
+  await button(/^Jordan Customer/).click();
+  await button(`Add 1 thing to bin ${second.name}`).click();
+
+  await expect.poll(() => titles(first.id), { timeout: 40_000 }).toEqual(['Tent']);
+  await expect.poll(() => titles(second.id), { timeout: 40_000 }).toEqual(['Stove']);
+  const bound = await svc.from('labels').select('target_id').eq('code', second.code).single();
+  expect(bound.data?.target_id).toBe(second.id);
+});
