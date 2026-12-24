@@ -103,9 +103,18 @@ export default async function InventoryPage({
                 <td className="px-3 py-2">{r.owner_name ?? r.owner_email}</td>
                 <td className="px-3 py-2">{r.status && <StatusBadge status={r.status} />}</td>
                 <td className="px-3 py-2">
-                  {r.location_name ?? '—'}
-                  {r.parent_location_name && (
-                    <span className="text-muted"> · {r.parent_location_name}</span>
+                  {r.location_id ? (
+                    <Link
+                      href={`/admin/locations/${r.location_id}`}
+                      className="underline underline-offset-2"
+                    >
+                      {r.location_name}
+                      {r.parent_location_name && (
+                        <span className="text-muted"> · {r.parent_location_name}</span>
+                      )}
+                    </Link>
+                  ) : (
+                    '—'
                   )}
                 </td>
                 <td className="px-3 py-2 font-mono text-xs">
