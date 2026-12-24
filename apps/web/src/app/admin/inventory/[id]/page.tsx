@@ -70,7 +70,14 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         {item.status && <StatusBadge status={item.status} />}
       </div>
       <p className="mt-1 text-sm text-muted">
-        {item.owner_name ?? item.owner_email} · {item.location_name ?? 'no location'}
+        {item.owner_name ?? item.owner_email} ·{' '}
+        {item.location_id ? (
+          <Link href={`/admin/locations/${item.location_id}`} className="underline">
+            {item.location_name}
+          </Link>
+        ) : (
+          'no location'
+        )}
         {item.parent_location_name && ` on ${item.parent_location_name}`} · label{' '}
         <span className="font-mono">
           {item.label_code ??
