@@ -1,0 +1,56 @@
+name: Phone apps
+
+# After a merge, sends the phone apps to testers: see scripts/ship-phone-app.mjs and docs/phone-apps.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/customer/**
+      - apps/staff/**
+      - packages/**
+      - pnpm-lock.yaml
+      - scripts/ship-phone-app.mjs
+      - .github/workflows/phone-apps.yml
+  workflow_dispatch:
+    inputs:
+      new_build:
+        description: Make a new TestFlight build, even if an update would do
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ship:
+    name: Send ${{ matrix.app }} app to iPhones
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer, staff]
+    # One at a time for each app, so an older merge never lands on top of a newer one.
+    concurrency:
+      group: phone-${{ matrix.app }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - if: env.EXPO_TOKEN == ''
+        run: echo "Nothing sent. The EXPO_TOKEN secret is not set (docs/phone-apps.md)." | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: env.EXPO_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.EXPO_TOKEN != ''
+        uses: pnpm/action-setup@v4
+      - if: env.EXPO_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: env.EXPO_TOKEN != ''
+        run: pnpm install --frozen-lockfile
+      - if: env.EXPO_TOKEN != ''
+        working-directory: apps/${{ matrix.app }}
+        env:
+          UPDATE_MESSAGE: ${{ github.event.head_commit.message || 'Sent by hand' }}
+          NEW_BUILD: ${{ inputs.new_build && '--new-build' || '' }}
+        run: node ../../scripts/ship-phone-app.mjs $NEW_BUILD

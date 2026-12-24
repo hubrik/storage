@@ -7,8 +7,17 @@
     "icon": "./assets/images/icon.png",
     "scheme": "storage-staff",
     "userInterfaceStyle": "light",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a580d165-9427-426e-91c6-38830c5e740c"
+    },
     "ios": {
-      "bundleIdentifier": "ai.storage.staff"
+      "bundleIdentifier": "ist.stor.staff",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +27,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "ai.storage.staff",
+      "package": "ist.stor.staff",
       "permissions": ["android.permission.CAMERA", "android.permission.MODIFY_AUDIO_SETTINGS"]
     },
     "web": {
