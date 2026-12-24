@@ -1,6 +1,7 @@
 import { itemStatusSchema, type ItemStatus } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
+import { ActionError } from './pickups';
 import type { Database, Tables } from './database.types';
 
 export type InventoryRow = Database['public']['Views']['inventory']['Row'];
@@ -223,6 +224,46 @@ export async function listLabelPlaces(db: StorageClient): Promise<LabelPlace[]> 
   return labelPlaces(locations, labels.data);
 }
 
+export type MoveTarget = Pick<LabelPlace, 'id' | 'name' | 'within'> & {
+  kind: 'bin' | 'spot';
+  /** Nobody rents it now, so putting something in it starts a rental. */
+  empty: boolean;
+};
+
+/** Where a thing may move to: bins and spots that are empty or already its owner's. */
+export function moveTargets(
+  places: LabelPlace[],
+  rentals: { location_id: string; customer_id: string }[],
+  thing: { ownerId: string; locationId: string | null; oversized: boolean },
+): MoveTarget[] {
+  const renter = new Map(rentals.map((r) => [r.location_id, r.customer_id]));
+  return places
+    .flatMap(({ id, kind, name, within }): MoveTarget[] => {
+      const rentedBy = renter.get(id);
+      if (kind === 'shelf' || id === thing.locationId) return [];
+      if (kind === 'bin' && thing.oversized) return [];
+      if (rentedBy && rentedBy !== thing.ownerId) return [];
+      return [{ id, kind, name, within, empty: !rentedBy }];
+    })
+    .sort(
+      (a, b) =>
+        a.within.localeCompare(b.within, 'en', { numeric: true }) ||
+        a.name.localeCompare(b.name, 'en', { numeric: true }),
+    );
+}
+
+export async function listMoveTargets(
+  db: StorageClient,
+  thing: Parameters<typeof moveTargets>[2],
+): Promise<MoveTarget[]> {
+  const [places, rentals] = await Promise.all([
+    listLabelPlaces(db),
+    db.from('rentals').select('location_id, customer_id').is('ended_at', null),
+  ]);
+  if (rentals.error) throw rentals.error;
+  return moveTargets(places, rentals.data, thing);
+}
+
 export async function scanItemIntoBin(db: StorageClient, binCode: string, itemId: string) {
   const { data, error } = await db.rpc('scan_item_into_bin', {
     p_bin_code: binCode,
@@ -252,7 +293,7 @@ export async function moveItem(
     p_to_location_id: toLocationId,
     p_new_label_code: newLabelCode,
   });
-  if (error) throw error;
+  if (error) throw new ActionError(error.message, error.code, error.hint ?? undefined);
   return data;
 }
 

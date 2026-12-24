@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildLocationTree,
   labelPlaces,
+  moveTargets,
   parseLabelCode,
   placePath,
   type Location,
@@ -98,5 +99,39 @@ describe('placePath', () => {
   it('is null when a thing has no place', () => {
     expect(placePath([])).toBeNull();
     expect(placePath(undefined)).toBeNull();
+  });
+});
+
+describe('moveTargets', () => {
+  const place = (id: string, kind: 'bin' | 'shelf' | 'spot') => ({
+    id,
+    kind,
+    name: id,
+    within: 'Unit',
+    code: null,
+  });
+  const places = [
+    place('B-10', 'bin'),
+    place('B-2', 'bin'),
+    place('A', 'shelf'),
+    place('F', 'spot'),
+  ];
+  const rentals = [
+    { location_id: 'B-2', customer_id: 'maya' },
+    { location_id: 'F', customer_id: 'jordan' },
+  ];
+
+  it('leaves out shelves, the place it is in, and other customers’ places', () => {
+    const thing = { ownerId: 'maya', locationId: null, oversized: false };
+    expect(moveTargets(places, rentals, thing).map((t) => [t.id, t.empty])).toEqual([
+      ['B-2', false],
+      ['B-10', true],
+    ]);
+    expect(moveTargets(places, rentals, { ...thing, locationId: 'B-2' })).toHaveLength(1);
+  });
+
+  it('offers an oversized thing spots only', () => {
+    const thing = { ownerId: 'jordan', locationId: null, oversized: true };
+    expect(moveTargets(places, rentals, thing).map((t) => t.id)).toEqual(['F']);
   });
 });

@@ -1,9 +1,9 @@
-// One thing in storage: what it is, whose it is, and taking it out of its bin.
+// One thing in storage: what it is, whose it is, moving it, and taking it out for good.
 import {
   getOwnerUnpaid,
   getStoredThing,
+  moveItem,
   photoUrls,
-  scanItemIntoBin,
   takeOutOfStorage,
   thingPhoto,
 } from '@storage/api';
@@ -23,7 +23,7 @@ import { useLoad } from '@/lib/load';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 
-type Step = 'look' | 'where' | 'move' | 'home' | 'mistake';
+type Step = 'look' | 'where' | 'move' | 'label' | 'home' | 'mistake';
 
 /** Why a thing cannot be taken out here, and what to do instead. */
 const ELSEWHERE: Partial<Record<ItemStatus, string>> = {
@@ -46,6 +46,8 @@ export default function Thing() {
     }, [id]),
   );
   const [step, setStep] = useState<Step>('look');
+  /** The spot it goes on, while its new label is scanned. */
+  const [spot, setSpot] = useState<{ id: string; name: string }>();
   const [unpaid, setUnpaid] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -99,25 +101,61 @@ export default function Thing() {
   const place = thing.location;
   const placeText = place && `${place.kind} ${place.name}`;
 
-  const onBin = (code: string) =>
-    run(async () => {
+  /** On a spot a thing needs its own label, unless it has one. In a bin it shares the bin's. */
+  async function onPlace(code: string) {
+    let needsLabel = false;
+    await run(async () => {
       const label = await checkLabel(code, 6000);
       if (!label) throw new Error('No signal. Try again in a moment.');
-      if (label.target_type !== 'bin' || label.retired)
-        throw new Error('That is not a bin label. Scan the bin it goes into.');
-      if (label.target_id === place?.id) throw new Error('That is the bin it is in already.');
-      await scanItemIntoBin(supabase, code, thing.id);
-    });
+      const { target_type: kind, target_id: to, retired } = label;
+      if ((kind !== 'bin' && kind !== 'spot') || !to || retired)
+        throw new Error('That is not a bin or spot label. Scan the place it goes.');
+      if (to === place?.id) throw new Error(`That is the ${kind} it is in already.`);
+      if (kind === 'spot' && !thing.label) {
+        needsLabel = true;
+        setSpot({ id: to, name: label.location_name ?? code });
+        go('label');
+        return;
+      }
+      await moveItem(supabase, thing.id, to);
+      feedback.done();
+      router.back();
+    }, false);
+    if (needsLabel) feedback.ok();
+  }
 
   if (step === 'move')
     return (
       <SafeAreaView style={{ flex: 1 }}>
         <Screen>
-          <Heading>{title}</Heading>
-          <Body>Put it in the other bin, then scan that bin.</Body>
+          <Heading>{`Move ${title}`}</Heading>
+          <Body>Put it in its new bin or spot, then scan that label.</Body>
           {problem && <ErrorText>{problem}</ErrorText>}
-          <Scanner prompt="Scan the other bin" paused={busy} onScan={(c) => void onBin(c)} />
-          <Button label="Back" variant="secondary" onPress={() => go('where')} />
+          <Scanner
+            key="place"
+            prompt="Scan where it goes"
+            paused={busy}
+            onScan={(c) => void onPlace(c)}
+          />
+          <Button label="Back" variant="secondary" onPress={() => go('look')} />
+        </Screen>
+      </SafeAreaView>
+    );
+
+  if (step === 'label' && spot)
+    return (
+      <SafeAreaView style={{ flex: 1 }}>
+        <Screen>
+          <Heading>{`Label ${title}`}</Heading>
+          <Body>{`On spot ${spot.name} it needs its own label. Stick a new one on it, then scan it.`}</Body>
+          {problem && <ErrorText>{problem}</ErrorText>}
+          <Scanner
+            key="label"
+            prompt="Scan its new label"
+            paused={busy}
+            onScan={(c) => void run(() => moveItem(supabase, thing.id, spot.id, c))}
+          />
+          <Button label="Back" variant="secondary" onPress={() => go('move')} />
         </Screen>
       </SafeAreaView>
     );
@@ -149,10 +187,14 @@ export default function Thing() {
             {ELSEWHERE[thing.status] ? (
               <Body muted>{ELSEWHERE[thing.status]}</Body>
             ) : (
-              <Button
-                label={placeText ? `Remove it from ${placeText}` : 'Remove it'}
-                onPress={() => go('where')}
-              />
+              <>
+                {place && <Button label="Move it" onPress={() => go('move')} />}
+                <Button
+                  label="Take it out of storage"
+                  variant="secondary"
+                  onPress={() => go('where')}
+                />
+              </>
             )}
           </>
         )}
@@ -160,7 +202,6 @@ export default function Thing() {
         {step === 'where' && (
           <>
             <Subheading>Where is it going?</Subheading>
-            <Button label="Into another bin" onPress={() => go('move')} />
             {thing.status === 'for_sale' ? (
               <Body muted>
                 It is for sale. Its owner has to take it off sale in the app before it can go home.

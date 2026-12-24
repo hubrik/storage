@@ -123,16 +123,16 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 
 - Scan a bin, then a shelf: the bin and everything in it moves.
 - When the last thing leaves a bin or spot, the customer stops paying for it after that day, and it is free for someone else.
-- Scan a thing, then a bin: the thing moves into that bin.
-- A small thing that shared its bin's label and now leaves on its own: the app asks for a new label. Stick one on and scan it.
+- To move one thing in the staff app, find it with **Look up a label**, tap it, tap **Move it**, and scan the bin or spot it goes to. This needs a signal, and the move counts only once the app goes back to the list.
+- In the back office, open the thing under **Inventory** and press **Move**. The list shows the bins and spots that are empty or already its owner's. Moving a thing by hand changes nothing until one of these is done.
+- A thing that shares its bin's or spot's label and moves to a spot needs its own: the app asks for a new label. Stick one on and scan it.
 - **Look up a label** tells you what any label is, where it is and whose it is.
 - For a bin or a floor spot it also lists what is in it. Tap a thing to see it. This needs a signal.
   - **Add things** puts more in, for the same customer. The bin stays where it is, so there is no shelf to scan. Each thing pays the fee for a thing.
-  - To take one out, tap it, then **Remove it from** the bin, and say where it is going:
-    - **Into another bin**: scan that bin.
+  - To take one out for good, tap it, then **Take it out of storage**, and say where it is going:
     - **Home with its owner**: only when they are taking it now. If they booked a time to collect it, use the pick list and **Hand over** instead.
     - **Nowhere: it was listed by mistake**: it goes from the customer's things. If it had its own intake fee, they get that back.
-  - A thing for sale can move to another bin, but cannot go home until its owner takes it off sale in the app.
+  - A thing for sale can move, but cannot go home until its owner takes it off sale in the app.
 
 ## Collection days (things going home, and buyers collecting)
 
