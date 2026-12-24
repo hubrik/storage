@@ -67,6 +67,17 @@ Someone brings more for a bin they already have? Do the same: pick them, scan th
 
 The customer sees each thing in their app as soon as it is scanned in, with its photo.
 
+### Photos first, then the place
+
+For a few things that do not have a bin picked out yet:
+
+1. **Add things from photos**. Tap **Snap** once for each thing, or **Choose photos from this phone** for photos you already have, one photo for each thing. The names fill in by themselves.
+2. **Check the list**, fix what is wrong, and untick what is not going in. Then tap **Choose where N things go**.
+3. Scan the label of the bin or floor spot, or tap **Pick from a list** and find it by name.
+4. The app shows whose bin it is. If the place is empty, pick the customer. Then tap **Add N things to** it.
+
+What you unticked, and anything too big for the bin you chose, stays on the list, so you can choose another place for it. Choosing the place needs a signal. Each thing pays the fee for a thing.
+
 ## Setting up a site
 
 **Back office → Locations → Edit** on the site (such as "Nelson unit"): fill in its street address, city, phone and email. Buyers see the address and who to contact on their order page and receipt, for the site their thing is kept at. The shop shows the city. Until these are filled in, buyers see no address.

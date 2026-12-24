@@ -34,6 +34,7 @@ export default function Home() {
           {canIntake && (
             <>
               <Button label="Start intake" variant="go" onPress={() => router.push('/intake')} />
+              <Button label="Add things from photos" onPress={() => router.push('/add')} />
               <Button label="Receive a pickup" onPress={() => router.push('/receive')} />
               <Button label="Pick list" onPress={() => router.push('/pick')} />
               <Button label="Hand over" onPress={() => router.push('/handover')} />

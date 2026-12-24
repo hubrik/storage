@@ -34,7 +34,7 @@ export function SnapIntoBin({
   doneLabel?: string;
   onDone: () => void;
 }) {
-  const list = useBinList(ownerId, containerCode);
+  const list = useBinList();
   const [checking, setChecking] = useState(false);
   const feedback = useFeedback();
   const waiting = Math.max(list.snapped, list.rows.filter((r) => r.taking).length);
@@ -94,7 +94,7 @@ export function SnapIntoBin({
               variant="go"
               onPress={() => {
                 const left = list.rows.length - list.bin.length;
-                onAdded(list.addAll());
+                onAdded(list.addAll({ code: containerCode, kind: 'bin', ownerId }));
                 feedback.done();
                 setChecking(left > 0);
               }}
