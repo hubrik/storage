@@ -112,8 +112,7 @@ test('scanning a bin lists its things, to open, move, take out and add to', asyn
   // Move one to the other bin. Its own bin is refused.
   await page.getByRole('button', { name: 'Rope', exact: true }).click();
   await expect(page.getByText(/^Belongs to Jordan/)).toBeVisible();
-  await page.getByRole('button', { name: `Remove it from bin ${first.name}` }).click();
-  await page.getByRole('button', { name: 'Into another bin' }).click();
+  await page.getByRole('button', { name: 'Move it' }).click();
   await typeCode(page, first.code);
   await expect(page.getByText('That is the bin it is in already.')).toBeVisible();
   await typeCode(page, second.code);
@@ -123,7 +122,7 @@ test('scanning a bin lists its things, to open, move, take out and add to', asyn
 
   // One goes home. Nothing changes before the yes.
   await page.getByRole('button', { name: 'Cam', exact: true }).click();
-  await page.getByRole('button', { name: `Remove it from bin ${first.name}` }).click();
+  await page.getByRole('button', { name: 'Take it out of storage' }).click();
   await page.getByRole('button', { name: 'Home with its owner' }).click();
   await expect(page.getByText(/^Is Cam going home with Jordan/)).toBeVisible();
   expect((await item(1)).status).toBe('stored');
@@ -148,7 +147,7 @@ test('scanning a bin lists its things, to open, move, take out and add to', asyn
   // The last two were a mistake. An empty bin asks whose things go in it.
   for (const title of ['Tent', 'Headlamp']) {
     await page.getByRole('button', { name: title, exact: true }).click();
-    await page.getByRole('button', { name: `Remove it from bin ${first.name}` }).click();
+    await page.getByRole('button', { name: 'Take it out of storage' }).click();
     await page.getByRole('button', { name: 'Nowhere: it was listed by mistake' }).click();
     await page.getByRole('button', { name: 'Take it off the list' }).click();
     await expect(page.getByRole('button', { name: title, exact: true })).toBeHidden();
@@ -160,4 +159,42 @@ test('scanning a bin lists its things, to open, move, take out and add to', asyn
   await page.getByLabel('Name, email or phone').fill('jordan');
   await page.getByText('Jordan Customer', { exact: true }).click();
   await expect(page.getByText(`Bin ${first.name} · 0 added`)).toBeVisible();
+});
+
+test('a thing without its own label gets one when it moves to a spot', async ({ page }) => {
+  const { bins, things } = await twoBins();
+  const spot = { id: randomUUID(), name: `S-${Date.now().toString(36)}`, code: newCode() };
+  const fresh = newCode();
+  const made = await svc
+    .from('locations')
+    .insert({ id: spot.id, name: spot.name, kind: 'spot', parent_id: SITE_ID });
+  if (made.error) throw made.error;
+  const labels = await svc.from('labels').insert([
+    {
+      code: spot.code,
+      target_type: 'spot',
+      target_id: spot.id,
+      assigned_at: new Date().toISOString(),
+    },
+    { code: fresh },
+  ]);
+  if (labels.error) throw labels.error;
+  await signIn(page);
+  await page.getByRole('button', { name: 'Look up a label' }).click();
+  await typeCode(page, bins[0]!.code);
+  await page.getByRole('button', { name: 'Tent', exact: true }).click();
+  await page.getByRole('button', { name: 'Move it' }).click();
+  await typeCode(page, spot.code);
+  await expect(page.getByText(`On spot ${spot.name} it needs its own label`)).toBeVisible();
+  // A label that is on something else is refused, and nothing has moved.
+  await typeCode(page, bins[1]!.code);
+  await expect(page.getByText(/already in use/)).toBeVisible();
+  await typeCode(page, fresh);
+  await expect(page.getByText('2 things in it')).toBeVisible();
+  const { data } = await svc
+    .from('items')
+    .select('location_id, label:labels!items_label_id_fkey(code)')
+    .eq('id', things[2]!.id)
+    .single();
+  expect(data).toMatchObject({ location_id: spot.id, label: { code: fresh } });
 });

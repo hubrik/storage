@@ -468,3 +468,10 @@ Accepted for the pilot, not changed:
 - **Sizes are whole inches, shown in feet.** Dragging snaps to half a foot; a typed number is kept to the inch.
 - **Bins on a shelf have no position of their own.** They are drawn in order of name, because they move between shelves by scanning. A shelf, or a bin that stands on the floor, loses its position when it moves to another room, and keeps its size.
 - **Places may overlap on the map.** The page points it out and still saves, since one shelf can hang above another. Nothing may go through a wall.
+
+## Moving one thing (December 2026)
+
+- **Move is on the thing's page in both places** (Rik, Dec 24 2026): the back office, by choosing from a list, and the staff app, by scanning. In the staff app it used to sit behind "Remove it from", and was missed.
+- **The back office offers only bins and spots that are empty or already the owner's,** and says when a move starts a new rental.
+- **On a spot a thing needs its own label,** as `move_item` has always asked. A thing that was added straight to a spot may still share the spot's label.
+- **Things that are sold or waiting to be collected are not moved here.** The pick list and Hand over do that.
