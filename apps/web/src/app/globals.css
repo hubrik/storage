@@ -37,6 +37,12 @@ textarea {
   outline-offset: 2px;
 }
 
+/* Inside a drawing, lengths are in its own units: one is an inch on the map. */
+svg :focus-visible {
+  outline-width: 0.8px;
+  outline-offset: 0.2px;
+}
+
 /* Scrolling inside a full-screen photo must not move the page behind it. */
 dialog:modal {
   overscroll-behavior: contain;

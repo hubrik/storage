@@ -6,6 +6,7 @@ const LINKS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/inventory', label: 'Inventory' },
   { href: '/admin/locations', label: 'Locations' },
+  { href: '/admin/map', label: 'Map' },
   { href: '/admin/labels', label: 'Labels' },
   { href: '/admin/pickups', label: 'Pickups' },
   { href: '/admin/collection', label: 'Collection' },

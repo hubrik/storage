@@ -925,6 +925,11 @@ export type Database = {
           email: string | null;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
+          map_depth: number | null;
+          map_door: string | null;
+          map_width: number | null;
+          map_x: number | null;
+          map_y: number | null;
           name: string;
           parent_id: string | null;
           phone: string | null;
@@ -943,6 +948,11 @@ export type Database = {
           email?: string | null;
           id?: string;
           kind: Database['public']['Enums']['location_kind'];
+          map_depth?: number | null;
+          map_door?: string | null;
+          map_width?: number | null;
+          map_x?: number | null;
+          map_y?: number | null;
           name: string;
           parent_id?: string | null;
           phone?: string | null;
@@ -960,6 +970,11 @@ export type Database = {
           email?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['location_kind'];
+          map_depth?: number | null;
+          map_door?: string | null;
+          map_width?: number | null;
+          map_x?: number | null;
+          map_y?: number | null;
           name?: string;
           parent_id?: string | null;
           phone?: string | null;
@@ -3835,6 +3850,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      save_map: {
+        Args: {
+          p_depth: number;
+          p_door: string;
+          p_places: Json;
+          p_room_id: string;
+          p_width: number;
+        };
+        Returns: undefined;
+      };
       save_staff_shift: {
         Args: {
           p_break_minutes: number;
@@ -4066,6 +4091,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      site_map: { Args: { p_site_id: string }; Returns: Json };
       staff_activity: {
         Args: { p_from: string; p_profile_id: string; p_to: string };
         Returns: Json;

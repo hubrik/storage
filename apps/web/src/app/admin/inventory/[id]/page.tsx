@@ -63,6 +63,15 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           {item.label_code ??
             (item.bin_label_code ? `${item.bin_label_code} (${item.location_kind})` : 'none')}
         </span>
+        {item.location_id && (
+          <>
+            {' '}
+            ·{' '}
+            <Link href={`/admin/map?place=${item.location_id}`} className="underline">
+              Show on the map
+            </Link>
+          </>
+        )}
         {item.status && ` · customer sees “${CUSTOMER_STATUS_LABELS[item.status]}”`}
       </p>
 

@@ -460,3 +460,11 @@ Accepted for the pilot, not changed:
 - **The runtime version is a fingerprint of the native side.** An update that needs native code the installed app lacks is never offered to it.
 - **GitHub Actions sends them, not Expo's own workflows,** whose free minutes would not last a busy month. It does nothing until the `EXPO_TOKEN` secret is set.
 - Steps are in `docs/phone-apps.md`.
+
+## Map of sites and lockers (December 2026)
+
+- **A map is a floor plan seen from above,** drawn from Locations: a site with its lockers and floor spots, and each locker with its shelves and bins. It is not a street map.
+- **It works before anyone measures anything.** A place without a position gets a free spot and a usual size, and the page says that it is a sketch. **Arrange** sets the real sizes and positions.
+- **Sizes are whole inches, shown in feet.** Dragging snaps to half a foot; a typed number is kept to the inch.
+- **Bins on a shelf have no position of their own.** They are drawn in order of name, because they move between shelves by scanning. A shelf, or a bin that stands on the floor, loses its position when it moves to another room, and keeps its size.
+- **Places may overlap on the map.** The page points it out and still saves, since one shelf can hang above another. Nothing may go through a wall.

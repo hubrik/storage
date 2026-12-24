@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import {
+  binBoxes,
+  feetToInches,
+  inchesToFeet,
+  layoutRoom,
+  moveInside,
+  overlaps,
+  type MapPlace,
+} from './site-map';
+
+const shelf = (name: string, at: Partial<MapPlace> = {}): MapPlace => ({
+  id: name,
+  kind: 'shelf',
+  name,
+  x: null,
+  y: null,
+  width: null,
+  depth: null,
+  ...at,
+});
+const locker = { kind: 'locker' as const, width: 120, depth: 120 };
+const noOverlap = (rects: { x: number; y: number; width: number; depth: number }[]) =>
+  rects.every((a, i) => rects.slice(i + 1).every((b) => !overlaps(a, b)));
+
+describe('layoutRoom', () => {
+  it('finds a spot for everything nobody has placed, without overlaps', () => {
+    const { room, placed, unplaced } = layoutRoom(
+      { kind: 'locker', width: null, depth: null },
+      Array.from({ length: 12 }, (_, i) => shelf(`S${i}`)),
+    );
+    expect(unplaced).toEqual([]);
+    expect(placed).toHaveLength(12);
+    expect(noOverlap(placed)).toBe(true);
+    expect(room.width).toBe(120);
+    expect(placed.every((r) => r.x + r.width <= room.width && r.y + r.depth <= room.depth)).toBe(
+      true,
+    );
+  });
+  it('keeps what was placed and works around it', () => {
+    const { placed } = layoutRoom(locker, [
+      shelf('new'),
+      shelf('put', { x: 0, y: 0, width: 60, depth: 18 }),
+    ]);
+    expect(placed.find((r) => r.place.name === 'put')).toMatchObject({ x: 0, y: 0, width: 60 });
+    expect(placed.find((r) => r.place.name === 'new')).toMatchObject({ x: 72, y: 0 });
+  });
+  it('says what there is no space for', () => {
+    const { unplaced } = layoutRoom({ kind: 'locker', width: 60, depth: 24 }, [
+      shelf('a'),
+      shelf('b'),
+    ]);
+    expect(unplaced.map((p) => p.name)).toEqual(['b']);
+  });
+  it('finds a new spot for a place that is outside a room made smaller', () => {
+    const { placed } = layoutRoom(locker, [shelf('a', { x: 300, y: 0, width: 48, depth: 18 })]);
+    expect(placed[0]).toMatchObject({ x: 0, y: 0 });
+  });
+  it('draws an empty room', () => {
+    expect(layoutRoom({ kind: 'locker', width: null, depth: null }, []).room).toEqual({
+      width: 120,
+      depth: 120,
+    });
+  });
+});
+
+describe('binBoxes', () => {
+  it('fills the shelf with equal boxes', () => {
+    const area = { x: 10, y: 20, width: 48, depth: 18 };
+    const boxes = binBoxes(7, area);
+    expect(boxes).toHaveLength(7);
+    expect(noOverlap(boxes)).toBe(true);
+    expect(boxes[0]).toMatchObject({ x: 10, y: 20 });
+    expect(boxes.every((b) => b.x + b.width <= 58.001 && b.y + b.depth <= 38.001)).toBe(true);
+    expect(binBoxes(0, area)).toEqual([]);
+  });
+  it('stacks them along a shelf that was turned', () => {
+    const boxes = binBoxes(3, { x: 0, y: 0, width: 18, depth: 48 });
+    expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+  });
+});
+
+describe('moveInside', () => {
+  it('snaps to half feet and stops at the walls', () => {
+    const rect = { x: 14, y: -9, width: 48, depth: 18 };
+    expect(moveInside(rect, locker)).toMatchObject({ x: 12, y: 0 });
+    expect(moveInside({ ...rect, x: 500, y: 500 }, locker)).toMatchObject({ x: 72, y: 102 });
+    expect(moveInside(rect, locker, 1)).toMatchObject({ x: 14, y: 0 });
+  });
+});
+
+it('converts between feet and inches', () => {
+  expect(inchesToFeet(126)).toBe(10.5);
+  expect(feetToInches(10.5)).toBe(126);
+});
