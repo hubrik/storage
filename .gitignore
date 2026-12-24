@@ -14,3 +14,7 @@ playwright-report/
 test-results/
 ios/
 android/
+
+# This repository uses pnpm. Expo installs with npm if one of these is uploaded.
+package-lock.json
+yarn.lock
