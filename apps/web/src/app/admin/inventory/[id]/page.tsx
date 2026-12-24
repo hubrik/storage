@@ -1,4 +1,4 @@
-import { getItem, getListingDraft } from '@storage/api';
+import { getItem, getListingDraft, listMoveTargets } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { requireTeam } from '@/lib/auth';
 import { AddShopPhoto } from './add-photo';
 import { DetailsForm } from './details-form';
+import { MoveForm } from './move-form';
 import { PutBackForm } from './put-back-form';
 
 const ACTION_LABELS: Record<string, string> = {
@@ -19,6 +20,9 @@ const ACTION_LABELS: Record<string, string> = {
   picked_up: 'Picked up',
   handed_over: 'Handed over',
 };
+
+/** Things on their way out are moved by the pick list and Hand over. */
+const MOVABLE = ['stored', 'for_sale', 'return_requested'];
 
 const PHOTO_LABELS: Record<string, string> = {
   customer_pre: 'From the owner, private',
@@ -39,6 +43,15 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const [data, listing] = await Promise.all([getItem(supabase, id), getListingDraft(supabase, id)]);
   if (!data || !listing) notFound();
   const { item, photos, history } = data;
+
+  const movable = item.location_id && item.owner_id && MOVABLE.includes(item.status ?? '');
+  const targets = movable
+    ? await listMoveTargets(supabase, {
+        ownerId: item.owner_id!,
+        locationId: item.location_id,
+        oversized: item.size_category === 'oversized',
+      })
+    : [];
 
   const signed = photos.length
     ? await supabase.storage.from('item-photos').createSignedUrls(
@@ -81,6 +94,15 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         )}
         {item.status && ` · customer sees “${CUSTOMER_STATUS_LABELS[item.status]}”`}
       </p>
+
+      {movable && (
+        <MoveForm
+          id={item.id!}
+          from={item.location_name ?? 'here'}
+          targets={targets}
+          hasLabel={item.label_code != null}
+        />
+      )}
 
       {item.status === 'for_sale' && (
         <p className="mt-4">

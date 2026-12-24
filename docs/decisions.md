@@ -475,3 +475,10 @@ Accepted for the pilot, not changed:
 - **An admin can give a customer a new main email without a code,** because it is for someone who cannot read the old one. It goes through `change-main-email`, so the old email is told and stays as an extra one.
 - **An admin can take an extra email off** (`remove_customer_email`), because one that was typed wrong would keep getting someone's bills.
 - **Deleted accounts are not listed.** Their bills and history stay.
+
+## Moving one thing (December 2026)
+
+- **Move is on the thing's page in both places** (Rik, Dec 24 2026): the back office, by choosing from a list, and the staff app, by scanning. In the staff app it used to sit behind "Remove it from", and was missed.
+- **The back office offers only bins and spots that are empty or already the owner's,** and says when a move starts a new rental.
+- **On a spot a thing needs its own label,** as `move_item` has always asked. A thing that was added straight to a spot may still share the spot's label.
+- **Things that are sold or waiting to be collected are not moved here.** The pick list and Hand over do that.

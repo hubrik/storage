@@ -1,5 +1,5 @@
 'use server';
-import { putBackItem, updateItemDetails } from '@storage/api';
+import { moveItem, parseLabelCode, putBackItem, updateItemDetails } from '@storage/api';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
@@ -64,4 +64,28 @@ export async function putBack(_prev: ActionResult, form: FormData): Promise<Acti
   }
   revalidatePath(`/admin/inventory/${parsed.data.id}`);
   return { ok: true, message: 'Put back. It is stored again.' };
+}
+
+const moveSchema = z.object({
+  id: z.uuid(),
+  to: z.uuid('Choose where it goes.'),
+  label: z.string().trim().optional(),
+});
+
+export async function moveThing(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireTeam();
+  const parsed = moveSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Choose where it goes.' };
+  const { id, to, label } = parsed.data;
+  const code = label ? parseLabelCode(label) : null;
+  if (label && !code)
+    return { ok: false, message: 'Type the 8 letters and numbers under the QR code.' };
+  try {
+    await moveItem(supabase, id, to, code ?? undefined);
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+  revalidatePath(`/admin/inventory/${id}`);
+  return { ok: true, message: 'Moved.' };
 }

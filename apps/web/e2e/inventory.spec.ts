@@ -44,6 +44,61 @@ test.describe('back office inventory', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
   });
 
+  test('staff move a thing from its page', async ({ page }) => {
+    const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
+      auth: { persistSession: false },
+    });
+    const run = Date.now().toString(36);
+    const { data: thing } = await db
+      .from('inventory')
+      .select('id, location_id, location_name, owner_id')
+      .eq('title', 'Board games')
+      .single();
+    const { data: from } = await db
+      .from('locations')
+      .select('parent_id')
+      .eq('id', thing!.location_id!)
+      .single();
+    const { data: made } = await db
+      .from('locations')
+      .insert([
+        { name: `M-${run}-1`, kind: 'bin', parent_id: from!.parent_id },
+        { name: `M-${run}-2`, kind: 'bin', parent_id: from!.parent_id },
+      ])
+      .select('id, name');
+    const [bin, taken] = made!;
+    const { data: other } = await db
+      .from('profiles')
+      .select('id')
+      .eq('role', 'customer')
+      .neq('id', thing!.owner_id!)
+      .limit(1)
+      .single();
+    await db
+      .from('rentals')
+      .insert({ customer_id: other!.id, location_id: taken!.id, kind: 'bin' });
+
+    await page.goto(`/admin/inventory/${thing!.id}`);
+    await page.getByRole('button', { name: 'Move', exact: true }).click();
+    const form = page.getByRole('form', { name: 'Move' });
+    const to = form.getByLabel(`Move from ${thing!.location_name} to`);
+    // Another customer's bin and the one it is in are not offered.
+    await expect(to.locator(`option[value="${taken!.id}"]`)).toHaveCount(0);
+    await expect(to.locator(`option[value="${thing!.location_id}"]`)).toHaveCount(0);
+    await to.selectOption(bin!.id);
+    await expect(form.getByText('so its owner starts paying for it')).toBeVisible();
+    await form.getByRole('button', { name: 'Move it' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Moved.' })).toBeVisible();
+    await expect(page.getByText(`${thing!.location_name} → ${bin!.name}`)).toBeVisible();
+
+    // And back, so that other tests find it where the seed put it.
+    await page.getByRole('button', { name: 'Move', exact: true }).click();
+    await form.getByLabel(`Move from ${bin!.name} to`).selectOption(thing!.location_id!);
+    await form.getByRole('button', { name: 'Move it' }).click();
+    await expect(page.getByText(`${bin!.name} → ${thing!.location_name}`)).toBeVisible();
+    await db.from('rentals').delete().eq('location_id', taken!.id);
+  });
+
   test('a label batch prints as a PDF', async ({ page, playwright, baseURL }) => {
     await page.getByRole('link', { name: 'Labels' }).click();
     await page.getByLabel('Number of labels').fill('3');
