@@ -27,7 +27,13 @@ async function signIn(page: Page) {
   await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
   await page.goto('/');
   await page.getByLabel('Email').fill(EMAIL);
-  await page.getByRole('button', { name: 'Send me a code' }).click();
+  // One code a second for each address: the test before this one may have asked for one just now.
+  await expect(async () => {
+    const code = page.getByLabel('6-digit code');
+    if (!(await code.isVisible()))
+      await page.getByRole('button', { name: 'Send me a code' }).click({ timeout: 1_000 });
+    await expect(code).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByLabel('6-digit code').fill(await latestCode());
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('button', { name: 'Start intake' })).toBeVisible({ timeout: 20_000 });
