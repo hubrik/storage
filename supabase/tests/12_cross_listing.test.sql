@@ -94,7 +94,7 @@ select is((select count(*)::int from public.orders where item_id = (select id fr
 select is((select status::text from public.items where id = (select id from ids where k = 'bike')), 'sold', 'the bike is sold');
 select is((select array_agg(type::text || ' ' || amount order by type) from public.ledger_entries
   where ref_id = (select id from public.orders where item_id = (select id from ids where k = 'bike'))),
-  array['sale_credit -6000', 'commission 1800'], 'Maya''s credit is $60 less 30%; eBay''s fee is STOR.iST''s');
+  array['sale_credit -6000', 'commission 1800'], 'Maya''s credit is $60 less 30%; eBay''s fee is STOR.IST''s');
 select is((select channel_fees from public.orders where item_id = (select id from ids where k = 'bike')), 780, 'the fee is on the order');
 select is((select goal::text || ' ' || status from public.listings where item_id = (select id from ids where k = 'bike') and channel = 'facebook'),
   'ended pending', 'the Facebook post must come down');

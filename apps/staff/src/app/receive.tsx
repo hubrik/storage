@@ -93,7 +93,7 @@ export default function Receive() {
     }
     if (label.retired || label.target_type !== 'item' || !label.item_id) {
       feedback.error();
-      setError(label.found ? "That is not a thing's label." : 'Not a STOR.iST label.');
+      setError(label.found ? "That is not a thing's label." : 'Not a STOR.IST label.');
       return;
     }
     const stored = label.status === 'stored' || label.status === 'for_sale';

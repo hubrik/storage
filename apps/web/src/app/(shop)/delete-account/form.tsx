@@ -118,7 +118,7 @@ export function DeleteForm({ help }: { help: string | null }) {
     >
       {step === 'email' && (
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          The email you use for STOR.iST
+          The email you use for STOR.IST
           <input
             type="email"
             autoComplete="email"

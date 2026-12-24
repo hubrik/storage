@@ -16,7 +16,7 @@ describe('add-staff edge function', () => {
       site_id: '10000000-0000-4000-a000-000000000002',
     });
     const { data: mail } = await svc.from('emails').select('subject').eq('to_email', email);
-    expect(mail).toEqual([{ subject: 'You are on the STOR.iST team' }]);
+    expect(mail).toEqual([{ subject: 'You are on the STOR.IST team' }]);
     expect((await getStaffMember(admin, id))?.site?.name).toBe('Nelson unit');
 
     await svc.auth.admin.updateUserById(id, { password: 'password123' });

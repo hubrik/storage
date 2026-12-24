@@ -1,4 +1,4 @@
-# STOR.iST staff guide
+# STOR.IST staff guide
 
 A short guide for the people who run the unit, drive pickups and use the back office. Keep it next to the scanner.
 
@@ -32,7 +32,7 @@ In the staff app, **My account** has:
 
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
 - A label is blank until it is first scanned. The first scan ties it to a bin, a shelf, a floor spot or a thing. After that it never changes.
-- Any phone camera can scan a label. Staff see where it is; the owner sees their thing; anyone else sees a short note about STOR.iST.
+- Any phone camera can scan a label. Staff see where it is; the owner sees their thing; anyone else sees a short note about STOR.IST.
 - To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top.
 - A damaged label on a bin, shelf or spot: do the same. The new label replaces the old one.
 
@@ -117,7 +117,7 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 - A thing says "Photo coming soon" in the shop? New photos take a minute. If it stays, **Back office → Inventory**, open the thing, **Add shop photo**. It works with or without a label, on a laptop or a phone.
 - **Back office → Listings** is the to-do list for other places:
   - **Sync problems**: eBay refused or failed. The reason is shown. Fix the thing (usually a photo or details), then **Retry**.
-  - **Post on Facebook**: copy the title, price and description, download the photos, post on Marketplace from the STOR.iST account, then paste the post's address and **Save post address**.
+  - **Post on Facebook**: copy the title, price and description, download the photos, post on Marketplace from the STOR.IST account, then paste the post's address and **Save post address**.
   - **Take down on Facebook**: the thing sold or was withdrawn. Delete the Marketplace post, then tap **Taken down**. You also get a phone notification for these. Do them the same day.
   - **Sold on Facebook**: when a Facebook buyer agrees to buy, **Record Facebook sale**. It is paid at handover.
   - eBay and Facebook buyers get no order email from us. Agree a collection time with them (eBay messages or Messenger), then **Back office → Orders → Book a collection time** on their order, and pick that time. Without a booked time, the thing cannot be handed over.

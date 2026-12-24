@@ -1,4 +1,4 @@
-# STOR.iST
+# STOR.IST
 
 Storage and resale pilot for Nelson, BC. The full plan is `docs/build-plan.md`; choices made during the build are in `docs/decisions.md`.
 

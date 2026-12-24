@@ -57,7 +57,7 @@ serve('charge-statements', async (req) => {
           payment_method: row.stripe_payment_method_id,
           off_session: true,
           confirm: true,
-          description: `STOR.iST bill for ${row.period.slice(0, 7)}`,
+          description: `STOR.IST bill for ${row.period.slice(0, 7)}`,
           metadata: { statement_id: row.statement_id, attempt: String(row.attempt) },
         },
         { idempotencyKey: `statement:${row.statement_id}:${row.attempt}` },

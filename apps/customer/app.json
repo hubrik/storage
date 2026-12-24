@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "STOR.iST",
+    "name": "STOR.IST",
     "slug": "storage-customer",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -21,7 +21,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FD3A04",
+        "backgroundColor": "#012416",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -38,7 +38,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FD3A04",
+          "backgroundColor": "#012416",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96
         }
@@ -47,7 +47,7 @@
       [
         "expo-notifications",
         {
-          "color": "#FD3A04"
+          "color": "#FF5A00"
         }
       ],
       [

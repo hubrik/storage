@@ -95,9 +95,9 @@ serve('add-staff', async (req) => {
   const mailed = await db.from('emails').insert({
     to_email: email,
     to_name: full_name,
-    subject: 'You are on the STOR.iST team',
+    subject: 'You are on the STOR.IST team',
     body:
-      `Hi ${full_name},\n\nYou can now sign in to the STOR.iST Staff app with this email address. ` +
+      `Hi ${full_name},\n\nYou can now sign in to the STOR.IST Staff app with this email address. ` +
       'We email you a 6-digit code each time, so there is no password.\n\n' +
       'In the app, open My account to check your details, clock in and see your pay.',
   });
