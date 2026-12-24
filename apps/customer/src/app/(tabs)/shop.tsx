@@ -20,6 +20,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenTitle } from '@/components/screen-title';
 import { SearchField } from '@/components/search-field';
 import { Pill, ShopFilterSheet } from '@/components/shop-filters';
 import { ThingCard } from '@/components/thing-card';
@@ -140,9 +141,7 @@ export default function Shop() {
         }
         ListHeaderComponent={
           <View style={{ marginBottom: 4, gap: 10 }}>
-            <Text accessibilityRole="header" style={styles.h1}>
-              Shop
-            </Text>
+            <ScreenTitle>Shop</ScreenTitle>
             <Text style={styles.lede}>
               Things other customers are selling. Pay here, then collect it from us.
             </Text>
@@ -247,7 +246,6 @@ export default function Shop() {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontFamily: type.heading, fontSize: 32, lineHeight: 36, color: colors.ink },
   lede: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   // Runs to the edges of the screen, to show that there is more.
   bleed: { marginHorizontal: -20 },

@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LegalButton } from '@/components/legal-button';
-import { Body, Button, Heading, Screen } from '@/components/primitives';
+import { Body, Button, Screen } from '@/components/primitives';
+import { ScreenTitle } from '@/components/screen-title';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -15,7 +16,7 @@ export default function Account() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <ScrollView>
         <Screen>
-          <Heading>Account</Heading>
+          <ScreenTitle>Account</ScreenTitle>
           <Text style={styles.name}>{profile?.full_name ?? 'You'}</Text>
           <Body muted>{profile?.email ?? session?.user.email}</Body>
           {profile?.phone && <Body muted>{profile.phone}</Body>}

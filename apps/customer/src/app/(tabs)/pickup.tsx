@@ -41,6 +41,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
 import { PickupChoices } from '@/components/pickup-choices';
+import { ScreenTitle } from '@/components/screen-title';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
@@ -301,9 +302,7 @@ export default function BookPickup() {
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
-        <Text accessibilityRole="header" style={styles.h1}>
-          {open ? 'Your pickup' : 'Book a pickup'}
-        </Text>
+        <ScreenTitle>{open ? 'Your pickup' : 'Book a pickup'}</ScreenTitle>
         {notice && (
           <Text accessibilityRole="alert" style={styles.notice}>
             {notice}
@@ -583,7 +582,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.paper,
   },
-  h1: { marginTop: 8, fontFamily: type.heading, fontSize: 32, lineHeight: 36, color: colors.ink },
   lede: {
     marginTop: 6,
     fontFamily: type.body,
