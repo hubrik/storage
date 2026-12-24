@@ -3744,6 +3744,10 @@ export type Database = {
       };
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       reject_payout: { Args: { p_note: string; p_payout_id: string }; Returns: undefined };
+      remove_customer_email: {
+        Args: { p_customer_id: string; p_email: string };
+        Returns: undefined;
+      };
       remove_email: { Args: { p_email: string }; Returns: undefined };
       remove_pickup_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
       remove_staff: { Args: { p_profile_id: string }; Returns: undefined };
