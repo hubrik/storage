@@ -1,7 +1,14 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
+// A hosted site that is still on test cards stays out of search results.
+const testSite = process.env.NEXT_PUBLIC_TEST_SITE === 'yes';
+
 const nextConfig: NextConfig = {
+  async headers() {
+    if (!testSite) return [];
+    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
+  },
   transpilePackages: ['@storage/api', '@storage/core', '@storage/ui'],
   turbopack: {
     rules: {

@@ -74,6 +74,7 @@ Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point 
 
 - [ ] **You:** a Vercel project on the Pro plan, with `apps/web` as its root and your domain.
 - [ ] Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT` set to `production`.
+- [ ] Leave `NEXT_PUBLIC_TEST_SITE` out. It is for staging, and hides the site from search engines.
 - [ ] Preview websites use staging, never production.
 - [ ] Open a collection time for 10:00 and check that it still says 10:00. Older Node versions have old time zone data for BC and save it an hour late.
 

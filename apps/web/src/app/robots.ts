@@ -8,6 +8,9 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/admin', '/orders/', '/l/', '/sign-in', '/app-return'],
     },
-    sitemap: `${env.NEXT_PUBLIC_SITE_URL}/sitemap.xml`,
+    // Search engines may read a test site, because that is how they see its "noindex".
+    ...(env.NEXT_PUBLIC_TEST_SITE === 'yes'
+      ? {}
+      : { sitemap: `${env.NEXT_PUBLIC_SITE_URL}/sitemap.xml` }),
   };
 }

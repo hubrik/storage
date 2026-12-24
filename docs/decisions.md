@@ -422,3 +422,12 @@ Accepted for the pilot, not changed:
 - **Recorded pay is a copy of the amounts at that moment,** and its hours and rates are locked until an admin undoes it.
 - **People see only their own hours, pay and work;** admins see everyone's. Work is counted from scans, so it needs nothing extra from staff. `pickups.collected_by` is who did a pickup, which can differ from the driver it was given to.
 - **Clocking in needs a connection,** so the time is the server's and not the phone's.
+
+## Staging on the web (December 2026)
+
+- **The website runs on Vercel with staging behind it** (Rik, Dec 24 2026): same database, still Stripe test cards. It is not production; `docs/production.md` still applies before real money.
+- **Vercel settings:** root directory `apps/web`, Node from `engines` in `package.json`, functions in Montreal (`yul1`), next to the database. Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_TEST_SITE=yes`. All four are public values and are read at build time, so a change needs a new deployment.
+- **`NEXT_PUBLIC_TEST_SITE=yes`** shows a notice in the shop and asks search engines to leave the whole site out. Production must not have it.
+- **The edge functions have their own `SITE_URL` secret.** It must be the same address: Stripe's return pages and the links in emails use it.
+- **A merge to `main` goes live by itself.** Apply its migrations to staging first, or the site runs ahead of the database.
+- **Labels carry the site address.** Ones printed with `localhost` still work in the staff app, which reads only the code, but a phone camera cannot open them.
