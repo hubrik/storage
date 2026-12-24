@@ -1,6 +1,7 @@
 import { buildLocationTree, listLocations, siteOf, type LocationNode } from '@storage/api';
 import { requireTeam } from '@/lib/auth';
 import { AddRegionForm, LabelForm, NodeForms } from './node-forms';
+import Link from 'next/link';
 
 export const metadata = { title: 'Locations' };
 
@@ -54,7 +55,9 @@ export default async function LocationsPage() {
           <span className="text-xs font-semibold uppercase tracking-wide text-muted">
             {node.kind}
           </span>
-          <span className="font-semibold">{node.name}</span>
+          <Link href={`/admin/locations/${node.id}`} className="font-semibold underline">
+            {node.name}
+          </Link>
           {node.zone && (
             <span className="text-xs text-green">
               {node.zone === 'front' ? 'front pick' : 'back'}

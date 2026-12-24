@@ -409,6 +409,11 @@ async function PlacePanel({
           ))}
         </ul>
       )}
+      <p className="mt-3">
+        <Link href={`/admin/locations/${place.id}`} className="font-semibold underline">
+          Open the page of {place.name}
+        </Link>
+      </p>
     </section>
   );
 }
