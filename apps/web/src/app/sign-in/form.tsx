@@ -1,5 +1,6 @@
 'use client';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
+import { CodeInput } from '@/components/code-input';
 import { signInAction, type SignInState } from './actions';
 
 export function SignInForm({ next, notice }: { next: string; notice?: string }) {
@@ -8,6 +9,7 @@ export function SignInForm({ next, notice }: { next: string; notice?: string }) 
     email: '',
     next,
   });
+  const [code, setCode] = useState('');
 
   return (
     <form action={action} className="mt-6 flex flex-col gap-4">
@@ -28,18 +30,7 @@ export function SignInForm({ next, notice }: { next: string; notice?: string }) 
       ) : (
         <>
           <p className="text-sm text-muted">We sent a 6-digit code to {state.email}.</p>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            6-digit code
-            <input
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="\d{6}"
-              maxLength={6}
-              required
-              className="min-h-12 rounded-xl border border-line-strong bg-white px-3 text-base font-normal tracking-widest"
-            />
-          </label>
+          <CodeInput value={code} onChange={setCode} />
         </>
       )}
       {state.error && (
