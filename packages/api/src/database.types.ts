@@ -3943,6 +3943,10 @@ export type Database = {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
       };
+      set_intake_make: {
+        Args: { p_brand: string; p_item_id: string; p_model: string };
+        Returns: undefined;
+      };
       set_my_item_kind: {
         Args: { p_brand: string; p_category: string; p_item_id: string; p_model?: string };
         Returns: undefined;

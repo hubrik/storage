@@ -128,6 +128,60 @@ describe('a pickup listed from one photo', () => {
     expect(JSON.stringify(claude.asked.at(-1))).toContain('Return exactly one entry');
   });
 
+  it('works without a pickup for staff at the unit, and keeps what was read', async () => {
+    const staff = await signedIn('staff@storage.test');
+    claude.answer = { things: [{ ...seen('Blue helmet', 1), brand: 'Petzl' }] };
+    const one = {
+      pickupId: null,
+      photo: Buffer.from('helmet').toString('base64'),
+      width: 1200,
+      height: 1600,
+      listed: [],
+      one: true,
+    };
+    await expect(listPickupPhoto(driver, one)).rejects.toThrow('staff at the unit');
+    await expect(listPickupPhoto(customer.db, one)).rejects.toThrow('for drivers');
+    const { things } = await listPickupPhoto(staff, one);
+    expect(things).toMatchObject([{ title: 'Blue helmet', brand: 'Petzl', booked_id: null }]);
+
+    const { data: site } = await svc.from('locations').select('id').eq('name', 'B1').single();
+    const { data: bin } = await svc
+      .from('locations')
+      .insert({ parent_id: site!.id, kind: 'bin', name: `T-${code()}` })
+      .select('id')
+      .single();
+    const binCode = code();
+    await svc.from('labels').insert({ code: binCode });
+    await staff.rpc('bind_label', {
+      p_code: binCode,
+      p_target_type: 'bin',
+      p_target_id: bin!.id,
+    });
+    const op = {
+      kind: 'intake' as const,
+      itemId: randomUUID(),
+      containerCode: binCode,
+      ownerId: customer.id,
+      size: 'small' as const,
+      title: 'Blue helmet',
+      brand: 'Petzl',
+    };
+    expect(await sendQueueOp(staff, op, noPhoto)).toEqual({ ok: true });
+    expect(await sendQueueOp(staff, op, noPhoto)).toEqual({ ok: true });
+    const { data: item } = await customer.db
+      .from('items')
+      .select('title, status, brand, model')
+      .eq('id', op.itemId)
+      .single();
+    expect(item).toEqual({ title: 'Blue helmet', status: 'stored', brand: 'Petzl', model: null });
+    const { data: fees } = await svc
+      .from('ledger_entries')
+      .select('amount')
+      .eq('ref_id', op.itemId)
+      .eq('type', 'intake');
+    expect(fees).toEqual([{ amount: 300 }]);
+  });
+
   it('says so when the photo cannot be read', async () => {
     claude.stopReason = 'refusal';
     await expect(ask()).rejects.toThrow('could not be read');
@@ -178,7 +232,9 @@ describe('a pickup listed from one photo', () => {
       .from('ledger_entries')
       .select('amount')
       .eq('customer_id', customer.id)
-      .eq('type', 'intake');
-    expect(fees).toEqual([{ amount: 1000 }]);
+      .eq('type', 'intake')
+      .order('amount');
+    // The helmet from the unit, and one fee for the packed bin.
+    expect(fees).toEqual([{ amount: 300 }, { amount: 1000 }]);
   });
 });

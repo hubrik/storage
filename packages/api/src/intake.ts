@@ -90,7 +90,8 @@ export async function sendQueueOp(
           p_title: op.title ?? undefined,
           p_item_label_code: op.itemLabelCode ?? undefined,
         });
-        return error ? classify(status, error.message, error.code) : { ok: true };
+        if (error) return classify(status, error.message, error.code);
+        return sendMake(op, (make) => db.rpc('set_intake_make', { p_item_id: op.itemId, ...make }));
       }
       case 'move_bin': {
         const { error, status } = await db.rpc('move_bin_to_shelf', {
@@ -116,19 +117,13 @@ export async function sendQueueOp(
           p_size: op.size,
         });
         if (error) return classify(status, error.message, error.code);
-        if (op.brand || op.model) {
-          const make = await db.rpc('set_pickup_thing_make', {
+        return sendMake(op, (make) =>
+          db.rpc('set_pickup_thing_make', {
             p_pickup_id: op.pickupId,
             p_item_id: op.itemId,
-            // Null leaves what is there; the generated types cannot say so.
-            p_brand: (op.brand ?? null) as string,
-            p_model: (op.model ?? null) as string,
-          });
-          // The scan counts either way: only a lost signal is worth another try.
-          const sent = make.error && classify(make.status, make.error.message, make.error.code);
-          if (sent && !sent.ok && sent.retry) return sent;
-        }
-        return { ok: true };
+            ...make,
+          }),
+        );
       }
       case 'load_bin': {
         const { error, status } = await db.rpc('load_bin', {
@@ -178,6 +173,27 @@ export async function sendQueueOp(
   } catch (e) {
     return { ok: false, retry: true, error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * The brand and model, sent after the scan they belong to. The scan counts either way: only a lost
+ * signal is worth another try.
+ */
+async function sendMake(
+  op: { brand?: string; model?: string },
+  send: (make: { p_brand: string; p_model: string }) => PromiseLike<{
+    error: { message: string; code: string } | null;
+    status: number;
+  }>,
+): Promise<SendResult> {
+  if (!op.brand && !op.model) return { ok: true };
+  const { error, status } = await send({
+    // Null leaves what is there; the generated types cannot say so.
+    p_brand: (op.brand ?? null) as string,
+    p_model: (op.model ?? null) as string,
+  });
+  const sent: SendResult = error ? classify(status, error.message, error.code) : { ok: true };
+  return !sent.ok && sent.retry ? sent : { ok: true };
 }
 
 function isAlreadyThere(error: { message: string }) {

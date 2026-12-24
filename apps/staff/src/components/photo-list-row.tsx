@@ -20,7 +20,8 @@ export function PhotoListRow({
 }: {
   row: PhotoRow;
   onChange: (change: Partial<PhotoRow>) => void;
-  onLabel: () => void;
+  /** Left out where a thing does not get its own label. */
+  onLabel?: () => void;
   onNameAgain: () => void;
 }) {
   const known = makeText(row);
@@ -97,8 +98,12 @@ export function PhotoListRow({
       )}
       {tooBig && (
         <View style={styles.big}>
-          <Text style={styles.note}>Looks too big for a bin, so it needs its own label.</Text>
-          <Button label="Label it" onPress={onLabel} />
+          <Text style={styles.note}>
+            {onLabel
+              ? 'Looks too big for a bin, so it needs its own label.'
+              : 'Looks too big for a bin. Untick it here, then scan a floor spot for it.'}
+          </Text>
+          {onLabel && <Button label="Label it" onPress={onLabel} />}
           <Button
             label="It fits in the bin"
             variant="secondary"

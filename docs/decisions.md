@@ -393,6 +393,8 @@ Accepted for the pilot, not changed:
 
 - **Or one photo of each thing** (**Snap each thing instead**; Rik, Dec 23 2026). The camera stays open and each photo is read on its own while the driver goes on, three at a time. The same function does it (`one: true`), with a smaller photo and less thinking, and up to 600 a day for each person. A thing whose photo cannot be read, or that has no signal, stays on the list with its picture, to name by hand or try again. A thing with no name is never packed.
 
+- **The same at the unit** (**Start intake**; Rik, Dec 23 2026), for someone who brings things for their bin. It asks `list-pickup-photo` with no pickup, which only staff can. Everything ticked goes in through the offline queue, each thing with its photo, its brand and model (`set_intake_make`), and the usual fee for a thing. With no signal the one-at-a-time screen opens instead, because the names need one.
+
 ## Changing the list at a pickup (December 2026)
 
 - **Until the customer signs, the driver can change anything:** rename a thing, take it out of its bin or off its label (`in_transit` back to `expected`), or take it off the list. These need a signal, so a change is never half done.

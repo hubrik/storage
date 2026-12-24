@@ -48,7 +48,8 @@ export type PickupList = z.infer<typeof pickupListSchema>;
 export async function listPickupPhoto(
   db: StorageClient,
   input: {
-    pickupId: string;
+    /** Null at the unit, where staff add things to a bin without a pickup. */
+    pickupId: string | null;
     /** JPEG, base64. */
     photo: string;
     width: number;
