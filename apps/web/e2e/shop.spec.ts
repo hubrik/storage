@@ -115,6 +115,7 @@ async function putInShop(
     category: 'outdoors',
     brand: '',
     model: '',
+    color: '',
     condition,
     condition_note: '',
     width_cm: null,

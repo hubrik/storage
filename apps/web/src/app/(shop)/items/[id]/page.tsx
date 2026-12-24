@@ -90,6 +90,10 @@ export default async function ItemPage({ params }: Props) {
         <div className="md:sticky md:top-6 md:self-start">
           <h1 className="font-display text-3xl font-bold">{item.title}</h1>
           <p className="mt-1 font-display text-3xl font-bold">{price}</p>
+          <p className="mt-1 font-semibold">
+            {condition.label} condition
+            {item.color && <span className="font-normal text-muted"> · {item.color}</span>}
+          </p>
           <BuyButton itemId={item.id} price={price} />
           <p className="mt-2 text-sm text-muted">
             There is only one. By buying it you agree to our{' '}
@@ -140,6 +144,12 @@ export default async function ItemPage({ params }: Props) {
             <>
               <dt className="text-muted">Model</dt>
               <dd>{item.model}</dd>
+            </>
+          )}
+          {item.color && (
+            <>
+              <dt className="text-muted">Colour</dt>
+              <dd>{item.color}</dd>
             </>
           )}
           {size && (

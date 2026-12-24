@@ -1,4 +1,9 @@
-import { itemConditionSchema, itemStatusSchema, type SameWord } from '@storage/core';
+import {
+  itemConditionSchema,
+  itemStatusSchema,
+  type ItemCondition,
+  type SameWord,
+} from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { PHOTO_BUCKET } from './intake';
@@ -18,6 +23,9 @@ export const myItemSchema = z.object({
   category: z.string().nullable(),
   brand: z.string().nullable(),
   model: z.string().nullable(),
+  condition: itemConditionSchema.nullable(),
+  condition_note: z.string().nullable(),
+  color: z.string().nullable(),
   location: z.object({ name: z.string(), kind: z.string() }).nullable(),
   photos: z.array(
     z.object({
@@ -35,7 +43,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, category, brand, model, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
+  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, category, brand, model, condition, condition_note, color, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
 
 /** The signed-in customer's things. RLS also refuses anyone else's. */
 export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {
@@ -94,26 +102,6 @@ export async function updateMyItem(
   if (error) throw new Error(error.message);
 }
 
-export const itemGuessSchema = z.object({
-  category: z.string().nullable(),
-  brand: z.string().trim().max(60).nullable(),
-  condition: itemConditionSchema.nullable(),
-});
-export type ItemGuess = z.infer<typeof itemGuessSchema>;
-
-/** What the owner thinks it is. Staff check it before it goes in the shop. Null changes nothing. */
-export async function describeMyItem(db: StorageClient, id: string, guess: ItemGuess) {
-  const g = itemGuessSchema.parse(guess);
-  const { error } = await db.rpc('describe_my_item', {
-    p_item_id: id,
-    // Null is allowed; the generated types cannot say so.
-    p_category: g.category as string,
-    p_brand: g.brand as string,
-    p_condition: g.condition as NonNullable<ItemGuess['condition']>,
-  });
-  if (error) throw new Error(error.message);
-}
-
 /** What kind of thing it is and who made it, as its owner sees it: an empty one is emptied. */
 export async function setMyItemKind(
   db: StorageClient,
@@ -125,6 +113,30 @@ export async function setMyItemKind(
     p_category: kind.category ?? '',
     p_brand: kind.brand,
     p_model: kind.model,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export type SaleDetails = {
+  condition: ItemCondition | null;
+  conditionNote: string;
+  color: string;
+  /** In cents. Not saved for a thing that is already for sale: sellItem changes that price. */
+  askingPrice: number | null;
+  /** Null leaves it as it is. */
+  lowestPrice: number | null;
+};
+
+/** What buyers ask about, as its owner sees it: an empty one is emptied. Staff check it later. */
+export async function setMySaleDetails(db: StorageClient, id: string, d: SaleDetails) {
+  const { error } = await db.rpc('set_my_sale_details', {
+    p_item_id: id,
+    // Null is allowed; the generated types cannot say so.
+    p_condition: d.condition as ItemCondition,
+    p_condition_note: d.conditionNote,
+    p_color: d.color,
+    p_asking_price: d.askingPrice as number,
+    p_lowest_price: d.lowestPrice ?? undefined,
   });
   if (error) throw new Error(error.message);
 }
