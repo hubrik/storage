@@ -48,7 +48,7 @@ export default function SignIn() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Screen>
-          <Logo label="STOR.iST Staff" />
+          <Logo label="STOR.IST Staff" />
           {!sent ? (
             <>
               <Body muted>Staff app. We will email you a 6-digit code.</Body>

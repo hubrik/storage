@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "STOR.iST Staff",
+    "name": "STOR.IST Staff",
     "slug": "storage-staff",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#FAEDD2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000",
+          "backgroundColor": "#FAEDD2",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96
         }
@@ -38,7 +38,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The camera reads STOR.iST labels and takes item photos.",
+          "cameraPermission": "The camera reads STOR.IST labels and takes item photos.",
           "recordAudioAndroid": false
         }
       ],
@@ -53,7 +53,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Pick a photo of the things at a pickup to make the list from.",
-          "cameraPermission": "The camera reads STOR.iST labels and takes item photos.",
+          "cameraPermission": "The camera reads STOR.IST labels and takes item photos.",
           "microphonePermission": false
         }
       ],

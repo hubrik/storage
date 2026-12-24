@@ -7,7 +7,7 @@ import { publicClient } from '@/lib/supabase/public';
 import { ItemGrid } from './item-grid';
 
 export const metadata = {
-  title: { absolute: 'STOR.iST shop: local finds near you' },
+  title: { absolute: 'STOR.IST shop: local finds near you' },
   description: 'Gear, furniture and more from local households, ready to pick up.',
 };
 

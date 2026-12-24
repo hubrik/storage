@@ -14,5 +14,5 @@ test('staff sign in with an email code and see their role', async ({ page }) => 
 
 test('customers cannot use the back office', async ({ page }) => {
   await signIn(page, 'maya@storage.test');
-  await expect(page.getByText('This account is not on the STOR.iST team.')).toBeVisible();
+  await expect(page.getByText('This account is not on the STOR.IST team.')).toBeVisible();
 });

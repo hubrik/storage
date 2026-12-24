@@ -64,7 +64,7 @@ function NotConfigured() {
         This test build is not connected yet
       </Text>
       <Text style={{ fontSize: 17, color: colors.ink }}>
-        It was built without a server address. Ask the STOR.iST team for a newer build.
+        It was built without a server address. Ask the STOR.IST team for a newer build.
       </Text>
     </View>
   );

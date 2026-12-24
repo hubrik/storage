@@ -1,4 +1,4 @@
-export { APP_NAME, logo, logoColors } from './logo';
+export { APP_NAME, cubeIcon, logo, logoColors } from './logo';
 
 /** Design tokens from the customer mockup. Framework-free so web and native share them. */
 export const colors = {

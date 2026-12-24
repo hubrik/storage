@@ -1,8 +1,8 @@
-# STOR.iST app build plan
+# STOR.IST app build plan
 
 Dec 20, 2026 · @Rik Logtenberg
 
-This plan builds the STOR.iST pilot in nine phases: a shared Supabase backend, a staff intake app, a customer app, a back-office dashboard and a storefront. It is written to hand to Claude Code; each phase ends in checks that must pass before the next begins.
+This plan builds the STOR.IST pilot in nine phases: a shared Supabase backend, a staff intake app, a customer app, a back-office dashboard and a storefront. It is written to hand to Claude Code; each phase ends in checks that must pass before the next begins.
 
 ## Scope
 
@@ -230,7 +230,7 @@ eBay can be fully automated; Facebook Marketplace cannot, so it gets a staff-ass
 
 **eBay (automated)**
 
-- Use eBay’s Sell APIs with one STOR.iST seller account. Per eBay’s [publishing guide](https://developer.ebay.com/api-docs/sell/static/inventory/publishing-offers.html), the account must opt in to business policies and have fulfillment, return and payment policies; then the flow is create an inventory location, create the inventory item, create an offer and publish it.
+- Use eBay’s Sell APIs with one STOR.IST seller account. Per eBay’s [publishing guide](https://developer.ebay.com/api-docs/sell/static/inventory/publishing-offers.html), the account must opt in to business policies and have fulfillment, return and payment policies; then the flow is create an inventory location, create the inventory item, create an offer and publish it.
 - The item’s UUID is the eBay SKU. Store the offer and listing ids on the `listings` row.
 - Receive order notifications, with a polling job every few minutes as a backstop. An eBay order runs the same sale path as a storefront order.
 - Start in eBay’s sandbox. Local pickup listings have extra requirements; confirm them before choosing pickup-only or shipping.
@@ -264,12 +264,12 @@ Each has a default so the build is never blocked; all are settings or small chan
 | --- | --- | --- |
 | Buyer return window | 14 days | Phase 5 |
 | Prorate the first and last month of a rental | Yes, by day | Phase 5 |
-| Who absorbs eBay and card fees on a sale | STOR.iST, out of its 30% | Phase 5 |
+| Who absorbs eBay and card fees on a sale | STOR.IST, out of its 30% | Phase 5 |
 | GST and PST on storage fees and on sales | Tax fields built in, rates set to 0 until an accountant confirms | Phase 5 |
 | Do buyers get shipping, or local pickup only | Local pickup only | Phase 6 |
 | Does a customer approve each sale, or is the floor price enough | Floor price is enough; sales at or above it go through | Phase 6 |
-| Can STOR.iST edit a customer’s title, description and price | Yes for title and description, never below the floor price | Phase 3 |
-| App name, domain and Apple and Google developer accounts | STOR.iST (working name until December 2026: Storage.ai); accounts in Rik’s name | Phase 0 for the domain, Phase 8 for stores |
+| Can STOR.IST edit a customer’s title, description and price | Yes for title and description, never below the floor price | Phase 3 |
+| App name, domain and Apple and Google developer accounts | STOR.IST (working name until December 2026: Storage.ai); accounts in Rik’s name | Phase 0 for the domain, Phase 8 for stores |
 | Label printer and label size | 2 inch square thermal labels, PDF sheets as fallback | Phase 1 |
 | Mobile signal at the unit | Assume poor; offline queue in the staff app | Phase 2 |
 
@@ -278,7 +278,7 @@ Each has a default so the build is never blocked; all are settings or small chan
 Export this doc as Markdown, save it in an empty repo as `docs/build-plan.md`, then paste the prompt below. Start a new session for each later phase with “Read CLAUDE.md and docs/build-plan.md, then build the next phase.”
 
 ```text
-You are building STOR.iST, a storage and resale service piloting in Nelson, BC.
+You are building STOR.IST, a storage and resale service piloting in Nelson, BC.
 The full plan is in docs/build-plan.md. Read all of it before writing code.
 
 Rules:
