@@ -2,7 +2,6 @@
 import {
   bookCollection,
   bringHome,
-  describeMyItem,
   getCollectionSlots,
   getItemSite,
   getMyBookings,
@@ -49,6 +48,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { CategoryField } from '@/components/category-field';
+import { ConditionField } from '@/components/condition-field';
 import { Confirm } from '@/components/confirm';
 import { LineIcon } from '@/components/line-icon';
 import { PriceField } from '@/components/price-field';
@@ -273,6 +273,8 @@ export default function ItemScreen() {
   }
 
   function applySuggestion(s: Suggestion) {
+    // A thing already for sale keeps its price until they change it.
+    const newPrices = item?.status === 'for_sale' ? null : suggestedPrices(s.price, minPrice);
     details.change({
       title: s.title,
       // Notes they wrote themselves are never replaced.
@@ -284,18 +286,15 @@ export default function ItemScreen() {
             category: s.category?.slug ?? details.category,
             brand: s.brand ?? details.brand,
             model: s.model ?? details.model,
+            color: s.color ?? details.color,
+            condition: s.condition ?? details.condition,
+            ...(details.conditionNote.trim() ? {} : { conditionNote: s.marks ?? '' }),
           }),
+      ...(newPrices ? { askingPrice: newPrices.listPrice, lowestPrice: newPrices.floorPrice } : {}),
     });
-    const prices = suggestedPrices(s.price, minPrice);
-    // A thing already for sale keeps its price until they change it.
-    if (prices && item?.status !== 'for_sale') {
-      setAskedPrice(prices.listPrice);
-      setAskedFloor(prices.floorPrice);
-    }
-    if (!item?.listed_at && s.condition) {
-      describeMyItem(supabase, id, { category: null, brand: null, condition: s.condition }).catch(
-        (e: unknown) => setMessage({ where: 'suggest', text: plainError(e) }),
-      );
+    if (newPrices) {
+      setAskedPrice(newPrices.listPrice);
+      setAskedFloor(newPrices.floorPrice);
     }
     setSuggestion(undefined);
   }
@@ -303,6 +302,7 @@ export default function ItemScreen() {
   const guess = [
     suggestion?.category?.name,
     makeText({ brand: suggestion?.brand ?? undefined, model: suggestion?.model ?? undefined }),
+    suggestion?.color,
     suggestion?.condition && `${conditionInfo(suggestion.condition).label} condition`,
   ]
     .filter(Boolean)
@@ -594,6 +594,9 @@ export default function ItemScreen() {
                     <Text style={styles.choiceLabel}>{suggestion.title}</Text>
                     <Text style={styles.homeText}>{suggestion.description}</Text>
                     {guess && <Text style={styles.homeText}>{guess}</Text>}
+                    {suggestion.marks && (
+                      <Text style={styles.homeText}>Marks: {suggestion.marks}</Text>
+                    )}
                     {maybe !== '' && (
                       <Text style={styles.homeText}>
                         Maybe {maybe}. We could not read that on it, so we do not fill it in.
@@ -640,7 +643,8 @@ export default function ItemScreen() {
                       </Text>
                     </Pressable>
                     <Text style={styles.choiceSub}>
-                      Sends the photos of this thing to an AI service (Anthropic).
+                      Fills in the price, condition and more for you to check. Sends the photos of
+                      this thing to an AI service (Anthropic).
                     </Text>
                   </>
                 )}
@@ -698,6 +702,61 @@ export default function ItemScreen() {
                     style={styles.input}
                   />
                 </View>
+                <View>
+                  <Text style={styles.label} nativeID="colour-label">
+                    Colour
+                  </Text>
+                  <TextInput
+                    accessibilityLabelledBy="colour-label"
+                    accessibilityLabel="Colour"
+                    value={details.color}
+                    onChangeText={(color) => details.change({ color })}
+                    maxLength={60}
+                    placeholder="Such as red and grey"
+                    placeholderTextColor={colors.muted}
+                    style={styles.input}
+                  />
+                </View>
+                <ConditionField
+                  value={details.condition}
+                  onChange={(condition) => details.change({ condition })}
+                />
+                <View>
+                  <Text style={styles.label} nativeID="marks-label">
+                    Marks and faults
+                  </Text>
+                  <TextInput
+                    accessibilityLabelledBy="marks-label"
+                    accessibilityLabel="Marks and faults"
+                    value={details.conditionNote}
+                    onChangeText={(conditionNote) => details.change({ conditionNote })}
+                    maxLength={500}
+                    placeholder="Scratches, dents, missing parts"
+                    placeholderTextColor={colors.muted}
+                    multiline
+                    style={[
+                      styles.input,
+                      { minHeight: 76, textAlignVertical: 'top', paddingTop: 12 },
+                    ]}
+                  />
+                </View>
+                {item.status !== 'for_sale' && (
+                  <View style={{ gap: 6 }}>
+                    <PriceField
+                      label="Asking price"
+                      value={details.askingPrice}
+                      min={minPrice}
+                      optional
+                      onChange={(askingPrice) => {
+                        details.change({ askingPrice });
+                        if (askingPrice != null) setAskedPrice(askingPrice);
+                      }}
+                    />
+                    <Text style={styles.choiceSub}>
+                      What you would ask for it. It is not for sale until you choose Sell it.
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
             <Text style={[styles.label, { marginTop: 12 }]} nativeID="notes-label">
@@ -709,7 +768,7 @@ export default function ItemScreen() {
               value={details.description}
               onChangeText={(description) => details.change({ description })}
               maxLength={2000}
-              placeholder="Size, condition, anything a buyer should know"
+              placeholder="Size, age, anything a buyer should know"
               placeholderTextColor={colors.muted}
               multiline
               style={[styles.input, { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }]}

@@ -38,6 +38,7 @@ describe('listingDetailsSchema', () => {
     category: '',
     brand: '',
     model: '',
+    color: '',
     condition: '',
     condition_note: '',
     width_cm: '120',

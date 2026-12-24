@@ -5,7 +5,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 // The setting, the photo and the answer are made up here, and nothing is saved, so this leaves the
 // test data alone. The function itself is tested in packages/api/integration.
-test('a suggestion from the photo fills in the name, notes and price only when used', async ({
+test('a suggestion from the photo fills in the name, notes, price and condition only when used', async ({
   page,
 }) => {
   await page.route('**/rest/v1/settings*', async (route) => {
@@ -30,19 +30,31 @@ test('a suggestion from the photo fills in the name, notes and price only when u
       kind: 'intake',
       created_at: '2026-12-01T00:00:00Z',
     };
-    await route.fulfill({ response, json: { ...body, description: '', photos: [photo] } });
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        description: '',
+        condition: null,
+        condition_note: null,
+        color: null,
+        list_price: null,
+        floor_price: null,
+        photos: [photo],
+      },
+    });
   });
   await page.route('**/rest/v1/rpc/update_my_item*', (route) =>
     route.fulfill({ status: 200, headers: cors, json: null }),
   );
-  let described: unknown;
+  let sale: unknown;
   let kind: unknown;
   await page.route('**/rest/v1/rpc/set_my_item_kind*', (route) => {
     if (route.request().method() === 'POST') kind = route.request().postDataJSON();
     return route.fulfill({ status: 200, headers: cors, json: null });
   });
-  await page.route('**/rest/v1/rpc/describe_my_item*', (route) => {
-    if (route.request().method() === 'POST') described = route.request().postDataJSON();
+  await page.route('**/rest/v1/rpc/set_my_sale_details*', (route) => {
+    if (route.request().method() === 'POST') sale = route.request().postDataJSON();
     return route.fulfill({ status: 200, headers: cors, json: null });
   });
   await page.route('**/functions/v1/suggest-details', (route) =>
@@ -58,7 +70,9 @@ test('a suggestion from the photo fills in the name, notes and price only when u
         model: null,
         maybe_brand: null,
         maybe_model: 'Looksha IV',
+        color: 'Yellow',
         condition: 'good',
+        marks: 'Scuffs along the hull.',
       },
     }),
   );
@@ -71,17 +85,38 @@ test('a suggestion from the photo fills in the name, notes and price only when u
 
   await page.getByRole('button', { name: 'Suggest from the photo' }).click();
   await expect(page.getByText('Might sell for $400 to $600.')).toBeVisible();
-  await expect(page.getByText('Camping, water and sports · Necky · Good condition')).toBeVisible();
+  await expect(
+    page.getByText('Camping, water and sports · Necky · Yellow · Good condition'),
+  ).toBeVisible();
   await expect(page.getByText(/^Maybe Looksha IV\. We could not read that/)).toBeVisible();
   await expect(name).toHaveValue(before);
-  expect(described).toBeUndefined();
+  await expect(page.getByText('Marks: Scuffs along the hull.')).toBeVisible();
+  await expect(page.getByLabel('Asking price', { exact: true })).toHaveValue('');
+  expect(sale).toBeUndefined();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Use this' }).click();
   await expect(name).toHaveValue('Yellow sea kayak');
   await expect(page.getByLabel('Notes for buyers')).toHaveValue('Yellow, with two hatches.');
-  await expect.poll(() => described).toMatchObject({ p_condition: 'good' });
+  await expect
+    .poll(() => sale)
+    .toMatchObject({
+      p_condition: 'good',
+      p_condition_note: 'Scuffs along the hull.',
+      p_color: 'Yellow',
+      p_asking_price: 60000,
+      p_lowest_price: 40000,
+    });
+  await expect(page.getByLabel('Asking price', { exact: true })).toHaveValue('600');
+  await expect(page.getByLabel('Colour', { exact: true })).toHaveValue('Yellow');
+  await expect(page.getByLabel('Marks and faults')).toHaveValue('Scuffs along the hull.');
+  await expect(page.getByRole('button', { name: 'Good', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
   await expect
     .poll(() => kind)
     .toMatchObject({ p_category: 'outdoors', p_brand: 'Necky', p_model: '' });

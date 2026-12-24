@@ -18,11 +18,14 @@ export const suggestionSchema = z.object({
   price: z.object({ low: z.number().int(), ask: z.number().int() }).nullable(),
   category: z.object({ slug: z.string(), name: z.string() }).nullable(),
   ...makeSchema,
+  color: z.string().max(60).nullable().default(null),
   condition: itemConditionSchema.nullable(),
+  /** Marks, faults and missing parts that show. */
+  marks: z.string().max(500).nullable().default(null),
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;
 
-/** A name, notes, price, category, brand, model and condition suggested from the photos of one of the customer's things. */
+/** What the shop shows about a thing, suggested from the photos of one of the customer's things. */
 export async function suggestDetails(db: StorageClient, itemId: string): Promise<Suggestion> {
   return suggestionSchema.parse(await invoke(db, 'suggest-details', { item_id: itemId }));
 }

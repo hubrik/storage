@@ -1,5 +1,11 @@
-// An item's name, notes, category, brand and model, saved as they are typed so that nothing on the screen can lose them.
-import { setMyItemKind, updateMyItem, type MyItem } from '@storage/api';
+// What an item is and what buyers read about it, saved as they are typed so that nothing on the screen can lose them.
+import {
+  setMyItemKind,
+  setMySaleDetails,
+  updateMyItem,
+  type MyItem,
+  type SaleDetails,
+} from '@storage/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { plainError } from './plain-error';
 import { supabase } from './supabase';
@@ -10,8 +16,19 @@ type Details = {
   category: string | null;
   brand: string;
   model: string;
+} & SaleDetails;
+const EMPTY: Details = {
+  title: '',
+  description: '',
+  category: null,
+  brand: '',
+  model: '',
+  condition: null,
+  conditionNote: '',
+  color: '',
+  askingPrice: null,
+  lowestPrice: null,
 };
-const EMPTY: Details = { title: '', description: '', category: null, brand: '', model: '' };
 const PAUSE_MS = 800;
 
 export function useItemDetails(id: string) {
@@ -31,6 +48,11 @@ export function useItemDetails(id: string) {
       category: item.category,
       brand: item.brand ?? '',
       model: item.model ?? '',
+      condition: item.condition,
+      conditionNote: item.condition_note ?? '',
+      color: item.color ?? '',
+      askingPrice: item.list_price,
+      lowestPrice: item.floor_price,
     };
     latest.current = next;
     saved.current = next;
@@ -50,12 +72,23 @@ export function useItemDetails(id: string) {
           category: latest.current.category,
           brand: latest.current.brand.trim(),
           model: latest.current.model.trim(),
+          condition: latest.current.condition,
+          conditionNote: latest.current.conditionNote.trim(),
+          color: latest.current.color.trim(),
+          askingPrice: latest.current.askingPrice,
+          lowestPrice: latest.current.lowestPrice,
         };
         const was = saved.current;
         const words = next.title !== was.title || next.description !== was.description;
         const kind =
           next.category !== was.category || next.brand !== was.brand || next.model !== was.model;
-        if (!words && !kind) return;
+        const sale =
+          next.condition !== was.condition ||
+          next.conditionNote !== was.conditionNote ||
+          next.color !== was.color ||
+          next.askingPrice !== was.askingPrice ||
+          next.lowestPrice !== was.lowestPrice;
+        if (!words && !kind && !sale) return;
         setError(undefined);
         try {
           setStatus('saving');
@@ -64,6 +97,18 @@ export function useItemDetails(id: string) {
             await setMyItemKind(supabase, id, next);
             const { category, brand, model } = next;
             saved.current = { ...saved.current, category, brand, model };
+          }
+          if (sale) {
+            await setMySaleDetails(supabase, id, next);
+            const { condition, conditionNote, color, askingPrice, lowestPrice } = next;
+            saved.current = {
+              ...saved.current,
+              condition,
+              conditionNote,
+              color,
+              askingPrice,
+              lowestPrice,
+            };
           }
           if (words) {
             if (!next.title) throw new Error('Give it a name, so we can save your notes.');

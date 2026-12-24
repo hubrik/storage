@@ -27,6 +27,7 @@ export function PriceField({
   min = MIN_PRICE,
   max,
   big,
+  optional,
 }: {
   label: string;
   value: number | null;
@@ -35,9 +36,14 @@ export function PriceField({
   min?: number;
   max?: number;
   big?: boolean;
+  /** It may be left empty. */
+  optional?: boolean;
 }) {
   // Kept only while typing, so "45." is not rewritten under the person's fingers.
   const [typed, setTyped] = useState<string>();
+
+  // Something typed that is not a price is always wrong; nothing typed only when one is needed.
+  const wrong = value == null && (!optional || !!typed?.trim());
 
   function step(by: number) {
     const next = Math.max(min, (value ?? 0) + by);
@@ -49,7 +55,7 @@ export function PriceField({
     <View>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.row}>
-        <View style={[styles.field, value == null && { borderColor: colors.danger }]}>
+        <View style={[styles.field, wrong && { borderColor: colors.danger }]}>
           <Text style={[styles.dollar, big && styles.big]}>$</Text>
           <TextInput
             accessibilityLabel={label}
@@ -84,7 +90,7 @@ export function PriceField({
           <Text style={styles.roundText}>+</Text>
         </Pressable>
       </View>
-      {value == null && (
+      {wrong && (
         <Text accessibilityRole="alert" style={styles.error}>
           Type a price of {formatCents(min)} or more.
         </Text>
