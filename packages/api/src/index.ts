@@ -6,6 +6,7 @@ export * from './staff';
 export * from './inventory';
 export * from './places';
 export * from './sites';
+export * from './site-map';
 export * from './intake';
 export * from './customer';
 export * from './pickups';

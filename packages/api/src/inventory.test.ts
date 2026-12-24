@@ -21,6 +21,11 @@ const loc = (id: string, parent_id: string | null, name: string): Location => ({
   pickup_weekdays: [],
   pickup_notice_days: null,
   ebay_location_key: null,
+  map_x: null,
+  map_y: null,
+  map_width: null,
+  map_depth: null,
+  map_door: null,
   created_at: '',
   updated_at: '',
 });

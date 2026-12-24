@@ -36,6 +36,12 @@ In the staff app, **My account** has:
 - To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top. Or on a laptop: **Back office → Locations → Attach a label** next to the place, and type the code printed under the QR code.
 - A damaged label on a bin, shelf or spot: do the same (in the back office it says **Replace label**). The new label replaces the old one.
 
+## The map
+
+- **Back office → Map** shows a site from above. Click a locker to go inside it, and a bin or floor spot to see what is in it and whose it is. Green is in use, a dashed outline is free.
+- **Show on the map**, on a thing's page under Inventory, points out its bin.
+- To make it match the real place: open the site or locker and choose **Arrange**. Type the room's width and depth in feet, say which wall the door is in, then drag things into place. Click one to type its size or turn it. **Save map** keeps it.
+
 ## Pickup day (drivers)
 
 1. **Staff app → Today's pickups.** Stops are in order. Tap a stop to see what the customer listed, their address and phone (tap to call).
