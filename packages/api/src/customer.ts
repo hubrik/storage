@@ -29,7 +29,10 @@ export const myItemSchema = z.object({
   condition: itemConditionSchema.nullable(),
   condition_note: z.string().nullable(),
   color: z.string().nullable(),
-  location: z.object({ name: z.string(), kind: z.string() }).nullable(),
+  label_id: z.uuid().nullable(),
+  /** In a place of their own, not with us. */
+  in_own_place: z.boolean(),
+  location: z.object({ id: z.uuid(), name: z.string(), kind: z.string() }).nullable(),
   photos: z.array(
     z.object({
       id: z.uuid(),
@@ -46,7 +49,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, brand, model, condition, condition_note, color, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
+  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, brand, model, condition, condition_note, color, label_id, in_own_place, location:locations(id, name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
 
 /** One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides. */
 export async function listMyItems(db: StorageClient, ownerId: string): Promise<MyItem[]> {

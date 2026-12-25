@@ -358,7 +358,10 @@ as $$
     (select count(*)::integer from public.items i where i.location_id = l.id)
   from public.locations l
   where l.owner_id = coalesce(p_owner_id, auth.uid()) and l.removed_at is null
-    and (l.owner_id = auth.uid() or l.owner_id in (select private.team_owners(false)));
+    and (l.owner_id = auth.uid() or l.owner_id in (select private.team_owners(false))
+      -- Someone with only some bins gets those.
+      or l.id in (select s.location_id from private.my_teams(false) m
+        join public.team_member_spaces s on s.team_member_id = m.id where m.owner_id = l.owner_id));
 $$;
 revoke execute on function public.own_places(uuid) from public, anon;
 grant execute on function public.own_places(uuid) to authenticated;
@@ -709,6 +712,27 @@ begin
 end;
 $$;
 revoke execute on function private.new_labels(integer) from public, anon, authenticated;
+
+-- For the server: whether to read photos for them. On for the customer, or for someone they manage for.
+create function public.has_own_places(p_person_id uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_service() then
+    raise exception 'Only the server asks this' using errcode = '42501';
+  end if;
+  return exists (
+    select 1 from public.profiles p where p.own_places and p.deleted_at is null and (p.id = p_person_id
+      or exists (select 1 from public.team_members m
+        where m.owner_id = p.id and m.member_id = p_person_id and m.removed_at is null and m.role = 'manage')));
+end;
+$$;
+revoke execute on function public.has_own_places(uuid) from public, anon, authenticated;
+grant execute on function public.has_own_places(uuid) to service_role;
 
 create policy "Customers read their own label batches" on public.label_batches for select to authenticated
   using (created_by = (select auth.uid()));

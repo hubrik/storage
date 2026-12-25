@@ -316,6 +316,8 @@ export const labelLookupSchema = z.object({
   title: z.string().nullable().optional(),
   status: itemStatusSchema.nullable().optional(),
   owner_name: z.string().nullable().optional(),
+  /** In a place of the customer's own, which only they and their team are told. */
+  own_place: z.boolean().optional(),
   /** Where it is, nearest place first, up to its site. */
   path: z.array(z.object({ kind: locationKindSchema, name: z.string() })).optional(),
 });

@@ -1,19 +1,10 @@
 import type { SiteMapPlace } from '@storage/api';
-import {
-  DEFAULT_SIZE,
-  layoutRoom,
-  shelfGrid,
-  type RoomLayout,
-  type ShelfGrid,
-} from '@storage/core';
+import { onPlan, roomLayout, shelfGrid, type ShelfGrid } from '@storage/core';
+
+export { onPlan, roomLayout };
 
 export function placesIn(places: readonly SiteMapPlace[], roomId: string): SiteMapPlace[] {
   return places.filter((p) => p.parent_id === roomId);
-}
-
-/** What is drawn on a room's plan. Floors are above each other, so each has a plan of its own. */
-export function onPlan(places: readonly SiteMapPlace[], roomId: string): SiteMapPlace[] {
-  return placesIn(places, roomId).filter((p) => p.kind !== 'floor');
 }
 
 /** A site's floors, the top one first. */
@@ -21,16 +12,6 @@ export function floorsOf(places: readonly SiteMapPlace[], siteId: string): SiteM
   return placesIn(places, siteId)
     .filter((p) => p.kind === 'floor')
     .sort((a, b) => (b.floor ?? 0) - (a.floor ?? 0));
-}
-
-/** Where everything in a site, floor or locker is drawn. A locker is as big as its own plan. */
-export function roomLayout(
-  places: readonly SiteMapPlace[],
-  room: SiteMapPlace,
-): RoomLayout<SiteMapPlace> {
-  return layoutRoom(room, onPlan(places, room.id), (p) =>
-    p.kind === 'locker' ? roomLayout(places, p).room : DEFAULT_SIZE[p.kind],
-  );
 }
 
 /** The bins and floor spots inside a place, at any depth. Itself, when it is one. */

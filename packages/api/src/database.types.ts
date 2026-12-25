@@ -3424,6 +3424,7 @@ export type Database = {
       };
       handover_check: { Args: { p_item_code: string }; Returns: Json };
       handover_unpaid: { Args: { p_item_code: string }; Returns: number };
+      has_own_places: { Args: { p_person_id: string }; Returns: boolean };
       hide_question: { Args: { p_id: string }; Returns: undefined };
       hit_rate_limit: {
         Args: { p_key: string; p_max: number; p_seconds: number };

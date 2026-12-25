@@ -51,6 +51,7 @@ import { CategoryField } from '@/components/category-field';
 import { ConditionField } from '@/components/condition-field';
 import { Confirm } from '@/components/confirm';
 import { LineIcon } from '@/components/line-icon';
+import { OwnThing } from '@/components/own-thing';
 import { PriceField } from '@/components/price-field';
 import { ThingPhoto } from '@/components/thing-photo';
 import { type } from '@/lib/fonts';
@@ -229,7 +230,9 @@ export default function ItemScreen() {
   const where = collectAt(site);
   // Someone on the owner's team may only be allowed to look.
   const { name: owner, canManage } = accessTo(item.owner_id);
-  const changeable = canManage && ['stored', 'for_sale'].includes(item.status);
+  // In a place of their own: we do not have it, so we cannot sell it or bring it.
+  const own = item.in_own_place;
+  const changeable = canManage && !own && ['stored', 'for_sale'].includes(item.status);
   const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
   const editable = canManage && theirs;
   const name = itemName({ title: details.title.trim() || item.title });
@@ -605,6 +608,15 @@ export default function ItemScreen() {
         )}
         {messageAt('photos')}
 
+        {own && (
+          <OwnThing
+            item={item}
+            name={name}
+            canManage={canManage}
+            beforeLeaving={flush}
+            onChanged={() => getMyItem(supabase, id).then(show)}
+          />
+        )}
         {!canManage && (
           <>
             <Text style={styles.section}>About it</Text>
@@ -785,7 +797,7 @@ export default function ItemScreen() {
                     ]}
                   />
                 </View>
-                {item.status !== 'for_sale' && (
+                {item.status !== 'for_sale' && !own && (
                   <View style={{ gap: 6 }}>
                     <PriceField
                       label="Asking price"
@@ -805,15 +817,17 @@ export default function ItemScreen() {
               </View>
             )}
             <Text style={[styles.label, { marginTop: 12 }]} nativeID="notes-label">
-              Notes for buyers
+              {own ? 'Notes' : 'Notes for buyers'}
             </Text>
             <TextInput
               accessibilityLabelledBy="notes-label"
-              accessibilityLabel="Notes for buyers"
+              accessibilityLabel={own ? 'Notes' : 'Notes for buyers'}
               value={details.description}
               onChangeText={(description) => details.change({ description })}
               maxLength={2000}
-              placeholder="Size, age, anything a buyer should know"
+              placeholder={
+                own ? 'Size, age, anything to remember' : 'Size, age, anything a buyer should know'
+              }
               placeholderTextColor={colors.muted}
               multiline
               style={[styles.input, { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }]}

@@ -12,6 +12,10 @@ const PATHS = {
   plus: 'M12 5v14 M5 12h14',
   minus: 'M5 12h14',
   check: 'M5 12l5 5L20 7',
+  back: 'M15 6l-6 6 6 6',
+  home: 'M3 11l9-7 9 7 M5 10v10h14V10',
+  scan: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 12h8',
+  map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14 M15 6v14',
 } as const;
 
 export function LineIcon({

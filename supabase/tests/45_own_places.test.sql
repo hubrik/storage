@@ -181,7 +181,7 @@ select is(public.lookup_label('PKHME223') ->> 'location_name', 'Bin 2', 'and wha
 select throws_ok(format($$ select public.move_own_thing(%L, %L) $$, :lamp, :room), '42501', null, 'but only looks');
 select throws_ok(format($$ select public.rename_own_place(%L, 'X') $$, :home), '42501', null, 'at places too');
 select pg_temp.team('manage', false, :bin2);
-select is((select count(*)::int from public.own_places(:maya)), 0, 'with one bin shared, not the whole house');
+select set_eq(format($$ select name from public.own_places(%L) $$, :maya), array['Bin 2'], 'with one bin shared, not the whole house');
 select is((select array_agg(name) from public.locations where owner_id is not null), array['Bin 2'], 'only that bin');
 select is((select count(*)::int from public.items where in_own_place), 1, 'and what is in it');
 select lives_ok(format($$ select public.add_own_things(%L, '[{"id":"a2000000-0000-4000-a000-000000000003","title":"Rope"}]') $$, :bin2), 'Jordan puts a rope in');

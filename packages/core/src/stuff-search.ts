@@ -148,7 +148,7 @@ export function findThings<T extends { find: Searchable }>(
 // ---------------------------------------------------------------------------
 // Filters
 // ---------------------------------------------------------------------------
-export type StuffPlace = 'bin' | 'shelf' | 'spot' | 'not_here';
+export type StuffPlace = 'bin' | 'shelf' | 'spot' | 'own' | 'not_here';
 export type StuffNeed = 'details' | 'long_stored';
 
 export type StuffFilters = {
@@ -175,6 +175,8 @@ export type StuffFacts = {
   category: string | null;
   size: SizeCategory | null;
   place: { name: string; kind: string } | null;
+  /** In a place of their own, not with us. */
+  own?: boolean;
   hasPhoto: boolean;
   /** Its owner's own price, or else what we estimate, in cents. Null until there is one. */
   worth: number | null;
@@ -196,6 +198,7 @@ export function needsOf(t: StuffFacts, now: Date): StuffNeed[] {
 
 const placeOf = (t: StuffFacts): StuffPlace | null => {
   if (t.status === 'expected' || t.status === 'in_transit') return 'not_here';
+  if (t.own) return 'own';
   const kind = t.place?.kind;
   return kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
 };

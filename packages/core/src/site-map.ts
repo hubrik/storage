@@ -140,6 +140,23 @@ export function layoutRoom<P extends MapPlace>(
   };
 }
 
+/** What is drawn on a room's plan. Floors are above each other, so each has a plan of its own. */
+export function onPlan<P extends MapPlace & { parent_id: string | null }>(
+  places: readonly P[],
+  roomId: string,
+): P[] {
+  return places.filter((p) => p.parent_id === roomId && p.kind !== 'floor');
+}
+
+/** Where everything in a site, floor or locker is drawn. A locker is as big as its own plan. */
+export function roomLayout<
+  P extends MapPlace & { parent_id: string | null; cutouts?: readonly Rect[] },
+>(places: readonly P[], room: P): RoomLayout<P> {
+  return layoutRoom(room, onPlan(places, room.id), (p) =>
+    p.kind === 'locker' ? roomLayout(places, p).room : DEFAULT_SIZE[p.kind],
+  );
+}
+
 /** The lines that the edges of the cut-outs divide a room into, and whether a part is in the room. */
 function roomGrid(room: Size, cutouts: readonly Rect[]) {
   const lines = (max: number, edges: number[]) =>

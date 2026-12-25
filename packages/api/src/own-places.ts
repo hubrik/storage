@@ -1,0 +1,140 @@
+// A customer's own places: their garage or basement, with rooms, shelves and bins.
+import type { MapKind, OwnPlace, SizeCategory } from '@storage/core';
+import { z } from 'zod';
+import type { StorageClient } from './client';
+import { ActionError } from './pickups';
+
+function check(error: { message: string; code?: string; hint?: string | null } | null) {
+  if (error) throw new ActionError(error.message, error.code, error.hint ?? undefined);
+}
+
+const ownPlaceSchema = z.object({
+  id: z.uuid(),
+  parent_id: z.uuid().nullable(),
+  kind: z.enum(['site', 'floor', 'locker', 'shelf', 'bin', 'spot']),
+  name: z.string(),
+  label: z.string().nullable(),
+  things: z.number().int(),
+});
+
+/** All places of one customer that the signed-in one may see: their own, or those of a team's owner. */
+export async function listOwnPlaces(db: StorageClient, ownerId: string): Promise<OwnPlace[]> {
+  const { data, error } = await db.rpc('own_places', { p_owner_id: ownerId });
+  check(error);
+  return z.array(ownPlaceSchema).parse(data);
+}
+
+export type NewPlace = {
+  /** Chosen here, so that sending it twice adds one. */
+  id: string;
+  kind: MapKind;
+  name: string;
+  /** Null for a whole new place, such as "Home". */
+  parentId: string | null;
+  /** The label that is stuck on it. */
+  labelCode?: string;
+  /** Whose it is, for someone on their team. */
+  ownerId?: string;
+};
+
+export const placeNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Give it a name.')
+  .max(60, 'Use a shorter name.');
+
+export async function addOwnPlace(db: StorageClient, place: NewPlace) {
+  const { error } = await db.rpc('add_own_place', {
+    p_id: place.id,
+    p_kind: place.kind,
+    p_name: placeNameSchema.parse(place.name),
+    p_parent_id: place.parentId ?? undefined,
+    p_label_code: place.labelCode,
+    p_owner_id: place.ownerId,
+  });
+  check(error);
+}
+
+export async function renameOwnPlace(db: StorageClient, id: string, name: string) {
+  const { error } = await db.rpc('rename_own_place', {
+    p_id: id,
+    p_name: placeNameSchema.parse(name),
+  });
+  check(error);
+}
+
+/** With everything in it. */
+export async function moveOwnPlace(db: StorageClient, id: string, toId: string) {
+  const { error } = await db.rpc('move_own_place', { p_id: id, p_to_id: toId });
+  check(error);
+}
+
+/** Refused while there are things in it. */
+export async function removeOwnPlace(db: StorageClient, id: string) {
+  const { error } = await db.rpc('remove_own_place', { p_id: id });
+  check(error);
+}
+
+export type NewThing = {
+  id: string;
+  title: string;
+  size: SizeCategory;
+  brand?: string;
+  model?: string;
+  /** What it would sell for second-hand, in cents, when that is known already. */
+  estimate?: number;
+};
+
+export async function addOwnThings(db: StorageClient, placeId: string, things: NewThing[]) {
+  const { error } = await db.rpc('add_own_things', { p_location_id: placeId, p_things: things });
+  check(error);
+}
+
+export async function moveOwnThing(db: StorageClient, itemId: string, placeId: string) {
+  const { error } = await db.rpc('move_own_thing', { p_item_id: itemId, p_location_id: placeId });
+  check(error);
+}
+
+/** Off the list for good. */
+export async function removeOwnThing(db: StorageClient, itemId: string) {
+  const { error } = await db.rpc('remove_own_thing', { p_item_id: itemId });
+  check(error);
+}
+
+/** Put a blank label on a bin, shelf, spot or thing. One that was on it stops working. */
+export async function labelOwn(
+  db: StorageClient,
+  code: string,
+  target: { kind: 'bin' | 'shelf' | 'spot' | 'item'; id: string },
+) {
+  const { error } = await db.rpc('label_own', {
+    p_code: code,
+    p_target_type: target.kind,
+    p_target_id: target.id,
+  });
+  check(error);
+}
+
+/** Blank labels to print. Returns the sheet they are on. */
+export async function makeOwnLabels(db: StorageClient, count: number): Promise<string> {
+  const { data, error } = await db.rpc('make_own_labels', { p_count: count });
+  check(error);
+  return z.uuid().parse(data);
+}
+
+/** Whether places can be added and changed. For someone else's this only says that they are there. */
+export async function mayChangeOwnPlaces(db: StorageClient, ownerId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from('profiles')
+    .select('own_places')
+    .eq('id', ownerId)
+    .maybeSingle();
+  check(error);
+  return data?.own_places ?? false;
+}
+
+/** For admins: whether this customer may add and change places of their own. */
+export async function setOwnPlaces(db: StorageClient, customerId: string, on: boolean) {
+  const { error } = await db.rpc('set_own_places', { p_customer_id: customerId, p_on: on });
+  check(error);
+}
