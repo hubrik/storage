@@ -62,6 +62,7 @@ The links at the top of the page go up to the shelf, locker and site it is in.
 - A building with several floors: **Back office → Locations → Edit** the site, and add each floor. Then **Edit** a locker or floor spot to pick its floor. The map shows the floors one above another.
 - **Show on the map**, on a thing's page under Inventory, points out its bin.
 - To make it match the real place: open the site or locker and choose **Arrange**. Type the room's width and depth in feet, say which wall the door is in, then drag things into place. Click one to type its size or turn it. **Save map** keeps it.
+- A room that is not a rectangle: type its widest and deepest measurements, then choose **Cut out a corner** for each part that is not in the room. Drag each one into place and type its size.
 - Bins above each other: click the shelf, choose **Add levels**, and say how many levels it has. Then drag each bin to its place, seen from the front. **Save shelf** keeps it.
 
 ## Pickup day (drivers)

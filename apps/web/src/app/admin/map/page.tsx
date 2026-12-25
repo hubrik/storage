@@ -269,7 +269,12 @@ function RoomMap({
               wrap={link}
             />
           ))}
-          <Walls rect={{ x: 0, y: 0, ...layout.room }} door={room.door} named />
+          <Walls
+            rect={{ x: 0, y: 0, ...layout.room }}
+            door={room.door}
+            cutouts={room.cutouts}
+            named
+          />
         </svg>
       </div>
       {!brief && (

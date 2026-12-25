@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  doorWall,
   binBoxes,
   feetToInches,
   inchesToFeet,
   layoutRoom,
   moveInside,
   overlaps,
+  roomParts,
+  roomWalls,
   shelfGrid,
   shelfPlaceBox,
   type MapPlace,
@@ -88,6 +91,38 @@ describe('moveInside', () => {
     expect(moveInside(rect, locker)).toMatchObject({ x: 12, y: 0 });
     expect(moveInside({ ...rect, x: 500, y: 500 }, locker)).toMatchObject({ x: 72, y: 102 });
     expect(moveInside(rect, locker, 1)).toMatchObject({ x: 14, y: 0 });
+  });
+});
+
+describe('a room that is not a rectangle', () => {
+  // A smaller rectangle on top of a larger one.
+  const room = { width: 240, depth: 240 };
+  const cutouts = [
+    { x: 0, y: 0, width: 60, depth: 100 },
+    { x: 180, y: 0, width: 60, depth: 100 },
+  ];
+  it('has a wall along every side of its outline', () => {
+    const walls = roomWalls(room, cutouts);
+    expect(walls).toHaveLength(8);
+    expect(walls).toContainEqual({ side: 'bottom', x1: 0, y1: 240, x2: 240, y2: 240 });
+    expect(walls).toContainEqual({ side: 'left', x1: 60, y1: 0, x2: 60, y2: 100 });
+    expect(roomWalls(room, [])).toHaveLength(4);
+  });
+  it('has its door in the outside wall', () => {
+    expect(doorWall(roomWalls(room, cutouts), 'top')).toMatchObject({ x1: 60, y1: 0, x2: 180 });
+    expect(doorWall(roomWalls(room, cutouts), 'left')).toMatchObject({ x1: 0, y1: 100, y2: 240 });
+  });
+  it('is as big as what is left', () => {
+    const area = roomParts(room, cutouts).reduce((sum, r) => sum + r.width * r.depth, 0);
+    expect(area).toBe(240 * 240 - 2 * 60 * 100);
+  });
+  it('gets nothing put where there is no room', () => {
+    const { placed } = layoutRoom({ kind: 'locker', ...room, cutouts }, [
+      shelf('A', { x: 0, y: 0 }),
+      shelf('B'),
+    ]);
+    for (const p of placed) for (const c of cutouts) expect(overlaps(p, c)).toBe(false);
+    expect(placed).toHaveLength(2);
   });
 });
 
