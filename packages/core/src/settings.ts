@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const settingsSchema = z.object({
   bin_price_cents: z.number().int().nonnegative(),
   oversized_price_cents: z.number().int().nonnegative(),
+  shelf_price_cents: z.number().int().nonnegative(),
   intake_fee_cents: z.number().int().nonnegative(),
   bin_intake_fee_cents: z.number().int().nonnegative(),
   commission_rate_bps: z.number().int().min(0).max(10000),

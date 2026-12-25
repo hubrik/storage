@@ -6,9 +6,10 @@ import { ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
 import { CustomerPicker } from '@/components/customer-picker';
+import { LabelThing } from '@/components/label-thing';
 import { NewCustomerForm } from '@/components/new-customer-form';
 import { PhotoListRow } from '@/components/photo-list-row';
-import { PlacePicker, placeName, type ChosenPlace } from '@/components/place-picker';
+import { PlacePicker, placeName, placeTitle, type ChosenPlace } from '@/components/place-picker';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { SnapEach } from '@/components/snap-each';
 import { SyncBanner } from '@/components/sync-banner';
@@ -17,12 +18,14 @@ import { useFeedback } from '@/lib/feedback';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
-type Step = 'photos' | 'check' | 'place' | 'owner' | 'new-owner' | 'confirm';
+type Step = 'photos' | 'check' | 'place' | 'owner' | 'new-owner' | 'confirm' | 'labels';
 
 export default function AddThings() {
   const list = useBinList();
   const [step, setStep] = useState<Step>('photos');
   const [place, setPlace] = useState<ChosenPlace>();
+  /** On a shelf: the label each thing got, by row. */
+  const [labels, setLabels] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<string>();
   const [leaving, setLeaving] = useState(false);
   const feedback = useFeedback();
@@ -37,13 +40,25 @@ export default function AddThings() {
     setStep('confirm');
   }
 
-  function add(into: ChosenPlace, ownerId: string) {
-    const count = list.addAll({ code: into.code, kind: into.kind, ownerId });
+  function add(into: ChosenPlace, ownerId: string, own?: Record<string, string>) {
+    const count = list.addAll({ code: into.code, kind: into.kind, ownerId, labels: own });
     const left = list.rows.length - count;
     feedback.done();
     setAdded(`${things(count)} added to ${placeName(into)}.`);
     setPlace(undefined);
+    setLabels({});
     setStep(left > 0 ? 'check' : 'photos');
+  }
+
+  const going = [...list.bin, ...list.own];
+  const unlabelled = going.find((row) => !labels[row.id]);
+
+  /** The last label puts everything on the shelf. */
+  function label(rowId: string, code: string) {
+    if (!place?.owner) return;
+    const all = { ...labels, [rowId]: code };
+    setLabels(all);
+    if (going.every((row) => all[row.id])) add(place, place.owner.id, all);
   }
 
   return (
@@ -126,7 +141,11 @@ export default function AddThings() {
 
         {step === 'owner' && place && (
           <>
-            <Body>{`Nothing is in ${placeName(place)} yet, so it needs a customer.`}</Body>
+            <Body>
+              {place.kind === 'shelf'
+                ? `Customers share ${placeName(place)}. Whose things are these?`
+                : `Nothing is in ${placeName(place)} yet, so it needs a customer.`}
+            </Body>
             <CustomerPicker onPick={setOwner} onNew={() => setStep('new-owner')} />
             <Button label="Another place" variant="secondary" onPress={() => setStep('place')} />
           </>
@@ -146,8 +165,22 @@ export default function AddThings() {
             ownerName={place.owner.full_name ?? place.owner.email ?? 'a customer with no name'}
             fits={place.kind === 'bin' ? list.bin.length : named}
             tooBig={place.kind === 'bin' ? list.own.length : 0}
-            onAdd={() => add(place, place.owner!.id)}
+            onAdd={() => {
+              if (place.kind === 'shelf') setStep('labels');
+              else add(place, place.owner!.id);
+            }}
             onOther={() => setStep('place')}
+          />
+        )}
+
+        {step === 'labels' && place && unlabelled && (
+          <LabelThing
+            key={unlabelled.id}
+            title={unlabelled.title.trim()}
+            place={placeName(place)}
+            used={[place.code, ...Object.values(labels)]}
+            onLabel={(code) => label(unlabelled.id, code)}
+            onBack={() => setStep('confirm')}
           />
         )}
       </ScrollView>
@@ -173,13 +206,14 @@ function ConfirmPlace({
 }) {
   return (
     <>
-      <Heading>{place.kind === 'bin' ? `Bin ${place.name}` : `Spot ${place.name}`}</Heading>
+      <Heading>{placeTitle(place)}</Heading>
       <Body>{`For ${ownerName}.`}</Body>
       {tooBig > 0 && (
         <Body>
-          {`${things(tooBig)} ${tooBig === 1 ? 'is' : 'are'} too big for a bin and ${tooBig === 1 ? 'stays' : 'stay'} on the list. Choose a floor spot next.`}
+          {`${things(tooBig)} ${tooBig === 1 ? 'is' : 'are'} too big for a bin and ${tooBig === 1 ? 'stays' : 'stay'} on the list. Choose a shelf or floor spot next.`}
         </Body>
       )}
+      {place.kind === 'shelf' && <Body>Each thing needs its own label. You scan them next.</Body>}
       {fits > 0 && (
         <Button label={`Add ${things(fits)} to ${placeName(place)}`} variant="go" onPress={onAdd} />
       )}

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceContents } from '@/components/place-contents';
+import { holderKind } from '@/components/place-picker';
 import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { checkLabel } from '@/lib/check-label';
@@ -52,10 +53,10 @@ export default function Lookup() {
             onPress={() => router.push({ pathname: '/thing', params: { id: itemId } })}
           />
         )}
-        {label && placeKind(label) && label.target_id && (
+        {label && holderKind(label) && label.target_id && (
           <PlaceContents
             id={label.target_id}
-            kind={placeKind(label)!}
+            kind={holderKind(label)!}
             name={label.location_name ?? result.code}
             code={label.retired ? undefined : result.code}
           />
@@ -66,10 +67,6 @@ export default function Lookup() {
     </SafeAreaView>
   );
 }
-
-/** A place that holds things itself. A shelf holds bins, so it keeps its short card. */
-const placeKind = (label: LabelLookup) =>
-  label.target_type === 'bin' || label.target_type === 'spot' ? label.target_type : null;
 
 function ResultCard({ result }: { result: Result }) {
   const { code, label } = result;
@@ -94,10 +91,10 @@ function ResultCard({ result }: { result: Result }) {
   } else {
     title =
       `${label.target_type === 'bin' ? 'Bin' : label.target_type === 'shelf' ? 'Shelf' : label.target_type === 'spot' ? 'Spot' : 'Bag'} ${label.location_name ?? ''}`.trim();
-    if (label.item_count != null && !placeKind(label))
+    if (label.item_count != null && !holderKind(label))
       lines.push(`${label.item_count} ${label.item_count === 1 ? 'item' : 'items'} in it`);
     if (place) lines.push(`Where: ${place}`);
-    if (label.owner_name && !placeKind(label)) lines.push(`Rented by ${label.owner_name}`);
+    if (label.owner_name && !holderKind(label)) lines.push(`Rented by ${label.owner_name}`);
     lines.push(`Label ${code}`);
   }
   if (label?.retired) lines.push('This label was replaced. Use the new one.');

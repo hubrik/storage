@@ -129,6 +129,64 @@ test.describe('back office inventory', () => {
     await db.from('rentals').delete().eq('location_id', taken!.id);
   });
 
+  test('staff put a thing straight on a shelf, with its own label', async ({ page }) => {
+    const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
+      auth: { persistSession: false },
+    });
+    const run = Date.now().toString(36);
+    const { data: thing } = await db
+      .from('inventory')
+      .select('id, location_id, location_name, owner_id')
+      .eq('title', 'Board games')
+      .single();
+    const { data: locker } = await db
+      .from('locations')
+      .select('id')
+      .eq('name', 'Locker B')
+      .single();
+    const { data: shelf } = await db
+      .from('locations')
+      .insert({ name: `W-${run}`, kind: 'shelf', parent_id: locker!.id })
+      .select('id, name')
+      .single();
+    const alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    const code = Array.from(
+      { length: 8 },
+      () => alphabet[Math.floor(Math.random() * alphabet.length)],
+    ).join('');
+    await db.from('labels').insert({ code });
+
+    await page.goto(`/admin/inventory/${thing!.id}`);
+    await page.getByRole('button', { name: 'Move', exact: true }).click();
+    const form = page.getByRole('form', { name: 'Move' });
+    await form.getByLabel(`Move from ${thing!.location_name} to`).selectOption(shelf!.id);
+    await expect(
+      form.getByText('On a shelf by itself it costs its owner $15 a month'),
+    ).toBeVisible();
+    await form.getByLabel(/^New label for the thing/).fill(code.toLowerCase());
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/office-move.png` });
+    await form.getByRole('button', { name: 'Move it' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Moved.' })).toBeVisible();
+    const rent = async () =>
+      (await db.from('rentals').select('kind, customer_id, ended_at').eq('item_id', thing!.id))
+        .data;
+    expect(await rent()).toEqual([{ kind: 'shelf', customer_id: thing!.owner_id, ended_at: null }]);
+
+    // The shelf's own page lists it.
+    await page.goto(`/admin/locations/${shelf!.id}`);
+    await expect(page.getByRole('link', { name: 'Board games' })).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/office-shelf.png` });
+
+    // Back in its bin, it stops costing anything by itself.
+    await page.goto(`/admin/inventory/${thing!.id}`);
+    await page.getByRole('button', { name: 'Move', exact: true }).click();
+    await form.getByLabel(`Move from ${shelf!.name} to`).selectOption(thing!.location_id!);
+    await form.getByRole('button', { name: 'Move it' }).click();
+    await expect(page.getByText(`${shelf!.name} → ${thing!.location_name}`)).toBeVisible();
+    expect((await rent())!.every((r) => r.ended_at)).toBe(true);
+    await db.from('items').update({ label_id: null }).eq('id', thing!.id);
+  });
+
   test('a label batch prints as a PDF', async ({ page, playwright, baseURL }) => {
     await page.getByRole('link', { name: 'Labels' }).click();
     await page.getByLabel('Number of labels').fill('3');
@@ -234,6 +292,21 @@ test.describe('back office inventory', () => {
     await move(bin, third!);
     await expect(page.getByText(`Moved ${thing!.title} to bin ${bin}.`)).toBeVisible();
     await expect(page.getByRole('heading', { name: '1 item' })).toBeVisible();
+
+    // Straight onto a shelf, which its owner pays for by the thing.
+    const { data: shelf } = await db
+      .from('locations')
+      .select('id')
+      .eq('kind', 'shelf')
+      .eq('name', 'B2')
+      .single();
+    await page.goto(`/admin/locations/${shelf!.id}`);
+    await page.getByLabel('Scan a QR code for B2').click();
+    await page.getByLabel('Or type the code under it').fill(third!);
+    await page.getByRole('button', { name: 'Check' }).click();
+    await expect(page.getByText('There it costs its owner $15 a month.')).toBeVisible();
+    await page.getByRole('button', { name: 'Move it here' }).click();
+    await expect(page.getByText(`Moved ${thing!.title} to shelf B2.`)).toBeVisible();
     await page.goto(`/admin/locations/${thing!.location.id}`);
     await move(thing!.location.name, third!);
     await expect(page.getByText(`Moved ${thing!.title} to bin`)).toBeVisible();
@@ -241,12 +314,6 @@ test.describe('back office inventory', () => {
     await db.from('items').update({ label_id: null }).eq('id', thing!.id);
 
     // A bin goes onto another shelf, and not into a bin.
-    const { data: shelf } = await db
-      .from('locations')
-      .select('id')
-      .eq('kind', 'shelf')
-      .eq('name', 'B2')
-      .single();
     await page.goto(`/admin/locations/${shelf!.id}`);
     await move('B2', second!);
     await expect(page.getByText(`Moved Bin ${bin} to shelf B2.`)).toBeVisible();

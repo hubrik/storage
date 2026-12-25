@@ -1,4 +1,4 @@
-// What is in a bin or on a floor spot: tap a thing to open it, or add more.
+// What is in a bin, or straight on a shelf or floor spot: tap a thing to open it, or add more.
 import {
   listPlaceThings,
   photoUrls,
@@ -25,8 +25,11 @@ const smallPhoto = (thing: StoredThing) => {
   return photo && (photo.thumb_path ?? photo.storage_path);
 };
 
-async function load(id: string): Promise<PlaceThings & { urls: Record<string, string> }> {
-  const found = await listPlaceThings(supabase, id);
+async function load(
+  id: string,
+  kind: ContainerKind,
+): Promise<PlaceThings & { urls: Record<string, string> }> {
+  const found = await listPlaceThings(supabase, id, kind);
   const paths = [...found.things, ...found.arriving].flatMap((t) => smallPhoto(t) ?? []);
   // The list is worth showing without its pictures.
   return { ...found, urls: await photoUrls(supabase, paths).catch(() => ({})) };
@@ -44,7 +47,7 @@ export function PlaceContents({
   /** Its label. Left out when that was replaced: nothing can be added with it. */
   code?: string;
 }) {
-  const { data, error, reload } = useLoad(useCallback(() => load(id), [id]));
+  const { data, error, reload } = useLoad(useCallback(() => load(id, kind), [id, kind]));
   const queue = useQueue();
 
   // Things just added are sent from the queue: show them as they arrive.
@@ -78,8 +81,15 @@ export function PlaceContents({
       {queue.waiting + queue.failed > 0 && <SyncBanner />}
       {error && <ErrorText>{error}</ErrorText>}
       <Subheading>
-        {data.things.length === 0 ? 'Nothing in it' : `${things(data.things.length)} in it`}
+        {kind === 'shelf'
+          ? data.things.length === 0
+            ? 'No things on the shelf itself'
+            : `${things(data.things.length)} on the shelf itself`
+          : data.things.length === 0
+            ? 'Nothing in it'
+            : `${things(data.things.length)} in it`}
       </Subheading>
+      {kind === 'shelf' && <Body muted>For what is in a bin on it, scan the bin.</Body>}
       {owner && (
         <Body>{`Rented by ${owner.full_name ?? owner.email ?? 'someone with no name saved'}`}</Body>
       )}

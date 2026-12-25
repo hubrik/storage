@@ -1,4 +1,4 @@
-// Where do these go? Scan the label of a bin or floor spot, or pick the place by name.
+// Where do these go? Scan the label of a bin, shelf or floor spot, or pick the place by name.
 import {
   listLabelPlaces,
   listPlaceThings,
@@ -21,13 +21,27 @@ export type ChosenPlace = {
   code: string;
   kind: ContainerKind;
   name: string;
-  /** Whose things are in it. Nobody's when it is empty. */
+  /** Whose things are in it. Nobody's when it is empty, and customers share a shelf. */
   owner: PlaceThings['owner'];
 };
 type Holder = LabelPlace & { kind: ContainerKind; code: string };
 
 export const placeName = (place: { kind: ContainerKind; name: string }) =>
-  `${place.kind === 'bin' ? 'bin' : 'spot'} ${place.name}`;
+  `${place.kind} ${place.name}`;
+
+const WRONG_LABEL = 'Scan the label of a bin, a shelf or a floor spot.';
+
+/** "Shelf A-1" */
+export const placeTitle = (place: { kind: ContainerKind; name: string }) => {
+  const words = placeName(place);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** What a label is on, when things can go straight in or on it. */
+export function holderKind(label: Pick<LabelLookup, 'target_type'>): ContainerKind | null {
+  const kind = label.target_type;
+  return kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
+}
 
 /** Why things cannot go straight onto what was scanned. Null when they can. */
 function refusal(label: LabelLookup | null): string | null {
@@ -35,9 +49,7 @@ function refusal(label: LabelLookup | null): string | null {
   if (!label.found) return 'Not a STOR.IST label.';
   if (label.retired) return 'This label was replaced. Scan the new one.';
   if (!label.bound) return 'That label is blank. Put it on a bin first, with Label a bin or shelf.';
-  if (label.target_type === 'shelf') return 'That is a shelf. Scan the bin that is on it.';
-  if (label.target_type !== 'bin' && label.target_type !== 'spot')
-    return 'Scan the label of a bin or a floor spot.';
+  if (!holderKind(label)) return WRONG_LABEL;
   return null;
 }
 
@@ -51,7 +63,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
     setBusy(true);
     setError(undefined);
     try {
-      const { owner } = await listPlaceThings(supabase, id);
+      const { owner } = await listPlaceThings(supabase, id, place.kind);
       feedback.ok();
       onPlace({ ...place, owner });
     } catch (e) {
@@ -66,15 +78,16 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
     setError(undefined);
     const label = await checkLabel(code, 6000);
     const no = refusal(label);
-    if (no || !label?.target_id) {
+    const kind = label && holderKind(label);
+    if (no || !label?.target_id || !kind) {
       feedback.error();
-      setError(no ?? 'Scan the label of a bin or a floor spot.');
+      setError(no ?? WRONG_LABEL);
       setBusy(false);
       return;
     }
     await choose(label.target_id, {
       code,
-      kind: label.target_type === 'spot' ? 'spot' : 'bin',
+      kind,
       name: label.location_name ?? code,
     });
   }
@@ -86,7 +99,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
       {byName ? (
         <PlaceList busy={busy} onPick={(p) => void choose(p.id, p)} />
       ) : (
-        <Scanner prompt="Scan a bin or spot" onScan={(c) => void onScan(c)} paused={busy} />
+        <Scanner prompt="Scan a bin, shelf or spot" onScan={(c) => void onScan(c)} paused={busy} />
       )}
       <Button
         label={byName ? 'Scan its label instead' : 'Pick from a list'}
@@ -112,7 +125,7 @@ function PlaceList({ busy, onPick }: { busy: boolean; onPick: (place: Holder) =>
       (all) => {
         if (!current) return;
         // Things are stored by label, so a place without one cannot take any yet.
-        setPlaces(all.flatMap((p) => (p.kind !== 'shelf' && p.code ? [p as Holder] : [])));
+        setPlaces(all.flatMap((p) => (p.code ? [p as Holder] : [])));
         setFailed(false);
       },
       () => current && setFailed(true),
@@ -129,7 +142,7 @@ function PlaceList({ busy, onPick }: { busy: boolean; onPick: (place: Holder) =>
   return (
     <>
       <Field
-        label="Find a bin or spot"
+        label="Find a bin, shelf or spot"
         value={search}
         onChangeText={setSearch}
         autoCorrect={false}
@@ -144,7 +157,7 @@ function PlaceList({ busy, onPick }: { busy: boolean; onPick: (place: Holder) =>
       {!places && !failed && <Body muted>Loading…</Body>}
       {places && shown.length === 0 && (
         <Body muted>
-          {places.length === 0 ? 'No bin or spot has a label yet.' : 'Nothing matches.'}
+          {places.length === 0 ? 'No bin, shelf or spot has a label yet.' : 'Nothing matches.'}
         </Body>
       )}
       {shown.map((p) => (
@@ -155,7 +168,7 @@ function PlaceList({ busy, onPick }: { busy: boolean; onPick: (place: Holder) =>
           onPress={() => onPick(p)}
           style={({ pressed }) => [styles.row, (pressed || busy) && { opacity: 0.6 }]}
         >
-          <Text style={styles.name}>{`${p.kind === 'bin' ? 'Bin' : 'Spot'} ${p.name}`}</Text>
+          <Text style={styles.name}>{placeTitle(p)}</Text>
           {p.within !== '' && <Text style={styles.within}>{p.within}</Text>}
         </Pressable>
       ))}

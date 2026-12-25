@@ -74,7 +74,9 @@ test('intake with no signal syncs once the signal returns, with no duplicates', 
   await page.getByText('Jordan Customer').click();
 
   await context.setOffline(true);
-  await expect(page.getByText(/Is it a bin or a floor spot/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Is it a bin, a shelf or a floor spot/)).toBeVisible({
+    timeout: 20_000,
+  });
   await page.getByRole('button', { name: 'A bin' }).click();
   for (let i = 1; i <= 3; i++) await addItem(page, `E2E ${run} ${i}`, i);
   await page.getByRole('button', { name: /: scan shelf/ }).click();

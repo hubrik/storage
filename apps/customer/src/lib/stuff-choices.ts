@@ -17,6 +17,7 @@ const NEEDS: { key: StuffNeed; label: string }[] = [
 ];
 const PLACES: { key: StuffPlace; label: string }[] = [
   { key: 'bin', label: 'In a bin' },
+  { key: 'shelf', label: 'On a shelf' },
   { key: 'spot', label: 'In an oversized spot' },
   { key: 'not_here', label: 'Not here yet' },
 ];

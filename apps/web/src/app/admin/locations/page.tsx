@@ -19,6 +19,7 @@ export default async function LocationsPage() {
     supabase
       .from('rentals')
       .select('location_id, customer:profiles(full_name)')
+      .is('item_id', null)
       .is('ended_at', null),
   ]);
   const labelOf = new Map((labels.data ?? []).map((l) => [l.target_id, l.code]));
@@ -132,8 +133,8 @@ export default async function LocationsPage() {
       <p className="mt-1 text-muted">
         The location tree: region, site, floors, lockers, shelves, bins and oversized spots. A site
         with one floor can do without floors. Under Attach a label or Scan a QR code, scan a blank
-        label to put it on a place, a thing to move it into a bin or spot, or a bin to move it onto
-        a shelf. The staff app does the same.
+        label to put it on a place, a thing to move it to a bin, shelf or spot, or a bin to move it
+        onto a shelf. The staff app does the same.
       </p>
       {tree.length === 0 ? (
         <p className="mt-6">

@@ -137,7 +137,7 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await button('Check the list').click();
     await expect(page.getByLabel('Name').nth(0)).toHaveValue('Blue helmet');
     await expect(page.getByLabel('Name').nth(1)).toHaveValue('Yellow kayak');
-    await expect(page.getByText('so it goes on a floor spot')).toBeVisible();
+    await expect(page.getByText('so it goes on a shelf or a floor spot')).toBeVisible();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/1-check.png` });
     await button('Choose where 2 things go').click();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/2-where.png` });
@@ -158,7 +158,7 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await expect(page.getByLabel('Name')).toHaveCount(1);
     await button('Choose where 1 thing goes').click();
     await button('Pick from a list').click();
-    await page.getByLabel('Find a bin or spot').fill(spot.name);
+    await page.getByLabel('Find a bin, shelf or spot').fill(spot.name);
     await button(new RegExp(`^Spot ${spot.name}`)).click();
     await button(/^Jordan Customer/).click();
     await button(`Add 1 thing to spot ${spot.name}`).click();

@@ -318,7 +318,7 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
   await typeCode(page, label!.code as string);
   await page.waitForTimeout(1_000);
   await expect(saved).toBeVisible();
-  await expect(page.getByText('That is not a bin or floor spot.')).toBeHidden();
+  await expect(page.getByText('That is not a bin, shelf or floor spot.')).toBeHidden();
   await expect
     .poll(
       async () =>

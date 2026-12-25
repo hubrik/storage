@@ -1,4 +1,4 @@
-import { getItem, getListingDraft, listMoveTargets } from '@storage/api';
+import { getItem, getListingDraft, getSettings, listMoveTargets } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -32,13 +32,16 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const { item, photos, history } = data;
 
   const movable = item.location_id && item.owner_id && MOVABLE.includes(item.status ?? '');
-  const targets = movable
-    ? await listMoveTargets(supabase, {
-        ownerId: item.owner_id!,
-        locationId: item.location_id,
-        oversized: item.size_category === 'oversized',
-      })
-    : [];
+  const move = movable
+    ? await Promise.all([
+        listMoveTargets(supabase, {
+          ownerId: item.owner_id!,
+          locationId: item.location_id,
+          oversized: item.size_category === 'oversized',
+        }),
+        getSettings(supabase),
+      ])
+    : null;
 
   const signed = photos.length
     ? await supabase.storage.from('item-photos').createSignedUrls(
@@ -82,11 +85,12 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         {item.status && ` · customer sees “${CUSTOMER_STATUS_LABELS[item.status]}”`}
       </p>
 
-      {movable && (
+      {move && (
         <MoveForm
           id={item.id!}
           from={item.location_name ?? 'here'}
-          targets={targets}
+          targets={move[0]}
+          shelfPrice={move[1].shelf_price_cents}
           hasLabel={item.label_code != null}
         />
       )}

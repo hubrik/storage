@@ -26,6 +26,7 @@ const percent = (label: string) =>
 const formSchema = z.object({
   bin_price: dollars('Bin price'),
   oversized_price: dollars('Oversized price'),
+  shelf_price: dollars('Shelf price'),
   intake_fee: dollars('Intake fee'),
   bin_intake_fee: dollars('Intake fee for a packed bin'),
   commission: percent('Commission'),
@@ -64,6 +65,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
     await updateSettings(supabase, {
       bin_price_cents: f.bin_price,
       oversized_price_cents: f.oversized_price,
+      shelf_price_cents: f.shelf_price,
       intake_fee_cents: f.intake_fee,
       bin_intake_fee_cents: f.bin_intake_fee,
       commission_rate_bps: f.commission,

@@ -39,11 +39,16 @@ export function holders(places: readonly SiteMapPlace[], place: SiteMapPlace): S
   return placesIn(places, place.id).flatMap((p) => holders(places, p));
 }
 
-/** "3 of 7 in use", for the bins and floor spots in a place. */
+/** "3 of 7 in use", for the bins and floor spots in a place, and what is straight on a shelf. */
 export function usageText(places: readonly SiteMapPlace[], place: SiteMapPlace): string {
   const all = holders(places, place);
-  if (all.length === 0) return 'no bins yet';
-  return `${all.filter((p) => p.in_use).length} of ${all.length} in use`;
+  const bins =
+    all.length > 0 ? `${all.filter((p) => p.in_use).length} of ${all.length} in use` : null;
+  const loose =
+    place.kind === 'shelf' && place.things > 0
+      ? `${place.things} ${place.things === 1 ? 'thing' : 'things'} on it`
+      : null;
+  return [bins, loose].filter(Boolean).join(', ') || 'no bins yet';
 }
 
 export function mapHref(placeId: string, arrange = false): string {

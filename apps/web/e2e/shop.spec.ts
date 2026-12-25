@@ -468,15 +468,17 @@ test.describe('the shop', () => {
     await row.getByRole('link', { name: /Put it back in storage/ }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/inventory/${itemId}$`));
     await expect(page.getByRole('heading', { name: 'Put back in storage' })).toBeVisible();
-    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
-    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await page.getByLabel('Bin, shelf or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a shelf or spot)').fill(await newLabel());
     await page.getByLabel('New photo of it').setInputFiles(await picture(page));
     // A wrong code after the photo went up: the second try does not add it twice.
-    await page.getByLabel('Bin or spot label').fill('22222222');
+    await page.getByLabel('Bin, shelf or spot label').fill('22222222');
     await page.getByRole('button', { name: 'Put back' }).click();
-    await expect(page.getByText('Scan a bin or spot label. The photo is saved.')).toBeVisible();
-    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
-    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await expect(
+      page.getByText('Scan a bin, shelf or spot label. The photo is saved.'),
+    ).toBeVisible();
+    await page.getByLabel('Bin, shelf or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a shelf or spot)').fill(await newLabel());
     await page.getByRole('button', { name: 'Put back' }).click();
     await expect(page.getByText(/on Locker C · label [A-Z0-9]{8}/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Put back in storage' })).toHaveCount(0);

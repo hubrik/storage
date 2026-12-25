@@ -14,6 +14,8 @@ export function BillCard({ bill }: { bill: BillPreview }) {
     parts.push(`${bill.bins} ${bill.bins === 1 ? 'bin' : 'bins'} × ${formatCents(bill.bin_price)}`);
   if (bill.oversized_spots)
     parts.push(`${bill.oversized_spots} oversized × ${formatCents(bill.oversized_price)}`);
+  if (bill.shelf_things)
+    parts.push(`${bill.shelf_things} on a shelf × ${formatCents(bill.shelf_price)}`);
   const covered =
     bill.charges > 0
       ? Math.min(100, Math.round((bill.credit / bill.charges) * 100))

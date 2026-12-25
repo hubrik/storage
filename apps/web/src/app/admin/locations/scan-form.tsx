@@ -107,7 +107,7 @@ export function ScanForm({
           <>
             <p className="text-muted">
               Scan a blank label to put it on {name}, or the label of a{' '}
-              {kind === 'shelf' ? 'bin' : 'thing'} to move it here.
+              {kind === 'shelf' ? 'bin or a thing' : 'thing'} to move it here.
             </p>
             {scanning && <LabelScanner onCode={look} />}
             <button

@@ -432,7 +432,7 @@ Accepted for the pilot, not changed:
 
 - **Staff can start from the photos** (Rik, Dec 24 2026): snap things or choose photos from the phone, check the AI's names, then scan or pick the bin or spot. **Start intake** still starts from the customer and the bin, and is the one that works without a signal.
 - **The place says whose the things are.** A bin or spot in use belongs to one customer, so the app takes the owner from it and shows the name before anything is added. Only an empty place asks for a customer.
-- **The place is a labelled bin or floor spot,** not a shelf, because a shelf holds bins.
+- **The place is a labelled bin, shelf or floor spot.** Shelves came later: see "Things on a shelf".
 
 ## Staff and staff accounts (December 2026)
 
@@ -494,9 +494,19 @@ Accepted for the pilot, not changed:
 - **The menu is on the left, and slides out on narrow screens** (Rik, Dec 24 2026). Below 1024 px wide, tablets held upright included, there is a Menu button at the top instead, so tables keep their room.
 - **Map is always shown under Locations,** set in a little, so it is one tap away. The second row of links is gone.
 
+## Things on a shelf (December 2026)
+
+- **A thing that is about as big as a bin and does not fit in one can stand straight on a shelf** (Rik, Dec 25 2026). Any size is allowed there, because the staff can see what fits.
+- **It is paid for by the thing, not by the shelf.** Customers share a shelf, so the rental names the thing (`rentals.item_id`, kind `shelf`). It moves with the thing from shelf to shelf and ends when the thing leaves. One that comes back the same day is not charged twice, as with bins.
+- **The price is its own setting,** `shelf_price_cents`. It starts at $15 a month, the same as a bin. Rik has not confirmed the amount.
+- **It always needs its own label,** since the shelf's label does not say whose it is.
+- **The front pick shelf and the collection shelf are free.** Things go there because it suits us.
+- **The storage agreement names things on a shelf,** so it has a new version, which customers accept before their next pickup.
+- **The map does not show where along a shelf such a thing stands,** only that the shelf has it.
+
 ## Scanning in the back office (December 2026)
 
-- **One scan at a place does what the label calls for** (Rik, Dec 24 2026): a blank label is attached to the place, a thing moves into the bin or spot, a bin moves onto the shelf.
+- **One scan at a place does what the label calls for** (Rik, Dec 24 2026): a blank label is attached to the place, a thing moves into the bin, or onto the shelf or spot, and a bin moves onto the shelf.
 - **It says what it read and asks first.** Labels come on sheets, so the camera can catch the one beside it, and replacing a label cannot be undone.
 - **The camera picture stays in the browser.** The QR code is read there with `jsqr`, because Safari has no reader of its own.
 - **The same limits as Move and the staff app:** a thing on its way out is left to the pick list, one that is arriving to Receive a pickup, and a shelf needs its own label before a bin is scanned onto it.
