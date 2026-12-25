@@ -1,4 +1,4 @@
-// Loads the customer's things and photo links, and reloads whenever the screen comes into view.
+// Loads the things of whoever is chosen, and photo links, and reloads whenever the screen comes into view.
 import {
   listCategories,
   listMyItems,
@@ -10,8 +10,8 @@ import {
 import { mainPhoto, type SameWord } from '@storage/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { useSession } from './session';
 import { supabase } from './supabase';
+import { useTeams } from './teams';
 
 export type Stuff = {
   items: MyItem[];
@@ -52,7 +52,8 @@ export function listPhoto(item: MyItem): string | undefined {
 }
 
 export function useStuff(): Stuff {
-  const userId = useSession().session?.user.id;
+  const { current, reload: reloadTeams } = useTeams();
+  const { ownerId } = current;
   const [items, setItems] = useState<MyItem[]>([]);
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [categories, setCategories] = useState<Category[]>([]);
@@ -61,7 +62,8 @@ export function useStuff(): Stuff {
   const [error, setError] = useState<string>();
 
   const reload = useCallback(async () => {
-    if (!userId) return;
+    if (!ownerId) return;
+    void reloadTeams();
     // Without these the list still works: no names for kinds, and no words that mean the same.
     listCategories(supabase)
       .then(setCategories)
@@ -70,17 +72,17 @@ export function useStuff(): Stuff {
       .then(setSameWords)
       .catch(() => undefined);
     try {
-      const next = await listMyItems(supabase, userId);
+      const next = await listMyItems(supabase, ownerId);
       setItems(next);
       setError(undefined);
       setLoading(false);
       setPhotos(await linksTo(next.flatMap((i) => listPhoto(i) ?? [])));
     } catch {
-      setError('Could not load your things. Pull down to try again.');
+      setError('Could not load the things. Pull down to try again.');
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [ownerId, reloadTeams]);
 
   // Once signed in, and again after selling or bringing something home from the item screen.
   useFocusEffect(

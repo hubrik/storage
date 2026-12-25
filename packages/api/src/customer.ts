@@ -11,6 +11,7 @@ import { PHOTO_BUCKET } from './intake';
 /** One of the customer's things, with where it is and its photos. */
 export const myItemSchema = z.object({
   id: z.uuid(),
+  owner_id: z.uuid(),
   title: z.string().nullable(),
   description: z.string().nullable(),
   status: itemStatusSchema,
@@ -45,14 +46,14 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, brand, model, condition, condition_note, color, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
+  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, brand, model, condition, condition_note, color, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
 
-/** The signed-in customer's things. RLS also refuses anyone else's. */
-export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {
+/** One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides. */
+export async function listMyItems(db: StorageClient, ownerId: string): Promise<MyItem[]> {
   const { data, error } = await db
     .from('items')
     .select(ITEM_SELECT)
-    .eq('owner_id', userId)
+    .eq('owner_id', ownerId)
     .order('created_at', { ascending: false });
   if (error) throw error;
   return z.array(myItemSchema).parse(data).map(sortPhotos);

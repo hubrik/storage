@@ -4,12 +4,12 @@ import { expect, type Page } from '@playwright/test';
 export const MAILPIT = 'http://127.0.0.1:55324';
 export const EMAIL = 'maya@storage.test';
 
-export async function latestCode(): Promise<string> {
+export async function latestCode(email = EMAIL): Promise<string> {
   for (let i = 0; i < 40; i++) {
     const list = (await (await fetch(`${MAILPIT}/api/v1/messages`)).json()) as {
       messages: { ID: string; To: { Address: string }[] }[];
     };
-    const msg = list.messages.find((m) => m.To.some((t) => t.Address === EMAIL));
+    const msg = list.messages.find((m) => m.To.some((t) => t.Address === email));
     if (msg) {
       const body = (await (await fetch(`${MAILPIT}/api/v1/message/${msg.ID}`)).json()) as {
         Text: string;
@@ -28,12 +28,12 @@ export async function openApp(page: Page) {
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
 }
 
-export async function signInWithCode(page: Page) {
+export async function signInWithCode(page: Page, email = EMAIL) {
   await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
   await page.goto('/');
-  await page.getByLabel('Email').fill(EMAIL);
+  await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
-  await page.getByLabel('6-digit code').fill(await latestCode());
+  await page.getByLabel('6-digit code').fill(await latestCode(email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
 }

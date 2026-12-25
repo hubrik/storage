@@ -1,4 +1,4 @@
-import { listExtraEmails } from '@storage/api';
+import { listCustomerTeam, listExtraEmails } from '@storage/api';
 import { DetailsForm, EmailForm, RemoveEmailForm } from '../forms';
 import { loadCustomer } from './customer';
 
@@ -6,7 +6,10 @@ export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const extras = await listExtraEmails(supabase, customer.id);
+  const [extras, team] = await Promise.all([
+    listExtraEmails(supabase, customer.id),
+    listCustomerTeam(supabase, customer.id),
+  ]);
   const canEdit = role === 'admin';
 
   return (
@@ -39,6 +42,30 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               ))}
             </ul>
           </div>
+        )}
+      </Section>
+
+      <Section id="team" title="Team">
+        <p className="text-sm text-muted">
+          People this customer lets see or manage their things. The customer chooses them in the
+          app.
+        </p>
+        {team.length === 0 ? (
+          <p>Nobody else.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {team.map((m) => (
+              <li key={m.id}>
+                <p className="font-semibold">{m.name ?? m.email}</p>
+                <p className="text-sm text-muted">
+                  {m.name ? `${m.email} · ` : ''}
+                  {m.role === 'manage' ? 'Can manage' : 'Can look at'}{' '}
+                  {m.spaces ? `only ${m.spaces.join(', ')}` : 'everything'}
+                  {m.joined ? '' : ' · invited, has not said yes'}
+                </p>
+              </li>
+            ))}
+          </ul>
         )}
       </Section>
     </div>

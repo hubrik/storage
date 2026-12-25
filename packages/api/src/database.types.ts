@@ -1484,6 +1484,7 @@ export type Database = {
       pickups: {
         Row: {
           address: string;
+          booked_by: string | null;
           collected_by: string | null;
           collected_count: number | null;
           created_at: string;
@@ -1501,6 +1502,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address: string;
+          booked_by?: string | null;
           collected_by?: string | null;
           collected_count?: number | null;
           created_at?: string;
@@ -1517,6 +1519,7 @@ export type Database = {
         };
         Update: {
           address?: string;
+          booked_by?: string | null;
           collected_by?: string | null;
           collected_count?: number | null;
           created_at?: string;
@@ -1532,6 +1535,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'pickups_booked_by_fkey';
+            columns: ['booked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'pickups_collected_by_fkey';
             columns: ['collected_by'];
@@ -2439,6 +2449,96 @@ export type Database = {
         };
         Relationships: [];
       };
+      team_member_spaces: {
+        Row: {
+          location_id: string;
+          team_member_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          location_id: string;
+          team_member_id: string;
+        };
+        Update: {
+          location_id?: string;
+          team_member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'team_member_spaces_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_member_spaces_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_member_spaces_team_member_id_fkey';
+            columns: ['team_member_id'];
+            isOneToOne: false;
+            referencedRelation: 'team_members';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      team_members: {
+        Row: {
+          email: string;
+          everything: boolean;
+          id: string;
+          invited_at: string;
+          joined_at: string | null;
+          member_id: string | null;
+          owner_id: string;
+          removed_at: string | null;
+          role: Database['public']['Enums']['team_role'];
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+          everything?: boolean;
+          id?: string;
+          invited_at?: string;
+          joined_at?: string | null;
+          member_id?: string | null;
+          owner_id: string;
+          removed_at?: string | null;
+          role: Database['public']['Enums']['team_role'];
+        };
+        Update: {
+          email?: string;
+          everything?: boolean;
+          id?: string;
+          invited_at?: string;
+          joined_at?: string | null;
+          member_id?: string | null;
+          owner_id?: string;
+          removed_at?: string | null;
+          role?: Database['public']['Enums']['team_role'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'team_members_member_id_fkey';
+            columns: ['member_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_members_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       inventory: {
@@ -2645,6 +2745,7 @@ export type Database = {
         Args: { p_answer: string; p_id: string; p_question: string };
         Returns: undefined;
       };
+      answer_team_invitation: { Args: { p_accept: boolean; p_id: string }; Returns: undefined };
       ask_question: {
         Args: { p_email: string; p_id: string; p_item_id: string; p_question: string };
         Returns: undefined;
@@ -2653,6 +2754,7 @@ export type Database = {
         Args: { p_driver_id: string; p_pickup_id: string };
         Returns: {
           address: string;
+          booked_by: string | null;
           collected_by: string | null;
           collected_count: number | null;
           created_at: string;
@@ -2750,11 +2852,13 @@ export type Database = {
           p_date: string;
           p_items: Json;
           p_notes?: string;
+          p_owner_id?: string;
           p_pickup_id: string;
           p_site_id: string;
         };
         Returns: {
           address: string;
+          booked_by: string | null;
           collected_by: string | null;
           collected_count: number | null;
           created_at: string;
@@ -2822,6 +2926,7 @@ export type Database = {
       };
       buyer_order: { Args: { p_token: string }; Returns: Json };
       caller_access: { Args: { p_aal: string; p_user: string }; Returns: Json };
+      can_manage_item: { Args: { p_item_id: string; p_person_id: string }; Returns: boolean };
       cancel_collection: {
         Args: { p_booking_id: string };
         Returns: {
@@ -2881,6 +2986,7 @@ export type Database = {
         Args: { p_pickup_id: string };
         Returns: {
           address: string;
+          booked_by: string | null;
           collected_by: string | null;
           collected_count: number | null;
           created_at: string;
@@ -2901,6 +3007,14 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      change_team_member: {
+        Args: {
+          p_id: string;
+          p_role: Database['public']['Enums']['team_role'];
+          p_space_ids?: string[];
+        };
+        Returns: undefined;
       };
       channel_cursor: {
         Args: { p_channel: Database['public']['Enums']['sales_channel'] };
@@ -3060,6 +3174,17 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      customer_team: {
+        Args: { p_customer_id: string };
+        Returns: {
+          email: string;
+          id: string;
+          joined: boolean;
+          name: string;
+          role: Database['public']['Enums']['team_role'];
+          spaces: string[];
+        }[];
       };
       delete_staff_shift: { Args: { p_id: string }; Returns: undefined };
       describe_my_item: {
@@ -3305,6 +3430,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      invite_to_team: {
+        Args: {
+          p_email: string;
+          p_role: Database['public']['Enums']['team_role'];
+          p_space_ids?: string[];
+        };
+        Returns: string;
+      };
       item_owner_unpaid: { Args: { p_item_id: string }; Returns: number };
       item_site: { Args: { p_item_id: string }; Returns: Json };
       keep_stored: {
@@ -3526,6 +3659,27 @@ export type Database = {
         };
       };
       my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
+      my_spaces: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          kind: string;
+          name: string;
+          things: number;
+        }[];
+      };
+      my_team: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          everything: boolean;
+          id: string;
+          joined: boolean;
+          name: string;
+          role: Database['public']['Enums']['team_role'];
+          space_ids: string[];
+        }[];
+      };
       payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       photo_thumb_work: {
         Args: { p_limit?: number };
@@ -3894,6 +4048,7 @@ export type Database = {
       remove_email: { Args: { p_email: string }; Returns: undefined };
       remove_pickup_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
       remove_staff: { Args: { p_profile_id: string }; Returns: undefined };
+      remove_team_member: { Args: { p_id: string }; Returns: undefined };
       rename_pickup_thing: {
         Args: { p_item_id: string; p_pickup_id: string; p_title: string };
         Returns: undefined;
@@ -4245,6 +4400,7 @@ export type Database = {
         Args: { p_count: number; p_name: string; p_pickup_id: string };
         Returns: {
           address: string;
+          booked_by: string | null;
           collected_by: string | null;
           collected_count: number | null;
           created_at: string;
@@ -4289,11 +4445,32 @@ export type Database = {
       };
       take_out_of_storage: { Args: { p_item_id: string; p_mistake: boolean }; Returns: undefined };
       take_out_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
+      team_changes: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          at: string;
+          id: string;
+          thing: string;
+          what: string;
+          who: string;
+        }[];
+      };
       team_second_steps: {
         Args: Record<PropertyKey, never>;
         Returns: {
           has_one: boolean;
           profile_id: string;
+        }[];
+      };
+      teams_i_am_on: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          everything: boolean;
+          id: string;
+          joined: boolean;
+          owner_id: string;
+          owner_name: string;
+          role: Database['public']['Enums']['team_role'];
         }[];
       };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
@@ -4425,6 +4602,7 @@ export type Database = {
         | 'handed_over';
       size_category: 'small' | 'medium' | 'large' | 'oversized';
       statement_status: 'settled' | 'due' | 'processing' | 'paid' | 'failed' | 'carried_over';
+      team_role: 'view' | 'manage';
       user_role: 'customer' | 'staff' | 'driver' | 'admin';
     };
     CompositeTypes: {
@@ -4597,6 +4775,7 @@ export const Constants = {
       ],
       size_category: ['small', 'medium', 'large', 'oversized'],
       statement_status: ['settled', 'due', 'processing', 'paid', 'failed', 'carried_over'],
+      team_role: ['view', 'manage'],
       user_role: ['customer', 'staff', 'driver', 'admin'],
     },
   },

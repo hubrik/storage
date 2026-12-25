@@ -533,3 +533,17 @@ Step 1 of the plan for customer-run locations. Until now everyone on the team co
 - **It is off until an admin turns it on in Settings,** and only an admin who has passed their own can. Anyone may set it up before that, and then it is asked of them.
 - **A lost phone is reset by another admin,** which also signs the person out everywhere. The last admin is reset in the Supabase dashboard: Authentication, the user, remove the factor.
 - **The access log keeps** opening a customer's page, finding one by email, changing someone's sites and resetting a second step. It is not a record of every row that was read. The same person opening the same customer again within ten minutes adds no line.
+
+## Teams (December 2026)
+
+Rik, Dec 25 2026: more than one person can manage an inventory or a space.
+
+- **Every customer has a team, and the owner invites people by email.** They use their own account and say yes in the app first. Until then they see nothing.
+- **Two levels:** look, or manage. Each is for everything, or only for some places (a bin or a spot).
+- **The things stay the owner's.** They pay the bills and get the money from sales. The team never sees bills, the card, payouts or the owner's account.
+- **Pickups need "everything",** because the home address is on them. Someone with only some places can still book a collection for the things in those.
+- **A place is a `locations` row** (`team_member_spaces`), so customers' own places can be shared the same way once they exist.
+- **Access is set-based:** `private.team_items(manage)` gives the things someone may see or manage, next to `private.my_items()`. A new function that a customer calls on a thing goes through `private.my_item`, which lets a manager in.
+- **Limits against spam:** ten people on a team and ten invitations an hour. The invitation email uses only the letters of the owner's name, so it cannot carry a link.
+- **People who work for us cannot be on a team,** and leave theirs when they start.
+- **Known limits.** Someone with only some places loses sight of a thing once it is on the collection shelf. Notices go only to the owner. An invited person accepts the storage agreement like any new customer. Saving someone's access drops places that are empty by then.

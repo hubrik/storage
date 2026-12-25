@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { suggestDetails } from '../src';
+import {
+  answerTeamInvitation,
+  changeTeamMember,
+  inviteToTeam,
+  listMyTeam,
+  listTeamsIAmOn,
+  suggestDetails,
+} from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, addPhoto, listedThing, newCustomer } from './customers';
 import { serviceClient, signedIn } from './setup';
@@ -106,5 +113,19 @@ describe('suggestions from photos', () => {
     await expect(suggestDetails(me.db, id)).rejects.toThrow('switched off');
     await turn(true);
     expect(claude.asked).toHaveLength(before);
+  });
+
+  it('works for someone who manages the things, not for someone who may only look', async () => {
+    const id = await thing([{ kind: 'intake', bytes: 'lamp' }]);
+    claude.answer = LAMP;
+    const helper = await newCustomer('Hal');
+    await expect(suggestDetails(helper.db, id)).rejects.toThrow('not one of your things');
+    await inviteToTeam(me.db, helper.email, { role: 'view', spaceIds: null });
+    const [invitation] = await listTeamsIAmOn(helper.db);
+    await answerTeamInvitation(helper.db, invitation!.id, true);
+    await expect(suggestDetails(helper.db, id)).rejects.toThrow('not one of your things');
+    const [member] = await listMyTeam(me.db);
+    await changeTeamMember(me.db, member!.id, { role: 'manage', spaceIds: null });
+    expect(await suggestDetails(helper.db, id)).toMatchObject({ title: LAMP.name });
   });
 });

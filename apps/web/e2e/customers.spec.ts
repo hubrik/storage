@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { createStorageClient } from '@storage/api';
+import { createStorageClient, inviteToTeam } from '@storage/api';
 import { STAFF_STATE, signIn } from './auth';
 
 const status = JSON.parse(
@@ -8,7 +8,7 @@ const status = JSON.parse(
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   }),
-) as { API_URL: string; SECRET_KEY: string };
+) as { API_URL: string; SECRET_KEY: string; PUBLISHABLE_KEY: string };
 
 test('an admin finds a customer and changes their name, phone and email', async ({ page }) => {
   test.setTimeout(90_000);
@@ -131,4 +131,28 @@ test.describe('as staff', () => {
     await expect(page.getByText('Accepted the storage agreement')).toBeVisible();
     await expect(page.getByText(/^Bill for/)).toHaveCount(0);
   });
+});
+
+test('a customer’s page says who is on their team', async ({ page }) => {
+  const maya = createStorageClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  const signedIn = await maya.auth.signInWithPassword({
+    email: 'maya@storage.test',
+    password: 'password123',
+  });
+  expect(signedIn.error).toBeNull();
+  const helper = `helper-${Date.now()}@storage.test`;
+  await inviteToTeam(maya, helper, { role: 'view', spaceIds: null });
+
+  await signIn(page, 'admin@storage.test', `/admin/customers/${signedIn.data.user?.id}`);
+  const line = page.getByRole('region', { name: 'Team' }).getByRole('listitem');
+  await expect(line.filter({ hasText: helper })).toContainText(
+    'Can look at everything · invited, has not said yes',
+  );
+
+  const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  await svc.from('team_members').delete().eq('email', helper);
 });

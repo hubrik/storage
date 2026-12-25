@@ -78,20 +78,18 @@ serve('suggest-details', async (req) => {
   if (settings.error) throw new Error(settings.error.message);
   if (!settings.data.photo_suggestions) return errorResponse('Suggestions are switched off', 403);
 
-  const item = await db
-    .from('items')
-    .select('id')
-    .eq('id', body.data.item_id)
-    .eq('owner_id', caller.id)
-    .maybeSingle();
-  if (item.error) throw new Error(item.error.message);
-  if (!item.data) return errorResponse('That is not one of your things', 404);
+  const allowed = await db.rpc('can_manage_item', {
+    p_person_id: caller.id,
+    p_item_id: body.data.item_id,
+  });
+  if (allowed.error) throw new Error(allowed.error.message);
+  if (allowed.data !== true) return errorResponse('That is not one of your things', 404);
 
   // Door photos can show someone's home, so they are never sent.
   const photos = await db
     .from('item_photos')
     .select('storage_path')
-    .eq('item_id', item.data.id)
+    .eq('item_id', body.data.item_id)
     .neq('kind', 'door_verification')
     .order('created_at', { ascending: false })
     .limit(MAX_PHOTOS);
