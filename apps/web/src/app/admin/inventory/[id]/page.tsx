@@ -4,22 +4,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/status-badge';
 import { requireTeam } from '@/lib/auth';
+import { SCAN_LABELS } from '@/lib/scan-labels';
 import { AddShopPhoto } from './add-photo';
 import { DetailsForm } from './details-form';
 import { MoveForm } from './move-form';
 import { PutBackForm } from './put-back-form';
-
-const ACTION_LABELS: Record<string, string> = {
-  label_bound: 'Label put on',
-  created: 'Added',
-  scanned_into_bin: 'Scanned into bin',
-  bin_moved: 'Bin moved',
-  moved_with_bin: 'Moved with its bin',
-  item_moved: 'Moved',
-  status_changed: 'Status changed',
-  picked_up: 'Picked up',
-  handed_over: 'Handed over',
-};
 
 /** Things on their way out are moved by the pick list and Hand over. */
 const MOVABLE = ['stored', 'for_sale', 'return_requested'];
@@ -178,7 +167,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             {history.map((e) => (
               <li key={e.id} className="rounded-xl border border-line bg-white p-3 text-sm">
                 <div className="flex justify-between gap-3">
-                  <span className="font-semibold">{ACTION_LABELS[e.action] ?? e.action}</span>
+                  <span className="font-semibold">{SCAN_LABELS[e.action] ?? e.action}</span>
                   <time dateTime={e.occurred_at} className="text-muted">
                     {when.format(new Date(e.occurred_at))}
                   </time>

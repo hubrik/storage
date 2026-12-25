@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { StorageClient } from './client';
 import { listLocations, type Location } from './inventory';
 import { ActionError } from './pickups';
+import { everyRow } from './rows';
 
 function fail(error: { message: string; code?: string; hint?: string | null }): never {
   throw new ActionError(error.message, error.code, error.hint ?? undefined);
@@ -104,27 +105,6 @@ export function placeBranch<P extends Place>(locations: readonly P[], id: string
       .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
       .flatMap((l) => [l, ...within(l.id)]);
   return { place, path, inside: within(id) };
-}
-
-const PAGE = 500;
-
-/** Every row of a query, however many there are: the API returns at most 1,000 at a time. */
-async function everyRow(
-  page: (
-    from: number,
-    to: number,
-  ) => PromiseLike<{
-    data: unknown[] | null;
-    error: { message: string; code?: string; hint?: string | null } | null;
-  }>,
-): Promise<unknown[]> {
-  const rows: unknown[] = [];
-  for (;;) {
-    const { data, error } = await page(rows.length, rows.length + PAGE - 1);
-    if (error) fail(error);
-    rows.push(...(data ?? []));
-    if ((data ?? []).length < PAGE) return rows;
-  }
 }
 
 const arrivingSchema = z.object({
