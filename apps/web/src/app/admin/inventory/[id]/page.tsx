@@ -4,14 +4,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/status-badge';
 import { requireTeam } from '@/lib/auth';
+import { MOVABLE } from '@/lib/movable';
 import { SCAN_LABELS } from '@/lib/scan-labels';
 import { AddShopPhoto } from './add-photo';
 import { DetailsForm } from './details-form';
 import { MoveForm } from './move-form';
 import { PutBackForm } from './put-back-form';
-
-/** Things on their way out are moved by the pick list and Hand over. */
-const MOVABLE = ['stored', 'for_sale', 'return_requested'];
 
 const PHOTO_LABELS: Record<string, string> = {
   customer_pre: 'From the owner, private',
