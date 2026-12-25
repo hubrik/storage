@@ -10,6 +10,8 @@ import {
   sortStuff,
   STUFF_SORTS,
   stuffFilterCount,
+  totalWorth,
+  worthOf,
   type StuffFacts,
 } from './stuff-search';
 
@@ -89,6 +91,7 @@ const fact = (over: Partial<StuffFacts>): StuffFacts => ({
   size: 'small',
   place: { name: 'B-1', kind: 'bin' },
   hasPhoto: true,
+  worth: null,
   since: '2026-12-01T00:00:00Z',
   ...over,
 });
@@ -165,7 +168,31 @@ describe('order', () => {
     ['place', ['box', 'Tent', 'apron', 'Kayak', 'Lamp']],
     ['size', ['Kayak', 'Tent', 'Lamp', 'apron', 'box']],
   ] as const)('%s', (sort, order) => expect(ids(sortStuff(stuff, sort))).toEqual(order));
-  it('is tested for every choice', () => expect(STUFF_SORTS).toHaveLength(5));
+  it('is tested for every choice', () => expect(STUFF_SORTS).toHaveLength(6));
+  it('worth the most first, and no price yet last', () => {
+    const some = [null, 500, 9000].map((worth) => fact({ name: `${worth}`, worth }));
+    expect(ids(sortStuff(some, 'worth'))).toEqual(['9000', '500', 'null']);
+  });
+});
+
+describe('worth', () => {
+  it('is what the owner asks, or else the estimate', () => {
+    expect(worthOf({ list_price: 5000, estimated_value: 3000 })).toBe(5000);
+    expect(worthOf({ list_price: null, estimated_value: 0 })).toBe(0);
+    expect(worthOf({ list_price: null, estimated_value: null })).toBeNull();
+  });
+  it('adds up what is still theirs, and counts what has no price', () => {
+    expect(
+      totalWorth([
+        fact({ worth: 5000 }),
+        fact({ worth: 0 }),
+        fact({ status: 'expected', worth: 1000 }),
+        fact({ worth: null }),
+        fact({ status: 'sold', worth: 99900 }),
+        fact({ status: 'returned', worth: null }),
+      ]),
+    ).toEqual({ cents: 6000, priced: 3, waiting: 1 });
+  });
 });
 
 describe('main photo', () => {

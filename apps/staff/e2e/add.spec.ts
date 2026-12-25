@@ -86,6 +86,7 @@ const oneThing = (name: string, size = 'medium') => ({
       maybe_brand: null,
       maybe_model: null,
       size,
+      price: 25,
       sure: true,
       booking_line: null,
       box: { left: 0, top: 0, right: 500, bottom: 500 },
@@ -138,6 +139,12 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await expect(page.getByLabel('Name').nth(0)).toHaveValue('Blue helmet');
     await expect(page.getByLabel('Name').nth(1)).toHaveValue('Yellow kayak');
     await expect(page.getByText('so it goes on a shelf or a floor spot')).toBeVisible();
+    await expect(page.getByText('Worth about $25 second-hand')).toHaveCount(2);
+    expect(claude.asked).toHaveLength(2);
+    // Another name is another thing, so its price goes.
+    await page.getByLabel('Name').nth(1).fill('Old yellow kayak');
+    await expect(page.getByText('Worth about $25 second-hand')).toHaveCount(1);
+    await page.getByLabel('Name').nth(1).fill('Yellow kayak');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/1-check.png` });
     await button('Choose where 2 things go').click();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/2-where.png` });
@@ -174,18 +181,21 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
       (
         await svc
           .from('items')
-          .select('title, owner_id, status, item_photos(kind)')
+          .select('title, owner_id, status, estimated_value, item_photos(kind)')
           .eq('location_id', place)
           .order('title')
       ).data;
-    const thing = (title: string) => ({
+    const thing = (title: string, estimated_value: number | null = 2500) => ({
       title,
       owner_id: JORDAN,
       status: 'stored',
+      estimated_value,
       item_photos: [{ kind: 'intake' }],
     });
     await expect.poll(() => stored(bin.id), { timeout: 30_000 }).toEqual([thing('Blue helmet')]);
-    await expect.poll(() => stored(spot.id), { timeout: 30_000 }).toEqual([thing('Yellow kayak')]);
+    await expect
+      .poll(() => stored(spot.id), { timeout: 30_000 })
+      .toEqual([thing('Yellow kayak', null)]);
     await typeCode(bin.code);
     await expect(page.getByText('For Jordan Customer.')).toBeVisible();
     await button(`Add 1 thing to bin ${bin.name}`).click();

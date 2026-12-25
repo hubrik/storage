@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assignIds,
+  changeThing,
   cropFor,
   listPhotoSize,
   nameThing,
@@ -106,6 +107,7 @@ describe('nameThing', () => {
     model: null,
     maybe_brand: null,
     maybe_model: 'Boreo',
+    estimate: 3500,
     booked_id: 'line',
   };
   const waiting: ListedThing = { id: 'a', title: '', size: 'medium', taking: true, naming: true };
@@ -118,6 +120,7 @@ describe('nameThing', () => {
         size: 'small',
         brand: 'Petzl',
         maybe: { model: 'Boreo' },
+        estimate: 3500,
         taking: true,
         naming: false,
       },
@@ -128,10 +131,33 @@ describe('nameThing', () => {
     expect(list.map((t) => t.id)).toEqual(['line', 'a']);
   });
   it('keeps the name the driver typed', () => {
-    expect(nameThing([{ ...waiting, title: 'My helmet' }], 'a', found)[0]?.title).toBe('My helmet');
+    const [mine] = nameThing([{ ...waiting, title: 'My helmet' }], 'a', found);
+    expect(mine?.title).toBe('My helmet');
+    // The price was for what the photo shows, which may not be what they typed.
+    expect(mine?.estimate).toBeUndefined();
   });
   it('leaves a thing that is no longer waiting alone', () => {
     const packed = { ...waiting, title: 'My helmet', naming: false };
     expect(nameThing([packed], 'a', found)).toEqual([packed]);
+  });
+});
+
+describe('changeThing', () => {
+  const rope: ListedThing = {
+    id: 'r',
+    title: 'Rope',
+    size: 'medium',
+    brand: 'Petzl',
+    taking: true,
+    estimate: 4000,
+  };
+  it('drops the estimate when it becomes another thing', () => {
+    expect(changeThing(rope, { title: 'Old rope' }).estimate).toBeUndefined();
+    expect(changeThing(rope, { brand: '', model: '' }).estimate).toBeUndefined();
+  });
+  it('keeps it for a tick, a size or a space', () => {
+    expect(changeThing(rope, { taking: false }).estimate).toBe(4000);
+    expect(changeThing(rope, { size: 'large' }).estimate).toBe(4000);
+    expect(changeThing(rope, { title: 'Rope ' }).estimate).toBe(4000);
   });
 });

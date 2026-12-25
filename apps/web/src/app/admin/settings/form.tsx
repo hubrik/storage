@@ -222,11 +222,13 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className="size-5"
           />
           <span>
-            List a pickup from one photo
+            List and price things from photos
             <span className="block font-normal text-muted">
               Sends the driver&apos;s photo to Anthropic, for a few cents each time. It can show the
-              inside of a customer&apos;s home. Needs the same ANTHROPIC_API_KEY secret, and your
-              privacy policy has to say so. When this is off, drivers type the list.
+              inside of a customer&apos;s home. Also sends the names of things without a price, to
+              estimate what they are worth. Needs the same ANTHROPIC_API_KEY secret, and your
+              privacy policy has to say so. When this is off, drivers type the list and new things
+              get no estimate.
             </span>
           </span>
         </label>

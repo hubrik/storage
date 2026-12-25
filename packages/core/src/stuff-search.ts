@@ -176,6 +176,8 @@ export type StuffFacts = {
   size: SizeCategory | null;
   place: { name: string; kind: string } | null;
   hasPhoto: boolean;
+  /** Its owner's own price, or else what we estimate, in cents. Null until there is one. */
+  worth: number | null;
   /** When it was added, as an ISO time. */
   since: string;
 };
@@ -243,6 +245,28 @@ export const stuffFilterCount = (f: StuffFilters) =>
   PARTS.reduce((n, part) => n + f[part].length, 0);
 
 // ---------------------------------------------------------------------------
+// Worth
+// ---------------------------------------------------------------------------
+/** What a thing counts for: the price its owner set, or else the estimate. */
+export const worthOf = (t: { list_price: number | null; estimated_value: number | null }) =>
+  t.list_price ?? t.estimated_value;
+
+/** Everything still theirs added up, and how many of those have no price yet. */
+export function totalWorth(things: Pick<StuffFacts, 'status' | 'worth'>[]): {
+  cents: number;
+  priced: number;
+  waiting: number;
+} {
+  const theirs = things.filter((t) => !['sold', 'handed_over', 'returned'].includes(t.status));
+  const priced = theirs.flatMap((t) => (t.worth == null ? [] : [t.worth]));
+  return {
+    cents: priced.reduce((sum, w) => sum + w, 0),
+    priced: priced.length,
+    waiting: theirs.length - priced.length,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Order
 // ---------------------------------------------------------------------------
 export const STUFF_SORTS = [
@@ -251,6 +275,7 @@ export const STUFF_SORTS = [
   { key: 'name', label: 'Name, A to Z' },
   { key: 'place', label: 'Where it is' },
   { key: 'size', label: 'Largest first' },
+  { key: 'worth', label: 'Worth the most' },
 ] as const;
 export type StuffSort = (typeof STUFF_SORTS)[number]['key'];
 
@@ -268,6 +293,7 @@ export function sortStuff<T extends StuffFacts>(things: T[], sort: StuffSort): T
     name: (a, b) => text(a.name?.trim(), b.name?.trim()),
     place: (a, b) => text(a.place?.name, b.place?.name) || text(a.name?.trim(), b.name?.trim()),
     size: (a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size),
+    worth: (a, b) => (b.worth ?? -1) - (a.worth ?? -1),
   };
   return [...things].sort((a, b) => order[sort](a, b) || newest(a, b));
 }

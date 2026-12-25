@@ -91,7 +91,10 @@ export async function sendQueueOp(
           p_item_label_code: op.itemLabelCode ?? undefined,
         });
         if (error) return classify(status, error.message, error.code);
-        return sendMake(op, (make) => db.rpc('set_intake_make', { p_item_id: op.itemId, ...make }));
+        const make = await sendMake(op, (make) =>
+          db.rpc('set_intake_make', { p_item_id: op.itemId, ...make }),
+        );
+        return make.ok ? sendEstimate(db, op) : make;
       }
       case 'move_bin': {
         const { error, status } = await db.rpc('move_bin_to_shelf', {
@@ -117,13 +120,14 @@ export async function sendQueueOp(
           p_size: op.size,
         });
         if (error) return classify(status, error.message, error.code);
-        return sendMake(op, (make) =>
+        const make = await sendMake(op, (make) =>
           db.rpc('set_pickup_thing_make', {
             p_pickup_id: op.pickupId,
             p_item_id: op.itemId,
             ...make,
           }),
         );
+        return make.ok ? sendEstimate(db, op) : make;
       }
       case 'load_bin': {
         const { error, status } = await db.rpc('load_bin', {
@@ -191,6 +195,20 @@ async function sendMake(
     // Null leaves what is there; the generated types cannot say so.
     p_brand: (op.brand ?? null) as string,
     p_model: (op.model ?? null) as string,
+  });
+  const sent: SendResult = error ? classify(status, error.message, error.code) : { ok: true };
+  return !sent.ok && sent.retry ? sent : { ok: true };
+}
+
+/** What it is worth, sent last: a change of name or brand asks for a new estimate. */
+async function sendEstimate(
+  db: StorageClient,
+  op: { itemId: string; estimate?: number },
+): Promise<SendResult> {
+  if (op.estimate === undefined) return { ok: true };
+  const { error, status } = await db.rpc('set_thing_estimate', {
+    p_item_id: op.itemId,
+    p_cents: op.estimate,
   });
   const sent: SendResult = error ? classify(status, error.message, error.code) : { ok: true };
   return !sent.ok && sent.retry ? sent : { ok: true };

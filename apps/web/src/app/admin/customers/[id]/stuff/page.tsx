@@ -177,7 +177,11 @@ export default async function CustomerStuffPage({
                         (t.bin_label_code ? `${t.location_kind} ${t.bin_label_code}` : '—')}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      {t.list_price != null ? formatCents(t.list_price) : ''}
+                      {t.list_price != null ? (
+                        formatCents(t.list_price)
+                      ) : t.worth != null ? (
+                        <span className="text-muted">about {formatCents(t.worth)}</span>
+                      ) : null}
                     </td>
                   </tr>
                 );

@@ -26,6 +26,8 @@ export default function LabelThing() {
     size?: SizeCategory;
     brand?: string;
     model?: string;
+    /** In cents. */
+    estimate?: string;
   }>();
   const isNew = params.isNew === '1';
   const [itemId] = useState(() => params.itemId ?? Crypto.randomUUID());
@@ -142,6 +144,9 @@ export default function LabelThing() {
                   labelCode: code,
                   ...(params.brand ? { brand: params.brand } : {}),
                   ...(params.model ? { model: params.model } : {}),
+                  ...(params.estimate && (!isNew || title.trim() === params.title)
+                    ? { estimate: Number(params.estimate) }
+                    : {}),
                   ...(isNew ? { title: title.trim(), size } : {}),
                 };
                 // This replaces a scan of the same thing that was refused, and its photo.

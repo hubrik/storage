@@ -154,7 +154,12 @@ export default function ItemScreen() {
         show(next);
         startDetails(next);
         setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
+        // Selling starts from their own price, or else from the estimate and a fifth less.
         if (next.list_price) setAskedPrice(next.list_price);
+        else if (next.estimated_value) {
+          setAskedPrice(next.estimated_value);
+          setAskedFloor(Math.round((next.estimated_value * 0.8) / 100) * 100);
+        }
         if (next.floor_price) setAskedFloor(next.floor_price);
       })
       .catch(() => setLoadError('Could not open this item.'));
@@ -359,6 +364,13 @@ export default function ItemScreen() {
             </Text>
             {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
             <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
+            {editable && item.estimated_value != null && (
+              <Text style={styles.small}>
+                {item.estimated_value === 0
+                  ? 'We estimate it would not sell for much'
+                  : `Estimated value ${formatCents(item.estimated_value)}`}
+              </Text>
+            )}
           </View>
           <Pressable
             accessibilityRole="button"

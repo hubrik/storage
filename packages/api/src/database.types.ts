@@ -546,6 +546,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -572,6 +573,7 @@ export type Database = {
           created_at?: string;
           depth_cm?: number | null;
           description?: string | null;
+          estimated_value?: number | null;
           floor_price?: number | null;
           height_cm?: number | null;
           id?: string;
@@ -597,6 +599,7 @@ export type Database = {
           created_at?: string;
           depth_cm?: number | null;
           description?: string | null;
+          estimated_value?: number | null;
           floor_price?: number | null;
           height_cm?: number | null;
           id?: string;
@@ -2697,6 +2700,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -2986,6 +2990,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3026,6 +3031,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3119,6 +3125,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3186,6 +3193,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3222,6 +3230,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3256,6 +3265,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3401,6 +3411,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3480,6 +3491,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3514,6 +3526,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3549,6 +3562,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3860,6 +3874,7 @@ export type Database = {
         };
         Returns: string;
       };
+      save_estimates: { Args: { p_values: Json }; Returns: number };
       save_listing_details: {
         Args: {
           p_brand: string;
@@ -3884,6 +3899,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3943,6 +3959,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -3993,6 +4010,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -4102,6 +4120,7 @@ export type Database = {
         Args: { p_customer_id: string; p_stripe_customer_id: string };
         Returns: undefined;
       };
+      set_thing_estimate: { Args: { p_cents: number; p_item_id: string }; Returns: undefined };
       set_user_role: {
         Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: {
@@ -4162,6 +4181,19 @@ export type Database = {
       staff_pay_period: { Args: { p_on?: string; p_profile_id: string }; Returns: Json };
       statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
       stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
+      take_estimates: {
+        Args: { p_max: number };
+        Returns: {
+          asked: string;
+          brand: string;
+          condition: Database['public']['Enums']['item_condition'];
+          condition_note: string;
+          item_id: string;
+          model: string;
+          size: Database['public']['Enums']['size_category'];
+          title: string;
+        }[];
+      };
       take_out_of_storage: { Args: { p_item_id: string; p_mistake: boolean }; Returns: undefined };
       take_out_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
@@ -4176,6 +4208,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;
@@ -4210,6 +4243,7 @@ export type Database = {
           created_at: string;
           depth_cm: number | null;
           description: string | null;
+          estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
           id: string;

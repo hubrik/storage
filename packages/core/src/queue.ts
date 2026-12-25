@@ -14,6 +14,8 @@ const makeShape = {
   brand: z.string().max(60).optional(),
   model: z.string().max(80).optional(),
 };
+/** What it would sell for second-hand, in cents, as estimated from its photo. */
+const estimate = z.number().int().min(0).max(10_000_000).optional();
 
 export const intakeOpSchema = z.object({
   kind: z.literal('intake'),
@@ -24,6 +26,7 @@ export const intakeOpSchema = z.object({
   title: z.string().max(200).optional(),
   itemLabelCode: z.string().optional(),
   ...makeShape,
+  estimate,
 });
 
 export const photoOpSchema = z.object({
@@ -51,6 +54,7 @@ export const doorScanOpSchema = z.object({
   title: z.string().max(120).optional(),
   size: sizeSchema.optional(),
   ...makeShape,
+  estimate,
 });
 
 /** At a customer's door: everything on a list goes into one bin. */
@@ -66,6 +70,7 @@ export const loadBinOpSchema = z.object({
         title: z.string().min(1).max(120),
         size: sizeSchema,
         ...makeShape,
+        estimate,
       }),
     )
     .min(1)
