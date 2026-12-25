@@ -39,7 +39,7 @@ export function DetailsForm({ id, title, description, size }: Props) {
           <option value="small">Small (shares the bin label)</option>
           <option value="medium">Medium</option>
           <option value="large">Large</option>
-          <option value="oversized">Oversized (needs a spot)</option>
+          <option value="oversized">Oversized (needs a shelf or spot)</option>
         </select>
       </label>
       <div className="flex items-center gap-3">

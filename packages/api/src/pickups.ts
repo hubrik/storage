@@ -309,6 +309,8 @@ export const pickRowSchema = z.object({
   place: z.string().nullable(),
   place_kind: z.string().nullable(),
   label_code: z.string().nullable(),
+  /** On the collection shelf already. */
+  pulled: z.boolean(),
 });
 export type PickRow = z.infer<typeof pickRowSchema>;
 
@@ -323,9 +325,11 @@ export async function getPickList(
   return z.array(pickRowSchema).parse(data);
 }
 
-/** Still to be pulled: asked for, or sold and not yet on the collection shelf. */
-export function needsPulling(row: Pick<PickRow, 'status' | 'place_kind'>): boolean {
-  return row.status === 'return_requested' || (row.status === 'sold' && row.place_kind !== 'shelf');
+/** "Bin B-14": what a thing is in or on, for someone walking to it. */
+export function pickPlace(row: Pick<PickRow, 'place' | 'place_kind'>): string {
+  if (!row.place) return 'No place';
+  const kind = row.place_kind === 'spot' ? 'Spot' : row.place_kind === 'shelf' ? 'Shelf' : 'Bin';
+  return `${kind} ${row.place}`;
 }
 
 /** Group a pick list by locker, then shelf, keeping walking order. */

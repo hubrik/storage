@@ -203,8 +203,11 @@ export const billSchema = z.object({
   month_end: z.string(),
   bins: z.number().int(),
   oversized_spots: z.number().int(),
+  /** Things that stand straight on a shelf, each paid for on its own. */
+  shelf_things: z.number().int(),
   bin_price: z.number().int(),
   oversized_price: z.number().int(),
+  shelf_price: z.number().int(),
   intake_fee: z.number().int(),
   commission_rate_bps: z.number().int(),
   storage: z.number().int(),

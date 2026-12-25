@@ -1,5 +1,5 @@
-// What is in a bin or on a floor spot, one thing in it, and taking a thing out. For staff.
-import { itemStatusSchema } from '@storage/core';
+// What is in a bin, or on a shelf or floor spot, one thing in it, and taking a thing out. For staff.
+import { itemStatusSchema, type ContainerKind } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { listLocations, type Location } from './inventory';
@@ -55,12 +55,16 @@ export type PlaceThings = {
   things: StoredThing[];
   /** Packed into this bin at a customer's door, and not stored yet. */
   arriving: StoredThing[];
-  /** Whose bin it is now. Nobody's when it is empty. */
+  /** Whose bin it is now. Nobody's when it is empty, and customers share a shelf. */
   owner: StoredThing['owner'] | null;
 };
 
-/** Everything in a bin or on a spot, by name. */
-export async function listPlaceThings(db: StorageClient, placeId: string): Promise<PlaceThings> {
+/** Everything in a bin, or straight on a shelf or spot, by name. */
+export async function listPlaceThings(
+  db: StorageClient,
+  placeId: string,
+  kind: ContainerKind,
+): Promise<PlaceThings> {
   const [here, coming, rental] = await Promise.all([
     db.from('items').select(THING_SELECT).eq('location_id', placeId),
     db
@@ -73,6 +77,7 @@ export async function listPlaceThings(db: StorageClient, placeId: string): Promi
       .from('rentals')
       .select('customer:profiles!rentals_customer_id_fkey(id, full_name, email)')
       .eq('location_id', placeId)
+      .is('item_id', null)
       .is('ended_at', null)
       .maybeSingle(),
   ]);
@@ -84,7 +89,10 @@ export async function listPlaceThings(db: StorageClient, placeId: string): Promi
   return {
     things,
     arriving,
-    owner: rental.data?.customer ?? things[0]?.owner ?? arriving[0]?.owner ?? null,
+    owner:
+      kind === 'shelf'
+        ? null
+        : (rental.data?.customer ?? things[0]?.owner ?? arriving[0]?.owner ?? null),
   };
 }
 
@@ -154,6 +162,7 @@ export async function getPlace(db: StorageClient, id: string) {
           .from('rentals')
           .select('location_id, customer:profiles!rentals_customer_id_fkey(id, full_name, email)')
           .in('location_id', group)
+          .is('item_id', null)
           .is('ended_at', null),
       ),
     ),

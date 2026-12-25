@@ -51,6 +51,17 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <Field
+          label="Thing on a shelf, per month ($)"
+          hint="For each thing that stands on a shelf by itself. The front pick shelf is free."
+        >
+          <input
+            name="shelf_price"
+            defaultValue={dollars(s.shelf_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
         <Field label="Intake, per item ($)">
           <input
             name="intake_fee"

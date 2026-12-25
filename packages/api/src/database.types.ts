@@ -1647,6 +1647,7 @@ export type Database = {
           customer_id: string;
           ended_at: string | null;
           id: string;
+          item_id: string | null;
           kind: Database['public']['Enums']['rental_kind'];
           location_id: string;
           started_at: string;
@@ -1658,6 +1659,7 @@ export type Database = {
           customer_id: string;
           ended_at?: string | null;
           id?: string;
+          item_id?: string | null;
           kind: Database['public']['Enums']['rental_kind'];
           location_id: string;
           started_at?: string;
@@ -1668,6 +1670,7 @@ export type Database = {
           customer_id?: string;
           ended_at?: string | null;
           id?: string;
+          item_id?: string | null;
           kind?: Database['public']['Enums']['rental_kind'];
           location_id?: string;
           started_at?: string;
@@ -1679,6 +1682,34 @@ export type Database = {
             columns: ['customer_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rentals_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rentals_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rentals_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rentals_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
           {
@@ -1865,6 +1896,7 @@ export type Database = {
           prorate_rentals: boolean;
           return_window_days: number;
           sales_tax_rate_bps: number;
+          shelf_price_cents: number;
           storage_tax_rate_bps: number;
           updated_at: string;
         };
@@ -1889,6 +1921,7 @@ export type Database = {
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
+          shelf_price_cents?: number;
           storage_tax_rate_bps?: number;
           updated_at?: string;
         };
@@ -1912,6 +1945,7 @@ export type Database = {
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
+          shelf_price_cents?: number;
           storage_tax_rate_bps?: number;
           updated_at?: string;
         };
@@ -3408,6 +3442,7 @@ export type Database = {
           owner_name: string;
           place: string;
           place_kind: Database['public']['Enums']['location_kind'];
+          pulled: boolean;
           shelf: string;
           size_category: Database['public']['Enums']['size_category'];
           status: Database['public']['Enums']['item_status'];
@@ -4241,7 +4276,7 @@ export type Database = {
       payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
       pickup_status: 'booked' | 'collected' | 'cancelled';
-      rental_kind: 'bin' | 'oversized';
+      rental_kind: 'bin' | 'oversized' | 'shelf';
       sales_channel: 'storefront' | 'ebay' | 'facebook';
       scan_action:
         | 'label_bound'
@@ -4411,7 +4446,7 @@ export const Constants = {
       payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],
       photo_kind: ['customer_pre', 'door_verification', 'intake', 'listing'],
       pickup_status: ['booked', 'collected', 'cancelled'],
-      rental_kind: ['bin', 'oversized'],
+      rental_kind: ['bin', 'oversized', 'shelf'],
       sales_channel: ['storefront', 'ebay', 'facebook'],
       scan_action: [
         'label_bound',

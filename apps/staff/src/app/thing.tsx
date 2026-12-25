@@ -16,6 +16,7 @@ import { ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
 import { Body, Button, ErrorText, Heading, Screen, Subheading } from '@/components/primitives';
+import { holderKind, placeName } from '@/components/place-picker';
 import { Scanner } from '@/components/scanner';
 import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
@@ -46,7 +47,7 @@ export default function Thing() {
     }, [id]),
   );
   const [step, setStep] = useState<Step>('look');
-  /** The spot it goes on, while its new label is scanned. */
+  /** The shelf or spot it goes on, while its new label is scanned. */
   const [spot, setSpot] = useState<{ id: string; name: string }>();
   const [unpaid, setUnpaid] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -101,19 +102,20 @@ export default function Thing() {
   const place = thing.location;
   const placeText = place && `${place.kind} ${place.name}`;
 
-  /** On a spot a thing needs its own label, unless it has one. In a bin it shares the bin's. */
+  /** On a shelf or spot a thing needs its own label, unless it has one. In a bin it shares the bin's. */
   async function onPlace(code: string) {
     let needsLabel = false;
     await run(async () => {
       const label = await checkLabel(code, 6000);
       if (!label) throw new Error('No signal. Try again in a moment.');
-      const { target_type: kind, target_id: to, retired } = label;
-      if ((kind !== 'bin' && kind !== 'spot') || !to || retired)
-        throw new Error('That is not a bin or spot label. Scan the place it goes.');
+      const { target_id: to, retired } = label;
+      const kind = holderKind(label);
+      if (!kind || !to || retired)
+        throw new Error('That is not a bin, shelf or spot label. Scan the place it goes.');
       if (to === place?.id) throw new Error(`That is the ${kind} it is in already.`);
-      if (kind === 'spot' && !thing.label) {
+      if (kind !== 'bin' && !thing.label) {
         needsLabel = true;
-        setSpot({ id: to, name: label.location_name ?? code });
+        setSpot({ id: to, name: placeName({ kind, name: label.location_name ?? code }) });
         go('label');
         return;
       }
@@ -129,7 +131,7 @@ export default function Thing() {
       <SafeAreaView style={{ flex: 1 }}>
         <Screen>
           <Heading>{`Move ${title}`}</Heading>
-          <Body>Put it in its new bin or spot, then scan that label.</Body>
+          <Body>Put it in its new bin, or on its shelf or spot, then scan that label.</Body>
           {problem && <ErrorText>{problem}</ErrorText>}
           <Scanner
             key="place"
@@ -147,7 +149,7 @@ export default function Thing() {
       <SafeAreaView style={{ flex: 1 }}>
         <Screen>
           <Heading>{`Label ${title}`}</Heading>
-          <Body>{`On spot ${spot.name} it needs its own label. Stick a new one on it, then scan it.`}</Body>
+          <Body>{`On ${spot.name} it needs its own label. Stick a new one on it, then scan it.`}</Body>
           {problem && <ErrorText>{problem}</ErrorText>}
           <Scanner
             key="label"
@@ -182,7 +184,7 @@ export default function Thing() {
             {make !== '' && <Body>{make}</Body>}
             <Body>{CUSTOMER_STATUS_LABELS[thing.status]}</Body>
             <Body>{`Belongs to ${owner}`}</Body>
-            {placeText && <Body>{`In ${placeText}`}</Body>}
+            {place && <Body>{`${place.kind === 'shelf' ? 'On' : 'In'} ${placeText}`}</Body>}
             {thing.label && <Body>{`Its own label is ${thing.label.code}`}</Body>}
             {ELSEWHERE[thing.status] ? (
               <Body muted>{ELSEWHERE[thing.status]}</Body>

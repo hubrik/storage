@@ -148,7 +148,7 @@ export function findThings<T extends { find: Searchable }>(
 // ---------------------------------------------------------------------------
 // Filters
 // ---------------------------------------------------------------------------
-export type StuffPlace = 'bin' | 'spot' | 'not_here';
+export type StuffPlace = 'bin' | 'shelf' | 'spot' | 'not_here';
 export type StuffNeed = 'details' | 'long_stored';
 
 export type StuffFilters = {
@@ -194,7 +194,8 @@ export function needsOf(t: StuffFacts, now: Date): StuffNeed[] {
 
 const placeOf = (t: StuffFacts): StuffPlace | null => {
   if (t.status === 'expected' || t.status === 'in_transit') return 'not_here';
-  return t.place?.kind === 'bin' || t.place?.kind === 'spot' ? t.place.kind : null;
+  const kind = t.place?.kind;
+  return kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
 };
 
 /** One part of the filters: which of its choices a thing fits, and which are on. */

@@ -1,5 +1,6 @@
 'use client';
 import type { MoveTarget } from '@storage/api';
+import { formatCents } from '@storage/core';
 import { useActionState, useState } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { moveThing } from './actions';
@@ -9,12 +10,14 @@ type Props = {
   /** Where it is now. */
   from: string;
   targets: MoveTarget[];
-  /** Without its own label a thing cannot go on a spot until it gets one. */
+  /** Without its own label a thing cannot go on a shelf or spot until it gets one. */
   hasLabel: boolean;
+  /** Cents a month for a thing on a shelf. */
+  shelfPrice: number;
 };
 
 /** Records a move. For a thing that somebody has carried, or is about to carry, to its new place. */
-export function MoveForm({ id, from, targets, hasLabel }: Props) {
+export function MoveForm({ id, from, targets, hasLabel, shelfPrice }: Props) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState('');
   const [state, action, pending] = useActionState<ActionResult, FormData>(async (prev, form) => {
@@ -61,13 +64,13 @@ export function MoveForm({ id, from, targets, hasLabel }: Props) {
             onChange={(e) => setTo(e.target.value)}
             className="min-h-11 rounded-lg border border-line-strong px-3 font-normal"
           >
-            <option value="">Choose a bin or spot</option>
+            <option value="">Choose a bin, shelf or spot</option>
             {[...groups].map(([within, places]) => (
               <optgroup key={within} label={within}>
                 {places.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
-                    {t.empty ? ' (empty)' : ''}
+                    {t.kind === 'shelf' ? ' (on the shelf itself)' : t.empty ? ' (empty)' : ''}
                   </option>
                 ))}
               </optgroup>
@@ -80,12 +83,18 @@ export function MoveForm({ id, from, targets, hasLabel }: Props) {
           {target.name} is empty, so its owner starts paying for it.
         </p>
       )}
-      {target?.kind === 'spot' && !hasLabel && (
+      {target?.kind === 'shelf' && (
+        <p className="text-sm text-muted">
+          On a shelf by itself it costs its owner {formatCents(shelfPrice)} a month. The front pick
+          shelf is free.
+        </p>
+      )}
+      {target && target.kind !== 'bin' && !hasLabel && (
         <label className="flex flex-col gap-1 text-sm font-semibold">
           New label for the thing
           <span className="font-normal text-muted">
-            On a spot it needs its own. Stick on an unused label and type the code under the QR
-            code.
+            On a {target.kind} it needs its own. Stick on an unused label and type the code under
+            the QR code.
           </span>
           <input
             name="label"

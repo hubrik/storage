@@ -18,6 +18,7 @@ export default async function LocationsPage() {
     supabase
       .from('rentals')
       .select('location_id, customer:profiles(full_name)')
+      .is('item_id', null)
       .is('ended_at', null),
   ]);
   const labelOf = new Map((labels.data ?? []).map((l) => [l.target_id, l.code]));

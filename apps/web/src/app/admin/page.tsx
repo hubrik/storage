@@ -19,6 +19,8 @@ export default async function AdminHome() {
   const bins = (rentals.data ?? []).filter((r) => r.kind === 'bin').length;
   const spots = (rentals.data ?? []).filter((r) => r.kind === 'oversized').length;
 
+  const shelved = (rentals.data ?? []).filter((r) => r.kind === 'shelf').length;
+
   return (
     <>
       <h1 className="font-display text-3xl font-bold">Back office</h1>
@@ -56,6 +58,7 @@ export default async function AdminHome() {
           <Stat label="Items" value={items.data?.length ?? 0} />
           <Stat label="Bins rented" value={bins} />
           <Stat label="Oversized spots rented" value={spots} />
+          <Stat label="Things rented on shelves" value={shelved} />
           <Stat label="Blank labels" value={unbound.count ?? 0} />
         </dl>
         <ul className="mt-4 flex flex-wrap gap-2">

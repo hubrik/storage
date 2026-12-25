@@ -1,5 +1,5 @@
 // Retrieval day: what to pull, in walking order by locker and shelf.
-import { getPickList, groupPickList, needsPulling, siteLabel, type PickRow } from '@storage/api';
+import { getPickList, groupPickList, pickPlace, siteLabel, type PickRow } from '@storage/api';
 import { dateIn } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
@@ -79,7 +79,7 @@ export default function PickList() {
     }, [load]),
   );
 
-  const left = rows.filter(needsPulling).length;
+  const left = rows.filter((r) => !r.pulled).length;
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
@@ -134,7 +134,7 @@ export default function PickList() {
                   SHELF {shelf.shelf.toUpperCase()}
                 </Text>
                 {shelf.rows.map((row) => {
-                  const pulled = !needsPulling(row);
+                  const { pulled } = row;
                   return (
                     <Pressable
                       key={row.item_id}
@@ -164,7 +164,7 @@ export default function PickList() {
                         {row.title ?? 'Unnamed'}
                       </Text>
                       <Text style={{ fontSize: 15, color: colors.muted }}>
-                        {row.place_kind === 'spot' ? 'Spot' : 'Bin'} {row.place} · {row.owner_name}
+                        {pickPlace(row)} · {row.owner_name}
                         {pulled ? ' · pulled' : ''}
                       </Text>
                     </Pressable>

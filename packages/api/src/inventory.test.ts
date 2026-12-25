@@ -121,17 +121,18 @@ describe('moveTargets', () => {
     { location_id: 'F', customer_id: 'jordan' },
   ];
 
-  it('leaves out shelves, the place it is in, and other customers’ places', () => {
+  it('leaves out the place it is in, and other customers’ places', () => {
     const thing = { ownerId: 'maya', locationId: null, oversized: false };
     expect(moveTargets(places, rentals, thing).map((t) => [t.id, t.empty])).toEqual([
+      ['A', false],
       ['B-2', false],
       ['B-10', true],
     ]);
-    expect(moveTargets(places, rentals, { ...thing, locationId: 'B-2' })).toHaveLength(1);
+    expect(moveTargets(places, rentals, { ...thing, locationId: 'B-2' })).toHaveLength(2);
   });
 
-  it('offers an oversized thing spots only', () => {
+  it('offers an oversized thing shelves and spots only', () => {
     const thing = { ownerId: 'jordan', locationId: null, oversized: true };
-    expect(moveTargets(places, rentals, thing).map((t) => t.id)).toEqual(['F']);
+    expect(moveTargets(places, rentals, thing).map((t) => t.id)).toEqual(['A', 'F']);
   });
 });

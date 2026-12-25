@@ -1,4 +1,4 @@
-// Arriving pickups: scan a bin or floor spot, then each thing's label, then take its photo.
+// Arriving pickups: scan a bin, shelf or floor spot, then each thing's label, then take its photo.
 // A bin packed at the door goes on a shelf in one scan, with everything in it.
 // Only this stores a thing. The photo is the one the customer and the shop see: door photos stay
 // private, because they can show the inside of someone's home.
@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoStep } from '@/components/photo-step';
+import { holderKind } from '@/components/place-picker';
 import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { SyncBanner } from '@/components/sync-banner';
@@ -77,7 +78,7 @@ export default function Receive() {
     setNote(undefined);
     if (code === container.code) {
       feedback.error();
-      setError('That is the bin. Scan the thing.');
+      setError('That is where they go. Scan the thing.');
       return;
     }
     setChecking(true);
@@ -147,9 +148,11 @@ export default function Receive() {
           ) : !container ? (
             <>
               {note && <Body>{note}</Body>}
-              <Body>Scan the bin or floor spot the things go into.</Body>
+              <Body>
+                Scan the bin the things go into, or the shelf or floor spot they stand on.
+              </Body>
               <Scanner
-                prompt="Scan a bin or spot"
+                prompt="Scan a bin, shelf or spot"
                 paused={checking}
                 onScan={async (code) => {
                   if (stillInView(code)) return;
@@ -158,12 +161,9 @@ export default function Receive() {
                   setChecking(true);
                   const label = await checkLabel(code);
                   setChecking(false);
-                  if (
-                    label &&
-                    (!label.found || (label.target_type !== 'bin' && label.target_type !== 'spot'))
-                  ) {
+                  if (label && !holderKind(label)) {
                     feedback.error();
-                    setError('That is not a bin or floor spot.');
+                    setError('That is not a bin, shelf or floor spot.');
                     return;
                   }
                   feedback.ok();

@@ -1,4 +1,4 @@
-import { getPickList, groupPickList, listSites, needsPulling } from '@storage/api';
+import { getPickList, groupPickList, listSites, pickPlace } from '@storage/api';
 import { dateIn, timeIn } from '@storage/core';
 import { redirect } from 'next/navigation';
 import { chosenSite, SitePicker } from '@/components/site-picker';
@@ -19,7 +19,7 @@ export default async function PickListPage({
   if (!site) redirect('/admin/collection');
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : dateIn(site.timezone);
   const rows = await getPickList(supabase, site.id, date);
-  const left = rows.filter(needsPulling).length;
+  const left = rows.filter((r) => !r.pulled).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,9 +58,9 @@ export default async function PickListPage({
                     <tr key={r.item_id} className="border-t border-line">
                       <td className="py-2 pr-3">
                         {r.title ?? 'Unnamed'}
-                        {!needsPulling(r) && <span className="ml-2 text-green">pulled</span>}
+                        {r.pulled && <span className="ml-2 text-green">pulled</span>}
                       </td>
-                      <td className="py-2 pr-3">{r.place}</td>
+                      <td className="py-2 pr-3">{pickPlace(r)}</td>
                       <td className="py-2 pr-3 font-mono">{r.label_code ?? 'needs a label'}</td>
                       <td className="py-2 pr-3">{r.owner_name}</td>
                       <td className="py-2">{timeIn(site.timezone, r.window_starts_at)}</td>
