@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 
 type NavLink = { href: string; label: string };
 
-/** A link with `sub` opens its first page, and shows the others in a second row. */
+/** Links in `sub` are shown under their parent, set in a little. */
 const LINKS: (NavLink & { adminOnly?: boolean; sub?: NavLink[] })[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/customers', label: 'Customers' },
@@ -12,10 +12,7 @@ const LINKS: (NavLink & { adminOnly?: boolean; sub?: NavLink[] })[] = [
   {
     href: '/admin/locations',
     label: 'Locations',
-    sub: [
-      { href: '/admin/locations', label: 'Locations' },
-      { href: '/admin/map', label: 'Map' },
-    ],
+    sub: [{ href: '/admin/map', label: 'Map' }],
   },
   { href: '/admin/labels', label: 'Labels' },
   { href: '/admin/pickups', label: 'Pickups' },
@@ -34,54 +31,43 @@ const LINKS: (NavLink & { adminOnly?: boolean; sub?: NavLink[] })[] = [
 const isOn = (path: string, href: string) =>
   href === '/admin' ? path === href : path === href || path.startsWith(`${href}/`);
 
-export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
-  const path = usePathname();
-  const inSection = (l: (typeof LINKS)[number]) => (l.sub ?? [l]).some((s) => isOn(path, s.href));
-  const section = LINKS.find((l) => l.sub && inSection(l));
+function Item({ link, under = false }: { link: NavLink; under?: boolean }) {
+  const active = isOn(usePathname(), link.href);
   return (
-    <>
-      <nav
-        aria-label="Back office"
-        className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3"
-      >
-        {LINKS.filter((l) => isAdmin || !l.adminOnly).map((l) => {
-          const active = inSection(l);
-          return (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={active ? (l.sub ? 'true' : 'page') : undefined}
-              className={`min-h-11 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold ${
-                active ? 'border-green text-ink' : 'border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              {l.label}
-            </Link>
-          );
-        })}
-      </nav>
-      {section?.sub && (
-        <nav
-          aria-label={`${section.label} menu`}
-          className="flex gap-1 overflow-x-auto border-b border-line px-3"
-        >
-          {section.sub.map((l) => {
-            const active = isOn(path, l.href);
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={active ? 'page' : undefined}
-                className={`min-h-11 whitespace-nowrap px-3 py-3 text-sm ${
-                  active ? 'font-bold text-ink' : 'font-semibold text-muted hover:text-ink'
-                }`}
-              >
-                {l.label}
-              </Link>
-            );
-          })}
-        </nav>
-      )}
-    </>
+    <Link
+      href={link.href}
+      aria-current={active ? 'page' : undefined}
+      className={`flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold lg:min-h-8 ${
+        under ? 'pl-7' : 'pl-3'
+      } ${active ? 'bg-green-tint text-green-dark' : 'text-muted hover:bg-paper hover:text-ink'}`}
+    >
+      {link.label}
+    </Link>
+  );
+}
+
+export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <nav
+      aria-label="Back office"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2"
+    >
+      <ul className="space-y-0.5">
+        {LINKS.filter((l) => isAdmin || !l.adminOnly).map((l) => (
+          <li key={l.href}>
+            <Item link={l} />
+            {l.sub && (
+              <ul className="mt-0.5 space-y-0.5">
+                {l.sub.map((s) => (
+                  <li key={s.href}>
+                    <Item link={s} under />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

@@ -51,3 +51,39 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* The back office menu on narrow screens: slides in from the left, and out again. */
+.drawer {
+  translate: -100% 0;
+  transition:
+    translate 0.2s ease-out,
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
+}
+.drawer::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background-color 0.2s ease-out,
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
+}
+.drawer[open] {
+  translate: 0 0;
+}
+.drawer[open]::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+@starting-style {
+  .drawer[open] {
+    translate: -100% 0;
+  }
+  .drawer[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer,
+  .drawer::backdrop {
+    transition: none;
+  }
+}

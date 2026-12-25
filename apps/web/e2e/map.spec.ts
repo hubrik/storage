@@ -30,24 +30,27 @@ test('the map goes from the site to a locker to a bin, and to the thing in it', 
   await expect(page.getByRole('region', { name: 'B-21' })).toBeVisible();
 });
 
-test('the map is in the Locations menu', async ({ page }) => {
+test('the map is under Locations in the menu', async ({ page }) => {
   await page.goto('/admin');
-  const main = page.getByRole('navigation', { name: 'Back office' });
-  const sub = page.getByRole('navigation', { name: 'Locations menu' });
-  await expect(main.getByRole('link', { name: 'Map' })).toHaveCount(0);
-  await expect(sub).toHaveCount(0);
-  await main.getByRole('link', { name: 'Locations' }).click();
-  await expect(sub.getByRole('link', { name: 'Locations' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await sub.getByRole('link', { name: 'Map' }).click();
+  const menu = page.getByRole('navigation', { name: 'Back office' });
+  await menu.getByRole('link', { name: 'Map' }).click();
   await expect(page).toHaveURL(/\/admin\/map/);
-  await expect(sub.getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
-  await expect(main.getByRole('link', { name: 'Locations' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  await expect(menu.getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('on a phone the menu slides out, and closes when a page is chosen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin');
+  const menu = page.getByRole('navigation', { name: 'Back office' });
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(menu).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await menu.getByRole('link', { name: 'Customers' }).click();
+  await expect(page).toHaveURL(/\/admin\/customers/);
+  await expect(menu).toBeHidden();
 });
 
 test('a site gets a floor, and a locker is put on it', async ({ page }) => {
