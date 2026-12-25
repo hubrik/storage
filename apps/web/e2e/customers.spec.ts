@@ -75,19 +75,22 @@ test.describe('as staff', () => {
     await expect(page.getByRole('textbox')).toHaveCount(0);
   });
 
+  let cleanUp = async () => {};
+  test.afterEach(() => cleanUp());
+
   test('staff search a customer’s things, with pictures, and see their history', async ({
     page,
   }) => {
     const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
       auth: { persistSession: false },
     });
-    const { data: tent } = await svc
+    const { data: thing } = await svc
       .from('items')
       .select('id')
-      .eq('title', '4-person tent')
+      .eq('title', 'Holiday decorations')
       .limit(1)
       .single();
-    const path = `${tent!.id}/${Date.now()}.png`;
+    const path = `${thing!.id}/${Date.now()}.png`;
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64',
@@ -98,16 +101,22 @@ test.describe('as staff', () => {
     expect(up.error).toBeNull();
     const added = await svc
       .from('item_photos')
-      .insert({ item_id: tent!.id, storage_path: path, kind: 'intake' });
+      .insert({ item_id: thing!.id, storage_path: path, kind: 'intake' });
     expect(added.error).toBeNull();
+
+    // The customer app's tests use the same things after this.
+    cleanUp = async () => {
+      await svc.from('item_photos').delete().eq('storage_path', path);
+      await svc.storage.from('item-photos').remove([path]);
+    };
 
     await page.goto('/admin/customers?q=maya%40storage');
     await page.getByRole('table').getByRole('link').first().click();
     const tabs = page.getByRole('navigation', { name: 'Customer pages' });
     await tabs.getByRole('link', { name: /^Stuff \(\d+\)$/ }).click();
-    await page.getByLabel('Search their things').fill('4-person tnet');
+    await page.getByLabel('Search their things').fill('holiday decoratoins');
     await page.getByRole('button', { name: 'Search' }).click();
-    const row = page.getByRole('row').filter({ hasText: '4-person tent' });
+    const row = page.getByRole('row').filter({ hasText: 'Holiday decorations' });
     await expect(row).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: 'Sea kayak' })).toHaveCount(0);
     await expect
