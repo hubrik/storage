@@ -1,6 +1,7 @@
 // Lists what is in one photo taken at a customer's door, at the unit, or by a customer in a place of
-// their own, so they check a list instead of labelling and typing each thing. Nothing is saved here. What leaves: the photo, the names of
-// things on the booking, and names already listed. Never the customer's name or address.
+// their own, so they check a list instead of labelling and typing each thing. Nothing is saved here.
+// What leaves: the photo, the names of things on the booking, and names already listed. Never the
+// customer's name or address.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { z } from 'npm:zod@4';
