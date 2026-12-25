@@ -87,7 +87,7 @@ export const signOffOpSchema = z.object({
   count: z.number().int().min(1),
 });
 
-/** At the unit: an arriving thing is scanned into a bin or floor spot. */
+/** At the unit: an arriving thing is scanned into a bin, or onto a shelf or floor spot. */
 export const receiveOpSchema = z.object({
   kind: z.literal('receive'),
   containerCode: z.string().min(1),

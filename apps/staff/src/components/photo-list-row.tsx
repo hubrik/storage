@@ -105,8 +105,8 @@ export function PhotoListRow({
             {onLabel
               ? 'Looks too big for a bin, so it needs its own label.'
               : spotNext
-                ? 'Looks too big for a bin, so it goes on a floor spot.'
-                : 'Looks too big for a bin. Untick it here, then scan a floor spot for it.'}
+                ? 'Looks too big for a bin, so it goes on a shelf or a floor spot.'
+                : 'Looks too big for a bin. Untick it here, then scan a shelf or floor spot for it.'}
           </Text>
           {onLabel && <Button label="Label it" onPress={onLabel} />}
           <Button

@@ -1,6 +1,7 @@
 'use server';
 import {
   bindLabel,
+  getSettings,
   lookupLabel,
   moveBinToShelf,
   moveItem,
@@ -8,6 +9,7 @@ import {
   placePath,
   type StorageClient,
 } from '@storage/api';
+import { formatCents } from '@storage/core';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireTeam } from '@/lib/auth';
@@ -19,6 +21,7 @@ const placeSchema = z.object({
   name: z.string(),
   kind: z.enum(['bin', 'shelf', 'spot']),
   parent_id: z.uuid().nullable(),
+  zone: z.enum(['front', 'back']).nullable(),
 });
 type Place = z.infer<typeof placeSchema>;
 
@@ -41,7 +44,11 @@ async function check(
   if (!code) return no('Type the 8 letters and numbers printed under the QR code.');
 
   const [found, current, scanned] = await Promise.all([
-    supabase.from('locations').select('id, name, kind, parent_id').eq('id', placeId).maybeSingle(),
+    supabase
+      .from('locations')
+      .select('id, name, kind, parent_id, zone')
+      .eq('id', placeId)
+      .maybeSingle(),
     supabase
       .from('labels')
       .select('code')
@@ -83,8 +90,6 @@ async function check(
   if (scanned.target_type === 'item' && scanned.item_id) {
     const itemId = scanned.item_id;
     const title = scanned.title ?? 'Untitled item';
-    if (place.kind === 'shelf')
-      return no(`${title} goes in a bin or on a floor spot. Only bins go on a shelf.`);
     if (scanned.status === 'in_transit')
       return no(`${title} is still on its way. Use Receive a pickup in the staff app.`);
     if (!scanned.status || !MOVABLE.includes(scanned.status))
@@ -95,15 +100,21 @@ async function check(
       .eq('id', itemId)
       .single();
     if (error) throw error;
-    if (item.location_id === place.id) return no(`${title} is already in ${here}.`);
+    if (item.location_id === place.id)
+      return no(`${title} is already ${place.kind === 'bin' ? 'in' : 'on'} ${here}.`);
     const whose = scanned.owner_name ? ` (${scanned.owner_name})` : '';
     const from = placePath(scanned.path);
+    // Its owner pays for a thing that stands on a shelf by itself, except on the front pick shelf.
+    const price =
+      place.kind === 'shelf' && place.zone !== 'front'
+        ? ` There it costs its owner ${formatCents((await getSettings(supabase)).shelf_price_cents)} a month.`
+        : '';
     return {
       ok: true,
       offer: {
         step: 'move_thing',
         code,
-        text: `${title}${whose}${from ? ` is in ${from}` : ''}. Move it to ${here}?`,
+        text: `${title}${whose}${from ? ` is in ${from}` : ''}. Move it to ${here}?${price}`,
         button: 'Move it here',
       },
       run: async () => {

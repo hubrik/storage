@@ -316,7 +316,11 @@ async function PlacePanel({
   supabase: Supabase;
 }) {
   const holds = place.kind === 'bin' || place.kind === 'spot';
-  const contents = holds ? await listPlaceThings(supabase, place.id) : null;
+  const kind = place.kind;
+  const contents =
+    kind === 'bin' || kind === 'shelf' || kind === 'spot'
+      ? await listPlaceThings(supabase, place.id, kind)
+      : null;
   const inside = [...floorsOf(places, place.id), ...onPlan(places, place.id)];
   const parent = places.find((p) => p.id === place.parent_id);
   const shelf = place.kind === 'shelf' ? place : parent?.kind === 'shelf' ? parent : null;
@@ -332,9 +336,9 @@ async function PlacePanel({
       </h2>
       <p className="text-muted">
         {parent && `In ${parent.name}${level ? `, ${level}` : ''} · `}
-        {contents
+        {holds
           ? place.in_use
-            ? (contents.owner?.full_name ?? contents.owner?.email ?? 'In use')
+            ? (contents?.owner?.full_name ?? contents?.owner?.email ?? 'In use')
             : 'Free'
           : usageText(places, place)}
       </p>
@@ -372,6 +376,9 @@ async function PlacePanel({
       )}
       {contents && (
         <>
+          {!holds && contents.things.length > 0 && (
+            <p className="mt-3 font-semibold">On the shelf itself</p>
+          )}
           {contents.things.length > 0 && (
             <ul className="mt-3 flex flex-col divide-y divide-line">
               {contents.things.map((t) => (
@@ -389,12 +396,12 @@ async function PlacePanel({
               On its way here: {contents.arriving.map((t) => t.title ?? 'Untitled item').join(', ')}
             </p>
           )}
-          {contents.things.length + contents.arriving.length === 0 && (
+          {holds && contents.things.length + contents.arriving.length === 0 && (
             <p className="mt-3">Nothing in it.</p>
           )}
         </>
       )}
-      {!contents && inside.length > 0 && (
+      {!holds && inside.length > 0 && (
         <ul className="mt-3 flex flex-col divide-y divide-line">
           {inside.map((p) => (
             <li key={p.id} className="flex justify-between gap-3 py-2">

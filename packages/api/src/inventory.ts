@@ -1,4 +1,4 @@
-import { itemStatusSchema, type ItemStatus } from '@storage/core';
+import { itemStatusSchema, type ContainerKind, type ItemStatus } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { ActionError } from './pickups';
@@ -225,12 +225,12 @@ export async function listLabelPlaces(db: StorageClient): Promise<LabelPlace[]> 
 }
 
 export type MoveTarget = Pick<LabelPlace, 'id' | 'name' | 'within'> & {
-  kind: 'bin' | 'spot';
-  /** Nobody rents it now, so putting something in it starts a rental. */
+  kind: ContainerKind;
+  /** Nobody rents it now, so putting something in it starts a rental. Never so for a shelf. */
   empty: boolean;
 };
 
-/** Where a thing may move to: bins and spots that are empty or already its owner's. */
+/** Where a thing may move to: shelves, and bins and spots that are empty or its owner's. */
 export function moveTargets(
   places: LabelPlace[],
   rentals: { location_id: string; customer_id: string }[],
@@ -240,7 +240,9 @@ export function moveTargets(
   return places
     .flatMap(({ id, kind, name, within }): MoveTarget[] => {
       const rentedBy = renter.get(id);
-      if (kind === 'shelf' || id === thing.locationId) return [];
+      if (id === thing.locationId) return [];
+      // Customers share shelves: each pays for their own things on one.
+      if (kind === 'shelf') return [{ id, kind, name, within, empty: false }];
       if (kind === 'bin' && thing.oversized) return [];
       if (rentedBy && rentedBy !== thing.ownerId) return [];
       return [{ id, kind, name, within, empty: !rentedBy }];
@@ -258,7 +260,7 @@ export async function listMoveTargets(
 ): Promise<MoveTarget[]> {
   const [places, rentals] = await Promise.all([
     listLabelPlaces(db),
-    db.from('rentals').select('location_id, customer_id').is('ended_at', null),
+    db.from('rentals').select('location_id, customer_id').is('item_id', null).is('ended_at', null),
   ]);
   if (rentals.error) throw rentals.error;
   return moveTargets(places, rentals.data, thing);
@@ -350,7 +352,7 @@ export function parseLabelCode(scanned: string): string | null {
 
 export type { ItemStatus };
 
-/** Put a returned thing (stored, no place, no label) into a bin or spot; a spot needs a new label. */
+/** Put a returned thing (stored, no place, no label) into a bin, or onto a shelf or spot with a new label. */
 export async function putBackItem(
   db: StorageClient,
   itemId: string,

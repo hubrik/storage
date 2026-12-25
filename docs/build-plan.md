@@ -15,7 +15,7 @@ The pilot serves 10–15 households in Nelson, BC, from one sublet unit. The bus
 - Customer app: see items, add details, move items between Stored, For sale and Coming home, book pickups and collection windows, see the bill and credit
 - Back-office dashboard: customers, inventory, locations, label printing, pick lists, orders, billing, payouts
 - Storefront: public listings with Stripe checkout and local pickup
-- Billing at $15 per bin, $30 per oversized spot, $3 intake per item, 30% commission; credit against the bill; payouts above a minimum
+- Billing at $15 per bin, $15 per thing straight on a shelf, $30 per oversized spot, $3 intake per item, 30% commission; credit against the bill; payouts above a minimum
 - Cross-listing to eBay and Facebook Marketplace, with one inventory record as the source of truth
 
 **Left out of the pilot**
@@ -70,7 +70,7 @@ Every item is its own row that belongs to a customer and points at a location, a
 
 Notes for the build:
 
-- A bin is a `locations` row of kind `bin` with a label. An oversized item occupies a `spot`. A customer’s bill is the sum of their open `rentals`.
+- A bin is a `locations` row of kind `bin` with a label. An oversized item occupies a `spot`. An item about as big as a bin can stand on a `shelf` by itself, and then has its own rental (`rentals.item_id`). A customer’s bill is the sum of their open `rentals`.
 - A customer’s balance is always the sum of their `ledger_entries`; never store a running balance.
 - Labels are printed in batches before they are used. A label is bound to its bin, item or bag the first time it is scanned.
 - A label’s QR code encodes a URL of the form `https://<domain>/l/<code>`, so any phone camera opens a useful page and the staff app reads the same code.
@@ -202,7 +202,7 @@ The ledger in Postgres decides what each customer owes; Stripe only moves the mo
 **Charges**
 
 - Intake: $3 per item, posted when the item first reaches `stored`. A per-customer flag waives it for pilot households.
-- Storage: $15 per bin and $30 per oversized spot per month, from open `rentals`. Whether part months are prorated is an open decision below.
+- Storage: $15 per bin, $15 per thing straight on a shelf and $30 per oversized spot per month, from open `rentals`. Whether part months are prorated is an open decision below.
 - Prices come from `settings`, never from constants in code.
 
 **Sales**

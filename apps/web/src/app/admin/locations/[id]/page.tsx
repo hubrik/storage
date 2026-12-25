@@ -125,7 +125,8 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
           </h2>
           {inside.length === 0 ? (
             <p className="mt-2 text-muted">
-              Nothing in {place.name} yet. Add to it under{' '}
+              {place.kind === 'shelf' ? 'No bins on' : 'Nothing in'} {place.name} yet. Add to it
+              under{' '}
               <Link href="/admin/locations" className="underline">
                 Locations
               </Link>

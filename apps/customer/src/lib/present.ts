@@ -19,8 +19,7 @@ export const GROUPS: { key: 'all' | CustomerGroup; label: string }[] = [
 
 export function placeName(item: Pick<MyItem, 'location'>): string | null {
   if (!item.location) return null;
-  const kind =
-    item.location.kind === 'bin' ? 'Bin' : item.location.kind === 'spot' ? 'Oversized spot' : null;
+  const kind = { bin: 'Bin', shelf: 'Shelf', spot: 'Oversized spot' }[item.location.kind];
   return kind ? `${kind} ${item.location.name}` : item.location.name;
 }
 

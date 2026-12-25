@@ -22,7 +22,7 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- Reading ---------------------------------------------------------------------------------------
 select tests.act_as_anon();
-select is((select count(*)::int from public.legal_documents where draft), 9, 'visitors can read every version of all three documents, and all are drafts');
+select is((select count(*)::int from public.legal_documents where draft), 10, 'visitors can read every version of all three documents, and all are drafts');
 select throws_ok($$ insert into public.legal_documents (kind, version, title, body) values ('privacy', 9, 'Mine', repeat('x', 30)) $$,
   '42501', null, 'visitors cannot write one');
 select throws_ok($$ select public.accept_agreement(1) $$, '42501', null, 'visitors cannot accept');
@@ -33,11 +33,11 @@ select lives_ok($$ select privacy_email from public.storefront_settings $$, 'the
 select tests.reset_role();
 select throws_ok($$ select pg_temp.book() $$, 'P0001', 'Read and accept the storage agreement first', 'no pickup without the agreement');
 select tests.act_as(:zoe);
-select throws_ok($$ select public.accept_agreement(4) $$, 'P0001', null, 'only the version in force can be accepted');
+select throws_ok($$ select public.accept_agreement(5) $$, 'P0001', null, 'only the version in force can be accepted');
 select throws_ok($$ insert into public.agreement_acceptances (customer_id, version) values ('00000000-0000-4000-a000-0000000000e1', 1) $$,
   '42501', null, 'acceptances are only written by accepting');
-select ok(public.accept_agreement(3) is not null, 'a customer accepts the version they read');
-select is(public.accept_agreement(3), (select accepted_at from public.agreement_acceptances), 'accepting twice keeps the first time');
+select ok(public.accept_agreement(4) is not null, 'a customer accepts the version they read');
+select is(public.accept_agreement(4), (select accepted_at from public.agreement_acceptances), 'accepting twice keeps the first time');
 select is((select count(*)::int from public.agreement_acceptances), 1, 'customers see only their own acceptance');
 select tests.act_as(:staff);
 select is((select count(*)::int from public.agreement_acceptances where customer_id = :zoe), 1, 'staff can see who accepted');
@@ -49,16 +49,16 @@ select tests.act_as(:staff);
 select throws_ok($$ select public.publish_legal_document('agreement', 'Storage agreement', repeat('New words. ', 5), false) $$,
   '42501', null, 'staff cannot publish');
 select tests.act_as(:admin);
-select is(public.publish_legal_document('agreement', 'Storage agreement', repeat('New words. ', 5), false), 4, 'an admin publishes version 4');
+select is(public.publish_legal_document('agreement', 'Storage agreement', repeat('New words. ', 5), false), 5, 'an admin publishes version 5');
 select throws_ok($$ update public.legal_documents set body = 'Changed words, quietly' where version = 1 $$,
   '42501', null, 'an earlier version cannot be changed');
 select tests.act_as(:zoe);
-select throws_ok($$ select public.accept_agreement(3) $$, 'P0001', null, 'the old version can no longer be accepted');
+select throws_ok($$ select public.accept_agreement(4) $$, 'P0001', null, 'the old version can no longer be accepted');
 select tests.reset_role();
 delete from public.pickups where customer_id = :zoe;
 select throws_ok($$ select pg_temp.book() $$, 'P0001', 'Read and accept the storage agreement first', 'a new version has to be accepted again');
 select tests.act_as(:zoe);
-select ok(public.accept_agreement(4) is not null, 'the new version is accepted');
+select ok(public.accept_agreement(5) is not null, 'the new version is accepted');
 
 -- What stops an account from being deleted ---------------------------------------------------------
 select is(public.account_deletion_blockers(), '{}'::text[], 'a new customer can delete their account');

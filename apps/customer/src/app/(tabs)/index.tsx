@@ -69,7 +69,7 @@ function toThing(item: MyItem, categories: Category[]): Thing {
   };
 }
 
-/** "14 things in 4 bins and 3 oversized spots" */
+/** "14 things in 4 bins and 3 oversized spots, 2 on a shelf" */
 function summary(things: Thing[]): string {
   const places = (kind: string) =>
     new Set(things.filter((t) => t.place?.kind === kind).map((t) => t.place!.name)).size;
@@ -78,7 +78,11 @@ function summary(things: Thing[]): string {
   const where = [bins && count(bins, 'bin'), spots && count(spots, 'oversized spot')].filter(
     Boolean,
   );
-  return `${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}`;
+  // Not the ones on the collection shelf: those are on their way out.
+  const shelved = things.filter(
+    (t) => t.place?.kind === 'shelf' && t.status !== 'ready' && t.status !== 'sold',
+  ).length;
+  return `${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
 }
 
 const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });

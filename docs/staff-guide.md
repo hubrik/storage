@@ -60,7 +60,7 @@ Every bin, shelf, floor spot, locker and site has its own page in the back offic
 
 The links at the top of the page go up to the shelf, locker and site it is in.
 
-**Scan a QR code** on the page of a bin, spot or shelf (it says **Attach a label** until it has one) opens the camera, on a phone or a laptop. Scan a thing to move it into that bin or spot, or a bin to move it onto that shelf. It says what it read and asks before it moves anything.
+**Scan a QR code** on the page of a bin, spot or shelf (it says **Attach a label** until it has one) opens the camera, on a phone or a laptop. Scan a thing to move it to that bin, shelf or spot, or a bin to move it onto that shelf. It says what it read and asks before it moves anything.
 
 ## The map
 
@@ -86,16 +86,16 @@ The links at the top of the page go up to the shelf, locker and site it is in.
    - To label one thing on its own, tap it on the list, or **Add a thing not on the list**. Stick a blank label on it, scan it, take the photo.
    - **Not saved** in red means a label or bin was refused, so that thing does not count yet. Tap it to label it again, or remove it under **need a look**. The customer can sign once nothing is red.
 3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label. If the list has to change after that, open the pickup and tap **Change the list**: the customer signs again for the new one. This works until something from it is stored.
-4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it on a shelf and scan the shelf: everything in it is stored. For things with their own label, scan the bin or floor spot they go into, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
+4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it on a shelf and scan the shelf: everything in it is stored. For things with their own label, scan the bin, shelf or floor spot they go on, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
 
 If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.
 
 ## Intake at the unit
 
 1. **Start intake**, then pick the customer (or **Add a new customer**).
-2. Scan a bin (or a floor spot for oversized things).
+2. Scan a bin. For something about as big as a bin that does not fit in one, scan the shelf it goes on. For oversized things, scan a floor spot.
 3. For a bin: tap **Snap** once for each thing, one after another. The names, sizes, brands and models fill in while you go on. Then tap **Check the list**, fix what is wrong, and tap **Add N things to** the bin.
-   - Without a signal, for a floor spot, or with **One at a time instead**: take a photo, pick the size, type a name, and tap **Add item**.
+   - Without a signal, for a shelf or floor spot, or with **One at a time instead**: take a photo, pick the size, type a name, and tap **Add item**. On a shelf the app then asks for the thing's own label: stick a new one on it and scan it.
 4. When you are done with the bin, scan the shelf it goes on. Everything in the bin moves with it.
 
 Someone brings more for a bin they already have? Do the same: pick them, scan their bin, add the things, and scan the shelf it goes back on. A bin with another customer's things in it is refused. Each thing pays the fee for a thing.
@@ -108,8 +108,8 @@ For a few things that do not have a bin picked out yet:
 
 1. **Add things from photos**. Tap **Snap** once for each thing, or **Choose photos from this phone** for photos you already have, one photo for each thing. The names fill in by themselves.
 2. **Check the list**, fix what is wrong, and untick what is not going in. Then tap **Choose where N things go**.
-3. Scan the label of the bin or floor spot, or tap **Pick from a list** and find it by name.
-4. The app shows whose bin it is. If the place is empty, pick the customer. Then tap **Add N things to** it.
+3. Scan the label of the bin, shelf or floor spot, or tap **Pick from a list** and find it by name.
+4. The app shows whose bin it is. If the place is empty, pick the customer. Then tap **Add N things to** it. On a shelf, stick a new label on each thing as the app asks for it, and scan it.
 
 What you unticked, and anything too big for the bin you chose, stays on the list, so you can choose another place for it. Choosing the place needs a signal. Each thing pays the fee for a thing.
 
@@ -125,15 +125,23 @@ Then set how it runs:
 
 With more than one site, **Collection** and the **Pick list** show a button for each. A thing with a collection booked cannot move to another site until the booking is cancelled.
 
+## Things straight on a shelf
+
+Something about as big as a bin that does not fit in one, such as a trunk or an amplifier, can stand on a shelf by itself.
+
+- It always needs its own label, because different customers' things stand on the same shelf.
+- Its owner pays for each thing on a shelf by the month, the same as for a bin unless an admin changes **Thing on a shelf, per month** under **Back office → Settings**. It stops when the thing leaves the shelf.
+- The front pick shelf and the collection shelf cost nothing.
+
 ## Moving things
 
 - Scan a bin, then a shelf: the bin and everything in it moves.
 - When the last thing leaves a bin or spot, the customer stops paying for it after that day, and it is free for someone else.
-- To move one thing in the staff app, find it with **Look up a label**, tap it, tap **Move it**, and scan the bin or spot it goes to. This needs a signal, and the move counts only once the app goes back to the list.
-- In the back office, open the thing under **Inventory** and press **Move**. The list shows the bins and spots that are empty or already its owner's. Moving a thing by hand changes nothing until one of these is done.
-- A thing that shares its bin's or spot's label and moves to a spot needs its own: the app asks for a new label. Stick one on and scan it.
+- To move one thing in the staff app, find it with **Look up a label**, tap it, tap **Move it**, and scan the bin, shelf or spot it goes to. This needs a signal, and the move counts only once the app goes back to the list.
+- In the back office, open the thing under **Inventory** and press **Move**. The list shows every shelf, and the bins and spots that are empty or already its owner's. Moving a thing by hand changes nothing until one of these is done.
+- A thing that shares its bin's or spot's label and moves to a shelf or spot needs its own: the app asks for a new label. Stick one on and scan it.
 - **Look up a label** tells you what any label is, where it is and whose it is.
-- For a bin or a floor spot it also lists what is in it. Tap a thing to see it. This needs a signal.
+- For a bin or a floor spot it also lists what is in it, and for a shelf the things that stand on it by themselves. Tap a thing to see it. This needs a signal.
   - **Add things** puts more in, for the same customer. The bin stays where it is, so there is no shelf to scan. Each thing pays the fee for a thing.
   - To take one out for good, tap it, then **Take it out of storage**, and say where it is going:
     - **Home with its owner**: only when they are taking it now. If they booked a time to collect it, use the pick list and **Hand over** instead.
@@ -182,7 +190,7 @@ With more than one site, **Collection** and the **Pick list** show a button for 
 1. Check the return window on the order. **Take back and refund** only shows inside it.
 2. Admin: **Back office → Orders → Take back and refund**, with the reason. A shop buyer is refunded to their card automatically. For eBay, refund the buyer in Seller Hub; for Facebook, give the cash back.
 3. The owner's share and the commission come off automatically, and the owner gets an email that the thing is back.
-4. The order now says **Returned**. Click **Put it back in storage**. The thing has no label (its old one was retired at handover). Scan the bin or spot it goes into; for a spot, also stick on a new label and scan it. Add a new photo of it, because it may not look the way it did. Press **Put back**. It is stored again, and the owner can sell it again.
+4. The order now says **Returned**. Click **Put it back in storage**. The thing has no label (its old one was retired at handover). Scan the bin, shelf or spot it goes to; for a shelf or spot, also stick on a new label and scan it. Add a new photo of it, because it may not look the way it did. Press **Put back**. It is stored again, and the owner can sell it again.
 
 ## Money (admins)
 
