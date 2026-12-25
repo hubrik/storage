@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { signOutCustomerAction } from '@/app/sign-in/actions';
 import { Logo } from '@/components/logo';
-import { requireSignedIn } from '@/lib/auth';
 
 const LINKS = [
   { href: '/stuff', label: 'Your stuff' },
@@ -10,15 +9,15 @@ const LINKS = [
 ];
 
 /** Around every page of a customer's account. The team has no such account, so they are told so. */
-export async function AccountFrame({
-  next,
+export function AccountFrame({
+  email,
+  customer,
   children,
 }: {
-  /** Where to go after signing in. */
-  next: string;
+  email: string | null;
+  customer: boolean;
   children: React.ReactNode;
 }) {
-  const { profile, customer } = await requireSignedIn(next);
   return (
     <>
       <header className="border-b border-line bg-white">
@@ -49,8 +48,8 @@ export async function AccountFrame({
           <>
             <h1 className="font-display text-3xl font-bold">This is for customers</h1>
             <p className="mt-2">
-              You are signed in as {profile.email}, which is a team account. Sign out, then sign in
-              with the email you use in the STOR.IST app.
+              You are signed in as {email}, which is a team account. Sign out, then sign in with the
+              email you use in the STOR.IST app.
             </p>
           </>
         )}

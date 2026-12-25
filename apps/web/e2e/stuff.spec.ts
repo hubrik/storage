@@ -34,7 +34,9 @@ async function signedIn(email: string) {
   return db;
 }
 
-async function expectAccessible(page: Page) {
+/** `title` is waited for: Next.js can send a page's title a moment after the page itself. */
+async function expectAccessible(page: Page, title: string) {
+  await expect(page).toHaveTitle(`${title} · STOR.IST`);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -62,7 +64,7 @@ test('Maya finds her stored things on the website', async ({ page }) => {
   await expect(thing(page, 'Stand mixer')).toBeVisible();
   // Jordan's.
   await expect(page.getByText('Board games')).toHaveCount(0);
-  await expectAccessible(page);
+  await expectAccessible(page, 'Your stuff');
 
   // By what it is, where it is, and with a typing mistake.
   const search = page.getByLabel('Search your stuff');
@@ -81,11 +83,11 @@ test('Maya finds her stored things on the website', async ({ page }) => {
   await page.getByRole('button', { name: 'List', exact: true }).click();
   await expect(thing(page, 'Stand mixer')).toHaveCount(0);
   await expect(page).toHaveURL(/place=spot&view=list/);
-  await expectAccessible(page);
+  await expectAccessible(page, 'Your stuff');
   await thing(page, 'Sea kayak').click();
   await expect(page.getByRole('heading', { name: 'Sea kayak', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('Oversized spot O-2')).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessible(page, 'Sea kayak');
   await page.goBack();
   await expect(page.getByRole('checkbox', { name: /^In an oversized spot/ })).toBeChecked();
   await expect(thing(page, 'Stand mixer')).toHaveCount(0);
@@ -163,7 +165,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
       .click();
     await expect(page.getByRole('heading', { name: 'Maya Customer’s stuff' })).toBeVisible();
     await expect(thing(page, 'Step ladder')).toHaveCount(0);
-    await expectAccessible(page);
+    await expectAccessible(page, 'Your stuff');
     await page.getByLabel('Search these things').fill('kayak');
     await expect(page).toHaveURL(/of=.*&q=kayak/);
     await thing(page, 'Sea kayak').click();
