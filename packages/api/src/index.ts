@@ -16,6 +16,7 @@ export * from './customers';
 export * from './customer-stuff';
 export * from './customer-history';
 export * from './customer';
+export * from './my-stuff';
 export * from './pickups';
 export * from './billing';
 export * from './storefront';

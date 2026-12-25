@@ -51,8 +51,8 @@ export async function signOutAction() {
   redirect('/sign-in');
 }
 
-export async function signOutOfPlacesAction() {
+export async function signOutCustomerAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect('/sign-in?next=/places');
+  redirect('/sign-in?next=/stuff');
 }

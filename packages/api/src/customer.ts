@@ -7,6 +7,7 @@ import {
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { PHOTO_BUCKET } from './intake';
+import { everyRow } from './rows';
 
 /** One of the customer's things, with where it is and its photos. */
 export const myItemSchema = z.object({
@@ -53,13 +54,16 @@ const ITEM_SELECT =
 
 /** One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides. */
 export async function listMyItems(db: StorageClient, ownerId: string): Promise<MyItem[]> {
-  const { data, error } = await db
-    .from('items')
-    .select(ITEM_SELECT)
-    .eq('owner_id', ownerId)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return z.array(myItemSchema).parse(data).map(sortPhotos);
+  const rows = await everyRow((from, to) =>
+    db
+      .from('items')
+      .select(ITEM_SELECT)
+      .eq('owner_id', ownerId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
+  return z.array(myItemSchema).parse(rows).map(sortPhotos);
 }
 
 export async function getMyItem(db: StorageClient, id: string): Promise<MyItem> {

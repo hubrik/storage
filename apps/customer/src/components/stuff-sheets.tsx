@@ -1,6 +1,6 @@
 // Filters for your own things, and the order they are in. Each choice says how many things it has, so
 // that nobody picks one and finds nothing.
-import type { Category } from '@storage/api';
+import { stuffChoices, toggleStuff, type Category } from '@storage/api';
 import {
   ALL_STUFF,
   countStuff,
@@ -18,7 +18,6 @@ import { LineIcon } from '@/components/line-icon';
 import { Button } from '@/components/primitives';
 import { Group, Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
-import { stuffChoices, toggle } from '@/lib/stuff-choices';
 import { tapped } from '@/lib/tap';
 
 export function StuffFilterSheet({
@@ -64,7 +63,7 @@ export function StuffFilterSheet({
                     on={(draft[part] as string[]).includes(c.key)}
                     onPress={() => {
                       tapped();
-                      setDraft((d) => toggle(d, part, c.key));
+                      setDraft((d) => toggleStuff(d, part, c.key));
                     }}
                   />
                 ))}

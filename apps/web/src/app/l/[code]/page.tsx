@@ -1,5 +1,5 @@
 import { lookupLabel, parseLabelCode } from '@storage/api';
-import { CUSTOMER_STATUS_LABELS, isStaffRole } from '@storage/core';
+import { isStaffRole } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -57,19 +57,7 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
     if (info.found && info.own_place && info.target_id && info.target_type !== 'item') {
       redirect(`/places/${info.target_id}`);
     }
-    if (info.found && info.item_id) {
-      return (
-        <Shell>
-          <h1 className="font-display text-3xl font-bold">{info.title ?? 'Your item'}</h1>
-          {info.status && <p className="mt-2">{CUSTOMER_STATUS_LABELS[info.status]}</p>}
-          <p className="mt-4 text-muted">
-            {info.own_place
-              ? 'It is in a place of your own. Open the STOR.IST app to move it or change it.'
-              : 'Open the STOR.IST app to sell it or bring it home.'}
-          </p>
-        </Shell>
-      );
-    }
+    if (info.found && info.item_id) redirect(`/stuff/${info.item_id}`);
   }
 
   return (

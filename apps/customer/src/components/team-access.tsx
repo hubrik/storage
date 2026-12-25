@@ -1,10 +1,9 @@
 // What someone on the team may do, and with which of the things.
-import type { Space, TeamAccess } from '@storage/api';
+import { placeName, type Space, type TeamAccess } from '@storage/api';
 import { colors, radii, touch } from '@storage/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { type } from '@/lib/fonts';
-import { placeName } from '@/lib/present';
 import { tapped } from '@/lib/tap';
 
 export const spaceName = (space: Space) => placeName({ location: space }) ?? space.name;

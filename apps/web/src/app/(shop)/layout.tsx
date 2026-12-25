@@ -36,6 +36,13 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
             <Link href="/contact" className="flex min-h-11 items-center hover:underline">
               Contact
             </Link>
+            <Link
+              href="/stuff"
+              prefetch={false}
+              className="flex min-h-11 items-center hover:underline"
+            >
+              Your stuff
+            </Link>
           </nav>
         </div>
       </header>

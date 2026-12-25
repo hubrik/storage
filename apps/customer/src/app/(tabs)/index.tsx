@@ -1,5 +1,16 @@
 // "Your stuff": everything they own, to search, filter and sort, as photos or as a list.
-import type { Category, MyItem } from '@storage/api';
+import {
+  factsOf,
+  itemName,
+  listPhoto,
+  STUFF_GROUPS,
+  stuffChoices,
+  stuffSummary,
+  toggleStuff,
+  wordsOf,
+  type Category,
+  type MyItem,
+} from '@storage/api';
 import {
   ALL_STUFF,
   countStuff,
@@ -11,7 +22,6 @@ import {
   STUFF_SORTS,
   stuffFilterCount,
   totalWorth,
-  worthOf,
   type Searchable,
   type StuffFacts,
 } from '@storage/core';
@@ -37,10 +47,9 @@ import { SortSheet, StuffFilterSheet } from '@/components/stuff-sheets';
 import { ThingCard, ThingRow } from '@/components/thing-card';
 import { Invitations, WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
-import { GROUPS, placeName, present } from '@/lib/present';
+import { present } from '@/lib/present';
 import { useSession } from '@/lib/session';
-import { itemName, listPhoto, useStuff } from '@/lib/stuff';
-import { stuffChoices, toggle } from '@/lib/stuff-choices';
+import { useStuff } from '@/lib/stuff';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
 import { tapped } from '@/lib/tap';
 import { firstName as firstOf, useTeams } from '@/lib/teams';
@@ -53,47 +62,7 @@ const VIEWS: { key: StuffView; label: string }[] = [
 ];
 
 function toThing(item: MyItem, categories: Category[]): Thing {
-  return {
-    id: item.id,
-    name: item.title,
-    status: item.status,
-    category: item.category,
-    size: item.size_category,
-    place: item.location,
-    own: item.in_own_place,
-    hasPhoto: item.photos.length > 0,
-    since: item.created_at,
-    worth: worthOf(item),
-    item,
-    find: searchable([
-      itemName(item),
-      item.brand,
-      item.model,
-      item.description,
-      categories.find((c) => c.slug === item.category)?.name,
-      placeName(item),
-      present(item).label,
-    ]),
-  };
-}
-
-/** "14 things in 4 bins and 3 oversized spots, 2 on a shelf" */
-function summary(all: Thing[]): string {
-  const things = all.filter((t) => !t.own);
-  const own = all.length - things.length;
-  const places = (kind: string) =>
-    new Set(things.filter((t) => t.place?.kind === kind).map((t) => t.place!.name)).size;
-  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-  const [bins, spots] = [places('bin'), places('spot')];
-  const where = [bins && count(bins, 'bin'), spots && count(spots, 'oversized spot')].filter(
-    Boolean,
-  );
-  // Not the ones on the collection shelf: those are on their way out.
-  const shelved = things.filter(
-    (t) => t.place?.kind === 'shelf' && t.status !== 'ready' && t.status !== 'sold',
-  ).length;
-  if (things.length === 0) return `${count(own, 'thing')} in your own places`;
-  return `${own > 0 ? `${count(own, 'thing')} in your own places, and with us ` : ''}${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
+  return { ...factsOf(item), item, find: searchable(wordsOf(item, categories)) };
 }
 
 /** "Estimated value $1,240", and what that is made of. */
@@ -261,7 +230,7 @@ function StuffOf() {
                   style={styles.bleed}
                   contentContainerStyle={styles.bleedInside}
                 >
-                  {GROUPS.map((g) => {
+                  {STUFF_GROUPS.map((g) => {
                     const on = filters.group === g.key;
                     const n = (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0;
                     // Most of the time nothing is on its way.
@@ -299,7 +268,7 @@ function StuffOf() {
                         accessibilityLabel={`Remove filter: ${c.label}`}
                         onPress={() => {
                           tapped();
-                          setFilters((f) => toggle(f, c.part, c.key));
+                          setFilters((f) => toggleStuff(f, c.part, c.key));
                         }}
                         style={styles.applied}
                       >
@@ -351,7 +320,7 @@ function StuffOf() {
                 </View>
                 <Text role="status" style={styles.small}>
                   {!narrowed
-                    ? summary(things)
+                    ? stuffSummary(things)
                     : visible.length > 0
                       ? `${search.close ? 'No exact match. Close: ' : ''}${visible.length} of ${things.length} things`
                       : ''}

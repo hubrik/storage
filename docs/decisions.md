@@ -564,3 +564,13 @@ Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are r
 - **A room of ours can be handed over** with `private.give_locker(locker, owner, name)`: its shelves, bins, labels and things become the owner's, and the rentals end. It is run by hand in the database, on purpose, and refuses while anything in it is on its way or for sale.
 - **On a team,** a manager with everything can add places in the app. The website shows a team member a place to look at, but only the owner changes it there.
 - **Limits:** five places and 1,000 things for each customer, in `settings`.
+
+## A customer's things on the website (December 2026)
+
+Rik, Dec 25 2026: all stored things show on the customer website as well as in the app.
+
+- **`/stuff` lists everything,** with us and in their own places, with the same search, filters, sorting and estimated value as Stuff in the app. The words and rules are one copy, used by both.
+- **It is for looking.** Changing, selling and bringing home stay in the app until the rest of the website account is built.
+- **What is typed and picked is in the address,** so going back from a thing keeps it.
+- **Someone on a team** picks whose things to see. Row security decides what that is; the address cannot ask for more.
+- **The label of a thing** opens its page for the owner and their team, instead of a short note.

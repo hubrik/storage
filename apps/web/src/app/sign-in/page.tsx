@@ -10,8 +10,8 @@ export default async function SignInPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const { next, error } = await searchParams;
-  // A customer comes here for their own places, or from a label.
-  const forCustomers = !!next && /^\/(places|l)(\/|$)/.test(next);
+  // A customer comes here for their things and places, or from a label.
+  const forCustomers = !!next && /^\/(stuff|places|l)(\/|$)/.test(next);
   return (
     <main className="mx-auto max-w-sm px-5 py-16">
       <Logo className="mb-10 h-9 w-auto" />

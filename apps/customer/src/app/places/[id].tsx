@@ -1,5 +1,11 @@
 // One place of their own: what is in it, and adding to it.
-import { moveOwnPlace, placeNameSchema, removeOwnPlace, renameOwnPlace } from '@storage/api';
+import {
+  itemName,
+  moveOwnPlace,
+  placeNameSchema,
+  removeOwnPlace,
+  renameOwnPlace,
+} from '@storage/api';
 import {
   CAN_ADD,
   choicesForPlace,
@@ -20,7 +26,6 @@ import { PlaceChoices } from '@/components/place-choices';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { labelKind, placeDetail, useOwnPlaces } from '@/lib/own-places';
 import { plainError } from '@/lib/plain-error';
-import { itemName } from '@/lib/stuff';
 import { supabase } from '@/lib/supabase';
 
 type Open = { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move' | 'remove' };
