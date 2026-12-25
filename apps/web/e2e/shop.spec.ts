@@ -245,7 +245,9 @@ test.describe('the shop', () => {
     await asked.getByLabel('Our answer').fill('Yes, it folds in half.');
     await asked.getByRole('button', { name: 'Publish the answer' }).click();
     // Other answers may be on the page already, so wait for this one.
-    await expect(office.getByRole('region', { name: 'Answered' }).getByText(title)).toBeVisible();
+    await expect(
+      office.getByRole('region', { name: 'Answered' }).getByText(`${title}:`),
+    ).toBeVisible();
     await page.reload();
     await expect(page.getByText('Yes, it folds in half.')).toBeVisible();
     await expect(page.getByText('250-555-0100')).toHaveCount(0);

@@ -21,6 +21,9 @@ async function expectAccessible(page: Page) {
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
 }
 
+/** The dev server builds a page on its first visit, which can take longer than the usual 5 seconds. */
+const FIRST_VISIT = { timeout: 20_000 };
+
 test('an admin switches it on, and the customer adds a garage, prints labels and draws the map', async ({
   browser,
 }) => {
@@ -51,12 +54,14 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await expect(section.getByRole('button', { name: 'Switch it off' })).toBeVisible();
   // The team has no places of their own here.
   await office.goto('/places');
-  await expect(office.getByRole('heading', { name: 'This is for customers' })).toBeVisible();
+  await expect(office.getByRole('heading', { name: 'This is for customers' })).toBeVisible(
+    FIRST_VISIT,
+  );
 
   await page.reload();
   await page.getByLabel('Name of the place').fill('Garage');
   await page.getByRole('button', { name: 'Add the place' }).click();
-  await expect(page.getByRole('heading', { name: 'Garage', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Garage', level: 1 })).toBeVisible(FIRST_VISIT);
   await page.getByLabel('Name').first().fill('Back room');
   await page.getByRole('button', { name: 'Add the room' }).click();
   await expect(page.getByText('Back room is added.')).toBeVisible();
@@ -76,13 +81,13 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
 
   // The map: the room gets its real size, and the bin is moved with the keys.
   await page.getByRole('link', { name: 'Arrange the map' }).click();
-  await expect(page.getByRole('heading', { name: 'Arrange Back room' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Arrange Back room' })).toBeVisible(FIRST_VISIT);
   await page.getByLabel('Width', { exact: true }).fill('12');
   await page.getByLabel('Width', { exact: true }).blur();
   await page.getByRole('button', { name: /^Bin 1, / }).focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
   await page.getByRole('button', { name: 'Save map' }).click();
-  await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('Seen from above, to scale.', { exact: false })).toBeVisible();
   await expectAccessible(page);
   await page
