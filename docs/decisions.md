@@ -564,3 +564,12 @@ Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are r
 - **A room of ours can be handed over** with `private.give_locker(locker, owner, name)`: its shelves, bins, labels and things become the owner's, and the rentals end. It is run by hand in the database, on purpose, and refuses while anything in it is on its way or for sale.
 - **On a team,** a manager with everything can add places in the app. The website shows a team member a place to look at, but only the owner changes it there.
 - **Limits:** five places and 1,000 things for each customer, in `settings`.
+
+## Plus button and menu in the customer app (December 2026)
+
+Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in the middle of the tabs that guides them through adding something.
+
+- **Account moved from the tab bar to the menu.** Five tabs keep the plus in the middle with labels that fit: Stuff, Pickup, Add, Money, Shop. The menu has all of these, and places of their own, Account, team, feedback and sign out.
+- **The menu is a layer over the tabs,** opened with the button next to each title. It needs no new native code, so it reaches phones as an update.
+- **Add stuff asks first where it is kept.** At a place of their own: pick it (or make the first one), then photos. In our storage: the pickup form. Someone without places of their own sees only the pickup.
+- **A first name leaves out a comma after it,** since some names are typed as "Rik, Jansen". The name itself stays as typed.

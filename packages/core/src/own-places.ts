@@ -136,6 +136,10 @@ export const thingNeedsLabel = (
   thing.location.kind !== 'bin' &&
   thing.location.kind !== 'spot';
 
+/** Where new things can go: not in a bin that has no label to find them by. */
+export const choicesForAdding = <P extends OwnPlace>(places: readonly P[]) =>
+  choices(places, (p) => !placeNeedsLabel(p));
+
 /** The next free name: "Bin 4" when there is a Bin 3 anywhere of theirs. */
 export function nextName(places: readonly OwnPlace[], kind: MapKind): string {
   const word = PLACE_KIND[kind];

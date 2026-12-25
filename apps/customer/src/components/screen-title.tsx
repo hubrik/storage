@@ -1,7 +1,8 @@
-// The title at the top of each tab, with the STOR.IST cube to its left.
+// The title at the top of each tab, with the STOR.IST cube to its left and the menu to its right.
 import { colors, cubeIcon, logoColors } from '@storage/ui';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { MenuButton } from '@/components/side-menu';
 import { type } from '@/lib/fonts';
 
 const CUBE_HEIGHT = 30;
@@ -21,6 +22,7 @@ export function ScreenTitle({ children }: { children: string }) {
       <Text accessibilityRole="header" style={styles.title}>
         {children}
       </Text>
+      <MenuButton />
     </View>
   );
 }
@@ -28,7 +30,7 @@ export function ScreenTitle({ children }: { children: string }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: {
-    flexShrink: 1,
+    flex: 1,
     fontFamily: type.heading,
     fontSize: 32,
     lineHeight: 38,
