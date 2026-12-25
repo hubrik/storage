@@ -498,3 +498,10 @@ Accepted for the pilot, not changed:
 - **The front pick shelf and the collection shelf are free.** Things go there because it suits us.
 - **The storage agreement names things on a shelf,** so it has a new version, which customers accept before their next pickup.
 - **The map does not show where along a shelf such a thing stands,** only that the shelf has it.
+
+## Scanning in the back office (December 2026)
+
+- **One scan at a place does what the label calls for** (Rik, Dec 24 2026): a blank label is attached to the place, a thing moves into the bin, or onto the shelf or spot, and a bin moves onto the shelf.
+- **It says what it read and asks first.** Labels come on sheets, so the camera can catch the one beside it, and replacing a label cannot be undone.
+- **The camera picture stays in the browser.** The QR code is read there with `jsqr`, because Safari has no reader of its own.
+- **The same limits as Move and the staff app:** a thing on its way out is left to the pick list, one that is arriving to Receive a pickup, and a shelf needs its own label before a bin is scanned onto it.

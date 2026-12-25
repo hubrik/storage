@@ -91,11 +91,13 @@ export default function IntakeSession() {
   }
 
   function addItem({ size, title, photo }: NewItem, itemLabelCode?: string) {
+    const { container } = state;
+    if (!container) return;
     const itemId = Crypto.randomUUID();
     queue.add({
       kind: 'intake',
       itemId,
-      containerCode: state.container!.code,
+      containerCode: container.code,
       ownerId: customerId,
       size,
       title: title || undefined,

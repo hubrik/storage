@@ -1,6 +1,7 @@
 import { buildLocationTree, listLocations, siteOf, type LocationNode } from '@storage/api';
 import { requireTeam } from '@/lib/auth';
-import { AddRegionForm, LabelForm, NodeForms } from './node-forms';
+import { AddRegionForm, NodeForms } from './node-forms';
+import { ScanForm } from './scan-form';
 import Link from 'next/link';
 
 export const metadata = { title: 'Locations' };
@@ -93,7 +94,7 @@ export default async function LocationsPage() {
         </div>
         <div className="flex flex-wrap gap-x-4">
           {(node.kind === 'bin' || node.kind === 'shelf' || node.kind === 'spot') && (
-            <LabelForm id={node.id} kind={node.kind} name={node.name} code={code} />
+            <ScanForm id={node.id} kind={node.kind} name={node.name} hasLabel={!!code} />
           )}
           <NodeForms
             id={node.id}
@@ -131,9 +132,9 @@ export default async function LocationsPage() {
       <h1 className="font-display text-3xl font-bold">Locations</h1>
       <p className="mt-1 text-muted">
         The location tree: region, site, floors, lockers, shelves, bins and oversized spots. A site
-        with one floor can do without floors. Bins move between shelves by scanning in the staff
-        app. To put a printed label on a bin, shelf or spot, use Attach a label next to it, or Label
-        a bin or shelf in the staff app.
+        with one floor can do without floors. Under Attach a label or Scan a QR code, scan a blank
+        label to put it on a place, a thing to move it to a bin, shelf or spot, or a bin to move it
+        onto a shelf. The staff app does the same.
       </p>
       {tree.length === 0 ? (
         <p className="mt-6">
