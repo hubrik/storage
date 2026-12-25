@@ -12,13 +12,19 @@ describe('create-customer edge function', () => {
     });
     expect(first.error).toBeNull();
     expect(first.data.created).toBe(true);
-    expect(first.data.profile.role).toBe('customer');
 
     const again = await staff.functions.invoke('create-customer', {
       body: { email: address.toUpperCase(), full_name: 'Int Test' },
     });
     expect(again.data.created).toBe(false);
     expect(again.data.profile.id).toBe(first.data.profile.id);
+    // They may belong to another site: enough to pick them, and the access log says who looked.
+    expect(Object.keys(again.data.profile).sort()).toEqual(['email', 'full_name', 'id', 'role']);
+    const { data: log } = await serviceClient()
+      .from('access_log')
+      .select('action')
+      .eq('subject_id', first.data.profile.id);
+    expect(log).toEqual([{ action: 'customer_found' }]);
 
     await serviceClient().auth.admin.deleteUser(first.data.profile.id);
   });

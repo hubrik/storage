@@ -518,3 +518,18 @@ Accepted for the pilot, not changed:
 - **The estimate is not an asking price.** It is kept apart from `list_price`, so nothing looks as if its owner priced it, and buyers never see it. In the back office it shows as "about $45". When the owner chooses **Sell it**, the price starts from the estimate.
 - **The total on Your stuff adds up what is still theirs:** the owner's own price where there is one, else the estimate. Sold and returned things are left out, and it says how many have no price yet.
 - **It uses the switch for lists from photos** (`settings.pickup_photo_lists`). The draft privacy policy says that names are sent.
+
+## Access by site and the second sign-in step (December 2026)
+
+Step 1 of the plan for customer-run locations. Until now everyone on the team could see and change everything.
+
+- **A person works at sites, through `site_members`.** Role says what they may do, and membership says where. A host can later be a customer with a membership, without a new role. Admins work at every site and need no row.
+- **The usual site is one of them.** Setting it adds the membership, so adding someone gives them exactly one site. When this went in, people with a usual site got that one, and people without one got every site.
+- **Three layers.** Row security shows only the rows of their sites (`private.my_sites`, `my_locations`, `my_items`, `my_people`). A trigger on each table refuses a change at another site, also from inside a function that runs with more rights. Functions that return rows check for themselves. `43_site_access.test.sql` tries every staff function from another site, and fails when a new one is not in its list.
+- **A customer belongs to a site once something of theirs is there:** a thing, a pickup or a collection. Until then only admins see them.
+- **Staff find someone from another site only by the whole email address,** through `create-customer`. It gives back the name and email and nothing else, and the access log keeps it.
+- **The second step is a code from an authenticator app** (Supabase TOTP). Texts can be redirected and cost money, and the emailed code is already the first step.
+- **The database enforces it.** `is_staff`, `is_admin` and `is_driver` are false until it is done, so a team member who has only the emailed code can do nothing, whichever app they use. `require_*` answers `PT401`, which the offline queue keeps and sends again.
+- **It is off until an admin turns it on in Settings,** and only an admin who has passed their own can. Anyone may set it up before that, and then it is asked of them.
+- **A lost phone is reset by another admin,** which also signs the person out everywhere. The last admin is reset in the Supabase dashboard: Authentication, the user, remove the factor.
+- **The access log keeps** opening a customer's page, finding one by email, changing someone's sites and resetting a second step. It is not a record of every row that was read. The same person opening the same customer again within ten minutes adds no line.

@@ -62,6 +62,9 @@ test('a site gets a floor, and a locker is put on it', async ({ page }) => {
   const made = await db.from('locations').insert({ ...site, parent_id: region, kind: 'site' });
   expect(made.error).toBeNull();
   await db.from('locations').insert({ parent_id: site.id, kind: 'locker', name: 'Cold room' });
+  // Staff see a new site once they are added to it.
+  const sam = await db.from('profiles').select('id').eq('email', 'staff@storage.test').single();
+  await db.from('site_members').insert({ profile_id: sam.data!.id, site_id: site.id });
   try {
     await page.goto('/admin/locations');
     const form = page.locator('details[open]');

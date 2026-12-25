@@ -1,7 +1,12 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { requireEnv } from './http.ts';
 
-export type Caller = { id: string; role: 'customer' | 'staff' | 'driver' | 'admin' };
+export type Caller = {
+  id: string;
+  role: 'customer' | 'staff' | 'driver' | 'admin';
+  /** The sites a team member works at: every one for an admin, none for a customer. */
+  siteIds: string[];
+};
 
 /**
  * Every form the service key takes in this runtime: the new secret key (named differently
@@ -32,16 +37,25 @@ export function adminClient(): SupabaseClient {
   });
 }
 
-/** Verify the caller's access token and load their role. Returns null if not signed in. */
+/**
+ * Verify the caller's access token and load what they may do. Returns null if not signed in, which a
+ * team member is not until they pass their second sign-in step.
+ */
 export async function getCaller(req: Request, admin: SupabaseClient): Promise<Caller | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!token) return null;
   const { data, error } = await admin.auth.getClaims(token);
   const id = data?.claims?.sub;
   if (error || !id) return null;
-  const { data: profile } = await admin.from('profiles').select('role').eq('id', id).maybeSingle();
-  if (!profile) return null;
-  return { id, role: profile.role };
+  const access = await admin.rpc('caller_access', { p_user: id, p_aal: data.claims.aal ?? '' });
+  if (access.error) throw new Error(access.error.message);
+  const found = access.data as {
+    role: Caller['role'];
+    second_step: string;
+    site_ids: string[];
+  } | null;
+  if (!found || found.second_step === 'enter' || found.second_step === 'set_up') return null;
+  return { id, role: found.role, siteIds: found.site_ids };
 }
 
 /** True when the request carries the service key (scheduled jobs and tests). */

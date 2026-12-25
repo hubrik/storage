@@ -227,8 +227,8 @@ function isAlreadyThere(error: { message: string }) {
  */
 export function classify(status: number, message: string, code?: string | null): SendResult {
   let retry: boolean;
-  if (code && /^PGRST3/.test(code))
-    retry = true; // sign-in expired or invalid: refresh, then retry
+  if (code && /^(PGRST3|PT401)/.test(code))
+    retry = true; // sign-in expired, or the second step is not done: it goes through after that
   else if (code && /^PGRST/.test(code)) retry = status >= 500;
   else if (code && /^[0-9A-Z]{5}$/.test(code)) retry = /^(08|40|53|57|58)/.test(code);
   else retry = status === 0 || status === 401 || status === 408 || status === 429 || status >= 500;

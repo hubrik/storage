@@ -1,4 +1,4 @@
-// Customers in the back office. Staff read everyone; only admins change someone.
+// Customers in the back office. Staff read those of their sites; only admins change someone.
 import type { ItemStatus } from '@storage/core';
 import { z } from 'zod';
 import { emailSchema } from './auth';

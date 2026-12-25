@@ -9,7 +9,7 @@ import {
   removeCustomerEmail,
   startCardSetup,
 } from '../src';
-import { newCustomer } from './customers';
+import { accept, newCustomer } from './customers';
 import { anonClient, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 
@@ -48,7 +48,8 @@ describe('customers in the back office', () => {
   });
 
   it('puts bills in the history for admins only', async () => {
-    const { id } = await newCustomer('Billie');
+    const { id, db: billie } = await newCustomer('Billie');
+    await accept(billie);
     const { error } = await serviceClient().from('statements').insert({
       customer_id: id,
       period: '2026-11-01',
@@ -58,6 +59,15 @@ describe('customers in the back office', () => {
       status: 'due',
     });
     expect(error).toBeNull();
+    // A pickup makes them a customer of the site.
+    const booked = await serviceClient().from('pickups').insert({
+      customer_id: id,
+      site_id: '10000000-0000-4000-a000-000000000002',
+      address: '1 Baker St, Nelson',
+      pickup_date: '2026-11-03',
+      status: 'cancelled',
+    });
+    expect(booked.error).toBeNull();
     const kinds = async (who: string) => {
       const db = await signedIn(who);
       const customer = (await getCustomer(db, id))!;
@@ -86,9 +96,12 @@ describe('customers in the back office', () => {
       .eq('email', 'driver@storage.test')
       .single();
     expect(await getCustomer(staff, driver!.id)).toBeNull();
-    // Someone with nothing here is still listed.
+    // Someone with nothing here is still listed, for admins. Staff see the customers of their sites.
     const { id, email } = await newCustomer('Zero');
-    expect((await listCustomers(staff, { q: email })).rows).toMatchObject([{ id, things: 0 }]);
+    const admin = await signedIn('admin@storage.test');
+    expect((await listCustomers(admin, { q: email })).rows).toMatchObject([{ id, things: 0 }]);
+    expect((await listCustomers(staff, { q: email })).rows).toEqual([]);
+    expect(await getCustomer(staff, id)).toBeNull();
   });
 
   it('an admin changes the email a customer signs in with, and takes the old one off', async () => {

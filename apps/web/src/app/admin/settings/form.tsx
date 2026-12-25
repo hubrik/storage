@@ -244,6 +244,28 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
           />
         </Field>
       </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Signing in</legend>
+        <label className="flex items-start gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="second_step_required"
+            defaultChecked={s.second_step_required}
+            className="size-5"
+          />
+          <span>
+            Everyone on the team uses a second sign-in step
+            <span className="block font-normal text-muted">
+              Staff, drivers and admins type a code from an app on their phone after the emailed
+              one. Set up your own first, under your name in the menu. Anyone who has not is asked
+              to the next time they open the back office or the staff app.
+            </span>
+          </span>
+        </label>
+      </fieldset>
       {editable && (
         <div className="flex items-center gap-3">
           <button

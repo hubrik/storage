@@ -109,7 +109,7 @@ export function NodeForms({
   const [addState, add, adding] = useActionState<ActionResult, FormData>(addLocation, null);
   const [editState, edit, editing] = useActionState<ActionResult, FormData>(editLocation, null);
   const [delState, del, deleting] = useActionState<ActionResult, FormData>(deleteLocation, null);
-  const childKinds = CHILD_KINDS[kind];
+  const childKinds = CHILD_KINDS[kind].filter((k) => isAdmin || k !== 'site');
 
   return (
     <details className="mt-1 text-sm open:basis-full">

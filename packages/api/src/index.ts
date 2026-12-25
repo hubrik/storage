@@ -1,5 +1,7 @@
 export * from './client';
 export * from './auth';
+export * from './second-step';
+export * from './access';
 export * from './profiles';
 export * from './account';
 export * from './staff';

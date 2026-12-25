@@ -41,6 +41,10 @@ insert into public.locations
   ('10000000-0000-4000-a000-000000000002', '10000000-0000-4000-a000-000000000001', 'site', 'Nelson unit',
    'Nelson', 'America/Vancouver', '{6}', 1, 'nelson-unit');
 
+-- Sam and Dee work at the Nelson unit. Avery, an admin, works everywhere.
+update public.staff_members set site_id = '10000000-0000-4000-a000-000000000002'
+where profile_id in ('00000000-0000-4000-a000-000000000002', '00000000-0000-4000-a000-000000000003');
+
 -- Locker A holds the front pick shelf and the collection shelf; B and C are back storage.
 insert into public.locations (id, parent_id, kind, name) values
   ('10000000-0000-4000-a000-0000000000a0', '10000000-0000-4000-a000-000000000002', 'locker', 'Locker A'),

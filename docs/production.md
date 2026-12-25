@@ -32,9 +32,10 @@ Prices were checked on December 22, 2026. The free Supabase plan is not enough: 
   - your own email sender (Resend);
   - the **Magic link** and **Confirm signup** templates show the code (`{{ .Token }}`);
   - the code is 6 digits;
+  - **Multi-Factor → TOTP (App Authenticator)** is enabled, for the team's second sign-in step;
   - the site address is the real website.
 - [ ] Deploy every edge function: `pnpm exec supabase functions deploy --project-ref <production-ref> --no-verify-jwt`. The functions check the caller themselves.
-- [ ] Your own sign-in: sign in once, then set your profile's role to `admin` in the SQL editor. Everyone else gets a role in the back office.
+- [ ] Your own sign-in: sign in once, then set your profile's role to `admin` in the SQL editor. Everyone else gets a role in the back office. Then set up your second sign-in step, under your name in the menu, and turn it on for everyone in **Settings → Signing in**.
 
 ### Secrets for the edge functions
 

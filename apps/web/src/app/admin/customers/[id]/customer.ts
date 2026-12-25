@@ -1,4 +1,4 @@
-import { getCustomer } from '@storage/api';
+import { getCustomer, logCustomerOpened } from '@storage/api';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
@@ -10,5 +10,6 @@ export const loadCustomer = cache(async (param: string) => {
   const id = z.uuid().safeParse(param);
   const customer = id.success ? await getCustomer(supabase, id.data) : null;
   if (!customer) notFound();
+  await logCustomerOpened(supabase, customer.id);
   return { supabase, role, customer };
 });

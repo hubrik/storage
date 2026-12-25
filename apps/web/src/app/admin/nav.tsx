@@ -23,7 +23,12 @@ const LINKS: (NavLink & { adminOnly?: boolean; sub?: NavLink[] })[] = [
   { href: '/admin/listings', label: 'Listings' },
   { href: '/admin/feedback', label: 'Feedback' },
   { href: '/admin/billing', label: 'Billing' },
-  { href: '/admin/staff', label: 'Staff', adminOnly: true },
+  {
+    href: '/admin/staff',
+    label: 'Staff',
+    adminOnly: true,
+    sub: [{ href: '/admin/access-log', label: 'Access log' }],
+  },
   { href: '/admin/legal', label: 'Terms' },
   { href: '/admin/settings', label: 'Settings' },
 ];
