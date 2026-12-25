@@ -231,6 +231,7 @@ from (values
   ('save_map', $q$ select public.save_map('10000000-0000-4000-a000-000000000002', 100, 100, null, '[]') $q$),
   ('save_shelf', $q$ select public.save_shelf({nshelf}, 2, 2, '[]') $q$),
   ('set_floor', $q$ select public.set_floor({nlocker}, '10000000-0000-4000-a000-000000000002') $q$),
+  ('customer_team', $q$ select * from public.customer_team('00000000-0000-4000-a000-000000000011') $q$),
   ('log_customer_opened', $q$ select public.log_customer_opened('00000000-0000-4000-a000-000000000011') $q$)
 ) as c (what, q);
 select tests.act_as(:olga);

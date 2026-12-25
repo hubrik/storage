@@ -39,6 +39,7 @@ In the staff app, **My account** has:
 **Back office → Customers** lists the customers of your sites, and how many of their things are here. Someone becomes a customer of a site with their first pickup, thing or collection there. Admins see everyone, also people who have only signed up. Search by name, email or phone, and pick a name to open their page. It has three parts:
 
 - **Details**: name, phone and email addresses.
+- **Team** (under Details): people the customer lets see or manage their things, such as family. Someone on it who may manage can book and change pickups and collections, so they may be the one who answers the door. Only the customer changes who is on it, in the app under **Account → Your team**.
 - **History**: everything that happened, newest first: scans, pickups, collections and sales. Admins also see bills and payouts.
 - **Stuff**: everything they have with us, with pictures. The number is how many things are here now. Search by name, brand, colour, bin or label code; small spelling mistakes are fine. **Show** also has the things that are not here yet and the ones that are gone.
 

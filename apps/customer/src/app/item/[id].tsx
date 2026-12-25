@@ -58,9 +58,9 @@ import { useItemDetails } from '@/lib/item-details';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { placeName, present } from '@/lib/present';
-import { useSession } from '@/lib/session';
 import { itemName, smallest } from '@/lib/stuff';
 import { supabase } from '@/lib/supabase';
+import { firstName, useTeams } from '@/lib/teams';
 
 type Choice = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */
@@ -120,7 +120,7 @@ export default function ItemScreen() {
   const [changingTime, setChangingTime] = useState(false);
   const [booking, setBooking] = useState<CollectionBooking>();
   const [site, setSite] = useState<ItemSite | null>(null);
-  const userId = useSession().session?.user.id;
+  const { accessTo } = useTeams();
 
   /** Show the item, without touching anything being typed or chosen. */
   const show = useCallback((next: MyItem) => {
@@ -134,14 +134,14 @@ export default function ItemScreen() {
     () =>
       Promise.all([
         getCollectionSlots(supabase, id),
-        userId ? getMyBookings(supabase, userId) : Promise.resolve([]),
+        getMyBookings(supabase),
         getItemSite(supabase, id),
       ]).then(([open, all, at]) => {
         setSite(at);
         setSlots(open);
         setBooking(all.find((b) => b.items.some((i) => i.item_id === id)));
       }),
-    [id, userId],
+    [id],
   );
 
   useEffect(() => {
@@ -227,8 +227,11 @@ export default function ItemScreen() {
   // Times are on the clock where the thing is.
   const timeZone = site?.timezone ?? OFFICE_TZ;
   const where = collectAt(site);
-  const changeable = ['stored', 'for_sale'].includes(item.status);
-  const editable = !['sold', 'handed_over', 'returned'].includes(item.status);
+  // Someone on the owner's team may only be allowed to look.
+  const { name: owner, canManage } = accessTo(item.owner_id);
+  const changeable = canManage && ['stored', 'for_sale'].includes(item.status);
+  const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
+  const editable = canManage && theirs;
   const name = itemName({ title: details.title.trim() || item.title });
   const chosen = slots.find((sl) => sl.id === slot);
   // The current time is not a change of time.
@@ -362,9 +365,10 @@ export default function ItemScreen() {
             <Text accessibilityRole="header" style={styles.h2}>
               {name}
             </Text>
+            {owner && <Text style={styles.small}>{owner}’s</Text>}
             {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
             <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
-            {editable && item.estimated_value != null && (
+            {theirs && item.estimated_value != null && (
               <Text style={styles.small}>
                 {item.estimated_value === 0
                   ? 'We estimate it would not sell for much'
@@ -422,8 +426,8 @@ export default function ItemScreen() {
             {commissionBps / 100}% selling fee,{' '}
             {item.list_price != null
               ? formatCents(sellerShare(item.list_price, commissionBps))
-              : 'your share'}{' '}
-            comes off your bill.
+              : 'the rest'}{' '}
+            comes off {owner ? 'their' : 'your'} bill.
           </Text>
         )}
         {(item.status === 'return_requested' || item.status === 'ready') && (
@@ -432,14 +436,14 @@ export default function ItemScreen() {
               {item.status === 'ready'
                 ? `Ready to collect${where}.`
                 : 'Coming home. We are getting it ready.'}
-              {booking ? '' : ' Pick a time to collect it.'}
+              {booking || !canManage ? '' : ' Pick a time to collect it.'}
             </Text>
             {booking && (
               <Text style={[styles.homeText, { fontFamily: type.semibold }]}>
-                Your time: {windowLabel(booking.window, timeZone)}
+                {owner ? 'Time' : 'Your time'}: {windowLabel(booking.window, timeZone)}
               </Text>
             )}
-            {(!booking || changingTime) && (
+            {canManage && (!booking || changingTime) && (
               <>
                 <SlotPicker
                   slots={otherSlots}
@@ -479,7 +483,7 @@ export default function ItemScreen() {
                 )}
               </>
             )}
-            {booking && (
+            {canManage && booking && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
@@ -494,7 +498,7 @@ export default function ItemScreen() {
                 </Text>
               </Pressable>
             )}
-            {item.status === 'return_requested' && (
+            {canManage && item.status === 'return_requested' && (
               <Pressable
                 accessibilityRole="button"
                 disabled={busy}
@@ -519,56 +523,60 @@ export default function ItemScreen() {
         )}
         {messageAt('home')}
 
-        <Text style={styles.section}>Photos</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {item.photos.map((ph) => {
-            const url = urls[smallest(ph)];
-            if (!url) return null;
-            const isMain = ph.id === main?.id;
-            return (
-              <Pressable
-                key={ph.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${isMain ? 'Main photo' : 'Photo'} of ${itemName(item)}`}
-                aria-pressed={picking === ph.id}
-                disabled={busy || item.photos.length < 2}
-                onPress={() => setPicking(isMain || picking === ph.id ? undefined : ph.id)}
-                style={[styles.photo, picking === ph.id && styles.picked]}
-              >
-                <ThingPhoto photo={{ url, path: smallest(ph) }} icon={40} color={p.fg} />
-                {isMain && item.photos.length > 1 && (
-                  <View style={styles.mainMark}>
-                    <LineIcon name="check" size={14} color={colors.white} />
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
-          {editable && (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => addPhoto('camera')}
-                style={styles.addPhoto}
-              >
-                <Text style={styles.addPhotoText}>Take a photo</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => addPhoto('library')}
-                style={styles.addPhoto}
-              >
-                <Text style={styles.addPhotoText}>Add from photos</Text>
-              </Pressable>
-            </>
-          )}
-        </ScrollView>
+        {(canManage || item.photos.length > 0) && (
+          <>
+            <Text style={styles.section}>Photos</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+            >
+              {item.photos.map((ph) => {
+                const url = urls[smallest(ph)];
+                if (!url) return null;
+                const isMain = ph.id === main?.id;
+                return (
+                  <Pressable
+                    key={ph.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${isMain ? 'Main photo' : 'Photo'} of ${itemName(item)}`}
+                    aria-pressed={picking === ph.id}
+                    disabled={busy || !canManage || item.photos.length < 2}
+                    onPress={() => setPicking(isMain || picking === ph.id ? undefined : ph.id)}
+                    style={[styles.photo, picking === ph.id && styles.picked]}
+                  >
+                    <ThingPhoto photo={{ url, path: smallest(ph) }} icon={40} color={p.fg} />
+                    {isMain && item.photos.length > 1 && (
+                      <View style={styles.mainMark}>
+                        <LineIcon name="check" size={14} color={colors.white} />
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+              {editable && (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => addPhoto('camera')}
+                    style={styles.addPhoto}
+                  >
+                    <Text style={styles.addPhotoText}>Take a photo</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => addPhoto('library')}
+                    style={styles.addPhoto}
+                  >
+                    <Text style={styles.addPhotoText}>Add from photos</Text>
+                  </Pressable>
+                </>
+              )}
+            </ScrollView>
+          </>
+        )}
         {picking ? (
           <Pressable
             accessibilityRole="button"
@@ -588,6 +596,7 @@ export default function ItemScreen() {
             <Text style={styles.secondaryText}>Use as the main photo</Text>
           </Pressable>
         ) : (
+          canManage &&
           item.photos.length > 1 && (
             <Text style={[styles.choiceSub, { marginTop: 8 }]}>
               Tap a photo to make it the main one in your list.
@@ -596,6 +605,30 @@ export default function ItemScreen() {
         )}
         {messageAt('photos')}
 
+        {!canManage && (
+          <>
+            <Text style={styles.section}>About it</Text>
+            <View style={{ gap: 6 }}>
+              {[
+                categories.find((c) => c.slug === item.category)?.name,
+                makeText({ brand: item.brand ?? undefined, model: item.model ?? undefined }),
+                item.color,
+                item.condition && `${conditionInfo(item.condition).label} condition`,
+                item.condition_note,
+                item.description,
+              ]
+                .filter(Boolean)
+                .map((line) => (
+                  <Text key={line} style={styles.homeText}>
+                    {line}
+                  </Text>
+                ))}
+              <Text style={styles.choiceSub}>
+                {owner} lets you look at this. Ask them if something should change.
+              </Text>
+            </View>
+          </>
+        )}
         {editable && (
           <>
             <Text style={styles.section}>About it</Text>
@@ -867,8 +900,9 @@ export default function ItemScreen() {
                 />
                 {price != null && (
                   <Text style={styles.youGet}>
-                    You get {formatCents(sellerShare(price, commissionBps))} after the{' '}
-                    {commissionBps / 100}% selling fee
+                    {owner ? `${firstName(owner)} gets` : 'You get'}{' '}
+                    {formatCents(sellerShare(price, commissionBps))} after the {commissionBps / 100}
+                    % selling fee
                   </Text>
                 )}
                 <PriceField
@@ -879,8 +913,10 @@ export default function ItemScreen() {
                   onChange={setAskedFloor}
                 />
                 <Text style={styles.choiceSub}>
-                  We never sell for less than this. Your share comes off your bill first, then goes
-                  to you.
+                  We never sell for less than this.{' '}
+                  {owner
+                    ? `The money goes to ${owner}: off their bill first, then to them.`
+                    : 'Your share comes off your bill first, then goes to you.'}
                   {minPrice > 100 &&
                     ` We sell things for ${formatCents(minPrice)} or more. Put smaller things together and sell them as one lot.`}
                 </Text>

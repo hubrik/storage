@@ -45,6 +45,8 @@ export const bookPickupSchema = z.object({
   address: z.string().trim().min(5, 'Add your street address').max(300),
   notes: z.string().trim().max(1000).optional(),
   things: z.array(pickupThingSchema).min(1, 'Add at least one thing').max(100),
+  /** Someone whose team they are on. Left out: for themselves. */
+  ownerId: z.uuid().optional(),
 });
 export type BookPickupInput = z.input<typeof bookPickupSchema>;
 
@@ -57,6 +59,7 @@ export async function bookPickup(db: StorageClient, input: BookPickupInput) {
     p_address: p.address,
     p_items: p.things,
     p_notes: p.notes ?? '',
+    p_owner_id: p.ownerId,
   });
   if (error) fail(error);
   return data;
@@ -200,17 +203,13 @@ export const bookingSchema = z.object({
 });
 export type CollectionBooking = z.infer<typeof bookingSchema>;
 
-/** The customer's open collection bookings, soonest first. */
-export async function getMyBookings(
-  db: StorageClient,
-  userId: string,
-): Promise<CollectionBooking[]> {
+/** Open collection bookings, soonest first: the customer's, and those of the teams they are on. */
+export async function getMyBookings(db: StorageClient): Promise<CollectionBooking[]> {
   const { data, error } = await db
     .from('collection_bookings')
     .select(
       'id, status, window:collection_windows(starts_at, ends_at), items:collection_booking_items(item_id)',
     )
-    .eq('customer_id', userId)
     .eq('status', 'booked');
   if (error) fail(error);
   return z

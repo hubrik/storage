@@ -34,6 +34,7 @@ import { SearchField } from '@/components/search-field';
 import { NothingFound, NothingStored, StuffLoading } from '@/components/stuff-empty';
 import { SortSheet, StuffFilterSheet } from '@/components/stuff-sheets';
 import { ThingCard, ThingRow } from '@/components/thing-card';
+import { Invitations, WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { GROUPS, placeName, present } from '@/lib/present';
 import { useSession } from '@/lib/session';
@@ -41,6 +42,7 @@ import { itemName, listPhoto, useStuff } from '@/lib/stuff';
 import { stuffChoices, toggle } from '@/lib/stuff-choices';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
 import { tapped } from '@/lib/tap';
+import { firstName as firstOf, useTeams } from '@/lib/teams';
 
 type Thing = StuffFacts & { item: MyItem; find: Searchable };
 
@@ -90,7 +92,7 @@ function summary(things: Thing[]): string {
 }
 
 /** "Estimated value $1,240", and what that is made of. */
-function Worth({ things }: { things: Thing[] }) {
+function Worth({ things, mine }: { things: Thing[]; mine: boolean }) {
   const { cents, priced, waiting } = totalWorth(things);
   if (priced === 0) return null;
   return (
@@ -100,7 +102,7 @@ function Worth({ things }: { things: Thing[] }) {
         <Text style={styles.worthTotal}>{formatCents(cents)}</Text>
       </View>
       <Text style={styles.small}>
-        What your things might sell for second-hand.
+        What {mine ? 'your' : 'these'} things might sell for second-hand.
         {waiting > 0 && ` ${waiting} ${waiting === 1 ? 'thing has' : 'things have'} no price yet.`}
       </Text>
     </View>
@@ -109,7 +111,14 @@ function Worth({ things }: { things: Thing[] }) {
 
 const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
-export default function YourStuff() {
+/** Another person's things start without the search and filters of the last. */
+export default function Stuff() {
+  const { ownerId } = useTeams().current;
+  return <StuffOf key={ownerId} />;
+}
+
+function StuffOf() {
+  const { name: owner } = useTeams().current;
   const { profile } = useSession();
   const { items, photos, categories, sameWords, loading, error, reload } = useStuff();
   const { view, sort, change } = useStuffPrefs();
@@ -176,12 +185,17 @@ export default function YourStuff() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={styles.head}>
-        {firstName && <Text style={styles.small}>Hi {firstName},</Text>}
-        <ScreenTitle>Your stuff</ScreenTitle>
+        {firstName && !owner && <Text style={styles.small}>Hi {firstName},</Text>}
+        <ScreenTitle>{owner ? `${firstOf(owner)}’s stuff` : 'Your stuff'}</ScreenTitle>
+        <WhoseThings />
         {things.length > 0 && (
           <View style={styles.searchRow}>
             <View style={{ flex: 1 }}>
-              <SearchField label="Search your stuff" value={query} onChange={setQuery} />
+              <SearchField
+                label={owner ? 'Search these things' : 'Search your stuff'}
+                value={query}
+                onChange={setQuery}
+              />
             </View>
             <Pressable
               accessibilityRole="button"
@@ -218,6 +232,7 @@ export default function YourStuff() {
         }
         ListHeaderComponent={
           <View style={{ gap: 10, marginBottom: 2 }}>
+            <Invitations />
             {error && (
               <Text style={styles.error} accessibilityRole="alert">
                 {error}
@@ -225,7 +240,7 @@ export default function YourStuff() {
             )}
             {things.length > 0 && (
               <>
-                <Worth things={things} />
+                <Worth things={things} mine={!owner} />
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -335,6 +350,8 @@ export default function YourStuff() {
         ListEmptyComponent={
           loading ? (
             <StuffLoading list={list} />
+          ) : nothingYet && owner ? (
+            <Text style={styles.small}>Nothing to show here yet.</Text>
           ) : nothingYet ? (
             <NothingStored onBook={() => router.navigate('/pickup')} />
           ) : things.length > 0 ? (

@@ -25,6 +25,7 @@ export default function Account() {
             variant="secondary"
             onPress={() => router.push('/edit-account')}
           />
+          <Button label="Your team" variant="secondary" onPress={() => router.push('/team')} />
           <Body muted>
             We send a notification when something arrives, sells or is ready to collect. Your bill
             comes by email too.

@@ -42,12 +42,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
 import { PickupChoices } from '@/components/pickup-choices';
 import { ScreenTitle } from '@/components/screen-title';
+import { WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
-import { useSession } from '@/lib/session';
 import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
+import { firstName, useTeams } from '@/lib/teams';
 
 /** What went wrong, shown next to the part it is about. */
 type Problem = {
@@ -68,8 +69,27 @@ const daysToOffer = (site?: Site) => (site && site.pickup_weekdays.length > 1 ? 
 
 const onlyOne = (sites: Site[]) => (sites.length === 1 ? sites[0] : undefined);
 
-export default function BookPickup() {
-  const userId = useSession().session?.user.id;
+/** One for each person, so that nothing filled in for one is booked for another. */
+export default function PickupTab() {
+  const { ownerId, name, everything } = useTeams().current;
+  if (name && !everything) {
+    return (
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
+        <View style={{ padding: 20 }}>
+          <ScreenTitle>Pickups</ScreenTitle>
+          <WhoseThings />
+          <Text style={styles.lede}>
+            {name} shared only some places with you, so their pickups are not shown here.
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+  return <BookPickup key={ownerId} />;
+}
+
+function BookPickup() {
+  const { ownerId, name: owner, canManage } = useTeams().current;
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Pickup | null>(null);
   const [photos, setPhotos] = useState<Record<string, string>>({});
@@ -94,12 +114,13 @@ export default function BookPickup() {
   const [notice, setNotice] = useState<string>();
 
   const load = useCallback(async () => {
-    if (!userId) return;
+    if (!ownerId) return;
     try {
       const [pickup, all, noCard] = await Promise.all([
-        getMyOpenPickup(supabase, userId),
+        getMyOpenPickup(supabase, ownerId),
         listSites(supabase),
-        needsCard(supabase, userId),
+        // Only the owner can see and add their card. The database checks it when booking.
+        owner ? false : needsCard(supabase, ownerId),
       ]);
       setCardFirst(noCard);
       const offered = all.filter((s) => s.pickup_weekdays.length > 0);
@@ -122,8 +143,8 @@ export default function BookPickup() {
       } else {
         // Things from a cancelled pickup are still ours to collect: offer them again.
         const [mine, lastAddress] = await Promise.all([
-          listMyItems(supabase, userId),
-          addressOffered.current ? null : getLastPickupAddress(supabase, userId).catch(() => null),
+          listMyItems(supabase, ownerId),
+          addressOffered.current ? null : getLastPickupAddress(supabase, ownerId).catch(() => null),
         ]);
         addressOffered.current = true;
         if (lastAddress) setAddress((now) => now || lastAddress);
@@ -144,7 +165,7 @@ export default function BookPickup() {
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [ownerId, owner]);
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
@@ -202,6 +223,7 @@ export default function BookPickup() {
         address,
         notes,
         things,
+        ownerId: owner ? ownerId : undefined,
       });
       setThings([]);
       takenOff.current.clear();
@@ -209,10 +231,16 @@ export default function BookPickup() {
       await load();
       scroll.current?.scrollTo({ y: 0, animated: true });
     } catch (e) {
-      if (e instanceof ActionError && e.hint === 'no_card') setCardFirst(true);
+      const hint = e instanceof ActionError ? e.hint : undefined;
+      if (hint === 'no_card' && !owner) setCardFirst(true);
       setProblem({
         where: 'book',
-        text: plainError(e, 'Check what you picked and try again.'),
+        text:
+          owner && hint === 'no_card'
+            ? `${owner} has to add a card in their own app first.`
+            : owner && hint === 'agreement'
+              ? `${owner} has to accept the storage agreement in their own app first.`
+              : plainError(e, 'Check what you picked and try again.'),
       });
     } finally {
       setBusy(false);
@@ -220,16 +248,16 @@ export default function BookPickup() {
   }
 
   async function addCard() {
-    if (!userId) return;
+    if (!ownerId) return;
     setBusy(true);
     setProblem(undefined);
     try {
       await openStripe(await startCardSetup(supabase));
       // Stripe tells us about the card a moment after its page closes.
-      let missing = await needsCard(supabase, userId);
+      let missing = await needsCard(supabase, ownerId);
       for (let i = 0; missing && i < 4; i++) {
         await new Promise((r) => setTimeout(r, 1500));
-        missing = await needsCard(supabase, userId);
+        missing = await needsCard(supabase, ownerId);
       }
       setCardFirst(missing);
       if (missing)
@@ -302,7 +330,12 @@ export default function BookPickup() {
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
-        <ScreenTitle>{open ? 'Your pickup' : 'Book a pickup'}</ScreenTitle>
+        <ScreenTitle>
+          {open || !canManage
+            ? `${owner ? `${firstName(owner)}’s` : 'Your'} pickup`
+            : 'Book a pickup'}
+        </ScreenTitle>
+        <WhoseThings />
         {notice && (
           <Text accessibilityRole="alert" style={styles.notice}>
             {notice}
@@ -327,9 +360,10 @@ export default function BookPickup() {
               {dayName(open.pickup_date)} · {open.address}
             </Text>
             <Text style={styles.small}>
-              A driver labels and photographs each thing at your door. You confirm the count.
+              A driver labels and photographs each thing at the door.{' '}
+              {owner ? `${owner} confirms` : 'You confirm'} the count.
             </Text>
-            <Text style={styles.section}>Your things</Text>
+            <Text style={styles.section}>{owner ? 'Their things' : 'Your things'}</Text>
             {open.pickup_items.map(({ item }) => {
               const photo = item.photos[0] ? photos[item.photos[0].storage_path] : undefined;
               return (
@@ -354,7 +388,7 @@ export default function BookPickup() {
                       </Text>
                     )}
                   </View>
-                  {!photo && (
+                  {!photo && canManage && (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Add photo of ${item.title ?? 'this thing'}`}
@@ -379,20 +413,30 @@ export default function BookPickup() {
                 onNo={() => setAsking(false)}
               />
             ) : (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setAsking(true)}
-                style={[styles.secondary, { marginTop: 20 }]}
-              >
-                <Text style={styles.secondaryText}>Cancel this pickup</Text>
-              </Pressable>
+              canManage && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setAsking(true)}
+                  style={[styles.secondary, { marginTop: 20 }]}
+                >
+                  <Text style={styles.secondaryText}>Cancel this pickup</Text>
+                </Pressable>
+              )
             )}
           </>
+        ) : !canManage ? (
+          <Text style={styles.lede}>No pickup is booked. {owner} can book one.</Text>
         ) : (
           <>
             <Text style={styles.lede}>
-              We come to your door on pickup day, label everything and take it to our storage.
+              We come to {owner ? 'the' : 'your'} door on pickup day, label everything and take it
+              to our storage.
             </Text>
+            {owner && (
+              <Text style={[styles.small, { marginTop: 6 }]}>
+                {owner} pays for what you send. The things are theirs.
+              </Text>
+            )}
 
             {sites.length > 1 && (
               <>

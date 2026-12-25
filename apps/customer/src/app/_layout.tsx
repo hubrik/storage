@@ -8,6 +8,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { fontAssets } from '@/lib/fonts';
 import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
+import { TeamsProvider } from '@/lib/teams';
 
 function RootStack() {
   const { loading, session, profile, agreement } = useSession();
@@ -41,6 +42,7 @@ function RootStack() {
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="shop/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="edit-account" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="team" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
       </Stack.Protected>
@@ -74,7 +76,9 @@ function RootLayout() {
   return (
     <SessionProvider>
       <StatusBar style="dark" />
-      <RootStack />
+      <TeamsProvider>
+        <RootStack />
+      </TeamsProvider>
     </SessionProvider>
   );
 }
