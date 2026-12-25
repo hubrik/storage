@@ -30,9 +30,13 @@ In the staff app, **My account** has:
 
 ## Customers
 
-**Back office → Customers** lists everyone who has an account, and how many of their things are here. Search by name, email or phone, and pick a name to see their details, things and latest pickups.
+**Back office → Customers** lists everyone who has an account, and how many of their things are here. Search by name, email or phone, and pick a name to open their page. It has three parts:
 
-Admins can change a customer there:
+- **Details**: name, phone and email addresses.
+- **History**: everything that happened, newest first: scans, pickups, collections and sales. Admins also see bills and payouts.
+- **Stuff**: everything they have with us, with pictures. The number is how many things are here now. Search by name, brand, colour, bin or label code; small spelling mistakes are fine. **Show** also has the things that are not here yet and the ones that are gone.
+
+Admins can change a customer under **Details**:
 
 - **Name and phone.**
 - **Main email**: the one they sign in with. Use it when they lost the old one or it was typed wrong, and make sure you are talking to the right person first, because whoever reads that email can open the account. The old email is told about it, and stays on the account to get copies of bills and notices.

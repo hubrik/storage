@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   changeCustomerEmail,
   getCustomer,
+  listCustomerHistory,
   listCustomers,
+  listCustomerStuff,
   listExtraEmails,
   removeCustomerEmail,
   startCardSetup,
@@ -16,6 +18,54 @@ const stripe = new StripeStandIn();
 describe('customers in the back office', () => {
   beforeAll(() => stripe.start());
   afterAll(() => stripe.stop());
+
+  it('shows all of one customer’s things, and what happened, to staff', async () => {
+    const staff = await signedIn('staff@storage.test');
+    const maya = (await listCustomers(staff, { q: 'maya@storage' })).rows[0]!;
+    const stuff = await listCustomerStuff(staff, maya.id);
+    const { count } = await serviceClient()
+      .from('items')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', maya.id)
+      .is('removed_at', null);
+    expect(stuff).toHaveLength(count!);
+    expect(stuff.some((t) => t.name === 'Board games')).toBe(false);
+
+    const all = await listCustomerHistory(staff, maya, 1, 500);
+    expect(all.events.map((e) => e.kind)).toEqual(
+      expect.arrayContaining(['scan', 'accepted', 'joined']),
+    );
+    // Small pages have the same events, each once.
+    const items = (events: typeof all.events) =>
+      events.flatMap((e) => (e.kind === 'scan' ? e.items.map((i) => i.id) : [e.key]));
+    const seen: string[] = [];
+    for (let page = 1, more = true; more; page++) {
+      const part = await listCustomerHistory(staff, maya, page, 7);
+      seen.push(...items(part.events));
+      more = part.more;
+    }
+    expect(seen).toEqual(items(all.events));
+  });
+
+  it('puts bills in the history for admins only', async () => {
+    const { id } = await newCustomer('Billie');
+    const { error } = await serviceClient().from('statements').insert({
+      customer_id: id,
+      period: '2026-11-01',
+      total_charges: 2500,
+      credit_applied: 0,
+      amount_due: 2500,
+      status: 'due',
+    });
+    expect(error).toBeNull();
+    const kinds = async (who: string) => {
+      const db = await signedIn(who);
+      const customer = (await getCustomer(db, id))!;
+      return (await listCustomerHistory(db, customer)).events.map((e) => e.kind);
+    };
+    expect(await kinds('admin@storage.test')).toContain('bill');
+    expect(await kinds('staff@storage.test')).not.toContain('bill');
+  });
 
   it('lists customers with how many things are here, and never the team', async () => {
     const staff = await signedIn('staff@storage.test');

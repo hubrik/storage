@@ -9,6 +9,8 @@ export * from './sites';
 export * from './site-map';
 export * from './intake';
 export * from './customers';
+export * from './customer-stuff';
+export * from './customer-history';
 export * from './customer';
 export * from './pickups';
 export * from './billing';

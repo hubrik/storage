@@ -11,7 +11,7 @@ function fail(error: { message: string; code?: string; hint?: string | null }): 
 }
 
 /** Things that are at a site now. */
-const HERE: ItemStatus[] = ['stored', 'for_sale', 'sold', 'return_requested', 'ready'];
+export const HERE: ItemStatus[] = ['stored', 'for_sale', 'sold', 'return_requested', 'ready'];
 
 const customerRowSchema = z.object({
   id: z.uuid(),
@@ -69,25 +69,6 @@ export async function getCustomer(db: StorageClient, id: string): Promise<Custom
     .maybeSingle();
   if (error) fail(error);
   return data ? customerRowSchema.parse(data) : null;
-}
-
-const customerPickupSchema = z.object({
-  id: z.uuid(),
-  pickup_date: z.string(),
-  address: z.string(),
-  status: z.enum(['booked', 'collected', 'cancelled']),
-});
-
-/** Their latest pickups, newest first. */
-export async function listCustomerPickups(db: StorageClient, customerId: string, limit = 10) {
-  const { data, error } = await db
-    .from('pickups')
-    .select('id, pickup_date, address, status')
-    .eq('customer_id', customerId)
-    .order('pickup_date', { ascending: false })
-    .limit(limit);
-  if (error) fail(error);
-  return z.array(customerPickupSchema).parse(data);
 }
 
 /** Admins: the customer signs in with this email from now on. The old one stays as an extra. */

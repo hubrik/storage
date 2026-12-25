@@ -478,6 +478,9 @@ Accepted for the pilot, not changed:
 - **An admin can give a customer a new main email without a code,** because it is for someone who cannot read the old one. It goes through `change-main-email`, so the old email is told and stays as an extra one.
 - **An admin can take an extra email off** (`remove_customer_email`), because one that was typed wrong would keep getting someone's bills.
 - **Deleted accounts are not listed.** Their bills and history stay.
+- **A customer's page has three parts: Details, History and Stuff** (Rik, Dec 24 2026). The number on Stuff is the same as in the list of customers: things at a site now. Things not here yet and things that are gone are one choice away.
+- **Search under Stuff works like search in the customer app** (`findThings`), over all of one customer's things, so it finds the same things and forgives the same misspellings.
+- **History is put together from the records we already keep,** with no table of its own. Scans in a row that did the same to several things are one line. Bills and payouts show for admins only, as everywhere else.
 
 ## Moving one thing (December 2026)
 
