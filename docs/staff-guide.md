@@ -52,13 +52,13 @@ Every bin, shelf, floor spot, locker and site has its own page in the back offic
 
 - **Inventory**: click the place in the **Where** column.
 - **Locations**: click the name of the place.
-- **Map**: click the place, then **Open the page of** it.
+- **Locations → Map**: click the place, then **Open the page of** it.
 
 The links at the top of the page go up to the shelf, locker and site it is in.
 
 ## The map
 
-- **Back office → Map** shows a site from above. Click a locker to go inside it, and a bin or floor spot to see what is in it and whose it is. Green is in use, a dashed outline is free.
+- **Back office → Locations → Map** shows a site from above. Click a locker to go inside it, and a bin or floor spot to see what is in it and whose it is. Green is in use, a dashed outline is free.
 - A building with several floors: **Back office → Locations → Edit** the site, and add each floor. Then **Edit** a locker or floor spot to pick its floor. The map shows the floors one above another.
 - **Show on the map**, on a thing's page under Inventory, points out its bin.
 - To make it match the real place: open the site or locker and choose **Arrange**. Type the room's width and depth in feet, say which wall the door is in, then drag things into place. Click one to type its size or turn it. **Save map** keeps it.

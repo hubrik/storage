@@ -30,6 +30,26 @@ test('the map goes from the site to a locker to a bin, and to the thing in it', 
   await expect(page.getByRole('region', { name: 'B-21' })).toBeVisible();
 });
 
+test('the map is in the Locations menu', async ({ page }) => {
+  await page.goto('/admin');
+  const main = page.getByRole('navigation', { name: 'Back office' });
+  const sub = page.getByRole('navigation', { name: 'Locations menu' });
+  await expect(main.getByRole('link', { name: 'Map' })).toHaveCount(0);
+  await expect(sub).toHaveCount(0);
+  await main.getByRole('link', { name: 'Locations' }).click();
+  await expect(sub.getByRole('link', { name: 'Locations' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await sub.getByRole('link', { name: 'Map' }).click();
+  await expect(page).toHaveURL(/\/admin\/map/);
+  await expect(sub.getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
+  await expect(main.getByRole('link', { name: 'Locations' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+});
+
 test('a site gets a floor, and a locker is put on it', async ({ page }) => {
   const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
     auth: { persistSession: false },
