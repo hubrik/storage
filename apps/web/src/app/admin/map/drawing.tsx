@@ -129,7 +129,7 @@ function Shelf({
                 dominantBaseline="central"
                 className={`font-semibold ${selected ? 'fill-white' : 'fill-ink'}`}
               >
-                {place.name}
+                {`${place.name} `}
               </text>
               {bins.length === 0 && (
                 <text
@@ -205,7 +205,8 @@ function Locker({
         className="stroke-white"
       >
         <text x={centre.x} y={centre.y - size * 0.4} fontSize={size} className="fill-ink font-bold">
-          {place.name}
+          {/* The space keeps the words apart when they are read out. */}
+          {`${place.name} `}
         </text>
         <text
           x={centre.x}

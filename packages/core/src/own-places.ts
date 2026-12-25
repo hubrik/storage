@@ -49,7 +49,10 @@ const KIND_ORDER: MapKind[] = ['site', 'floor', 'locker', 'shelf', 'spot', 'bin'
 const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 /** What is in a place, or the whole places themselves: rooms before shelves before bins, by name. */
-export function ownPlacesIn<P extends OwnPlace>(places: readonly P[], parentId: string | null): P[] {
+export function ownPlacesIn<P extends OwnPlace>(
+  places: readonly P[],
+  parentId: string | null,
+): P[] {
   // Someone who sees only one bin of another person gets it without what it is in.
   const top = (p: P) => p.parent_id === null || !places.some((q) => q.id === p.parent_id);
   return places

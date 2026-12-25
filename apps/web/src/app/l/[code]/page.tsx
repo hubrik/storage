@@ -54,12 +54,19 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
         </Shell>
       );
     }
+    if (info.found && info.own_place && info.target_id && info.target_type !== 'item') {
+      redirect(`/places/${info.target_id}`);
+    }
     if (info.found && info.item_id) {
       return (
         <Shell>
           <h1 className="font-display text-3xl font-bold">{info.title ?? 'Your item'}</h1>
           {info.status && <p className="mt-2">{CUSTOMER_STATUS_LABELS[info.status]}</p>}
-          <p className="mt-4 text-muted">Open the STOR.IST app to sell it or bring it home.</p>
+          <p className="mt-4 text-muted">
+            {info.own_place
+              ? 'It is in a place of your own. Open the STOR.IST app to move it or change it.'
+              : 'Open the STOR.IST app to sell it or bring it home.'}
+          </p>
         </Shell>
       );
     }
@@ -72,7 +79,7 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
         {code ? `Label ${code}. ` : ''}It belongs to something kept at STOR.IST.
       </p>
       <p className="mt-4">
-        Found this item? Contact STOR.IST. Team members can{' '}
+        Found this item? Contact STOR.IST. If it is yours, or you are on the team,{' '}
         <Link href={`/sign-in?next=/l/${code ?? ''}`} className="underline">
           sign in
         </Link>{' '}

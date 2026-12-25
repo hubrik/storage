@@ -547,3 +547,20 @@ Rik, Dec 25 2026: more than one person can manage an inventory or a space.
 - **Limits against spam:** ten people on a team and ten invitations an hour. The invitation email uses only the letters of the owner's name, so it cannot carry a link.
 - **People who work for us cannot be on a team,** and leave theirs when they start.
 - **Known limits.** Someone with only some places loses sight of a thing once it is on the collection shelf. Notices go only to the owner. An invited person accepts the storage agreement like any new customer. Saving someone's access drops places that are empty by then.
+
+## Customers' own places (December 2026)
+
+Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are required, and on the website customers can add and edit their locations and the map.
+
+- **The same tables as our own sites.** A place of a customer's is a `locations` row with an `owner_id`, down to its bins, so the map, labels and search work without a second copy. `items.in_own_place` marks the things in them.
+- **Private from the team, admins too.** Restrictive policies hide the places, things and labels, and `private.refuse_team` stops a change from inside a function with more rights. Looking in to help someone, with their permission, is not built.
+- **Switched on for one customer at a time** by an admin, on the customer's page. There is no paid plan yet, so it is free. Switched off, they can look but not change anything.
+- **What needs a label:** each bin and floor spot, and each thing that is not in one. Things in a bin share its label. A bin takes nothing until it has one. A thing outside a bin can be listed first and waits under "Needs a label", so taking photos is not held up.
+- **Customers print their own labels** on the website: 100 at a time, 500 a month. The codes are from the same series as ours, so one scan works everywhere.
+- **Words for customers:** Place, Floor, Room, Shelf, Bin. In the database they stay site, floor, locker, shelf and bin.
+- **Nothing is charged and nothing is for sale.** Things there open no rental, post no intake fee and cannot be sold or brought home. Sending something from home to our storage is a later step.
+- **Names from photos** use the same function as pickups (`list-pickup-photo`), for customers with this on: 200 photos of one thing a day. It follows the same switch in Settings.
+- **The map is drawn on the website** and only shown in the app, because dragging shelves needs a bigger screen.
+- **A room of ours can be handed over** with `private.give_locker(locker, owner, name)`: its shelves, bins, labels and things become the owner's, and the rentals end. It is run by hand in the database, on purpose, and refuses while anything in it is on its way or for sale.
+- **On a team,** a manager with everything can add places in the app. The website shows a team member a place to look at, but only the owner changes it there.
+- **Limits:** five places and 1,000 things for each customer, in `settings`.

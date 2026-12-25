@@ -18,7 +18,7 @@ export async function signInAction(prev: SignInState, form: FormData): Promise<S
   if (prev.step === 'email') {
     const email = emailSchema.safeParse(form.get('email'));
     if (!email.success) return { ...prev, next, error: 'Enter a valid email address.' };
-    // The back office is for invited team members only: never create accounts here.
+    // Accounts are made in the app, or by inviting someone to the team: never here.
     const { error } = await supabase.auth.signInWithOtp({
       email: email.data,
       options: { shouldCreateUser: false },
@@ -49,4 +49,10 @@ export async function signOutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect('/sign-in');
+}
+
+export async function signOutOfPlacesAction() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect('/sign-in?next=/places');
 }

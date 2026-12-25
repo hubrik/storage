@@ -28,6 +28,11 @@ const places = [
   place('home', 'site', null, 'Home'),
   place('cabin', 'site', null, 'Cabin'),
 ];
+const the = (id: string): OwnPlace => {
+  const found = places.find((p) => p.id === id);
+  if (!found) throw new Error(`No ${id}`);
+  return found;
+};
 const names = (all: { place: OwnPlace; allowed: boolean }[]) =>
   all.map((c) => (c.allowed ? c.place.name : `(${c.place.name})`));
 
@@ -37,8 +42,8 @@ describe('own places', () => {
     expect(ownPlacesIn(places, 'shelf').map((p) => p.name)).toEqual(['Bin 2', 'Bin 10']);
   });
   it('shows a shared bin whose room is not shared', () => {
-    expect(ownPlacesIn([places[0]!], null).map((p) => p.name)).toEqual(['Bin 10']);
-    expect(placeLine([places[0]!], 'bin10')).toBe('Bin 10');
+    expect(ownPlacesIn([the('bin10')], null).map((p) => p.name)).toEqual(['Bin 10']);
+    expect(placeLine([the('bin10')], 'bin10')).toBe('Bin 10');
   });
   it('counts everything inside, and says where a place is', () => {
     expect(thingsInside(places, 'home')).toBe(4);
@@ -59,14 +64,14 @@ describe('own places', () => {
     );
   });
   it('offers a shelf other rooms only', () => {
-    expect(names(choicesForPlace(places, places[2]!))).toEqual(['(Home)', 'Den']);
-    expect(names(choicesForPlace(places, places[0]!))).toEqual([
+    expect(names(choicesForPlace(places, the('shelf')))).toEqual(['(Home)', 'Den']);
+    expect(names(choicesForPlace(places, the('bin10')))).toEqual([
       'Cabin',
       'Home',
       'Crawlspace',
       'Den',
     ]);
-    expect(choicesForPlace(places, places[5]!)).toEqual([]);
+    expect(choicesForPlace(places, the('home'))).toEqual([]);
   });
   it('knows what still needs a label', () => {
     expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);

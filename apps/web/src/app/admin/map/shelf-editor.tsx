@@ -1,11 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import type { SiteMapPlace } from '@storage/api';
+import type { ShelfPlan, SiteMapPlace } from '@storage/api';
 import { SHELF_MAX, shelfGrid, type ShelfPlace } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
-import { mapHref } from '@/lib/site-map';
-import { saveShelfPlan } from './actions';
+import { mapHref, type MapHome } from '@/lib/site-map';
 import { binStyle, ShelfFront } from './shelf-front';
 
 const input = 'min-h-10 w-24 rounded-lg border border-line-strong bg-white px-2 text-sm';
@@ -36,7 +35,18 @@ function Count({
 }
 
 /** Say how many levels a shelf has, and put its bins where they are. */
-export function ShelfEditor({ shelf, bins }: { shelf: SiteMapPlace; bins: SiteMapPlace[] }) {
+export function ShelfEditor({
+  shelf,
+  bins,
+  action,
+  home,
+}: {
+  shelf: SiteMapPlace;
+  bins: SiteMapPlace[];
+  /** Saves it, and goes back to the map. */
+  action: (plan: ShelfPlan) => Promise<ActionResult>;
+  home?: MapHome;
+}) {
   const [grid, setGrid] = useState(() =>
     shelfGrid({ levels: shelf.levels ?? 1, slots: shelf.slots ?? Math.max(bins.length, 1) }, bins),
   );
@@ -87,7 +97,7 @@ export function ShelfEditor({ shelf, bins }: { shelf: SiteMapPlace; bins: SiteMa
   const save = () =>
     startSaving(async () => {
       setResult(
-        await saveShelfPlan({
+        await action({
           shelfId: shelf.id,
           levels: grid.levels,
           slots: grid.slots,
@@ -167,7 +177,7 @@ export function ShelfEditor({ shelf, bins }: { shelf: SiteMapPlace; bins: SiteMa
         >
           Save shelf
         </button>
-        <Link href={mapHref(shelf.id)} className="text-sm underline">
+        <Link href={mapHref(shelf.id, false, home)} className="text-sm underline">
           Cancel
         </Link>
         <FormMessage state={result} />

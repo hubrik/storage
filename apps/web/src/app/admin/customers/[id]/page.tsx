@@ -1,14 +1,15 @@
-import { listCustomerTeam, listExtraEmails } from '@storage/api';
-import { DetailsForm, EmailForm, RemoveEmailForm } from '../forms';
+import { listCustomerTeam, listExtraEmails, mayChangeOwnPlaces } from '@storage/api';
+import { DetailsForm, EmailForm, OwnPlacesForm, RemoveEmailForm } from '../forms';
 import { loadCustomer } from './customer';
 
 export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const [extras, team] = await Promise.all([
+  const [extras, team, ownPlaces] = await Promise.all([
     listExtraEmails(supabase, customer.id),
     listCustomerTeam(supabase, customer.id),
+    mayChangeOwnPlaces(supabase, customer.id),
   ]);
   const canEdit = role === 'admin';
 
@@ -67,6 +68,16 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             ))}
           </ul>
         )}
+      </Section>
+
+      <Section id="own-places" title="Their own places">
+        <p className="text-sm text-muted">
+          Lets this customer keep a list of what is in their own garage, basement or anywhere else,
+          in the app and on the website. It is private: nobody on our team can see it, and nothing
+          is charged for it.
+        </p>
+        <p>{ownPlaces ? 'On.' : 'Off.'}</p>
+        {canEdit && <OwnPlacesForm customerId={customer.id} on={ownPlaces} />}
       </Section>
     </div>
   );

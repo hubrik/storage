@@ -122,6 +122,44 @@ export async function makeOwnLabels(db: StorageClient, count: number): Promise<s
   return z.uuid().parse(data);
 }
 
+const placeThingSchema = z.object({
+  id: z.uuid(),
+  title: z.string().nullable(),
+  label_id: z.uuid().nullable(),
+});
+export type PlaceThing = z.infer<typeof placeThingSchema>;
+
+/** What is straight in a place, by name. */
+export async function listThingsIn(db: StorageClient, placeId: string): Promise<PlaceThing[]> {
+  const { data, error } = await db
+    .from('items')
+    .select('id, title, label_id')
+    .eq('location_id', placeId)
+    .eq('in_own_place', true)
+    .order('title');
+  check(error);
+  return z.array(placeThingSchema).parse(data);
+}
+
+const labelSheetSchema = z.object({
+  id: z.uuid(),
+  label_count: z.number().int(),
+  created_at: z.string(),
+});
+export type LabelSheet = z.infer<typeof labelSheetSchema>;
+
+/** The last labels someone made, to print again. */
+export async function listOwnLabelSheets(db: StorageClient, by: string): Promise<LabelSheet[]> {
+  const { data, error } = await db
+    .from('label_batches')
+    .select('id, label_count, created_at')
+    .eq('created_by', by)
+    .order('created_at', { ascending: false })
+    .limit(5);
+  check(error);
+  return z.array(labelSheetSchema).parse(data);
+}
+
 /** Whether places can be added and changed. For someone else's this only says that they are there. */
 export async function mayChangeOwnPlaces(db: StorageClient, ownerId: string): Promise<boolean> {
   const { data, error } = await db

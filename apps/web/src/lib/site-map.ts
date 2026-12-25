@@ -32,7 +32,11 @@ export function usageText(places: readonly SiteMapPlace[], place: SiteMapPlace):
   return [bins, loose].filter(Boolean).join(', ') || 'no bins yet';
 }
 
-export function mapHref(placeId: string, arrange = false): string {
+/** Whose map it is: ours in the back office, or a customer's own places. */
+export type MapHome = 'office' | 'own';
+
+export function mapHref(placeId: string, arrange = false, home: MapHome = 'office'): string {
+  if (home === 'own') return arrange ? `/places/map/${placeId}` : `/places/${placeId}`;
   return `/admin/map?place=${placeId}${arrange ? '&arrange=1' : ''}`;
 }
 

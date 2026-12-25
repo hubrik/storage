@@ -75,6 +75,25 @@ describe('a pickup listed from one photo', () => {
     expect(claude.asked).toHaveLength(0);
   });
 
+  it('names a thing for a customer with places of their own, but not at a pickup', async () => {
+    const own = (pickup: string | null) =>
+      listPickupPhoto(customer.db, {
+        pickupId: pickup,
+        photo: Buffer.from('gear').toString('base64'),
+        width: 1200,
+        height: 1600,
+        listed: [],
+        one: true,
+      });
+    await expect(own(null)).rejects.toThrow('for drivers');
+    await svc.from('profiles').update({ own_places: true }).eq('id', customer.id);
+    claude.answer = { things: [seen('Hammer drill', null)] };
+    expect((await own(null)).things.map((t) => t.title)).toEqual(['Hammer drill']);
+    await expect(own(pickupId)).rejects.toThrow('for drivers');
+    await svc.from('profiles').update({ own_places: false }).eq('id', customer.id);
+    claude.asked.length = 0;
+  });
+
   it('lists each thing, and ties it to the booking', async () => {
     claude.answer = {
       things: [
