@@ -5,10 +5,13 @@ import {
   countStuff,
   filterStuff,
   findThings,
+  formatCents,
   searchable,
   sortStuff,
   STUFF_SORTS,
   stuffFilterCount,
+  totalWorth,
+  worthOf,
   type Searchable,
   type StuffFacts,
 } from '@storage/core';
@@ -56,6 +59,7 @@ function toThing(item: MyItem, categories: Category[]): Thing {
     place: item.location,
     hasPhoto: item.photos.length > 0,
     since: item.created_at,
+    worth: worthOf(item),
     item,
     find: searchable([
       itemName(item),
@@ -83,6 +87,24 @@ function summary(things: Thing[]): string {
     (t) => t.place?.kind === 'shelf' && t.status !== 'ready' && t.status !== 'sold',
   ).length;
   return `${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
+}
+
+/** "Estimated value $1,240", and what that is made of. */
+function Worth({ things }: { things: Thing[] }) {
+  const { cents, priced, waiting } = totalWorth(things);
+  if (priced === 0) return null;
+  return (
+    <View accessible style={styles.worth}>
+      <View style={styles.worthLine}>
+        <Text style={styles.worthLabel}>Estimated value</Text>
+        <Text style={styles.worthTotal}>{formatCents(cents)}</Text>
+      </View>
+      <Text style={styles.small}>
+        What your things might sell for second-hand.
+        {waiting > 0 && ` ${waiting} ${waiting === 1 ? 'thing has' : 'things have'} no price yet.`}
+      </Text>
+    </View>
+  );
 }
 
 const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
@@ -203,6 +225,7 @@ export default function YourStuff() {
             )}
             {things.length > 0 && (
               <>
+                <Worth things={things} />
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -353,6 +376,23 @@ export default function YourStuff() {
 const styles = StyleSheet.create({
   head: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
   small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  worth: {
+    padding: 14,
+    gap: 2,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  worthLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: 12,
+  },
+  worthLabel: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
+  worthTotal: { fontFamily: type.heading, fontSize: 26, color: colors.ink },
   error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
   searchRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   filterButton: {

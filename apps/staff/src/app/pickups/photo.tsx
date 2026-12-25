@@ -81,6 +81,7 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
         size: r.size,
         brand: r.brand,
         model: r.model,
+        estimate: r.estimate,
       })),
     });
     setBusy(false);
@@ -202,6 +203,7 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
                       size: row.size,
                       ...(row.brand ? { brand: row.brand } : {}),
                       ...(row.model ? { model: row.model } : {}),
+                      ...(row.estimate != null ? { estimate: String(row.estimate) } : {}),
                       ...(stop?.things.some((t) => t.id === row.id) ? {} : { isNew: '1' }),
                     },
                   })

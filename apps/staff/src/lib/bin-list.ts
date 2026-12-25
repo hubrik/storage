@@ -1,6 +1,6 @@
 // Things snapped at the unit: check them, then add them all to one bin, shelf or floor spot at once.
 import { listPickupPhoto } from '@storage/api';
-import { splitForBin, type ContainerKind } from '@storage/core';
+import { changeThing, splitForBin, type ContainerKind } from '@storage/core';
 import { useState } from 'react';
 import type { PhotoRow } from '@/components/photo-list-row';
 import { useQueue } from './queue';
@@ -38,7 +38,7 @@ export function useBinList() {
   const { bin, own } = splitForBin(rows);
 
   const change = (id: string, to: Partial<PhotoRow>) =>
-    setRows((have) => have.map((r) => (r.id === id ? { ...r, ...to } : r)));
+    setRows((have) => have.map((r) => (r.id === id ? changeThing(r, to) : r)));
 
   /** Everything ticked that fits goes in, through the queue. Returns how many. */
   function addAll({ code, kind, ownerId, labels }: Into): number {
@@ -55,6 +55,7 @@ export function useBinList() {
         title: row.title.trim(),
         brand: row.brand || undefined,
         model: row.model || undefined,
+        estimate: row.estimate,
         itemLabelCode: labels?.[row.id],
       });
       if (!row.picture) continue;

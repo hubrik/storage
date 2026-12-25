@@ -1,5 +1,5 @@
 // One thing on the list made from a photo: tick it, fix its name, or send it to its own label.
-import { makeText, type ListedThing } from '@storage/core';
+import { formatCents, makeText, type ListedThing } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -83,6 +83,11 @@ export function PhotoListRow({
           </Pressable>
         </View>
       )}
+      {row.estimate != null && (
+        <Text style={[styles.note, styles.worth]}>
+          {`Worth about ${formatCents(row.estimate)} second-hand`}
+        </Text>
+      )}
       {maybe !== '' && (
         <View style={styles.big}>
           <Text style={styles.note}>{`Maybe ${maybe}? This is a guess, so check it.`}</Text>
@@ -161,6 +166,7 @@ const styles = StyleSheet.create({
   big: { gap: 10, paddingLeft: 14, paddingBottom: 12 },
   make: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14 },
   known: { flex: 1 },
+  worth: { paddingLeft: 14, paddingBottom: 12 },
   wrong: { minHeight: touch.staff, minWidth: touch.staff, justifyContent: 'center' },
   wrongText: {
     fontSize: 16,

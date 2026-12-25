@@ -7,6 +7,7 @@ import {
   searchable,
   sortStuff,
   STUFF_SORTS,
+  worthOf,
   type ItemStatus,
   type SameWord,
   type Searchable,
@@ -39,6 +40,7 @@ const extraSchema = z.object({
   brand: z.string().nullable(),
   model: z.string().nullable(),
   color: z.string().nullable(),
+  estimated_value: z.number().int().nullable(),
   photos: z.array(
     z.object({
       storage_path: z.string(),
@@ -79,7 +81,7 @@ export async function listCustomerStuff(
       db
         .from('items')
         .select(
-          'id, category, brand, model, color, photos:item_photos(storage_path, thumb_path, kind, is_main, created_at)',
+          'id, category, brand, model, color, estimated_value, photos:item_photos(storage_path, thumb_path, kind, is_main, created_at)',
         )
         .eq('owner_id', customerId)
         .order('id')
@@ -111,6 +113,10 @@ export async function listCustomerStuff(
           ? { name: row.location_name, kind: row.location_kind ?? '' }
           : null,
         hasPhoto: photo !== undefined,
+        worth: worthOf({
+          list_price: row.list_price,
+          estimated_value: extra?.estimated_value ?? null,
+        }),
         photo: photo ? (photo.thumb_path ?? photo.storage_path) : null,
         find: searchable([
           title,

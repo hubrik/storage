@@ -79,6 +79,7 @@ The links at the top of the page go up to the shelf, locker and site it is in.
       Or tap **Snap each thing instead** and take one photo of each thing, one after another. You do not have to wait between them: the names fill in while you go on. **Take back the last one** removes a bad photo. This gives each thing a better picture, and reads brands better.
    2. Check the list. Tick what you are taking, tap a name to fix it, and type anything it missed. If the list does not come, type it yourself.
       A brand or model it could read is under the name: tap **Wrong** if it is not right. **Maybe** means it is guessing. Tap **Yes** only if you can see it is right; otherwise leave it, and the guess is not saved.
+      **Worth about** is what the AI thinks it would sell for second-hand. The customer sees it in their app. If you change the name or brand, a new price is worked out a few minutes later.
    3. Tap **Pack N things in a bin**, put them all in one bin, and scan the bin's label. For a new bin, stick a blank label on it and scan that: the app makes the bin.
    4. A thing too big for a bin gets its own label: tap **Label it** next to it.
    - More than one bin? Tick what goes in the first bin and pack it. The rest stays on the list: tick what goes in the next bin, and so on. Each can be a new bin, or one that already has this customer's things in it. Tap **Done** when the rest stays behind.
@@ -100,7 +101,7 @@ If the signal drops, keep working. Scans and photos wait in the queue (the numbe
 
 Someone brings more for a bin they already have? Do the same: pick them, scan their bin, add the things, and scan the shelf it goes back on. A bin with another customer's things in it is refused. Each thing pays the fee for a thing.
 
-The customer sees each thing in their app as soon as it is scanned in, with its photo.
+The customer sees each thing in their app as soon as it is scanned in, with its photo. Its estimated value shows too, and all of them are added up at the top of **Your stuff**. Something you typed in by hand gets its price a few minutes later.
 
 ### Photos first, then the place
 

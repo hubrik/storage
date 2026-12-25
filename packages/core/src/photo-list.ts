@@ -64,6 +64,8 @@ export type ListedThing = {
   model?: string;
   /** Recognised, not read. Saved only when the driver says it is right. */
   maybe?: Make;
+  /** What it would sell for second-hand, in cents. A guess, for the thing under this name. */
+  estimate?: number;
   /** Ticked: it goes in the bin. */
   taking: boolean;
   /** Its own photo is still being read. */
@@ -77,6 +79,7 @@ export type NamedThing = {
   model: string | null;
   maybe_brand: string | null;
   maybe_model: string | null;
+  estimate: number | null;
   booked_id: string | null;
 };
 
@@ -101,6 +104,8 @@ export function nameThing<T extends ListedThing>(
           brand: found.brand ?? undefined,
           model: found.model ?? undefined,
           maybe: { brand: found.maybe_brand ?? undefined, model: found.maybe_model ?? undefined },
+          // A name the driver typed may be of something else, so that one is priced later.
+          estimate: t.title.trim() ? undefined : (found.estimate ?? undefined),
           naming: false,
         }
       : t,
@@ -126,6 +131,15 @@ export function assignIds<T extends { booked_id: string | null; sure: boolean }>
       ids.set(i, thing.booked_id);
     });
   return found.map((thing, i) => ({ ...thing, id: ids.get(i) ?? newId() }));
+}
+
+/** A change by a person. The estimate was for what it was before, so the server makes a new one. */
+export function changeThing<T extends ListedThing>(thing: T, to: Partial<T>): T {
+  const renamed =
+    (to.title !== undefined && to.title.trim() !== thing.title.trim()) ||
+    ('brand' in to && to.brand !== thing.brand) ||
+    ('model' in to && to.model !== thing.model);
+  return { ...thing, ...to, ...(renamed ? { estimate: undefined } : {}) };
 }
 
 /** What can go into the bin now, and what is ticked but needs its own label. */

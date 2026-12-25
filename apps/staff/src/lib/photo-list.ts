@@ -1,6 +1,6 @@
 // The list for one pickup, made from photos of everything: ask for it, check it, load the bin.
 import { ActionError, listPickupPhoto, sendQueueOp } from '@storage/api';
-import { assignIds, cropFor, splitForBin } from '@storage/core';
+import { assignIds, changeThing, cropFor, splitForBin } from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import type { PhotoRow } from '@/components/photo-list-row';
@@ -106,6 +106,7 @@ export function usePhotoList(stop: Stop | undefined, only?: string) {
           brand: t.brand ?? undefined,
           model: t.model ?? undefined,
           maybe: { brand: t.maybe_brand ?? undefined, model: t.maybe_model ?? undefined },
+          estimate: t.estimate ?? undefined,
         });
       }
       if (!current()) return;
@@ -122,7 +123,7 @@ export function usePhotoList(stop: Stop | undefined, only?: string) {
   }
 
   const change = (id: string, to: Partial<PhotoRow>) =>
-    setRows((have) => have.map((r) => (r.id === id ? { ...r, ...to } : r)));
+    setRows((have) => have.map((r) => (r.id === id ? changeThing(r, to) : r)));
 
   const tickAll = (taking: boolean) => setRows((have) => have.map((r) => ({ ...r, taking })));
 

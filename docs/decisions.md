@@ -510,3 +510,11 @@ Accepted for the pilot, not changed:
 - **It says what it read and asks first.** Labels come on sheets, so the camera can catch the one beside it, and replacing a label cannot be undone.
 - **The camera picture stays in the browser.** The QR code is read there with `jsqr`, because Safari has no reader of its own.
 - **The same limits as Move and the staff app:** a thing on its way out is left to the pick list, one that is arriving to Receive a pickup, and a shelf needs its own label before a bin is scanned onto it.
+
+## What things are worth (December 2026)
+
+- **Every thing gets an estimated second-hand price as it is added** (Rik, Dec 25 2026). `list-pickup-photo` gives one with the name, staff see it on the list, and it is saved with the thing (`items.estimated_value`).
+- **Things added without a photo are priced from their name** by `estimate-values`, a job that runs when some are waiting: typed by hand, booked by the owner, renamed, or stored before this. It sends names, brands, sizes and condition in batches, never the owner and no photos. A failure is tried six times, further apart each time.
+- **The estimate is not an asking price.** It is kept apart from `list_price`, so nothing looks as if its owner priced it, and buyers never see it. In the back office it shows as "about $45". When the owner chooses **Sell it**, the price starts from the estimate.
+- **The total on Your stuff adds up what is still theirs:** the owner's own price where there is one, else the estimate. Sold and returned things are left out, and it says how many have no price yet.
+- **It uses the switch for lists from photos** (`settings.pickup_photo_lists`). The draft privacy policy says that names are sent.

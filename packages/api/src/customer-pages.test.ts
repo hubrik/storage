@@ -12,6 +12,7 @@ const thing = (id: string, name: string, status: ItemStatus, day: string): Custo
   size: null,
   place: null,
   hasPhoto: false,
+  worth: null,
   photo: null,
   brand: null,
   model: null,

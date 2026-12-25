@@ -17,6 +17,8 @@ export const myItemSchema = z.object({
   size_category: z.enum(['small', 'medium', 'large', 'oversized']).nullable(),
   floor_price: z.number().int().nullable(),
   list_price: z.number().int().nullable(),
+  /** What it would sell for second-hand, in cents, as Claude estimates it. */
+  estimated_value: z.number().int().nullable(),
   /** When staff put it in the shop. For sale without this: they still have to check it. */
   listed_at: z.string().nullable(),
   created_at: z.string(),
@@ -43,7 +45,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, category, brand, model, condition, condition_note, color, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
+  'id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, brand, model, condition, condition_note, color, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
 
 /** The signed-in customer's things. RLS also refuses anyone else's. */
 export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {

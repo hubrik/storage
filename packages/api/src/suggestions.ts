@@ -36,6 +36,8 @@ const pickupListSchema = z.object({
       title: z.string().min(1).max(120),
       ...makeSchema,
       size: z.enum(['small', 'medium', 'large', 'oversized']),
+      /** What it would sell for second-hand, in cents. */
+      estimate: z.number().int().nullable().default(null),
       /** Clearly laid out to be taken. When false, the driver decides. */
       sure: z.boolean(),
       /** The thing on the booking that this is, or is part of. */
