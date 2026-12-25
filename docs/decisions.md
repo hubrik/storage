@@ -488,3 +488,8 @@ Accepted for the pilot, not changed:
 - **The back office offers only bins and spots that are empty or already the owner's,** and says when a move starts a new rental.
 - **On a spot a thing needs its own label,** as `move_item` has always asked. A thing that was added straight to a spot may still share the spot's label.
 - **Things that are sold or waiting to be collected are not moved here.** The pick list and Hand over do that.
+
+## The back office menu (December 2026)
+
+- **The menu is on the left, and slides out on narrow screens** (Rik, Dec 24 2026). Below 1024 px wide, tablets held upright included, there is a Menu button at the top instead, so tables keep their room.
+- **Map is always shown under Locations,** set in a little, so it is one tap away. The second row of links is gone.

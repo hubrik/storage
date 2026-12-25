@@ -92,11 +92,11 @@ test('an admin changes their own name', async ({ page }) => {
   const details = page.getByRole('region', { name: 'Details' });
   await details.getByLabel('Name').fill('Avery Boss');
   await details.getByRole('button', { name: 'Save details' }).click();
-  await expect(page.getByRole('banner').getByText('Avery Boss')).toBeVisible();
+  await expect(page.getByRole('complementary').getByText('Avery Boss')).toBeVisible();
   await expect(page.getByRole('button', { name: /remove/i })).toHaveCount(0);
   await details.getByLabel('Name').fill('Avery Admin');
   await details.getByRole('button', { name: 'Save details' }).click();
-  await expect(page.getByRole('banner').getByText('Avery Admin')).toBeVisible();
+  await expect(page.getByRole('complementary').getByText('Avery Admin')).toBeVisible();
 });
 
 test.describe('as staff', () => {
