@@ -593,6 +593,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -620,6 +621,7 @@ export type Database = {
           floor_price?: number | null;
           height_cm?: number | null;
           id?: string;
+          in_own_place?: boolean;
           label_id?: string | null;
           list_price?: number | null;
           listed_at?: string | null;
@@ -646,6 +648,7 @@ export type Database = {
           floor_price?: number | null;
           height_cm?: number | null;
           id?: string;
+          in_own_place?: boolean;
           label_id?: string | null;
           list_price?: number | null;
           listed_at?: string | null;
@@ -981,10 +984,12 @@ export type Database = {
           map_x: number | null;
           map_y: number | null;
           name: string;
+          owner_id: string | null;
           parent_id: string | null;
           phone: string | null;
           pickup_notice_days: number | null;
           pickup_weekdays: number[];
+          removed_at: string | null;
           shelf_levels: number | null;
           shelf_slots: number | null;
           timezone: string | null;
@@ -1010,10 +1015,12 @@ export type Database = {
           map_x?: number | null;
           map_y?: number | null;
           name: string;
+          owner_id?: string | null;
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
           pickup_weekdays?: number[];
+          removed_at?: string | null;
           shelf_levels?: number | null;
           shelf_slots?: number | null;
           timezone?: string | null;
@@ -1038,10 +1045,12 @@ export type Database = {
           map_x?: number | null;
           map_y?: number | null;
           name?: string;
+          owner_id?: string | null;
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
           pickup_weekdays?: number[];
+          removed_at?: string | null;
           shelf_levels?: number | null;
           shelf_slots?: number | null;
           timezone?: string | null;
@@ -1049,6 +1058,13 @@ export type Database = {
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'locations_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'locations_parent_id_fkey';
             columns: ['parent_id'];
@@ -1617,6 +1633,7 @@ export type Database = {
           id: string;
           intake_fee_waived: boolean;
           onboarded_at: string | null;
+          own_places: boolean;
           payouts_ready: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];
@@ -1636,6 +1653,7 @@ export type Database = {
           id: string;
           intake_fee_waived?: boolean;
           onboarded_at?: string | null;
+          own_places?: boolean;
           payouts_ready?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
@@ -1654,6 +1672,7 @@ export type Database = {
           id?: string;
           intake_fee_waived?: boolean;
           onboarded_at?: string | null;
+          own_places?: boolean;
           payouts_ready?: boolean;
           phone?: string | null;
           role?: Database['public']['Enums']['user_role'];
@@ -1944,6 +1963,8 @@ export type Database = {
           intake_fee_cents: number;
           minimum_price_cents: number;
           oversized_price_cents: number;
+          own_places_max: number;
+          own_things_max: number;
           payment_retry_days: number[];
           payout_minimum_cents: number;
           photo_suggestions: boolean;
@@ -1970,6 +1991,8 @@ export type Database = {
           intake_fee_cents?: number;
           minimum_price_cents?: number;
           oversized_price_cents?: number;
+          own_places_max?: number;
+          own_things_max?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
           photo_suggestions?: boolean;
@@ -1995,6 +2018,8 @@ export type Database = {
           intake_fee_cents?: number;
           minimum_price_cents?: number;
           oversized_price_cents?: number;
+          own_places_max?: number;
+          own_things_max?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
           photo_suggestions?: boolean;
@@ -2741,6 +2766,18 @@ export type Database = {
     Functions: {
       accept_agreement: { Args: { p_version: number }; Returns: string };
       account_deletion_blockers: { Args: Record<PropertyKey, never>; Returns: string[] };
+      add_own_place: {
+        Args: {
+          p_id: string;
+          p_kind: Database['public']['Enums']['location_kind'];
+          p_label_code?: string;
+          p_name: string;
+          p_owner_id?: string;
+          p_parent_id?: string;
+        };
+        Returns: undefined;
+      };
+      add_own_things: { Args: { p_location_id: string; p_things: Json }; Returns: undefined };
       answer_question: {
         Args: { p_answer: string; p_id: string; p_question: string };
         Returns: undefined;
@@ -2895,6 +2932,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3207,6 +3245,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3248,6 +3287,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3342,6 +3382,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3410,6 +3451,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3455,6 +3497,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3475,6 +3518,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      label_own: {
+        Args: {
+          p_code: string;
+          p_target_id: string;
+          p_target_type: Database['public']['Enums']['label_target'];
+        };
+        Returns: undefined;
+      };
       list_item: {
         Args: { p_item_id: string };
         Returns: {
@@ -3490,6 +3541,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3598,6 +3650,7 @@ export type Database = {
       log_customer_found: { Args: { p_actor: string; p_customer: string }; Returns: undefined };
       log_customer_opened: { Args: { p_customer_id: string }; Returns: undefined };
       lookup_label: { Args: { p_code: string }; Returns: Json };
+      make_own_labels: { Args: { p_count: number }; Returns: string };
       mark_listing_photo: {
         Args: { p_photo_id: string; p_published: boolean };
         Returns: undefined;
@@ -3638,6 +3691,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3658,6 +3712,8 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      move_own_place: { Args: { p_id: string; p_to_id: string }; Returns: undefined };
+      move_own_thing: { Args: { p_item_id: string; p_location_id: string }; Returns: undefined };
       my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
       my_spaces: {
         Args: Record<PropertyKey, never>;
@@ -3678,6 +3734,17 @@ export type Database = {
           name: string;
           role: Database['public']['Enums']['team_role'];
           space_ids: string[];
+        }[];
+      };
+      own_places: {
+        Args: { p_owner_id?: string };
+        Returns: {
+          id: string;
+          kind: Database['public']['Enums']['location_kind'];
+          label: string;
+          name: string;
+          parent_id: string;
+          things: number;
         }[];
       };
       payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -3740,6 +3807,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3775,6 +3843,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3811,6 +3880,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4046,9 +4116,12 @@ export type Database = {
         Returns: undefined;
       };
       remove_email: { Args: { p_email: string }; Returns: undefined };
+      remove_own_place: { Args: { p_id: string }; Returns: undefined };
+      remove_own_thing: { Args: { p_item_id: string }; Returns: undefined };
       remove_pickup_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
       remove_staff: { Args: { p_profile_id: string }; Returns: undefined };
       remove_team_member: { Args: { p_id: string }; Returns: undefined };
+      rename_own_place: { Args: { p_id: string; p_name: string }; Returns: undefined };
       rename_pickup_thing: {
         Args: { p_item_id: string; p_pickup_id: string; p_title: string };
         Returns: undefined;
@@ -4150,6 +4223,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4210,6 +4284,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4261,6 +4336,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4336,6 +4412,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_own_places: { Args: { p_customer_id: string; p_on: boolean }; Returns: undefined };
       set_payout_account: {
         Args: { p_account_id: string; p_customer_id: string; p_ready: boolean };
         Returns: undefined;
@@ -4381,6 +4458,7 @@ export type Database = {
           id: string;
           intake_fee_waived: boolean;
           onboarded_at: string | null;
+          own_places: boolean;
           payouts_ready: boolean;
           phone: string | null;
           role: Database['public']['Enums']['user_role'];
@@ -4489,6 +4567,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4524,6 +4603,7 @@ export type Database = {
           floor_price: number | null;
           height_cm: number | null;
           id: string;
+          in_own_place: boolean;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
