@@ -1,6 +1,8 @@
 import { execSync } from 'node:child_process';
-import { expect, test } from '@playwright/test';
-import { createStorageClient } from '@storage/api';
+import { expect, test, type Page } from '@playwright/test';
+import { bindLabel, createStorageClient } from '@storage/api';
+import { toDataURL } from 'qrcode';
+import { labelUrl } from '../src/lib/labels/pdf';
 import { STAFF_STATE } from './auth';
 
 const status = JSON.parse(
@@ -8,7 +10,35 @@ const status = JSON.parse(
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   }),
-) as { API_URL: string; SECRET_KEY: string };
+) as { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
+
+/** Gives every page a camera that shows the QR code last given to showCamera. */
+async function fakeCamera(page: Page) {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 480;
+      const context = canvas.getContext('2d')!;
+      const picture = new Image();
+      picture.src = sessionStorage.getItem('camera') ?? '';
+      await picture.decode();
+      const draw = () => {
+        context.fillStyle = 'white';
+        context.fillRect(0, 0, 640, 480);
+        context.drawImage(picture, 200, 120, 240, 240);
+      };
+      draw();
+      setInterval(draw, 50);
+      return canvas.captureStream(20);
+    };
+  });
+}
+
+async function showCamera(page: Page, code: string) {
+  const picture = await toDataURL(labelUrl('https://stor.ist', code), { width: 240 });
+  await page.evaluate((url) => sessionStorage.setItem('camera', url), picture);
+}
 
 test.describe('back office inventory', () => {
   test.use({ storageState: STAFF_STATE });
@@ -133,7 +163,10 @@ test.describe('back office inventory', () => {
     await expect(page.getByText(`T${suffix}-2`, { exact: true })).toBeVisible();
   });
 
-  test('a printed label is attached to a bin, then replaced', async ({ page }) => {
+  test('at a location: attach and replace a label, move a thing in, move a bin', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
     const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
       auth: { persistSession: false },
     });
@@ -142,10 +175,22 @@ test.describe('back office inventory', () => {
       .select('code')
       .is('target_id', null)
       .is('retired_at', null)
-      .limit(2);
-    const [first, second] = blanks!.map((l) => l.code);
+      .limit(3);
+    const [first, second, third] = blanks!.map((l) => l.code);
+    // Seeded things share their bin's label, so give one its own.
+    const staff = createStorageClient(status.API_URL, status.PUBLISHABLE_KEY, {
+      auth: { persistSession: false },
+    });
+    await staff.auth.signInWithPassword({ email: 'staff@storage.test', password: 'password123' });
+    const { data: thing } = await db
+      .from('items')
+      .select('id, title, location:locations!inner(id, name)')
+      .eq('title', 'Board games')
+      .single();
+    await bindLabel(staff, third!, 'item', thing!.id);
+    await fakeCamera(page);
     const bin = `L${String(Date.now()).slice(-6)}`;
-    await page.getByRole('link', { name: 'Locations' }).click();
+    await page.goto('/admin/locations');
     await page.getByText('Edit B1', { exact: true }).click();
     const edit = page.locator('details[open]');
     await edit.getByLabel('Name', { exact: true }).last().fill(bin);
@@ -153,27 +198,75 @@ test.describe('back office inventory', () => {
     await expect(edit.getByText(`Added ${bin}.`)).toBeVisible();
     await page.getByText('Edit B1', { exact: true }).click();
 
+    // On the list. A wrong code stays to be corrected, and a blank label is asked about first.
     const row = page.getByRole('listitem').filter({ hasText: bin }).last();
-    await row.getByLabel(`Attach label for ${bin}`).click();
-    const code = row.getByLabel('Code on the label');
-    await code.fill('ABC');
-    await row.getByRole('button', { name: 'Attach label' }).click();
+    await row.getByLabel(`Scan a QR code for ${bin}`).click();
+    const typed = row.getByLabel('Or type the code under it');
+    await typed.fill('ABC');
+    await row.getByRole('button', { name: 'Check' }).click();
     await expect(row.getByText('Type the 8 letters and numbers')).toBeVisible();
-    await expect(code).toHaveValue('ABC');
-    // As it is printed: in two groups.
-    await code.fill(`${first!.slice(0, 4)} ${first!.slice(4)}`.toLowerCase());
+    await expect(typed).toHaveValue('ABC');
+    await showCamera(page, first!);
+    await row.getByRole('button', { name: 'Open the camera' }).click();
+    await expect(row.getByText(`${first} is a blank label. Put it on bin ${bin}?`)).toBeVisible();
     await row.getByRole('button', { name: 'Attach label' }).click();
     await expect(row.getByText(`Attached ${first}.`)).toBeVisible();
     await expect(row.getByRole('link', { name: first })).toBeVisible();
+    // As it is printed, in two groups.
+    await typed.fill(`${second!.slice(0, 4)} ${second!.slice(4)}`.toLowerCase());
+    await row.getByRole('button', { name: 'Check' }).click();
+    await row.getByRole('button', { name: 'Replace the label' }).click();
+    await expect(row.getByRole('link', { name: second })).toBeVisible();
+    await typed.fill(first!);
+    await row.getByRole('button', { name: 'Check' }).click();
+    await expect(row.getByRole('alert')).toContainText('no longer works');
 
-    // As a handheld scanner types it: the whole address.
-    await code.fill(`https://stor.ist/l/${second}`);
-    await row.getByRole('button', { name: 'Replace label' }).click();
-    await expect(row.getByRole('link', { name: second })).toBeVisible();
-    await code.fill(first!);
-    await row.getByRole('button', { name: 'Replace label' }).click();
-    await expect(row.getByRole('alert')).toBeVisible();
-    await expect(row.getByRole('link', { name: second })).toBeVisible();
+    // On the bin's own page: scan a thing into it, then back where it was.
+    const move = async (to: string, code: string) => {
+      await showCamera(page, code);
+      await page.getByLabel(`Scan a QR code for ${to}`).click();
+      await page.getByRole('button', { name: 'Open the camera' }).click();
+      await expect(page.getByRole('button', { name: 'Move it here' })).toBeVisible();
+      await page.getByRole('button', { name: 'Move it here' }).click();
+    };
+    await row.getByRole('link', { name: bin, exact: true }).click();
+    await expect(page.getByRole('heading', { name: bin })).toBeVisible();
+    await move(bin, third!);
+    await expect(page.getByText(`Moved ${thing!.title} to bin ${bin}.`)).toBeVisible();
+    await expect(page.getByRole('heading', { name: '1 item' })).toBeVisible();
+    await page.goto(`/admin/locations/${thing!.location.id}`);
+    await move(thing!.location.name, third!);
+    await expect(page.getByText(`Moved ${thing!.title} to bin`)).toBeVisible();
+
+    await db.from('items').update({ label_id: null }).eq('id', thing!.id);
+
+    // A bin goes onto another shelf, and not into a bin.
+    const { data: shelf } = await db
+      .from('locations')
+      .select('id')
+      .eq('kind', 'shelf')
+      .eq('name', 'B2')
+      .single();
+    await page.goto(`/admin/locations/${shelf!.id}`);
+    await move('B2', second!);
+    await expect(page.getByText(`Moved Bin ${bin} to shelf B2.`)).toBeVisible();
+    await expect(page.getByRole('link', { name: bin, exact: true })).toBeVisible();
+    await page.goto(`/admin/locations/${thing!.location.id}`);
+    await page.getByLabel(`Scan a QR code for ${thing!.location.name}`).click();
+    await page.getByLabel('Or type the code under it').fill(second!);
+    await page.getByRole('button', { name: 'Check' }).click();
+    await expect(page.getByText('goes on a shelf, not in a bin.')).toBeVisible();
+  });
+
+  test('without a camera, it says to type the code', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () =>
+        Promise.reject(new DOMException('no', 'NotAllowedError'));
+    });
+    await page.goto('/admin/locations');
+    await page.getByLabel('Scan a QR code for B1', { exact: true }).click();
+    await page.getByRole('button', { name: 'Open the camera' }).click();
+    await expect(page.getByText('The camera is blocked.')).toBeVisible();
   });
 
   test('a region can be added with nothing above it, then a site inside it', async ({ page }) => {

@@ -47,8 +47,8 @@ Admins can change a customer under **Details**:
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
 - A label is blank until it is first scanned. The first scan ties it to a bin, a shelf, a floor spot or a thing. After that it never changes.
 - Any phone camera can scan a label. Staff see where it is; the owner sees their thing; anyone else sees a short note about STOR.IST.
-- To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top. Or on a laptop: **Back office → Locations → Attach a label** next to the place, and type the code printed under the QR code.
-- A damaged label on a bin, shelf or spot: do the same (in the back office it says **Replace label**). The new label replaces the old one.
+- To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top. Or in the back office: **Locations → Attach a label** next to the place, then **Open the camera** and scan the label, or type the code printed under it.
+- A damaged label on a bin, shelf or spot: do the same (in the back office it says **Scan a QR code**). The new label replaces the old one.
 
 ## What is in a place
 
@@ -59,6 +59,8 @@ Every bin, shelf, floor spot, locker and site has its own page in the back offic
 - **Locations → Map**: click the place, then **Open the page of** it.
 
 The links at the top of the page go up to the shelf, locker and site it is in.
+
+**Scan a QR code** on the page of a bin, spot or shelf (it says **Attach a label** until it has one) opens the camera, on a phone or a laptop. Scan a thing to move it into that bin or spot, or a bin to move it onto that shelf. It says what it read and asks before it moves anything.
 
 ## The map
 

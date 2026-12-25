@@ -493,3 +493,10 @@ Accepted for the pilot, not changed:
 
 - **The menu is on the left, and slides out on narrow screens** (Rik, Dec 24 2026). Below 1024 px wide, tablets held upright included, there is a Menu button at the top instead, so tables keep their room.
 - **Map is always shown under Locations,** set in a little, so it is one tap away. The second row of links is gone.
+
+## Scanning in the back office (December 2026)
+
+- **One scan at a place does what the label calls for** (Rik, Dec 24 2026): a blank label is attached to the place, a thing moves into the bin or spot, a bin moves onto the shelf.
+- **It says what it read and asks first.** Labels come on sheets, so the camera can catch the one beside it, and replacing a label cannot be undone.
+- **The camera picture stays in the browser.** The QR code is read there with `jsqr`, because Safari has no reader of its own.
+- **The same limits as Move and the staff app:** a thing on its way out is left to the pick list, one that is arriving to Receive a pickup, and a shelf needs its own label before a bin is scanned onto it.
