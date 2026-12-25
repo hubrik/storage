@@ -1,0 +1,96 @@
+// Places of their own: home, garage, cabin. What is in them is private.
+import { ownPlacesIn } from '@storage/core';
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { AddPlace } from '@/components/add-place';
+import { BackScreen } from '@/components/back-screen';
+import { LinkRow } from '@/components/link-row';
+import { Body, Button } from '@/components/primitives';
+import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { firstName } from '@/lib/teams';
+
+export default function PlacesScreen() {
+  const own = useOwnPlaces();
+  const { places, owner, canPlaces, unlabelled } = own;
+  const [adding, setAdding] = useState(false);
+  const waiting = unlabelled.places.length + unlabelled.things.length;
+
+  return (
+    <BackScreen
+      title={owner ? `${firstName(owner)}’s own places` : 'Your own places'}
+      detail={
+        owner
+          ? undefined
+          : 'Keep a list of what is in your garage, basement or anywhere else. Only you and your team see it.'
+      }
+      loading={own.loading}
+      problem={own.problem}
+      onReload={own.reload}
+    >
+      {!canPlaces && !owner && places.length > 0 && (
+        <Body muted>You can look at everything here, but not change it now.</Body>
+      )}
+      {places.length > 0 && (
+        <LinkRow
+          icon="scan"
+          label="Scan a label"
+          detail="See what is in a bin, or use a blank label"
+          onPress={() => router.push('/places/scan')}
+        />
+      )}
+      {waiting > 0 && (
+        <LinkRow
+          icon="list"
+          label="Needs a label"
+          mark={`${waiting} to do`}
+          onPress={() => router.push('/places/needs-label')}
+        />
+      )}
+      {ownPlacesIn(places, null).map((p) => (
+        <LinkRow
+          key={p.id}
+          icon="home"
+          label={p.name}
+          detail={placeDetail(places, p)}
+          onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}
+        />
+      ))}
+      {places.length === 0 && !adding && (
+        <Body>
+          Start with a place, such as Home. Then add its rooms, shelves and bins, and take a photo
+          of each thing.
+        </Body>
+      )}
+      {canPlaces &&
+        (adding ? (
+          <AddPlace
+            kind="site"
+            parent={null}
+            places={places}
+            ownerId={own.ownerId}
+            onCancel={() => setAdding(false)}
+            onAdded={(id) => {
+              setAdding(false);
+              router.push({ pathname: '/places/[id]', params: { id } });
+            }}
+          />
+        ) : (
+          <Button label="Add a place" onPress={() => setAdding(true)} />
+        ))}
+      {canPlaces && !owner && !adding && (
+        <>
+          <Button
+            label="Print labels"
+            variant="secondary"
+            onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/labels`)}
+          />
+          <Body muted>
+            Every bin needs a label, and so does a thing that is not in one. Print a sheet of them
+            on the website, with the same email. You can draw a map of each place there too.
+          </Body>
+        </>
+      )}
+    </BackScreen>
+  );
+}

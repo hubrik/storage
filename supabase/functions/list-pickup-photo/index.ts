@@ -1,6 +1,7 @@
-// Lists what is in one photo taken at a customer's door or at the unit, so staff check a list instead of
-// labelling and typing each thing. Nothing is saved here. What leaves: the photo, the names of
-// things on the booking, and names already listed. Never the customer's name or address.
+// Lists what is in one photo taken at a customer's door, at the unit, or by a customer in a place of
+// their own, so they check a list instead of labelling and typing each thing. Nothing is saved here.
+// What leaves: the photo, the names of things on the booking, and names already listed. Never the
+// customer's name or address.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { z } from 'npm:zod@4';
@@ -13,10 +14,13 @@ import { readWorth, WORTH_RULES, worthField } from '../_shared/worth.ts';
 const PER_DAY = 150;
 // One photo for each thing takes many more of them, and each costs far less.
 const PER_DAY_EACH = 600;
+// Customers, at home.
+const PER_DAY_OWN = 40;
+const PER_DAY_EACH_OWN = 200;
 const MAX_THINGS = 80;
 
 const bodySchema = z.object({
-  // Null at the unit, where staff add things to a bin without a pickup.
+  // Null without a pickup: staff at the unit, or a customer in a place of their own.
   pickup_id: z.uuid().nullable(),
   // About 6 MB of photo. The app sends around 1 MB.
   photo: z.string().min(1).max(8_000_000),
@@ -107,7 +111,6 @@ serve('list-pickup-photo', async (req) => {
   const db = adminClient();
   const caller = await getCaller(req, db);
   if (!caller) return errorResponse('Sign in first', 401);
-  if (caller.role === 'customer') return errorResponse('This is for drivers', 403);
   const body = bodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return errorResponse('That photo cannot be used. Take it again.', 400);
 
@@ -116,6 +119,13 @@ serve('list-pickup-photo', async (req) => {
   if (!settings.data.pickup_photo_lists)
     return errorResponse('Lists from photos are switched off.', 403);
 
+  const own = caller.role === 'customer';
+  if (own) {
+    // Only for things in a place of their own: at a pickup the driver makes the list.
+    const has = await db.rpc('has_own_places', { p_person_id: caller.id });
+    if (has.error) throw new Error(has.error.message);
+    if (body.data.pickup_id || !has.data) return errorResponse('This is for drivers', 403);
+  }
   if (!body.data.pickup_id && caller.role === 'driver')
     return errorResponse('This is for staff at the unit', 403);
   const pickup = body.data.pickup_id ? await openPickup(db, body.data.pickup_id, caller) : null;
@@ -125,7 +135,7 @@ serve('list-pickup-photo', async (req) => {
   // Each list costs money. If the count fails, stop rather than spend without a limit.
   const limited = await db.rpc('hit_rate_limit', {
     p_key: `list-pickup-photo${one ? '-one' : ''}:${caller.id}`,
-    p_max: one ? PER_DAY_EACH : PER_DAY,
+    p_max: own ? (one ? PER_DAY_EACH_OWN : PER_DAY_OWN) : one ? PER_DAY_EACH : PER_DAY,
     p_seconds: 86_400,
   });
   if (limited.error) throw new Error(limited.error.message);

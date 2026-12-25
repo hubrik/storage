@@ -53,9 +53,17 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Pick photos of your things to help them sell.",
-          "cameraPermission": "Take photos of your things to help them sell.",
+          "photosPermission": "Pick photos of your things, to list them and help them sell.",
+          "cameraPermission": "Take photos of your things and scan the labels on them.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take photos of your things and scan the labels on them.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       "@sentry/react-native"

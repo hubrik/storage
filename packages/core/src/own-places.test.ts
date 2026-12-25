@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import {
+  choicesForPlace,
+  choicesForThing,
+  nextName,
+  ownPlacesIn,
+  placeLine,
+  placeNeedsLabel,
+  thingNeedsLabel,
+  thingsInside,
+  type OwnPlace,
+} from './own-places';
+
+const place = (
+  id: string,
+  kind: OwnPlace['kind'],
+  parent_id: string | null,
+  name: string,
+  more: Partial<OwnPlace> = {},
+): OwnPlace => ({ id, kind, parent_id, name, label: null, things: 0, ...more });
+
+const places = [
+  place('bin10', 'bin', 'shelf', 'Bin 10', { label: 'PKAAAAAA', things: 3 }),
+  place('bin2', 'bin', 'shelf', 'Bin 2'),
+  place('shelf', 'shelf', 'crawl', 'Left shelf', { things: 1 }),
+  place('crawl', 'locker', 'home', 'Crawlspace'),
+  place('den', 'locker', 'home', 'Den'),
+  place('home', 'site', null, 'Home'),
+  place('cabin', 'site', null, 'Cabin'),
+];
+const the = (id: string): OwnPlace => {
+  const found = places.find((p) => p.id === id);
+  if (!found) throw new Error(`No ${id}`);
+  return found;
+};
+const names = (all: { place: OwnPlace; allowed: boolean }[]) =>
+  all.map((c) => (c.allowed ? c.place.name : `(${c.place.name})`));
+
+describe('own places', () => {
+  it('lists what is in a place, by kind and then by name', () => {
+    expect(ownPlacesIn(places, null).map((p) => p.name)).toEqual(['Cabin', 'Home']);
+    expect(ownPlacesIn(places, 'shelf').map((p) => p.name)).toEqual(['Bin 2', 'Bin 10']);
+  });
+  it('shows a shared bin whose room is not shared', () => {
+    expect(ownPlacesIn([the('bin10')], null).map((p) => p.name)).toEqual(['Bin 10']);
+    expect(placeLine([the('bin10')], 'bin10')).toBe('Bin 10');
+  });
+  it('counts everything inside, and says where a place is', () => {
+    expect(thingsInside(places, 'home')).toBe(4);
+    expect(placeLine(places, 'bin10')).toBe('Bin 10, Left shelf, Crawlspace, Home');
+    expect(placeLine(places, null)).toBe('');
+  });
+  it('offers a thing every place but its own, and no bin when it is too big', () => {
+    expect(names(choicesForThing(places, { location_id: 'bin2', oversized: false }))).toEqual([
+      'Cabin',
+      'Home',
+      'Crawlspace',
+      'Left shelf',
+      'Bin 10',
+      'Den',
+    ]);
+    expect(names(choicesForThing(places, { location_id: null, oversized: true }))).not.toContain(
+      'Bin 2',
+    );
+  });
+  it('offers a shelf other rooms only', () => {
+    expect(names(choicesForPlace(places, the('shelf')))).toEqual(['(Home)', 'Den']);
+    expect(names(choicesForPlace(places, the('bin10')))).toEqual([
+      'Cabin',
+      'Home',
+      'Crawlspace',
+      'Den',
+    ]);
+    expect(choicesForPlace(places, the('home'))).toEqual([]);
+  });
+  it('knows what still needs a label', () => {
+    expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);
+    const thing = (kind: string, label_id: string | null = null, in_own_place = true) =>
+      thingNeedsLabel({ label_id, in_own_place, location: { kind } });
+    expect(thing('locker')).toBe(true);
+    expect(thing('locker', 'x')).toBe(false);
+    expect(thing('bin')).toBe(false);
+    expect(thing('shelf', null, false)).toBe(false);
+  });
+  it('counts on from the highest number', () => {
+    expect(nextName(places, 'bin')).toBe('Bin 11');
+    expect(nextName(places, 'shelf')).toBe('Shelf 1');
+  });
+});

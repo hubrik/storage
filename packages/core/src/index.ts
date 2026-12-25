@@ -15,3 +15,4 @@ export * from './staff';
 export * from './pickup-choices';
 export * from './sign-in-code';
 export * from './site-map';
+export * from './own-places';

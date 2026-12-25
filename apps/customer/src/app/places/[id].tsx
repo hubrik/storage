@@ -1,0 +1,247 @@
+// One place of their own: what is in it, and adding to it.
+import { moveOwnPlace, placeNameSchema, removeOwnPlace, renameOwnPlace } from '@storage/api';
+import {
+  CAN_ADD,
+  choicesForPlace,
+  ownPlacesIn,
+  PLACE_KIND,
+  placeLine,
+  placeNeedsLabel,
+  thingNeedsLabel,
+  type MapKind,
+} from '@storage/core';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { AddPlace } from '@/components/add-place';
+import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
+import { Confirm } from '@/components/confirm';
+import { LinkRow } from '@/components/link-row';
+import { PlaceChoices } from '@/components/place-choices';
+import { Body, Button, Field, Outcome } from '@/components/primitives';
+import { labelKind, placeDetail, useOwnPlaces } from '@/lib/own-places';
+import { plainError } from '@/lib/plain-error';
+import { itemName } from '@/lib/stuff';
+import { supabase } from '@/lib/supabase';
+
+type Open = { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move' | 'remove' };
+
+export default function PlaceScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const own = useOwnPlaces();
+  const { places, things, canPlaces, canThings } = own;
+  const [open, setOpen] = useState<Open>();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ text: string; ok?: boolean }>();
+
+  const place = places.find((p) => p.id === id);
+  if (!place)
+    return (
+      <BackScreen
+        title={own.loading ? '' : 'This place is gone'}
+        loading={own.loading}
+        problem={own.problem}
+        onReload={own.reload}
+      />
+    );
+
+  const word = PLACE_KIND[place.kind].toLowerCase();
+  const inside = ownPlacesIn(places, place.id);
+  const here = things.filter((t) => t.location?.id === place.id);
+  const kind = labelKind(place.kind);
+  const needsLabel = placeNeedsLabel(place);
+  const above = placeLine(places, place.parent_id);
+
+  function start(next: Open | undefined) {
+    setResult(undefined);
+    setOpen(next);
+  }
+
+  async function run(action: () => Promise<void>, done: string | (() => void)) {
+    setBusy(true);
+    setResult(undefined);
+    try {
+      await action();
+      setOpen(undefined);
+      if (typeof done === 'function') return done();
+      await own.reload();
+      setResult({ text: done, ok: true });
+    } catch (e) {
+      setResult({ text: plainError(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const scanLabel = () =>
+    kind &&
+    router.push({
+      pathname: '/places/scan',
+      params: { kind, target: place.id, name: place.name },
+    });
+
+  return (
+    <BackScreen
+      title={place.name}
+      detail={[above && `In ${above}`, placeDetail(places, place)].filter(Boolean).join(' · ')}
+      onReload={own.reload}
+    >
+      {result && <Outcome text={result.text} ok={result.ok} />}
+
+      {needsLabel && (
+        <>
+          <Body>
+            This {word} has no label yet. Everything in it is found by that label, so put one on
+            before you add things.
+          </Body>
+          {canPlaces && <Button label="Put a label on it" onPress={scanLabel} />}
+        </>
+      )}
+      {canThings && !needsLabel && open?.what !== 'add' && (
+        <Button
+          label="Add things"
+          onPress={() => router.push({ pathname: '/places/add-things', params: { id: place.id } })}
+        />
+      )}
+      {['site', 'floor', 'locker'].includes(place.kind) && inside.length > 0 && (
+        <LinkRow
+          icon="map"
+          label="Map"
+          onPress={() => router.push({ pathname: '/places/map', params: { id: place.id } })}
+        />
+      )}
+
+      {inside.map((p) => (
+        <LinkRow
+          key={p.id}
+          label={p.name}
+          detail={placeDetail(places, p, PLACE_KIND[p.kind])}
+          mark={placeNeedsLabel(p) ? 'Needs a label' : undefined}
+          onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}
+        />
+      ))}
+      {canPlaces &&
+        (open?.what === 'add' ? (
+          <AddPlace
+            key={open.kind}
+            kind={open.kind}
+            parent={place}
+            places={places}
+            onCancel={() => start(undefined)}
+            onAdded={(_, added) => void run(async () => undefined, `${added} is added.`)}
+          />
+        ) : (
+          CAN_ADD[place.kind].map((k) => (
+            <Button
+              key={k}
+              label={`Add a ${PLACE_KIND[k].toLowerCase()}`}
+              variant="secondary"
+              onPress={() => start({ what: 'add', kind: k })}
+            />
+          ))
+        ))}
+
+      {here.length > 0 && (
+        <>
+          <SectionTitle>
+            {inside.length > 0 || CAN_ADD[place.kind].length > 0
+              ? `Things in no bin (${here.length})`
+              : `In it (${here.length})`}
+          </SectionTitle>
+          {here.map((t) => (
+            <LinkRow
+              key={t.id}
+              photo={own.photoOf(t)}
+              label={itemName(t)}
+              mark={thingNeedsLabel(t) ? 'Needs a label' : undefined}
+              onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
+            />
+          ))}
+        </>
+      )}
+      {inside.length + here.length === 0 && !needsLabel && <Body muted>Nothing in it yet.</Body>}
+
+      {canPlaces && !open && (
+        <Button
+          label="Change or remove"
+          variant="secondary"
+          onPress={() => start({ what: 'change' })}
+        />
+      )}
+      {open?.what === 'change' && (
+        <>
+          <Button
+            label="Rename it"
+            variant="secondary"
+            onPress={() => {
+              setName(place.name);
+              start({ what: 'rename' });
+            }}
+          />
+          {place.kind !== 'site' && (
+            <Button label="Move it" variant="secondary" onPress={() => start({ what: 'move' })} />
+          )}
+          {kind && !needsLabel && (
+            <Button
+              label={place.label ? 'Give it another label' : 'Put a label on it'}
+              variant="secondary"
+              onPress={scanLabel}
+            />
+          )}
+          <Button label="Remove it" variant="secondary" onPress={() => start({ what: 'remove' })} />
+          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
+        </>
+      )}
+      {open?.what === 'rename' && (
+        <>
+          <Field label="New name" value={name} onChangeText={setName} maxLength={60} autoFocus />
+          <Button
+            label="Save the name"
+            busy={busy}
+            onPress={() => {
+              const next = placeNameSchema.safeParse(name);
+              if (!next.success) return setResult({ text: next.error.issues[0]!.message });
+              void run(
+                () => renameOwnPlace(supabase, place.id, next.data),
+                `It is called ${next.data} now.`,
+              );
+            }}
+          />
+          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
+        </>
+      )}
+      {open?.what === 'move' && (
+        <>
+          <SectionTitle>{`Where does ${place.name} go?`}</SectionTitle>
+          <PlaceChoices
+            choices={choicesForPlace(places, place)}
+            onPick={(to) =>
+              void run(
+                () => moveOwnPlace(supabase, place.id, to.id),
+                `${place.name} is in ${to.name} now, with everything in it.`,
+              )
+            }
+          />
+          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
+        </>
+      )}
+      {open?.what === 'remove' && (
+        <Confirm
+          question={`Remove ${place.name}?`}
+          detail={
+            inside.length > 0
+              ? 'The empty places in it go too, and their labels stop working.'
+              : kind
+                ? 'Its label stops working.'
+                : undefined
+          }
+          yes="Yes, remove it"
+          no="Keep it"
+          busy={busy}
+          onYes={() => void run(() => removeOwnPlace(supabase, place.id), goBack)}
+          onNo={() => start(undefined)}
+        />
+      )}
+    </BackScreen>
+  );
+}

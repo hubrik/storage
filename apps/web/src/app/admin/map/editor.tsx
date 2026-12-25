@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
-import type { SiteMapPlace } from '@storage/api';
+import type { MapPlan, SiteMapPlace } from '@storage/api';
 import {
   DEFAULT_SIZE,
   feetToInches,
@@ -16,8 +16,7 @@ import {
   type Size,
 } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
-import { mapHref, onPlan, roomLayout } from '@/lib/site-map';
-import { savePlan } from './actions';
+import { mapHref, onPlan, roomLayout, type MapHome } from '@/lib/site-map';
 import { Piece, SHEET, viewBox, Walls } from './drawing';
 
 const input = 'min-h-10 w-24 rounded-lg border border-line-strong bg-white px-2 text-sm';
@@ -65,7 +64,18 @@ function Feet({
   );
 }
 
-export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: SiteMapPlace }) {
+export function MapEditor({
+  places,
+  room,
+  action,
+  home,
+}: {
+  places: SiteMapPlace[];
+  room: SiteMapPlace;
+  /** Saves it, and goes back to the map. */
+  action: (plan: MapPlan) => Promise<ActionResult>;
+  home?: MapHome;
+}) {
   const [start] = useState(() => roomLayout(places, room));
   const [size, setSize] = useState<Size>(start.room);
   const [door, setDoor] = useState<MapDoor | null>(room.door);
@@ -169,7 +179,7 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
   const save = () =>
     startSaving(async () => {
       setResult(
-        await savePlan({
+        await action({
           roomId: room.id,
           ...size,
           door,
@@ -399,7 +409,7 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
             {selected.kind === 'locker' ? (
               <p className="mt-3 text-sm text-muted">
                 Its size is set on its own map:{' '}
-                <Link href={mapHref(selected.id, true)} className="underline">
+                <Link href={mapHref(selected.id, true, home)} className="underline">
                   arrange {selected.name}
                 </Link>
                 . Save this one first.
@@ -416,7 +426,7 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
                 {selected.kind === 'shelf' && (
                   <p className="mt-3 text-sm text-muted">
                     Several levels? Save this map, then{' '}
-                    <Link href={mapHref(selected.id, true)} className="underline">
+                    <Link href={mapHref(selected.id, true, home)} className="underline">
                       arrange the bins on {selected.name}
                     </Link>
                     .
@@ -486,7 +496,7 @@ export function MapEditor({ places, room }: { places: SiteMapPlace[]; room: Site
           >
             Save map
           </button>
-          <Link href={mapHref(room.id)} className="text-sm underline">
+          <Link href={mapHref(room.id, false, home)} className="text-sm underline">
             Cancel
           </Link>
           <FormMessage state={result} />

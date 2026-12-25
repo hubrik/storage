@@ -3,7 +3,7 @@ import type { Database } from '@storage/api';
 import { NextResponse, type NextRequest } from 'next/server';
 import { env } from '../env';
 
-/** Refresh the auth session on each request and send people who are signed out away from /admin. */
+/** Refresh the auth session on each request and send people who are signed out away from /admin and /places. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -31,7 +31,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims?.sub;
 
-  if (!signedIn && request.nextUrl.pathname.startsWith('/admin')) {
+  if (!signedIn && /^\/(admin|places)(\/|$)/.test(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = '/sign-in';
     url.searchParams.set('next', request.nextUrl.pathname);

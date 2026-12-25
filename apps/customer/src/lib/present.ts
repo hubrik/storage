@@ -17,8 +17,13 @@ export const GROUPS: { key: 'all' | CustomerGroup; label: string }[] = [
   { key: 'other', label: 'On its way to us' },
 ];
 
-export function placeName(item: Pick<MyItem, 'location'>): string | null {
+export function placeName(item: {
+  location: { name: string; kind: string } | null;
+  in_own_place?: boolean;
+}): string | null {
   if (!item.location) return null;
+  // They named it themselves: "Bin 3", "Garage".
+  if (item.in_own_place) return item.location.name;
   const kind = { bin: 'Bin', shelf: 'Shelf', spot: 'Oversized spot' }[item.location.kind];
   return kind ? `${kind} ${item.location.name}` : item.location.name;
 }
@@ -49,5 +54,6 @@ export function present(item: MyItem) {
     default:
       meta = placeName(item) ?? CUSTOMER_STATUS_LABELS[item.status];
   }
-  return { group, label: CUSTOMER_STATUS_LABELS[item.status], fg: colors.fg, bg: colors.bg, meta };
+  const label = item.in_own_place ? 'At your place' : CUSTOMER_STATUS_LABELS[item.status];
+  return { group, label, fg: colors.fg, bg: colors.bg, meta };
 }

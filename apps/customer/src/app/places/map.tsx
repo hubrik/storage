@@ -1,0 +1,66 @@
+// The map of a place, floor or room, seen from above. It is drawn on the website.
+import { getSiteMap, type SiteMapPlace } from '@storage/api';
+import { wayTo } from '@storage/core';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useState } from 'react';
+import { BackScreen } from '@/components/back-screen';
+import { LinkRow } from '@/components/link-row';
+import { PlaceMap } from '@/components/place-map';
+import { Body, Button } from '@/components/primitives';
+import { SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { supabase } from '@/lib/supabase';
+
+export default function MapScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const own = useOwnPlaces();
+  const siteId = wayTo(own.places, id)[0]?.id;
+  const [map, setMap] = useState<SiteMapPlace[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!siteId) return;
+    getSiteMap(supabase, siteId)
+      .then(setMap)
+      .catch(() => setFailed(true));
+  }, [siteId]);
+
+  const room = map?.find((p) => p.id === id);
+  const open = (placeId: string) =>
+    router.push({ pathname: '/places/[id]', params: { id: placeId } });
+  return (
+    <BackScreen
+      title={room ? `Map of ${room.name}` : 'Map'}
+      detail={
+        room && room.width === null
+          ? 'Seen from above. This is a sketch until you arrange it on the website.'
+          : 'Seen from above. Tap anything to see what is in it.'
+      }
+      loading={!room && !failed}
+      problem={failed ? 'Could not load the map. Check your connection.' : own.problem}
+    >
+      {map && room && <PlaceMap map={map} room={room} onOpen={open} />}
+      {map
+        ?.filter((p) => p.parent_id === id && p.kind === 'floor')
+        .map((f) => (
+          <LinkRow
+            key={f.id}
+            icon="map"
+            label={f.name}
+            onPress={() => router.push({ pathname: '/places/map', params: { id: f.id } })}
+          />
+        ))}
+      {own.canPlaces && !own.owner && (
+        <>
+          <Button
+            label="Arrange it on the website"
+            variant="secondary"
+            onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/map/${id}`)}
+          />
+          <Body muted>
+            Easiest on a computer, at {SITE_URL.replace(/^https?:\/\//, '')}/places.
+          </Body>
+        </>
+      )}
+    </BackScreen>
+  );
+}

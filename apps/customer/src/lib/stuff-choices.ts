@@ -19,6 +19,7 @@ const PLACES: { key: StuffPlace; label: string }[] = [
   { key: 'bin', label: 'In a bin' },
   { key: 'shelf', label: 'On a shelf' },
   { key: 'spot', label: 'In an oversized spot' },
+  { key: 'own', label: 'In your own places' },
   { key: 'not_here', label: 'Not here yet' },
 ];
 const SIZES = (Object.keys(SIZE_LABELS) as SizeCategory[]).map((key) => ({

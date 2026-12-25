@@ -134,6 +134,12 @@ describe('filters', () => {
     expect(stuffFilterCount({ ...f, group: 'sold', sizes: ['small'] })).toBe(3);
   });
 
+  it('tell a bin of ours from a bin at home', () => {
+    const both = [fact({ name: 'Drill', own: true }), fact({ name: 'Mixer' })];
+    expect(ids(filterStuff(both, { ...ALL_STUFF, places: ['own'] }, NOW))).toEqual(['Drill']);
+    expect(ids(filterStuff(both, { ...ALL_STUFF, places: ['bin'] }, NOW))).toEqual(['Mixer']);
+  });
+
   it('know what needs you', () => {
     expect(ids(filterStuff(stuff, { ...ALL_STUFF, needs: ['details'] }, NOW))).toEqual([
       'box',

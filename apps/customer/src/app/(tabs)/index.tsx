@@ -29,6 +29,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineIcon } from '@/components/line-icon';
+import { LinkRow } from '@/components/link-row';
 import { ScreenTitle } from '@/components/screen-title';
 import { SearchField } from '@/components/search-field';
 import { NothingFound, NothingStored, StuffLoading } from '@/components/stuff-empty';
@@ -59,6 +60,7 @@ function toThing(item: MyItem, categories: Category[]): Thing {
     category: item.category,
     size: item.size_category,
     place: item.location,
+    own: item.in_own_place,
     hasPhoto: item.photos.length > 0,
     since: item.created_at,
     worth: worthOf(item),
@@ -76,7 +78,9 @@ function toThing(item: MyItem, categories: Category[]): Thing {
 }
 
 /** "14 things in 4 bins and 3 oversized spots, 2 on a shelf" */
-function summary(things: Thing[]): string {
+function summary(all: Thing[]): string {
+  const things = all.filter((t) => !t.own);
+  const own = all.length - things.length;
   const places = (kind: string) =>
     new Set(things.filter((t) => t.place?.kind === kind).map((t) => t.place!.name)).size;
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -88,7 +92,8 @@ function summary(things: Thing[]): string {
   const shelved = things.filter(
     (t) => t.place?.kind === 'shelf' && t.status !== 'ready' && t.status !== 'sold',
   ).length;
-  return `${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
+  if (things.length === 0) return `${count(own, 'thing')} in your own places`;
+  return `${own > 0 ? `${count(own, 'thing')} in your own places, and with us ` : ''}${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
 }
 
 /** "Estimated value $1,240", and what that is made of. */
@@ -120,7 +125,7 @@ export default function Stuff() {
 function StuffOf() {
   const { name: owner } = useTeams().current;
   const { profile } = useSession();
-  const { items, photos, categories, sameWords, loading, error, reload } = useStuff();
+  const { items, photos, categories, sameWords, ownPlaces, loading, error, reload } = useStuff();
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
   const [query, setQuery] = useState('');
@@ -233,6 +238,14 @@ function StuffOf() {
         ListHeaderComponent={
           <View style={{ gap: 10, marginBottom: 2 }}>
             <Invitations />
+            {ownPlaces && (
+              <LinkRow
+                icon="home"
+                label={owner ? 'Their own places' : 'Your own places'}
+                detail="Garage, basement or anywhere else"
+                onPress={() => router.push('/places')}
+              />
+            )}
             {error && (
               <Text style={styles.error} accessibilityRole="alert">
                 {error}

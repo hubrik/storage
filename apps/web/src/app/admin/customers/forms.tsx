@@ -1,6 +1,6 @@
 'use client';
 import { ActionForm, Field, plain } from '@/components/action-form';
-import { changeEmail, removeEmail, saveDetails } from './actions';
+import { changeEmail, removeEmail, saveDetails, switchOwnPlaces } from './actions';
 
 export function DetailsForm({
   customer,
@@ -59,6 +59,19 @@ export function RemoveEmailForm({ customerId, email }: { customerId: string; ema
     <ActionForm action={removeEmail} submit={`Remove ${email}`} buttonClass={plain}>
       <input type="hidden" name="customer_id" value={customerId} />
       <input type="hidden" name="email" value={email} />
+    </ActionForm>
+  );
+}
+
+export function OwnPlacesForm({ customerId, on }: { customerId: string; on: boolean }) {
+  return (
+    <ActionForm
+      action={switchOwnPlaces}
+      submit={on ? 'Switch it off' : 'Switch it on'}
+      buttonClass={plain}
+    >
+      <input type="hidden" name="customer_id" value={customerId} />
+      <input type="hidden" name="on" value={on ? 'no' : 'yes'} />
     </ActionForm>
   );
 }

@@ -1,0 +1,147 @@
+import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { addOwnPlace, addOwnThings, createStorageClient, listLabels } from '@storage/api';
+import { signIn } from './auth';
+
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; SECRET_KEY: string; PUBLISHABLE_KEY: string };
+const client = (key: string) =>
+  createStorageClient(status.API_URL, key, { auth: { persistSession: false } });
+
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+}
+
+/** The dev server builds a page on its first visit, which can take longer than the usual 5 seconds. */
+const FIRST_VISIT = { timeout: 20_000 };
+
+test('an admin switches it on, and the customer adds a garage, prints labels and draws the map', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const email = `robin-${Date.now()}@storage.test`;
+  const svc = client(status.SECRET_KEY);
+  const made = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: 'Robin Garage' },
+  });
+  expect(made.error).toBeNull();
+  const customerId = made.data.user!.id;
+
+  // The customer finds it off.
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, email, '/places');
+  await expect(page.getByRole('heading', { name: 'Your own places' })).toBeVisible();
+  await expect(page.getByText('This is not switched on for your account yet.')).toBeVisible();
+  await expectAccessible(page);
+
+  const office = await (await browser.newContext()).newPage();
+  await signIn(office, 'admin@storage.test', `/admin/customers/${customerId}`);
+  const section = office.getByRole('region', { name: 'Their own places' });
+  await section.getByRole('button', { name: 'Switch it on' }).click();
+  await expect(section.getByText('On. They see it in the app now.')).toBeVisible();
+  await expect(section.getByRole('button', { name: 'Switch it off' })).toBeVisible();
+  // The team has no places of their own here.
+  await office.goto('/places');
+  await expect(office.getByRole('heading', { name: 'This is for customers' })).toBeVisible(
+    FIRST_VISIT,
+  );
+
+  await page.reload();
+  await page.getByLabel('Name of the place').fill('Garage');
+  await page.getByRole('button', { name: 'Add the place' }).click();
+  await expect(page.getByRole('heading', { name: 'Garage', level: 1 })).toBeVisible(FIRST_VISIT);
+  await page.getByLabel('Name').first().fill('Back room');
+  await page.getByRole('button', { name: 'Add the room' }).click();
+  await expect(page.getByText('Back room is added.')).toBeVisible();
+  await expectAccessible(page);
+  await page
+    .getByRole('region', { name: 'What is in it' })
+    .getByRole('link', { name: 'Back room' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible();
+  const add = page.getByRole('region', { name: 'Add to Back room' });
+  await add.getByRole('button', { name: 'Add the shelf' }).click();
+  await expect(add.getByText('Shelf 1 is added.')).toBeVisible();
+  await add.getByLabel('What').selectOption('Bin');
+  await add.getByRole('button', { name: 'Add the bin' }).click();
+  await expect(add.getByText('Bin 1 is added.')).toBeVisible();
+  await expect(page.getByText('Needs a label')).toBeVisible();
+
+  // The map: the room gets its real size, and the bin is moved with the keys.
+  await page.getByRole('link', { name: 'Arrange the map' }).click();
+  await expect(page.getByRole('heading', { name: 'Arrange Back room' })).toBeVisible(FIRST_VISIT);
+  await page.getByLabel('Width', { exact: true }).fill('12');
+  await page.getByLabel('Width', { exact: true }).blur();
+  await page.getByRole('button', { name: /^Bin 1, / }).focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+  await page.getByRole('button', { name: 'Save map' }).click();
+  await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible(FIRST_VISIT);
+  await expect(page.getByText('Seen from above, to scale.', { exact: false })).toBeVisible();
+  await expectAccessible(page);
+  await page
+    .getByRole('group', { name: 'Map of Back room' })
+    .getByRole('link', { name: /^Shelf 1/ })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: 'Shelf 1', level: 1 })).toBeVisible();
+
+  // A sheet of labels.
+  await page.getByRole('link', { name: 'Print labels' }).click();
+  await page.getByLabel('How many').fill('3');
+  await page.getByRole('button', { name: 'Make labels' }).click();
+  await expect(page.getByText('3 labels')).toBeVisible();
+  await expectAccessible(page);
+  const link = await page.getByRole('link', { name: 'Print on Letter paper' }).getAttribute('href');
+  const pdf = await page.request.get(link!);
+  expect(pdf.headers()['content-type']).toBe('application/pdf');
+  // Not for anyone else, not even the team.
+  expect((await office.request.get(link!)).status()).toBe(403);
+
+  // Scanning the label of a bin with a phone's own camera opens it, for its owner only.
+  const db = client(status.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password: 'password123' });
+  const batch = new URL(link!, 'http://localhost').searchParams.get('batch')!;
+  const [label] = await listLabels(db, { batchId: batch });
+  const home = await db.from('locations').select('id').eq('name', 'Garage').single();
+  const binId = randomUUID();
+  await addOwnPlace(db, {
+    id: binId,
+    kind: 'bin',
+    name: 'Tools',
+    parentId: home.data!.id,
+    labelCode: label!.code,
+  });
+  await addOwnThings(db, binId, [{ id: randomUUID(), title: 'Hammer drill', size: 'small' }]);
+  await page.goto(`/l/${label!.code}`);
+  await expect(page.getByRole('heading', { name: 'Tools', level: 1 })).toBeVisible();
+  await expect(page.getByText('Hammer drill')).toBeVisible();
+  await office.goto(`/l/${label!.code}`);
+  await expect(office.getByText('Tools')).toHaveCount(0);
+  await office.goto(`/places/${binId}`);
+  await expect(office.getByText('Hammer drill')).toHaveCount(0);
+
+  // With a thing in it, it stays. It can be renamed and moved.
+  await page.goto(`/places/${binId}`);
+  await page.getByRole('button', { name: 'Remove Tools' }).click();
+  await page.getByRole('button', { name: 'Yes, remove Tools' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /things/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await page.getByLabel('Move it to').selectOption('Shelf 1, Back room, Garage');
+  await page.getByRole('button', { name: 'Move it' }).click();
+  await expect(
+    page.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: 'Shelf 1' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});

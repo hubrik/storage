@@ -4,6 +4,7 @@ import {
   getCustomer,
   myDetailsSchema,
   removeCustomerEmail,
+  setOwnPlaces,
   updateMyDetails,
 } from '@storage/api';
 import { revalidatePath } from 'next/cache';
@@ -62,4 +63,15 @@ export async function removeEmail(_prev: ActionResult, form: FormData): Promise<
   if (!parsed.success) return refused(parsed.error);
   const { customer_id, email } = parsed.data;
   return change(() => removeCustomerEmail(supabase, customer_id, email), 'Removed.');
+}
+
+export async function switchOwnPlaces(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const parsed = customer.extend({ on: z.enum(['yes', 'no']) }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return refused(parsed.error);
+  const on = parsed.data.on === 'yes';
+  return change(
+    () => setOwnPlaces(supabase, parsed.data.customer_id, on),
+    on ? 'On. They see it in the app now.' : 'Off. They can still look at what they had.',
+  );
 }

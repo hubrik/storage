@@ -1,0 +1,164 @@
+/// <reference types="node" />
+import { execSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  acceptAgreement,
+  createStorageClient,
+  getLegalDocument,
+  listLabels,
+  makeOwnLabels,
+} from '@storage/api';
+import { axe, signInWithCode, smallTargets } from './helpers';
+
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; SECRET_KEY: string; PUBLISHABLE_KEY: string };
+const client = (key: string) =>
+  createStorageClient(status.API_URL, key, { auth: { persistSession: false } });
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** The screens under the open one stay in the page, hidden. */
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
+const heading = (page: Page, name: string) =>
+  page.getByRole('heading', { name, exact: true }).filter({ visible: true });
+async function goTo(page: Page, name: RegExp, title: string) {
+  await button(page, name).click();
+  await expect(heading(page, title)).toHaveCount(1);
+  // The screen before it has slid away.
+  await expect(page.getByRole('heading').filter({ visible: true }).first()).toHaveText(title);
+}
+
+/** The camera is not there in this browser, so the code is typed, as with a scratched label. */
+async function useLabel(page: Page, code: string) {
+  await button(page, 'Type the code instead').click();
+  await page.getByLabel('Code on the label').fill(code);
+  await button(page, 'Use this code').click();
+}
+
+test('someone lists what is in their garage, and everything gets a label', async ({ page }) => {
+  const email = `alex-${Date.now()}@storage.test`;
+  const svc = client(status.SECRET_KEY);
+  const made = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: 'Alex Garage' },
+  });
+  expect(made.error).toBeNull();
+  await svc
+    .from('profiles')
+    .update({ onboarded_at: new Date().toISOString(), own_places: true })
+    .eq('email', email);
+  const db = client(status.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password: 'password123' });
+  await acceptAgreement(db, (await getLegalDocument(db, 'agreement')).version);
+  const codes = (await listLabels(db, { batchId: await makeOwnLabels(db, 4) })).map((l) => l.code);
+
+  await signInWithCode(page, email);
+  await button(page, /^Your own places/).click();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+
+  // A place, a room, a shelf, and a bin with its label.
+  await button(page, 'Add a place').click();
+  await button(page, 'Garage').click();
+  await button(page, 'Add the place').click();
+  await expect(heading(page, 'Garage')).toBeVisible();
+  await button(page, 'Add a room').click();
+  await page.getByLabel('Name of the room').fill('Back room');
+  await button(page, 'Add the room').click();
+  await expect(page.getByText('Back room is added.')).toBeVisible();
+  await goTo(page, /^Back room/, 'Back room');
+  await expect(heading(page, 'Back room')).toBeVisible();
+  await button(page, 'Add a shelf').click();
+  await button(page, 'Add the shelf').click();
+  await expect(page.getByText('Shelf 1 is added.')).toBeVisible();
+  await button(page, 'Add a bin').click();
+  await button(page, 'Scan its label').click();
+  expect(await axe(page)).toEqual([]);
+  await useLabel(page, codes[0]!);
+  await expect(page.getByText('Bin 1 is added.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+
+  // The same label cannot go on a second bin. Without one, nothing can be put in it.
+  await button(page, 'Add a bin').click();
+  await button(page, 'Scan its label').click();
+  await useLabel(page, codes[0]!);
+  await expect(page.getByText(/already on something else/)).toBeVisible();
+  await button(page, 'Add it, and label it later').click();
+  await expect(page.getByText('Bin 2 is added.')).toBeVisible();
+  await goTo(page, /^Bin 2/, 'Bin 2');
+  await expect(page.getByText(/This bin has no label yet/)).toBeVisible();
+  await expect(button(page, 'Add things')).toHaveCount(0);
+  await button(page, 'Back').click();
+  await expect(heading(page, 'Back room')).toHaveCount(1);
+
+  // Two things in the bin share its label.
+  await goTo(page, /^Bin 1/, 'Bin 1');
+  await button(page, 'Add things').click();
+  for (const name of ['Extension cord', 'Paint rollers']) {
+    await button(page, 'Type one without a photo').click();
+    await page.getByLabel('Name', { exact: true }).first().fill(name);
+  }
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Put all 2 in Bin 1').click();
+  await expect(page.getByText('In it (2)')).toBeVisible();
+
+  // One that is in no bin needs its own.
+  await button(page, 'Back').click();
+  await expect(heading(page, 'Back room')).toHaveCount(1);
+  await button(page, 'Add things').click();
+  await button(page, 'Type one without a photo').click();
+  await page.getByLabel('Name', { exact: true }).last().fill('Ladder');
+  await button(page, 'Put it in Back room').click();
+  await expect(heading(page, 'Needs a label')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await button(page, /^Ladder/)
+    .last()
+    .click();
+  await useLabel(page, codes[1]!);
+  await expect(heading(page, 'Needs a label')).toBeVisible();
+  await expect(button(page, /^Bin 2/)).toBeVisible();
+  await expect(button(page, /^Ladder/)).toHaveCount(0);
+
+  // Scanning finds the ladder. Then it moves into the bin.
+  await page.goto('/places/scan');
+  await useLabel(page, codes[1]!);
+  await expect(heading(page, 'Ladder')).toBeVisible();
+  await expect(page.getByText('What should happen to it?')).toHaveCount(0);
+  await expect(page.getByText('Asking price')).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Move it').click();
+  await button(page, /^Bin 1/).click();
+  await expect(page.getByText('It is in Bin 1 now.')).toBeVisible();
+
+  // A blank label starts a new bin on the shelf.
+  await page.goto('/places/scan');
+  await useLabel(page, codes[2]!);
+  await expect(heading(page, 'A blank label')).toBeVisible();
+  await button(page, /^Shelf 1/).click();
+  await expect(heading(page, 'Bin 3')).toBeVisible();
+
+  // All of it is in the list of their things, found by name.
+  await page.goto('/');
+  await expect(page.getByText('3 things in your own places')).toBeVisible();
+  await page.getByLabel('Search your stuff').fill('ladder');
+  await expect(button(page, /Ladder/)).toBeVisible();
+
+  // The map shows the room, and a full bin cannot be removed.
+  await page.goto('/places');
+  await goTo(page, /^Garage/, 'Garage');
+  await goTo(page, /^Back room/, 'Back room');
+  await button(page, 'Map').click();
+  await expect(page.getByLabel('Map of Back room')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await goTo(page, /^Shelf 1/, 'Shelf 1');
+});

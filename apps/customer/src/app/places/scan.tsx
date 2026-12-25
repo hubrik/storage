@@ -1,0 +1,147 @@
+// Scan a label: to put it on something, to see what is behind it, or to start a new bin with it.
+import { addOwnPlace, labelOwn, lookupLabel } from '@storage/api';
+import { CAN_ADD, nextName, placeLine, type OwnPlace } from '@storage/core';
+import * as Crypto from 'expo-crypto';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { z } from 'zod';
+import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
+import { LinkRow } from '@/components/link-row';
+import { Body, Button, Outcome } from '@/components/primitives';
+import { Scanner } from '@/components/scanner';
+import { labelError, labelKind, useOwnPlaces, type LabelTarget } from '@/lib/own-places';
+import { itemName } from '@/lib/stuff';
+import { supabase } from '@/lib/supabase';
+
+const paramsSchema = z.object({
+  kind: z.enum(['bin', 'shelf', 'spot', 'item']),
+  target: z.uuid(),
+  name: z.string(),
+});
+
+export default function ScanScreen() {
+  const params = paramsSchema.safeParse(useLocalSearchParams());
+  const target = params.success ? params.data : undefined;
+  const own = useOwnPlaces();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  /** A blank label, to put on something. */
+  const [blank, setBlank] = useState<string>();
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await action();
+    } catch (e) {
+      setProblem(labelError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const putOn = (code: string, on: LabelTarget) =>
+    run(async () => {
+      await labelOwn(supabase, code, on);
+      goBack();
+    });
+
+  const look = (code: string) =>
+    run(async () => {
+      const found = await lookupLabel(supabase, code);
+      if (!found.found) return setProblem('We do not know that label.');
+      if (found.item_id)
+        return router.replace({ pathname: '/item/[id]', params: { id: found.item_id } });
+      if (found.own_place && found.target_id)
+        return router.replace({ pathname: '/places/[id]', params: { id: found.target_id } });
+      if (found.bound) return setProblem('That label is on something that is not yours.');
+      if (!own.canThings) return setProblem('Nothing has that label.');
+      setBlank(code);
+    });
+
+  const newBin = (code: string, inside: OwnPlace) =>
+    run(async () => {
+      const id = Crypto.randomUUID();
+      await addOwnPlace(supabase, {
+        id,
+        kind: 'bin',
+        name: nextName(own.places, 'bin'),
+        parentId: inside.id,
+        labelCode: code,
+      });
+      router.replace({ pathname: '/places/[id]', params: { id } });
+    });
+
+  if (target)
+    return (
+      <BackScreen
+        title={`Label for ${target.name}`}
+        detail="Stick a blank label on it, then scan it."
+      >
+        <Scanner
+          prompt="Scan the new label"
+          busy={busy}
+          onScan={(code) => void putOn(code, { kind: target.kind, id: target.target })}
+        />
+        {problem && <Outcome text={problem} />}
+      </BackScreen>
+    );
+
+  if (blank)
+    return (
+      <BackScreen title="A blank label" detail="What did you stick it on?">
+        {problem && <Outcome text={problem} />}
+        {own.canPlaces &&
+          own.unlabelled.places.map((p) => {
+            const kind = labelKind(p.kind);
+            return (
+              kind && (
+                <LinkRow
+                  key={p.id}
+                  label={p.name}
+                  detail={placeLine(own.places, p.parent_id)}
+                  onPress={() => void putOn(blank, { kind, id: p.id })}
+                />
+              )
+            );
+          })}
+        {own.unlabelled.things.map((t) => (
+          <LinkRow
+            key={t.id}
+            photo={own.photoOf(t)}
+            label={itemName(t)}
+            detail={placeLine(own.places, t.location?.id ?? null)}
+            onPress={() => void putOn(blank, { kind: 'item', id: t.id })}
+          />
+        ))}
+        {own.canPlaces && (
+          <>
+            <SectionTitle>A new bin in</SectionTitle>
+            {own.places
+              .filter((p) => CAN_ADD[p.kind].includes('bin'))
+              .map((p) => (
+                <LinkRow
+                  key={p.id}
+                  label={p.name}
+                  detail={placeLine(own.places, p.parent_id)}
+                  onPress={() => void newBin(blank, p)}
+                />
+              ))}
+          </>
+        )}
+        <Button
+          label="Scan another label"
+          variant="secondary"
+          onPress={() => setBlank(undefined)}
+        />
+      </BackScreen>
+    );
+
+  return (
+    <BackScreen title="Scan a label" problem={own.problem} onReload={own.reload}>
+      <Scanner prompt="Scan any label" busy={busy} onScan={(code) => void look(code)} />
+      {problem && <Outcome text={problem} />}
+      <Body muted>On a bin it shows what is in it. A blank one you can put on something.</Body>
+    </BackScreen>
+  );
+}

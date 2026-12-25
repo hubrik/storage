@@ -242,7 +242,7 @@ select is(pg_temp.fingerprint(), (select f from prints), 'and nothing changed');
 select tests.reset_role();
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p
   where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.prosrc ~ 'is_staff|require_staff|works_pickup|thing_at_the_door|put_item'
+    and p.prosrc ~ 'is_staff|require_staff|require_plan_editor|works_pickup|thing_at_the_door|put_item'
     and not exists (select 1 from calls where q like '%public.' || p.proname || '(%')),
   array['collection_slots', 'create_label_batch', 'facebook_done', 'item_site', 'lookup_label', 'put_back_item'],
   'no staff function is left out');

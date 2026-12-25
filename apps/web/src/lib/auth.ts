@@ -34,3 +34,17 @@ export async function requireAdmin() {
   if (user.role !== 'admin') redirect('/admin');
   return user;
 }
+
+/** For pages about a customer's own places. The team has no such places, so `customer` is false for them. */
+export async function requireSignedIn(next: string) {
+  const user = await currentUser();
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  return { ...user, customer: user.role === 'customer' };
+}
+
+/** For what a customer does with their own places. */
+export async function requireCustomer(next = '/places') {
+  const user = await requireSignedIn(next);
+  if (!user.customer) redirect('/places');
+  return user;
+}

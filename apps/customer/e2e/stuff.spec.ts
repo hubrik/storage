@@ -120,7 +120,7 @@ test('three hundred things stay quick to search', async ({ page }) => {
       id: randomUUID(),
       title: `${['Lamp', 'Box of books', 'Ski boots', 'Blue chair'][i % 4]} ${i + 1}`,
       status: 'stored',
-      location: { name: `B-${1 + (i % 40)}`, kind: 'bin' },
+      location: { id: randomUUID(), name: `B-${1 + (i % 40)}`, kind: 'bin' },
       photos: [],
     }));
     return route.fulfill({ response, json: many });

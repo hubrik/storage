@@ -40,6 +40,7 @@ In the staff app, **My account** has:
 
 - **Details**: name, phone and email addresses.
 - **Team** (under Details): people the customer lets see or manage their things, such as family. Someone on it who may manage can book and change pickups and collections, so they may be the one who answers the door. Only the customer changes who is on it, in the app under **Account → Your team**.
+- **Their own places** (under Details, admins): switches on a private list of what is in the customer's own garage, basement or anywhere else. Nobody on our team can see what is in it, and nothing is charged for it. Switched off, the customer can still look but not change it.
 - **History**: everything that happened, newest first: scans, pickups, collections and sales. Admins also see bills and payouts.
 - **Stuff**: everything they have with us, with pictures. The number is how many things are here now. Search by name, brand, colour, bin or label code; small spelling mistakes are fine. **Show** also has the things that are not here yet and the ones that are gone.
 
