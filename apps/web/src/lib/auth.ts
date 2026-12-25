@@ -1,10 +1,12 @@
 import 'server-only';
+import { getSecondStep, mustDoSecondStep } from '@storage/api';
 import { isStaffRole, roleSchema, type Role } from '@storage/core';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 import { createClient } from './supabase/server';
 
 /** Verified identity and role for the current request, or null when signed out. */
-export async function currentUser() {
+export const currentUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const uid = data?.claims?.sub;
@@ -12,13 +14,17 @@ export async function currentUser() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
   if (!profile) return null;
   return { supabase, profile, role: roleSchema.parse(profile.role) as Role };
-}
+});
 
-/** For back-office pages: only staff, drivers and admins. */
+/** Asked once for each page, though its layout and its parts all want to know. */
+const secondStep = cache(getSecondStep);
+
+/** For back-office pages: only staff, drivers and admins, after their second sign-in step. */
 export async function requireTeam() {
   const user = await currentUser();
   if (!user) redirect('/sign-in?next=/admin');
   if (!isStaffRole(user.role)) redirect('/sign-in?error=not-team');
+  if (mustDoSecondStep(await secondStep(user.supabase))) redirect('/sign-in/second-step');
   return user;
 }
 

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { bindLabel, createStorageClient } from '@storage/api';
 import { toDataURL } from 'qrcode';
 import { labelUrl } from '../src/lib/labels/pdf';
-import { STAFF_STATE } from './auth';
+import { STAFF_STATE, signIn } from './auth';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -336,8 +336,17 @@ test.describe('back office inventory', () => {
     await expect(page.getByText('The camera is blocked.')).toBeVisible();
   });
 
+  test('staff cannot add a region or a site', async ({ page }) => {
+    await page.getByRole('link', { name: 'Locations' }).click();
+    await expect(page.getByText('Edit Nelson unit', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('New region')).toHaveCount(0);
+  });
+});
+
+test.describe('as an admin', () => {
   test('a region can be added with nothing above it, then a site inside it', async ({ page }) => {
     const name = `Region ${Date.now().toString(36)}`;
+    await signIn(page, 'admin@storage.test', '/admin');
     await page.getByRole('link', { name: 'Locations' }).click();
     await page.getByLabel('New region').fill(name);
     await page.getByRole('button', { name: 'Add region' }).click();

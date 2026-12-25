@@ -1,5 +1,6 @@
 import { Sentry } from '@/lib/sentry';
 import { serverConfigured } from '@/lib/supabase';
+import { mustDoSecondStep } from '@storage/api';
 import { colors } from '@storage/ui';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -9,7 +10,8 @@ import { QueueProvider } from '@/lib/queue';
 import { SessionProvider, useSession } from '@/lib/session';
 
 function RootStack() {
-  const { loading, session } = useSession();
+  const { loading, session, secondStep } = useSession();
+  const open = !!session && !(secondStep && mustDoSecondStep(secondStep));
   if (loading) {
     return (
       <View
@@ -26,18 +28,22 @@ function RootStack() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
-      <Stack.Protected guard={!!session}>
+      {/* List every screen here. One that is left out stays open to anyone, and is shown when the rest close. */}
+      <Stack.Protected guard={open}>
         <Stack.Screen name="index" />
         <Stack.Screen name="add" options={{ gestureEnabled: false }} />
         <Stack.Screen name="intake/index" />
         <Stack.Screen name="intake/new-customer" />
         <Stack.Screen name="intake/session" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="label-place" />
         <Stack.Screen name="lookup" />
         <Stack.Screen name="thing" />
         <Stack.Screen name="queue" />
         <Stack.Screen name="pickups/index" />
         <Stack.Screen name="pickups/[id]" />
         <Stack.Screen name="pickups/label" />
+        <Stack.Screen name="pickups/photo" />
+        <Stack.Screen name="pickups/thing" />
         <Stack.Screen name="pickups/sign-off" />
         <Stack.Screen name="receive" />
         <Stack.Screen name="pick" />
@@ -47,6 +53,9 @@ function RootStack() {
         <Stack.Screen name="account/details" />
         <Stack.Screen name="account/work" />
         <Stack.Screen name="account/pay" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="second-step" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />

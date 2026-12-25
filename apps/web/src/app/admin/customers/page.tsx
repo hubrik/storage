@@ -10,7 +10,7 @@ export default async function CustomersPage({
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireTeam();
+  const { supabase, role } = await requireTeam();
   const { rows, total, page, pageSize } = await listCustomers(supabase, params);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const link = (p: number) =>
@@ -19,7 +19,10 @@ export default async function CustomersPage({
   return (
     <>
       <h1 className="font-display text-3xl font-bold">Customers</h1>
-      <p className="mt-1 text-muted">Pick a name to see their details, things and pickups.</p>
+      <p className="mt-1 text-muted">
+        Pick a name to see their details, things and pickups.{' '}
+        {role !== 'admin' && 'These are the customers of the sites you work at.'}
+      </p>
       <form role="search" className="mt-4 flex flex-wrap items-end gap-3" action="/admin/customers">
         <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold">
           Search

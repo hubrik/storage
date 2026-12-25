@@ -53,7 +53,12 @@ export function CustomerPicker({
       />
       {error && <ErrorText>{error}</ErrorText>}
       {!searched && results.length > 0 && <Body muted>Recent customers</Body>}
-      {searched && results.length === 0 && <Body muted>No customer found.</Body>}
+      {searched && results.length === 0 && (
+        <Body muted>
+          No customer of your site found. If they use STOR.IST already, add them with the same email
+          and their account opens.
+        </Body>
+      )}
       {results.map((c) => (
         <Pressable
           key={c.id}

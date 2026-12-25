@@ -82,6 +82,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',
       pickup_photo_lists: form.get('pickup_photo_lists') === 'on',
+      second_step_required: form.get('second_step_required') === 'on',
     });
   } catch (e) {
     return { ok: false, message: errorMessage(e) };

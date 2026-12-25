@@ -29,6 +29,7 @@ serve('add-staff', async (req) => {
   if (!parsed.success) return errorResponse('Give a valid email, a name and a role', 400);
   const { email, full_name, phone, role, site_id } = parsed.data;
 
+  if (!site_id && role !== 'admin') return errorResponse('Pick the site they work at', 400);
   if (site_id) {
     const site = await db
       .from('locations')
@@ -87,6 +88,7 @@ serve('add-staff', async (req) => {
   }
 
   // They are on the team now. What follows can be set or said again, so it does not undo that.
+  // Their usual site becomes one of the sites they can see, by a trigger.
   const placed = await db
     .from('staff_members')
     .update({ site_id: site_id ?? null })

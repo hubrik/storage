@@ -39,10 +39,10 @@ select throws_ok($$ insert into public.agreement_acceptances (customer_id, versi
 select ok(public.accept_agreement(4) is not null, 'a customer accepts the version they read');
 select is(public.accept_agreement(4), (select accepted_at from public.agreement_acceptances), 'accepting twice keeps the first time');
 select is((select count(*)::int from public.agreement_acceptances), 1, 'customers see only their own acceptance');
-select tests.act_as(:staff);
-select is((select count(*)::int from public.agreement_acceptances where customer_id = :zoe), 1, 'staff can see who accepted');
 select tests.reset_role();
 select lives_ok($$ select pg_temp.book() $$, 'then a pickup can be booked');
+select tests.act_as(:staff);
+select is((select count(*)::int from public.agreement_acceptances where customer_id = :zoe), 1, 'staff at the site can see who accepted');
 
 -- Publishing ------------------------------------------------------------------------------------
 select tests.act_as(:staff);

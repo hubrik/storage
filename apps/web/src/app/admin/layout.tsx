@@ -27,6 +27,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             name
           )}
           <span className="block text-muted">{ROLE_LABELS[role]}</span>
+          <Link href="/sign-in/second-step" className="block py-1 text-xs underline">
+            Second sign-in step
+          </Link>
         </p>
         <form action={signOutAction} className="shrink-0">
           <button type="submit" className="min-h-10 rounded-lg border border-line-strong px-3">

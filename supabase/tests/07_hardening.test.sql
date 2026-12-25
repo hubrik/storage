@@ -11,8 +11,9 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['driver_sees_item', 'driver_sees_path', 'is_admin', 'is_driver', 'is_staff', 'label_target_kind', 'location_parent_allowed',
-        'normalize_label_code', 'random_label_code', 'user_role'],
+  array['driver_items', 'driver_sees_item', 'driver_sees_path', 'is_admin', 'is_driver', 'is_staff', 'label_target_kind', 'location_parent_allowed',
+        'my_items', 'my_locations', 'my_people', 'my_sites', 'normalize_label_code', 'random_label_code',
+        'second_step_done', 'user_role'],
   'authenticated can execute only the role checks and pure helpers in private');
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

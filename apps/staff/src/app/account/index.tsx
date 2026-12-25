@@ -1,5 +1,5 @@
 // My account: who I am here, the clock, and the way to my details, work and pay.
-import { getStaffMember } from '@storage/api';
+import { listSites, listTeamSites } from '@storage/api';
 import { ROLE_LABELS, roleSchema } from '@storage/core';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
@@ -12,10 +12,14 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 export default function MyAccount() {
-  const { profile } = useSession();
+  const { profile, secondStep } = useSession();
   const id = profile?.id;
-  const { data: me } = useLoad(
-    useCallback(async () => (id ? getStaffMember(supabase, id) : null), [id]),
+  const { data: sites } = useLoad(
+    useCallback(async () => {
+      if (!id) return [];
+      const [all, mine] = await Promise.all([listSites(supabase), listTeamSites(supabase)]);
+      return all.filter((s) => mine.get(id)?.includes(s.id));
+    }, [id]),
   );
   if (!profile) return null;
   return (
@@ -28,7 +32,16 @@ export default function MyAccount() {
             <Row label="Email" value={profile.email ?? 'Not set'} />
             <Row label="Phone" value={profile.phone ?? 'Not set'} />
             <Row label="Role" value={ROLE_LABELS[roleSchema.parse(profile.role)]} />
-            {me && <Row label="Site" value={me.site?.name ?? 'Any site'} />}
+            {profile.role === 'admin' ? (
+              <Row label="Sites" value="Every site" />
+            ) : (
+              sites && (
+                <Row
+                  label={sites.length > 1 ? 'Sites' : 'Site'}
+                  value={sites.map((s) => s.name).join(', ') || 'None yet. Ask an admin.'}
+                />
+              )
+            )}
           </Card>
           <Button label="Edit my details" onPress={() => router.push('/account/details')} />
           <Button
@@ -41,8 +54,15 @@ export default function MyAccount() {
             variant="secondary"
             onPress={() => router.push('/account/pay')}
           />
+          <Button
+            label={
+              secondStep === 'offered' ? 'Turn on a second sign-in step' : 'Second sign-in step'
+            }
+            variant="secondary"
+            onPress={() => router.push('/second-step')}
+          />
           <ClockCard profileId={profile.id} />
-          <Body muted>Your role and site are set by an admin.</Body>
+          <Body muted>Your role and sites are set by an admin.</Body>
           <Button label="Back" variant="secondary" onPress={() => router.back()} />
         </Screen>
       </ScrollView>

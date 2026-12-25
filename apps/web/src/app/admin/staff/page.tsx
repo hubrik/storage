@@ -2,7 +2,9 @@ import {
   getPayPeriod,
   listLocations,
   listOpenShifts,
+  listSecondSteps,
   listStaff,
+  listTeamSites,
   staffName,
   type StaffMember,
 } from '@storage/api';
@@ -23,10 +25,12 @@ export const metadata = { title: 'Staff' };
 
 export default async function StaffPage() {
   const { supabase } = await requireAdmin();
-  const [members, open, locations] = await Promise.all([
+  const [members, open, locations, teamSites, secondSteps] = await Promise.all([
     listStaff(supabase),
     listOpenShifts(supabase),
     listLocations(supabase),
+    listTeamSites(supabase),
+    listSecondSteps(supabase),
   ]);
   const team = members.filter((m) => !m.ended_on);
   const former = members.filter((m) => m.ended_on);
@@ -34,6 +38,14 @@ export default async function StaffPage() {
   const period = pay[0];
   const since = new Map(open.map((s) => [s.profile_id, s.started_at]));
   const sites = locations.filter((l) => l.kind === 'site');
+
+  const siteNames = (m: StaffMember) =>
+    m.profile.role === 'admin'
+      ? 'Every site'
+      : sites
+          .filter((s) => teamSites.get(m.profile_id)?.includes(s.id))
+          .map((s) => s.name)
+          .join(', ') || 'No site yet';
 
   const name = (m: StaffMember) => (
     <Link href={`/admin/staff/${m.profile_id}`} className="font-semibold underline">
@@ -57,7 +69,8 @@ export default async function StaffPage() {
             <tr>
               <th className="p-3">Name</th>
               <th className="p-3">Role</th>
-              <th className="p-3">Site</th>
+              <th className="p-3">Sites</th>
+              <th className="p-3">Second step</th>
               <th className="p-3">Now</th>
               <th className="p-3 text-right">Hours</th>
               <th className="p-3 text-right">Pay so far</th>
@@ -71,7 +84,8 @@ export default async function StaffPage() {
                   <span className="block text-muted">{m.profile.email}</span>
                 </td>
                 <td className="p-3">{ROLE_LABELS[m.profile.role]}</td>
-                <td className="p-3">{m.site?.name ?? 'Any site'}</td>
+                <td className="p-3">{siteNames(m)}</td>
+                <td className="p-3">{secondSteps.has(m.profile_id) ? 'On' : 'Not set up'}</td>
                 <td className="p-3">
                   {since.has(m.profile_id)
                     ? `Clocked in at ${timeIn(OFFICE_TZ, since.get(m.profile_id)!)}`

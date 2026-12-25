@@ -56,6 +56,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 - Every custody change writes a scan event in the same transaction.
 - Every schema change is a new file in `supabase/migrations`, with RLS policies and pgTAP tests in the same change. Never edit the DB by hand. Regenerate types after.
 - A person signs in with `profiles.email`; confirmed extra emails are in `profile_emails`. Email people by inserting into `emails` for the main one: a trigger makes the copies.
+- Staff and drivers see and change only their sites (`site_members`). A new staff table, policy or function uses `private.my_sites()` and friends or `private.check_site()`, and goes in `43_site_access.test.sql`.
 - RLS helper functions go in the `private` schema (not exposed by the API).
 - Money is integer cents (CAD). Prices and rules come from the `settings` table, never from constants.
 - TypeScript strict, no `any`, zod at every boundary. Screens stay thin.

@@ -7,6 +7,7 @@ import {
   add,
   markPaid,
   remove,
+  resetStep,
   saveDetails,
   saveJob,
   saveRate,
@@ -31,12 +32,20 @@ function RoleField({ value }: { value: string }) {
   );
 }
 
-function SiteField({ sites, value }: { sites: SiteOption[]; value: string | null }) {
+function SiteField({
+  sites,
+  value,
+  empty,
+}: {
+  sites: SiteOption[];
+  value: string | null;
+  empty: string;
+}) {
   return (
     <label className="flex flex-col gap-1 text-sm font-semibold">
       Usual site
       <select name="site_id" defaultValue={value ?? ''} className={control}>
-        <option value="">Any site</option>
+        <option value="">{empty}</option>
         {sites.map((s) => (
           <option key={s.id} value={s.id}>
             {s.name}
@@ -56,12 +65,17 @@ export function AddStaffForm({ sites }: { sites: SiteOption[] }) {
         <Field label="Name" name="full_name" autoComplete="off" maxLength={120} required />
         <Field label="Work email" name="email" type="email" autoComplete="off" required />
         <Field label="Phone (optional)" name="phone" type="tel" autoComplete="off" maxLength={30} />
-        <SiteField sites={sites} value={sites.length === 1 ? sites[0]!.id : null} />
+        <SiteField
+          sites={sites}
+          value={sites.length === 1 ? sites[0]!.id : null}
+          empty="Pick a site"
+        />
       </div>
       <RoleField value="staff" />
       <p className="text-sm text-muted">
-        They get an email that says how to sign in. An email that a customer uses here cannot be a
-        work email too.
+        They see and work at that site only. You can add more sites on their page. Admins work at
+        every site. They get an email that says how to sign in. An email that a customer uses here
+        cannot be a work email too.
       </p>
     </ActionForm>
   );
@@ -111,15 +125,42 @@ export function DetailsForm({ member }: { member: StaffMember }) {
   );
 }
 
-export function JobForm({ member, sites }: { member: StaffMember; sites: SiteOption[] }) {
+export function JobForm({
+  member,
+  sites,
+  worksAt,
+}: {
+  member: StaffMember;
+  sites: SiteOption[];
+  worksAt: string[];
+}) {
   return (
     <ActionForm action={saveJob} submit="Save job">
       <input type="hidden" name="profile_id" value={member.profile_id} />
       <RoleField value={member.profile.role} />
       <div className={two}>
-        <SiteField sites={sites} value={member.site_id} />
+        <SiteField sites={sites} value={member.site_id} empty="No usual site" />
         <Field label="Started on" name="started_on" type="date" defaultValue={member.started_on} />
       </div>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-semibold">Sites they can see and work at</legend>
+        {sites.map((s) => (
+          <label key={s.id} className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="sites"
+              value={s.id}
+              defaultChecked={worksAt.includes(s.id)}
+              className="size-5"
+            />
+            {s.name}
+          </label>
+        ))}
+        <p className="text-sm text-muted">
+          Things, customers and pickups of other sites are closed to them. Admins work at every
+          site, whatever is ticked.
+        </p>
+      </fieldset>
     </ActionForm>
   );
 }
@@ -269,6 +310,14 @@ export function UndoPaidForm({ id }: { id: string }) {
   return (
     <ActionForm action={undoPaid} submit="Undo" buttonClass={plain}>
       <input type="hidden" name="id" value={id} />
+    </ActionForm>
+  );
+}
+
+export function ResetStepForm({ profileId }: { profileId: string }) {
+  return (
+    <ActionForm action={resetStep} submit="They lost their phone: reset it" buttonClass={plain}>
+      <input type="hidden" name="profile_id" value={profileId} />
     </ActionForm>
   );
 }

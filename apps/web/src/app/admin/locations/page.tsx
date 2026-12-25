@@ -138,7 +138,9 @@ export default async function LocationsPage() {
       </p>
       {tree.length === 0 ? (
         <p className="mt-6">
-          No locations yet. Add a region, then a site inside it, then lockers, shelves and bins.
+          {role === 'admin'
+            ? 'No locations yet. Add a region, then a site inside it, then lockers, shelves and bins.'
+            : 'You do not work at a site yet. Ask an admin to add you to one.'}
         </p>
       ) : (
         <ul className="mt-6 flex flex-col gap-1 rounded-xl border border-line bg-white p-4">
@@ -147,9 +149,11 @@ export default async function LocationsPage() {
           ))}
         </ul>
       )}
-      <div className="mt-6">
-        <AddRegionForm first={tree.length === 0} />
-      </div>
+      {role === 'admin' && (
+        <div className="mt-6">
+          <AddRegionForm first={tree.length === 0} />
+        </div>
+      )}
     </>
   );
 }

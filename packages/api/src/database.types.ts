@@ -3,6 +3,49 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      access_log: {
+        Row: {
+          action: Database['public']['Enums']['access_action'];
+          actor_id: string;
+          created_at: string;
+          id: number;
+          note: string | null;
+          subject_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: Database['public']['Enums']['access_action'];
+          actor_id: string;
+          created_at?: string;
+          id?: never;
+          note?: string | null;
+          subject_id: string;
+        };
+        Update: {
+          action?: Database['public']['Enums']['access_action'];
+          actor_id?: string;
+          created_at?: string;
+          id?: never;
+          note?: string | null;
+          subject_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'access_log_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'access_log_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       agreement_acceptances: {
         Row: {
           accepted_at: string;
@@ -1899,6 +1942,7 @@ export type Database = {
           prorate_rentals: boolean;
           return_window_days: number;
           sales_tax_rate_bps: number;
+          second_step_required: boolean;
           shelf_price_cents: number;
           storage_tax_rate_bps: number;
           updated_at: string;
@@ -1924,6 +1968,7 @@ export type Database = {
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
+          second_step_required?: boolean;
           shelf_price_cents?: number;
           storage_tax_rate_bps?: number;
           updated_at?: string;
@@ -1948,11 +1993,53 @@ export type Database = {
           prorate_rentals?: boolean;
           return_window_days?: number;
           sales_tax_rate_bps?: number;
+          second_step_required?: boolean;
           shelf_price_cents?: number;
           storage_tax_rate_bps?: number;
           updated_at?: string;
         };
         Relationships: [];
+      };
+      site_members: {
+        Row: {
+          created_at: string;
+          profile_id: string;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          profile_id: string;
+          site_id: string;
+        };
+        Update: {
+          created_at?: string;
+          profile_id?: string;
+          site_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'site_members_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'site_members_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'site_members_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       staff_members: {
         Row: {
@@ -2734,6 +2821,7 @@ export type Database = {
         }[];
       };
       buyer_order: { Args: { p_token: string }; Returns: Json };
+      caller_access: { Args: { p_aal: string; p_user: string }; Returns: Json };
       cancel_collection: {
         Args: { p_booking_id: string };
         Returns: {
@@ -3374,6 +3462,8 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      log_customer_found: { Args: { p_actor: string; p_customer: string }; Returns: undefined };
+      log_customer_opened: { Args: { p_customer_id: string }; Returns: undefined };
       lookup_label: { Args: { p_code: string }; Returns: Json };
       mark_listing_photo: {
         Args: { p_photo_id: string; p_published: boolean };
@@ -3435,6 +3525,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
       payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       photo_thumb_work: {
         Args: { p_limit?: number };
@@ -3830,6 +3921,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      reset_second_step: { Args: { p_profile_id: string }; Returns: undefined };
       retry_listing: {
         Args: { p_listing_id: string };
         Returns: {
@@ -4116,6 +4208,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_staff_sites: { Args: { p_profile_id: string; p_site_ids: string[] }; Returns: undefined };
       set_stripe_customer: {
         Args: { p_customer_id: string; p_stripe_customer_id: string };
         Returns: undefined;
@@ -4196,6 +4289,13 @@ export type Database = {
       };
       take_out_of_storage: { Args: { p_item_id: string; p_mistake: boolean }; Returns: undefined };
       take_out_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
+      team_second_steps: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          has_one: boolean;
+          profile_id: string;
+        }[];
+      };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
@@ -4269,6 +4369,7 @@ export type Database = {
       };
     };
     Enums: {
+      access_action: 'customer_opened' | 'customer_found' | 'sites_changed' | 'second_step_reset';
       booking_status: 'booked' | 'completed' | 'cancelled';
       item_condition: 'like_new' | 'very_good' | 'good' | 'worn';
       item_status:
@@ -4436,6 +4537,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      access_action: ['customer_opened', 'customer_found', 'sites_changed', 'second_step_reset'],
       booking_status: ['booked', 'completed', 'cancelled'],
       item_condition: ['like_new', 'very_good', 'good', 'worn'],
       item_status: [

@@ -7,13 +7,16 @@ A short guide for the people who run the unit, drive pickups and use the back of
 - **Staff app** (phone): scanning, intake, pickups at the door, pick lists and handovers. Every scan beeps and buzzes. A low tone means something is wrong; read the screen.
 - **Back office** (laptop, `https://<domain>/admin`): customers, inventory, labels, locations, pickups, collection times, orders, listings, billing, payouts, feedback and settings.
 
-Sign in to either with your work email. You get a 6-digit code by email.
+Sign in to either with your work email. You get a 6-digit code by email. If you have a second sign-in step, you then type a code from the authenticator app on your phone.
+
+You see the things, customers, pickups and places of the sites you work at, and no others. Admins see every site.
 
 ## Your account and hours
 
 In the staff app, **My account** has:
 
 - **Edit my details**: your name, phone, home address, who to call in an emergency, and your emails. To sign in with another email, add it, enter the code we send there, then tap **Make main email**.
+- **Second sign-in step**: set it up here or in the back office, under your name. It needs an authenticator app, such as Google Authenticator, Microsoft Authenticator or the Passwords app on an iPhone. In the back office you can add a second phone or app as a spare.
 - **My work**: hours, pickups, things put in storage, moves, handovers and answers, for today, 7 days or 30 days.
 - **My hours and pay**: this pay period so far, your rate, your shifts and what has been paid.
 
@@ -23,18 +26,23 @@ In the staff app, **My account** has:
 
 **Back office → Staff** lists everyone, who is clocked in, and hours and pay so far.
 
-- **Add someone**: name, work email, role and usual site. They get an email that says how to sign in. An email that a customer uses here is refused.
+- **Add someone**: name, work email, role and usual site. Staff and drivers work at that site only, until you tick more on their page. They get an email that says how to sign in. An email that a customer uses here is refused.
 - Pick a name to change their details, role, site or **pay rate**: per hour, per pickup, a fixed amount each pay period, or a mix. A new rate counts from the day you choose.
+- **Sites they can see and work at**: tick them under **Job**. Taking a site away closes it to them at once, and their booked pickups there go back to having no driver. Nobody is added to a new site by itself. Only admins add regions and sites.
+- **Second sign-in step**: the list shows who has one. To ask it of everyone, set up your own first, then tick it in **Settings → Signing in**. When someone loses their phone, open their page and press **They lost their phone: reset it**. Only do this when they ask you in person or by phone. Have two admins, or a spare authenticator, because nobody can reset their own.
+- **Access log** (under Staff in the menu): who opened a customer's page, who looked up a customer by email, and who changed someone's sites or second step. It cannot be changed.
 - **Hours and pay**: open a shift to correct or delete it, or add one. Pay periods are the 1st to the 15th and the 16th to the end of the month. When one is over, pay the person the way you normally do (BC law gives you 8 days), then **Record as paid**. This does not send money, and does not work out overtime, vacation pay, tax or deductions; days over 8 hours are pointed out. **Undo** opens the hours again.
 - **Remove**: they lose access at once. Their hours, pay and scans stay, and adding the same email brings them back.
 
 ## Customers
 
-**Back office → Customers** lists everyone who has an account, and how many of their things are here. Search by name, email or phone, and pick a name to open their page. It has three parts:
+**Back office → Customers** lists the customers of your sites, and how many of their things are here. Someone becomes a customer of a site with their first pickup, thing or collection there. Admins see everyone, also people who have only signed up. Search by name, email or phone, and pick a name to open their page. It has three parts:
 
 - **Details**: name, phone and email addresses.
 - **History**: everything that happened, newest first: scans, pickups, collections and sales. Admins also see bills and payouts.
 - **Stuff**: everything they have with us, with pictures. The number is how many things are here now. Search by name, brand, colour, bin or label code; small spelling mistakes are fine. **Show** also has the things that are not here yet and the ones that are gone.
+
+To take things in for someone who is not listed, choose **Add a new customer** in the staff app and type their email. If they have an account already, that account is used.
 
 Admins can change a customer under **Details**:
 
@@ -214,6 +222,8 @@ Something about as big as a bin that does not fit in one, such as a trunk or an 
 ## When something goes wrong
 
 - A scan is refused: read the message. It says why, for example "this label is already on another bin".
+- "That belongs to a site you do not work at": ask an admin to add you to the site.
+- The staff app asks for your second sign-in step in the middle of the day: type the code. Scans that were waiting are sent after that.
 - The app shows "Too many label lookups": wait a minute.
 - Anything that looks like a bug: note the time, the screen and what you did, and tell the admin. Errors are also reported automatically to the team's error tracker.
 - Never change the database by hand. Every fix goes through the app or the back office, so the history stays complete.

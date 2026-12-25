@@ -10,7 +10,7 @@ export default async function CustomerLayout({
   params: Promise<{ id: string }>;
   children: React.ReactNode;
 }) {
-  const { customer } = await loadCustomer((await params).id);
+  const { customer, role } = await loadCustomer((await params).id);
   return (
     <>
       <Link href="/admin/customers" className="text-sm underline">
@@ -21,6 +21,14 @@ export default async function CustomerLayout({
       </h1>
       <p className="text-muted">
         Customer since {formatDay(dateIn(OFFICE_TZ, new Date(customer.created_at)))}
+        {role === 'admin' && (
+          <>
+            {' · '}
+            <Link href={`/admin/access-log?person=${customer.id}`} className="underline">
+              Who opened this
+            </Link>
+          </>
+        )}
       </p>
       <CustomerTabs id={customer.id} things={customer.things} />
       <div className="mt-6">{children}</div>

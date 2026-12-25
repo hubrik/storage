@@ -30,11 +30,12 @@ select is((select count(*)::int from public.emails where to_email = 'ann@gap.tes
 select set_config('request.jwt.claims', '', true);
 
 -- Regions -------------------------------------------------------------------------------------
-select tests.act_as(:staff);
+select tests.act_as('00000000-0000-4000-a000-000000000001');
 select lives_ok($$ insert into public.locations (kind, name) values ('region', 'Gap region') $$,
-  'staff can add a region with nothing above it');
+  'an admin can add a region with nothing above it');
 select throws_ok($$ insert into public.locations (kind, name) values ('region', 'Gap region') $$,
   '23505', null, 'but not two with one name');
+select tests.act_as(:staff);
 
 -- Labels on places ----------------------------------------------------------------------------
 select lives_ok(format($$ select public.bind_label('PKA88888', 'shelf', %L) $$, (select id from ids where k = 'shelf')),

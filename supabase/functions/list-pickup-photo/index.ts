@@ -83,12 +83,16 @@ async function openPickup(
 ): Promise<Booked[] | Response> {
   const pickup = await db
     .from('pickups')
-    .select('id, driver_id, status, pickup_items(item:items(id, title, status))')
+    .select('id, site_id, driver_id, status, pickup_items(item:items(id, title, status))')
     .eq('id', id)
     .maybeSingle();
   if (pickup.error) throw new Error(pickup.error.message);
-  // The same rule as private.works_pickup: staff always, a driver when it is theirs.
-  if (!pickup.data || (caller.role === 'driver' && pickup.data.driver_id !== caller.id))
+  // The same rule as private.works_pickup: staff of the site, and a driver when it is theirs.
+  if (
+    !pickup.data ||
+    !caller.siteIds.includes(pickup.data.site_id) ||
+    (caller.role === 'driver' && pickup.data.driver_id !== caller.id)
+  )
     return errorResponse('This pickup is not yours', 404);
   if (pickup.data.status !== 'booked') return errorResponse('This pickup is closed', 409);
   return (pickup.data.pickup_items as unknown as { item: Booked }[])
