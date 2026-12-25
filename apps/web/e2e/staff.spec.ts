@@ -24,7 +24,8 @@ test('an admin adds someone, sets their pay, corrects hours, records pay and rem
   await expect(page.getByRole('heading', { name: 'Staff', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sam Staff' })).toBeVisible();
 
-  // A customer's email is refused, and what was typed stays.
+  // A customer's email is refused, and what was typed stays. With several sites none is picked yet.
+  await page.getByLabel('Usual site').selectOption({ label: 'Nelson unit' });
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('Work email').fill('maya@storage.test');
   await page.getByRole('button', { name: 'Add to the team' }).click();
