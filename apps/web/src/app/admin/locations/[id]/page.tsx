@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { StatusBadge } from '@/components/status-badge';
 import { requireTeam } from '@/lib/auth';
+import { ScanForm } from '../scan-form';
 
 export const metadata = { title: 'Location' };
 
@@ -105,6 +106,17 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
           </>
         )}
       </p>
+      {(place.kind === 'bin' || place.kind === 'shelf' || place.kind === 'spot') && (
+        <div className="mt-3">
+          <ScanForm
+            id={place.id}
+            kind={place.kind}
+            name={place.name}
+            hasLabel={!!label}
+            prominent
+          />
+        </div>
+      )}
 
       {!holds(place) && (
         <section aria-labelledby="inside" className="mt-6">

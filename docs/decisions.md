@@ -488,3 +488,10 @@ Accepted for the pilot, not changed:
 - **The back office offers only bins and spots that are empty or already the owner's,** and says when a move starts a new rental.
 - **On a spot a thing needs its own label,** as `move_item` has always asked. A thing that was added straight to a spot may still share the spot's label.
 - **Things that are sold or waiting to be collected are not moved here.** The pick list and Hand over do that.
+
+## Scanning in the back office (December 2026)
+
+- **One scan at a place does what the label calls for** (Rik, Dec 24 2026): a blank label is attached to the place, a thing moves into the bin or spot, a bin moves onto the shelf.
+- **It says what it read and asks first.** Labels come on sheets, so the camera can catch the one beside it, and replacing a label cannot be undone.
+- **The camera picture stays in the browser.** The QR code is read there with `jsqr`, because Safari has no reader of its own.
+- **The same limits as Move and the staff app:** a thing on its way out is left to the pick list, one that is arriving to Receive a pickup, and a shelf needs its own label before a bin is scanned onto it.
