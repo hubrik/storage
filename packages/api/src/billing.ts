@@ -117,7 +117,7 @@ export async function needsCard(db: StorageClient, userId: string): Promise<bool
 }
 
 /** The page of the website that Stripe sends someone back to. Left out: they are in the app. */
-export type StripeReturn = 'money' | 'pickups' | 'places/plan';
+export type StripeReturn = 'money' | 'pickups' | 'deliveries' | 'places/plan';
 
 /** Opens Stripe's card page: returns its URL. The card is saved when Stripe confirms. */
 export async function startCardSetup(db: StorageClient, from?: StripeReturn): Promise<string> {

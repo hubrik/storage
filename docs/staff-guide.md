@@ -81,6 +81,12 @@ The links at the top of the page go up to the shelf, locker and site it is in.
 
 **Scan a QR code** on the page of a bin, spot or shelf (it says **Attach a label** until it has one) opens the camera, on a phone or a laptop. Scan a thing to move it to that bin, shelf or spot, or a bin to move it onto that shelf. It says what it read and asks before it moves anything.
 
+**Photo and size.** Every place can have a photo and a width, depth and height, so the next person finds it and knows what fits.
+
+- In the staff app: **Look up a label**, scan the bin, shelf or spot, then **Add a photo** or **Add the size**. This needs a signal.
+- In the back office: open its page under **Locations**.
+- Type inches for bins, shelves and spots, and feet for lockers and sites. The map draws it at that size.
+
 ## The map
 
 - **Back office → Locations → Map** shows a site from above. Click a locker to go inside it, and a bin or floor spot to see what is in it and whose it is. Green is in use, a dashed outline is free.
@@ -109,6 +115,17 @@ The links at the top of the page go up to the shelf, locker and site it is in.
 4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it on a shelf and scan the shelf: everything in it is stored. For things with their own label, scan the bin, shelf or floor spot they go on, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
 
 If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.
+
+## Deliveries (bins going home)
+
+A customer can have whole bins brought to their door. They book it in the app or on the website, for one of your pickup days.
+
+1. **Back office → Pickups** shows deliveries between the pickups, marked **delivery**. Give each one a driver.
+2. Before leaving, **Staff app → Deliveries**, tap the stop, and scan each bin as it goes into the van. The app says so if it is not one of theirs.
+3. At the door, hand over the things, type the name of the person who takes them, and tap **Handed over**. The price goes on their bill. Take the empty bins back with you: they are free for someone else.
+4. Nobody home? Tap **Nobody home, bring it back**. They pay nothing and get a message. Put the bins back where they were, or scan them onto another shelf as in **Moving things**.
+
+The customer can cancel until the first bin is in the van. After that, only the team can. Something in the bin that is already sold stays with us: take it out and scan it to another place first. The app names it. These steps need a signal.
 
 ## Intake at the unit
 
@@ -142,6 +159,7 @@ Then set how it runs:
 - **Time zone.** Customers can use the site once this is set. Collection times are typed on the clock there.
 - **Pickup days** and **Days ahead to book**. Tick every day drivers go out from this site, or none if they do not. Pickups already booked stay on their day when you change this.
 - **Price of a pickup** (admins): what a customer pays for one trip from this site, however much they send, on top of the intake fees. Type 0 when it is free. It goes on their bill when the first thing of the pickup is in storage. Pickups already booked keep the price they were booked at.
+- **Price of a delivery** (admins): what a customer pays to have bins brought to their door, for one trip. Leave it empty if this site does not deliver. Deliveries already booked keep their price.
 - **eBay location key**, if you sell on eBay: the key of the site's inventory location in the eBay account.
 
 With more than one site, **Collection** and the **Pick list** show a button for each. A thing with a collection booked cannot move to another site until the booking is cancelled.

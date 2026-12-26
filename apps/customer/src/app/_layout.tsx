@@ -52,6 +52,7 @@ function RootStack() {
         <Stack.Screen name="places/scan" />
         <Stack.Screen name="places/map" />
         <Stack.Screen name="edit-account" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="delivery" options={{ presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />

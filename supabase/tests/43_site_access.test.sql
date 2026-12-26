@@ -75,6 +75,11 @@ insert into public.collection_bookings (id, window_id, customer_id) values ('cb0
 insert into public.collection_booking_items (booking_id, item_id) values ('cb000000-0000-4000-a000-000000000001', pg_temp.id('tent')),
   ('cb000000-0000-4000-a000-000000000001', pg_temp.id('mixer'));
 select private.transition_item(pg_temp.id('mixer'), 'return_requested');
+insert into public.deliveries (id, site_id, customer_id, delivery_date, address, price_cents)
+values ('33000000-0000-4000-a000-000000000001', :nelson, :maya, current_date, '1 Baker St', 2000);
+insert into public.delivery_bins (delivery_id, location_id, name) values ('33000000-0000-4000-a000-000000000001', pg_temp.id('nbin'), 'B');
+insert into public.delivery_items (delivery_id, item_id, location_id)
+select '33000000-0000-4000-a000-000000000001', pg_temp.id('tent'), pg_temp.id('nbin');
 
 -- Giving people their sites ---------------------------------------------------------------------
 select tests.act_as(:olga);
@@ -134,6 +139,7 @@ select is(public.lookup_label('PKNET222') - 'code', '{"found": true, "bound": tr
 select is(public.lookup_label('PKNEB222') - 'code', '{"found": true, "bound": true}'::jsonb, 'a bin''s too');
 select is(public.lookup_label('PKXBB222') ->> 'location_name', 'X-01', 'her own say what they are on');
 select ok(public.item_site(pg_temp.id('tent')) is null, 'she cannot ask where a thing is');
+select is(public.delivery_stops(current_date), '[]'::jsonb, 'or whom we deliver to');
 select is((select count(*)::int from public.collection_slots(pg_temp.id('tent'))), 0, 'or when it can be collected');
 
 -- Changing: directly ----------------------------------------------------------------------------
@@ -142,6 +148,10 @@ select results_eq(format($$ with u as (update public.items set title = 'X' where
 select results_eq(format($$ with u as (update public.locations set name = 'X' where id = %L returning 1) select count(*)::int from u $$, :nelson),
   array[0], 'or the site');
 select throws_ok(format($$ insert into public.locations (parent_id, kind, name) values (%L, 'bin', 'X') $$, pg_temp.id('nshelf')), '42501', null, 'or add a bin there');
+select throws_ok(format($$ select public.set_place_size(%L, 24, 18, 12) $$, pg_temp.id('nshelf')), '42501', null, 'or measure one');
+select throws_ok(format($$ select public.set_place_photo(%L) $$, pg_temp.id('nshelf')), '42501', null, 'or take its picture off');
+select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('place-photos', %L || '/a.jpg') $$, pg_temp.id('nshelf')), '42501', null, 'or send one');
+select lives_ok(format($$ select public.set_place_size(%L, 24, 18, 12) $$, :obin), 'but she measures one of hers');
 select throws_ok(format($$ update public.locations set parent_id = %L where id = %L $$, pg_temp.id('nshelf'), :obin), '42501', null, 'or push one of hers in');
 select throws_ok($$ insert into public.locations (parent_id, kind, name) values ('12000000-0000-4000-a000-000000000001', 'site', 'Mine') $$, '42501', null, 'or open a site');
 select lives_ok(format($$ insert into public.locations (parent_id, kind, name) values (%L, 'bin', 'X-02') $$, :oshelf), 'she adds one at her own');
@@ -156,7 +166,7 @@ begin
 exception when others then
   get stacked diagnostics v_state = returned_sqlstate, v_message = message_text;
   return ok(v_message in ('That belongs to a site you do not work at', 'This pickup is not yours', 'No such feedback',
-    'Only staff at their site can see another customer''s bill'), p_what || ' (' || v_message || ')');
+    'Only staff at their site can see another customer''s bill', 'This delivery is not yours', 'That is not your delivery'), p_what || ' (' || v_message || ')');
 end $$;
 create function pg_temp.fingerprint() returns text language sql security definer as $$
   select md5(concat(
@@ -165,6 +175,7 @@ create function pg_temp.fingerprint() returns text language sql security definer
     (select string_agg(l::text, '' order by id) from public.labels l),
     (select string_agg(p::text, '' order by id) from public.pickups p),
     (select string_agg(b::text, '' order by id) from public.collection_bookings b),
+    (select string_agg(d::text, '' order by id) from public.deliveries d),
     (select string_agg(l::text, '' order by id) from public.listings l),
     (select string_agg(q::text, '' order by id) from public.item_questions q),
     (select string_agg(o::text, '' order by id) from public.orders o),
@@ -233,6 +244,10 @@ from (values
   ('save_map', $q$ select public.save_map('10000000-0000-4000-a000-000000000002', 100, 100, null, '[]') $q$),
   ('save_shelf', $q$ select public.save_shelf({nshelf}, 2, 2, '[]') $q$),
   ('set_floor', $q$ select public.set_floor({nlocker}, '10000000-0000-4000-a000-000000000002') $q$),
+  ('assign_delivery', $q$ select public.assign_delivery('33000000-0000-4000-a000-000000000001', null) $q$),
+  ('load_delivery_bin', $q$ select public.load_delivery_bin('33000000-0000-4000-a000-000000000001', 'PKNEB222') $q$),
+  ('complete_delivery', $q$ select public.complete_delivery('33000000-0000-4000-a000-000000000001', 'M') $q$),
+  ('cancel_delivery', $q$ select public.cancel_delivery('33000000-0000-4000-a000-000000000001') $q$),
   ('customer_team', $q$ select * from public.customer_team('00000000-0000-4000-a000-000000000011') $q$),
   ('log_customer_opened', $q$ select public.log_customer_opened('00000000-0000-4000-a000-000000000011') $q$)
 ) as c (what, q);
@@ -246,7 +261,7 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p
   where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
     and p.prosrc ~ 'is_staff|require_staff|require_plan_editor|works_pickup|thing_at_the_door|put_item'
     and not exists (select 1 from calls where q like '%public.' || p.proname || '(%')),
-  array['collection_slots', 'create_label_batch', 'facebook_done', 'item_site', 'lookup_label', 'put_back_item'],
+  array['collection_slots', 'create_label_batch', 'delivery_stops', 'facebook_done', 'item_site', 'lookup_label', 'put_back_item'],
   'no staff function is left out');
 update public.listings set url = 'https://www.facebook.com/x' where id = '1f000000-0000-4000-a000-000000000001';
 select tests.act_as(:olga);

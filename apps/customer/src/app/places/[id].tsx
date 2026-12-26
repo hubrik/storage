@@ -27,7 +27,9 @@ import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
 import { LinkRow } from '@/components/link-row';
+import { PhotoLayer } from '@/components/photo-viewer';
 import { PlaceChoices } from '@/components/place-choices';
+import { PlaceDetails } from '@/components/place-details';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { labelKind, placeDetail, useOwnPlaces } from '@/lib/own-places';
@@ -37,6 +39,14 @@ import { supabase } from '@/lib/supabase';
 type Open = { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move' | 'remove' };
 
 export default function PlaceScreen() {
+  return (
+    <PhotoLayer>
+      <Place />
+    </PhotoLayer>
+  );
+}
+
+function Place() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const own = useOwnPlaces();
   const { places, things, canPlaces, canThings, plan } = own;
@@ -130,6 +140,13 @@ export default function PlaceScreen() {
     >
       {result && <Outcome text={result.text} ok={result.ok} />}
       {result?.book && <BookPickup />}
+      <PlaceDetails
+        key={place.id}
+        place={place}
+        photo={own.placePhoto(place)}
+        canChange={canPlaces}
+        onChanged={own.reload}
+      />
 
       {needsLabel && (
         <>
@@ -232,7 +249,7 @@ export default function PlaceScreen() {
           yes="Yes, remove it"
           no="Keep it"
           busy={busy}
-          onYes={() => void run(() => removeOwnPlace(supabase, place.id), goBack)}
+          onYes={() => void run(() => removeOwnPlace(supabase, places, place.id), goBack)}
           onNo={() => start(undefined)}
         />
       )}
@@ -247,6 +264,7 @@ export default function PlaceScreen() {
       {inside.map((p) => (
         <LinkRow
           key={p.id}
+          photo={own.placePhoto(p)}
           label={p.name}
           detail={placeDetail(places, p, PLACE_KIND[p.kind])}
           mark={placeNeedsLabel(p) ? 'Needs a label' : undefined}

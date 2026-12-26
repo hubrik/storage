@@ -109,6 +109,22 @@ test('scanning a bin lists its things, to open, move, take out and add to', asyn
   await expect(page.getByText('3 things in it')).toBeVisible();
   await expect(page.getByText('Rented by Jordan Customer')).toBeVisible();
 
+  // What it looks like and how big it is, for the next person who looks for it.
+  await page.getByRole('button', { name: 'Add the size' }).click();
+  await page.getByLabel('Width').fill('27');
+  await page.getByLabel('Depth').fill('17');
+  await page.getByLabel('Height').fill('12');
+  await page.getByRole('button', { name: 'Save the size' }).click();
+  await expect(page.getByText('Size: 27 × 17 × 12 in')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a photo' }).click();
+  await page.getByRole('button', { name: 'Take the photo', exact: true }).click();
+  await expect(page.getByRole('img', { name: `Photo of ${first.name}` })).toBeVisible({
+    timeout: 20_000,
+  });
+  const kept = await svc.from('locations').select('*').eq('id', first.id).single();
+  expect(kept.data).toMatchObject({ size_width: 27, size_depth: 17, size_height: 12 });
+  expect(kept.data!.photo_path).toContain(first.id);
+
   // Move one to the other bin. Its own bin is refused.
   await page.getByRole('button', { name: 'Rope', exact: true }).click();
   await expect(page.getByText(/^Belongs to Jordan/)).toBeVisible();

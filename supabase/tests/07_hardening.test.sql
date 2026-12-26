@@ -12,7 +12,7 @@ select is(
    join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')),
   array['driver_items', 'driver_sees_item', 'driver_sees_path', 'is_admin', 'is_driver', 'is_staff', 'label_target_kind', 'location_parent_allowed',
-        'my_items', 'my_locations', 'my_people', 'my_sites', 'normalize_label_code', 'own_items', 'own_locations', 'random_label_code',
+        'my_items', 'my_locations', 'my_people', 'my_sites', 'normalize_label_code', 'own_items', 'own_locations', 'place_photo_access', 'random_label_code',
         'second_step_done', 'team_bookings', 'team_items', 'team_locations', 'team_owners', 'user_role'],
   'authenticated can execute only the role checks and pure helpers in private');
 select is(

@@ -1,5 +1,6 @@
 // Loads the things of whoever is chosen, and photo links, and reloads whenever the screen comes into view.
 import {
+  getBinsToDeliver,
   getSorting,
   listCategories,
   listMyItems,
@@ -7,6 +8,7 @@ import {
   listSameWords,
   mayChangeOwnPlaces,
   photoUrls,
+  type BinToDeliver,
   type Category,
   type MyItem,
   type Sorting,
@@ -25,6 +27,8 @@ export type Stuff = {
   sameWords: SameWord[];
   /** How putting things in categories is going. Undefined until it is known. */
   sorting?: Sorting;
+  /** The bins we can bring to the door. */
+  bins: BinToDeliver[];
   /** They can keep a list of what is in places of their own. */
   ownPlaces: boolean;
   /** Until the things have been loaded once. */
@@ -37,10 +41,14 @@ const LINK_SECONDS = 3600;
 /** Links still good for a while, so that coming back to the list does not ask for them all again. */
 const links = new Map<string, { url: string; until: number }>();
 
-export async function linksTo(paths: string[]): Promise<Record<string, string>> {
+/** `sign` makes the links: other than for photos of things, for those of places. */
+export async function linksTo(
+  paths: string[],
+  sign: typeof photoUrls = photoUrls,
+): Promise<Record<string, string>> {
   const now = Date.now();
   const missing = paths.filter((p) => (links.get(p)?.until ?? 0) < now);
-  const fresh = await photoUrls(supabase, missing, LINK_SECONDS).catch(() => ({}));
+  const fresh = await sign(supabase, missing, LINK_SECONDS).catch(() => ({}));
   const until = now + (LINK_SECONDS - 600) * 1000;
   for (const [path, url] of Object.entries(fresh)) links.set(path, { url, until });
   return Object.fromEntries(
@@ -59,6 +67,7 @@ export function useStuff(): Stuff {
   const [categories, setCategories] = useState<Category[]>([]);
   const [sameWords, setSameWords] = useState<SameWord[]>([]);
   const [sorting, setSorting] = useState<Sorting>();
+  const [bins, setBins] = useState<BinToDeliver[]>([]);
   const [ownPlaces, setOwnPlaces] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -75,6 +84,9 @@ export function useStuff(): Stuff {
       .catch(() => undefined);
     getSorting(supabase, ownerId)
       .then(setSorting)
+      .catch(() => undefined);
+    getBinsToDeliver(supabase, ownerId)
+      .then(setBins)
       .catch(() => undefined);
     mayChangeOwnPlaces(supabase, ownerId)
       .then(setOwnPlaces)
@@ -118,6 +130,7 @@ export function useStuff(): Stuff {
     categories,
     sameWords,
     sorting,
+    bins,
     ownPlaces: hasPlaces,
     loading,
     error,

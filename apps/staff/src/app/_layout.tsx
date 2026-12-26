@@ -47,6 +47,8 @@ function RootStack() {
         <Stack.Screen name="pickups/photo" />
         <Stack.Screen name="pickups/thing" />
         <Stack.Screen name="pickups/sign-off" />
+        <Stack.Screen name="deliveries/index" />
+        <Stack.Screen name="deliveries/[id]" />
         <Stack.Screen name="receive" />
         <Stack.Screen name="pick" />
         <Stack.Screen name="pick-item" />

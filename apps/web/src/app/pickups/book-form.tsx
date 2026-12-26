@@ -13,6 +13,7 @@ import {
 } from '@storage/core';
 import { useRef, useState, useTransition } from 'react';
 import { control, primary } from '@/components/action-form';
+import { AgreementTick } from '@/components/agreement-tick';
 import { FormMessage } from '@/components/form-message';
 import { bookAPickup, keepAtHome } from './actions';
 
@@ -287,24 +288,13 @@ export function BookForm({
 
       {agreement != null && (
         <div data-part="agreement" className="flex flex-col gap-2">
-          <label className="flex min-h-11 items-center gap-3">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => {
-                setAgreed(e.target.checked);
-                solved('agreement');
-              }}
-              className="size-5 shrink-0"
-            />
-            <span>
-              I have read the{' '}
-              <a href="/terms" target="_blank" className="font-semibold underline">
-                storage agreement
-              </a>{' '}
-              and I accept it
-            </span>
-          </label>
+          <AgreementTick
+            agreed={agreed}
+            onChange={(next) => {
+              setAgreed(next);
+              solved('agreement');
+            }}
+          />
           {problemAt('agreement')}
         </div>
       )}

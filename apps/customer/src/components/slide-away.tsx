@@ -11,7 +11,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Platform, View, type LayoutChangeEvent } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  View,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -28,6 +34,8 @@ const ABOVE_BAR = 24;
 /** The usual height of the top part, until it has been measured. */
 const TOP_HEIGHT = 68;
 const MS = 200;
+/** A browser moves a list along when it gets longer, as when a search is cleared. A phone does not. */
+const STAY = Platform.OS === 'web' ? ({ overflowAnchor: 'none' } as ViewStyle) : undefined;
 
 /** 0 when both are in place, 1 when both are gone. The tabs share it. */
 const Away = createContext<SharedValue<number> | undefined>(undefined);
@@ -177,6 +185,7 @@ function useSliding(top: number) {
   });
 
   return {
+    style: STAY,
     onScroll,
     scrollEventThrottle: 16,
     // A list that starts again, as with another view, starts at the top.

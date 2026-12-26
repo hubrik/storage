@@ -40,6 +40,32 @@ async function removePhotos(db: Db, customerId: string) {
   }
 }
 
+/** The pictures of their places at home, a batch at a time. */
+async function removePlacePhotos(db: Db, customerId: string) {
+  for (;;) {
+    const { data, error } = await db
+      .from('locations')
+      .select('id, photo_path')
+      .eq('owner_id', customerId)
+      .not('photo_path', 'is', null)
+      .limit(100);
+    if (error) throw new Error(error.message);
+    if (data.length === 0) return;
+    const gone = await db.storage
+      .from('place-photos')
+      .remove(data.map((p) => p.photo_path as string));
+    if (gone.error) throw gone.error;
+    const cleared = await db
+      .from('locations')
+      .update({ photo_path: null })
+      .in(
+        'id',
+        data.map((p) => p.id),
+      );
+    if (cleared.error) throw new Error(cleared.error.message);
+  }
+}
+
 serve('delete-account', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
@@ -75,6 +101,7 @@ serve('delete-account', async (req) => {
       }
     }
     await removePhotos(db, caller.id);
+    await removePlacePhotos(db, caller.id);
     // Soft: bills and sales still point at this id. It clears the email and ends every sign-in.
     const gone = await db.auth.admin.deleteUser(caller.id, true);
     if (gone.error) throw gone.error;

@@ -23,8 +23,7 @@ import {
   SIZE_LABELS,
 } from '@storage/core';
 import { AddPhoto } from '@/components/add-photo';
-import { CardButton } from '@/components/card-button';
-import { RefreshSoon } from '@/components/refresh-soon';
+import { CardFirst } from '@/components/card-first';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
 import { loadWhose, type Whose } from '@/lib/whose';
@@ -187,24 +186,7 @@ async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardS
           We are not booking pickups right now.
         </p>
       ) : noCard ? (
-        <section className="mt-6 rounded-xl border border-line bg-white p-5">
-          <h2 className="font-display text-xl font-bold">First, a card for your bill</h2>
-          {cardSaved ? (
-            <>
-              <RefreshSoon />
-              <p role="status" className="mt-2">
-                Waiting for Stripe to tell us about your card. This page goes on by itself. If it
-                stays like this for more than a minute, add the card again.
-              </p>
-            </>
-          ) : (
-            <p className="mt-2">
-              Nothing is charged now. On the first of each month we charge what your sales do not
-              cover.
-            </p>
-          )}
-          <CardButton from="pickups" change={cardSaved} />
-        </section>
+        <CardFirst from="pickups" saved={cardSaved} />
       ) : (
         <BookForm
           key={ownerId}

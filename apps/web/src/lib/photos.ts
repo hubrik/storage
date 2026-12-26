@@ -1,5 +1,5 @@
 'use client';
-import { addMyPhoto, addShopPhoto } from '@storage/api';
+import { addMyPhoto, addShopPhoto, setPlacePhoto } from '@storage/api';
 import { createClient } from './supabase/client';
 
 const MAX_EDGE = 1600;
@@ -40,4 +40,10 @@ export async function uploadShopPhoto(itemId: string, file: File) {
 export async function uploadMyPhoto(itemId: string, file: File) {
   const jpeg = await toJpeg(file);
   await addMyPhoto(createClient(), itemId, crypto.randomUUID(), await jpeg.arrayBuffer());
+}
+
+/** The picture of a place. It replaces the one it had. */
+export async function uploadPlacePhoto(placeId: string, file: File) {
+  const jpeg = await toJpeg(file);
+  await setPlacePhoto(createClient(), placeId, crypto.randomUUID(), await jpeg.arrayBuffer());
 }

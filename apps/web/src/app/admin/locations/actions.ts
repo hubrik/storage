@@ -7,6 +7,7 @@ import type { ActionResult } from '@/components/form-message';
 import { requireTeam } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { numberedNames } from '@/lib/locations';
+import { saveTypedSize } from '@/lib/place-size';
 
 const kind = z.enum(['region', 'site', 'floor', 'locker', 'shelf', 'bin', 'spot']);
 const zone = z.enum(['front', 'back', '']).transform((z) => z || null);
@@ -53,6 +54,22 @@ const siteDetail = (max: number) =>
     .transform((v) => v || null)
     .optional();
 
+/** A price typed in dollars, as cents. Null when it is empty. */
+const dollars = (problem: string) =>
+  z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === '') return null;
+      const cents = parseDollars(v);
+      if (cents === null || cents < 0) {
+        ctx.addIssue({ code: 'custom', message: problem });
+        return z.NEVER;
+      }
+      return cents;
+    })
+    .optional();
+
 const editSchema = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1, 'Give it a name.').max(60),
@@ -84,20 +101,10 @@ const editSchema = z.object({
     .min(0)
     .max(30, 'At most 30 days ahead.')
     .optional(),
-  // Only admins get this field.
-  pickup_price_cents: z
-    .string()
-    .trim()
-    .transform((v, ctx) => {
-      if (v === '') return null;
-      const cents = parseDollars(v);
-      if (cents === null || cents < 0) {
-        ctx.addIssue({ code: 'custom', message: 'Type the price of a pickup, such as 20.' });
-        return z.NEVER;
-      }
-      return cents;
-    })
-    .optional(),
+  // Only admins get these fields.
+  pickup_price_cents: dollars('Type the price of a pickup, such as 20.'),
+  // Empty: no deliveries from there.
+  delivery_price_cents: dollars('Type the price of a delivery, such as 20.'),
   ebay_location_key: z
     .string()
     .trim()
@@ -130,6 +137,13 @@ export async function editLocation(_prev: ActionResult, form: FormData): Promise
     };
   revalidatePath('/admin/locations');
   return { ok: true, message: 'Saved.' };
+}
+
+export async function saveLocationSize(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireTeam();
+  const result = await saveTypedSize(supabase, form);
+  if (result?.ok) revalidatePath('/admin/locations', 'layout');
+  return result;
 }
 
 /** Say which floor of its site a locker or floor spot is on. */

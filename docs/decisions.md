@@ -722,7 +722,20 @@ Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fe
 - **Each site has its own price** (`locations.pickup_price_cents`), because other cities will differ. Only admins change it.
 - **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
 - **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
-- **On the bill it is part of "intake and pickups",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).
+- **On the bill it is part of "intake, pickups and deliveries",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).
+
+## Having a bin delivered (December 2026)
+
+Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, for a fee, $20 a trip. The rest here is how it was built, not yet confirmed by Rik.
+
+- **$20 a trip in Nelson, however many bins,** the same as a pickup. Each site has its own (`locations.delivery_price_cents`), and a site without a price does not deliver. What they see when booking is what they pay.
+- **Whole bins from our storage only.** Things straight on a shelf or floor spot still go home through a collection time, and places of their own are not ours to deliver from.
+- **The driver takes the empty bin back,** so its rent ends that day. The customer keeps the things.
+- **It goes out on the site's pickup days,** with the same notice, one open delivery for each customer.
+- **It goes on the bill when it is handed over.** Nobody home, or cancelled, costs nothing. The customer can cancel until a bin is in the van; after that only the team can. The intake fee waiver for pilot households does not cover it.
+- **Things for sale come off sale when it is booked.** Something already sold stays with us, and something with a collection time has to have that cancelled first.
+- **A card and the agreement come first,** as with a pickup. On a team it takes "everything" and "manage", because of the address.
+- **The driver's steps need a signal.** They do not wait in the queue, because the handover makes the bill.
 
 ## From home to our storage (December 2026)
 
@@ -735,6 +748,17 @@ Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon tha
 - **A pickup holds 100 things.** The rest stay on the list for the next one, and so does what is listed after a pickup is booked.
 - **Prices are as for any pickup.** Being on the list costs nothing.
 - **Not built:** bringing something from our storage back to a place at home. It ends as returned, as before.
+
+## Photos and sizes of places (December 2026)
+
+Rik, Dec 26 2026: add dimensions and a picture to bins, areas, shelves and so on. It is there for every place, ours and those people have at home: in the back office, on My places in the app and on the website, and in the staff app after a scan.
+
+- **One picture for each place.** A new one replaces the old one. It is there to recognize the place, not to keep a history.
+- **Bins, shelves and floor spots are in inches, rooms and sites in feet,** as people measure them. The database keeps inches.
+- **The size and the map agree.** For a room, the width and depth are the ones the map already has; only the height is new. A shelf, bin or spot that gets a size is drawn that big, turned the way it was, and moved if needed to stay inside its room. If it is bigger than its room, the map stays as it was.
+- **Who sees the pictures:** those of our places, the staff of that site. Those of places at home, the owner and their team, never us. They are in the private bucket `place-photos`.
+- **At home, the owner and those who manage everything change them.** Others on a team only look.
+- **Removing a place at home removes its picture,** and so does deleting the account.
 
 ## Billing gaps (December 2026)
 

@@ -1,6 +1,8 @@
 import {
+  deliveryOf,
   describeItem,
   factsOf,
+  getBinsToDeliver,
   getSorting,
   galleryPhotos,
   itemName,
@@ -13,6 +15,7 @@ import {
   sortNews,
   wordsOf,
 } from '@storage/api';
+import { dayName, formatCents } from '@storage/core';
 import Link from 'next/link';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
@@ -31,15 +34,18 @@ export default async function StuffPage({
   const whose = await loadWhose(supabase, profile.id, of);
   const { team, ownerId, invitations } = whose;
 
-  const [items, categories, sameWords, sorting] = await Promise.all([
+  const [items, categories, sameWords, sorting, bins] = await Promise.all([
     listMyItems(supabase, ownerId),
     listCategories(supabase),
     listSameWords(supabase),
     // The list works without it.
     getSorting(supabase, ownerId).catch(() => null),
+    getBinsToDeliver(supabase, ownerId).catch(() => []),
   ]);
   const mayFile = !team || team.role === 'manage';
   const line = mayFile && sorting && sortLine(sortNews(sorting, items));
+  const delivery = items.map(deliveryOf).find((d) => d);
+  const price = bins[0]?.price_cents;
   const kept = items.filter((i) => i.status !== 'returned');
   // The list is still useful when the pictures cannot be shown.
   const urls = await photoUrls(
@@ -79,6 +85,20 @@ export default async function StuffPage({
         >
           <span className="font-semibold underline">{line.label}</span>
           <span className="text-sm">{line.detail}</span>
+        </Link>
+      )}
+      {(delivery || (mayFile && bins.length > 0)) && (
+        <Link
+          href={team ? `/deliveries?of=${team.owner_id}` : '/deliveries'}
+          className="mt-4 flex min-h-11 flex-wrap items-baseline gap-x-3 rounded-xl border border-line bg-white p-4 hover:border-ink"
+        >
+          <span className="font-semibold underline">
+            {delivery ? `Delivery ${dayName(delivery.delivery_date)}` : 'Have a bin delivered'}
+          </span>
+          <span className="text-sm">
+            To {team ? 'their' : 'your'} door
+            {!delivery && price ? ` for ${formatCents(price)}` : ''}
+          </span>
         </Link>
       )}
       {things.length > 0 ? (

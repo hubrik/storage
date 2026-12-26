@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceContents } from '@/components/place-contents';
+import { PlaceDetails } from '@/components/place-details';
 import { holderKind } from '@/components/place-picker';
 import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
@@ -53,6 +54,9 @@ export default function Lookup() {
             label="Open it"
             onPress={() => router.push({ pathname: '/thing', params: { id: itemId } })}
           />
+        )}
+        {label && holderKind(label) && label.target_id && (
+          <PlaceDetails id={label.target_id} name={label.location_name ?? result.code} />
         )}
         {label && holderKind(label) && label.target_id && (
           <PlaceContents
