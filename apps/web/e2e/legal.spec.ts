@@ -16,6 +16,30 @@ test('visitors can read how the shop works, how returns work and how to reach us
   await expect(page.getByRole('heading', { name: 'Contact us', level: 1 })).toBeVisible();
 });
 
+test('visitors can read who is behind it, what we commit to, and the investor pages', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const main = page.getByRole('navigation', { name: 'Main' });
+  await main.getByRole('link', { name: 'About us' }).click();
+  await expect(page.getByRole('heading', { name: 'Why I’m building STOR.IST' })).toBeVisible();
+  const pages = page.getByRole('navigation', { name: 'Pages about us' });
+  for (const [link, title] of [
+    ['Sustainability', 'Another winter out of what we already own'],
+    ['Founder’s letter', 'A founder’s letter'],
+    ['Investors', 'When the last bin is empty'],
+  ] as const) {
+    await pages.getByRole('link', { name: link }).click();
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+    await expect(pages.getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page');
+    await expect(main.getByRole('link', { name: 'About us' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  }
+  await expect(page.getByText(/not an offer to sell securities/)).toBeVisible();
+});
+
 test('visitors can read the agreement and privacy policy, and see how to delete an account', async ({
   page,
 }) => {

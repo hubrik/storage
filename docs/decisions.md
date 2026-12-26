@@ -627,7 +627,7 @@ Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens al
 Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own page, one menu everywhere, and a user menu.
 
 - **The shop is at `/shop`.** `/search`, `/items/[id]` and `/orders/[token]` stay where they were, so links in emails and on shared things keep working. An old `/?city=` link goes to the search.
-- **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, Contact. Customers: My stuff, Pickups, Money, My places, Shop.
+- **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, About us, Contact. Customers: My stuff, Pickups, Money, My places, Shop.
 - **The circle at the top right shows initials.** Its menu has Account details and Sign out, and Back office for the team. Signing out leads to the home page.
 - **Account details (`/account`)** is the app's "Edit your account": name, phone and emails. The team can change a name and phone there.
 - **My team (`/account/team`)** is under Account details in that menu (Rik, Dec 26 2026). It does what "Your team" does in the app, and invitations from others are answered there too. The words are one copy, in `packages/api/src/teams.ts`. People who work for us have no team, so they do not see it.
@@ -637,6 +637,16 @@ Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own p
 - **"Get the app" leads to an invitation to test** until `NEXT_PUBLIC_APP_STORE_URL` is set. Then the button opens the App Store.
 - **A new account starts at an empty My stuff, with two equal ways to start, as tabs** (Rik, Dec 26 2026): get the app, or book a pickup. The app is a QR code on a computer and a button on a phone. Both open `/app`, which sends an iPhone to the App Store and an Android phone to Google Play once `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL` are set. Until then they go to `/get-the-app`, which tells Android phones to use the website.
 - **The words** come from the brand messaging guide. The logo's colours are used on the home page only.
+
+## About us and investors (December 2026)
+
+Rik, Dec 26 2026: an about page, a sustainability commitment, a founder's letter and an investor page.
+
+- **"How it works" moved to `/how-it-works`.** `/about` is now Rik's own story. The four pages share one frame, `story-page.tsx`, and link to each other.
+- **The story and the letter are Rik's words.** The sustainability and investor pages were written from them.
+- **No amount, date or terms of an investment on the website,** and a line says it is not an offer. In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise. That is why the letter differs from Rik's original in its last part.
+- **The letter does not mention AI credits,** because we do not sell them.
+- **No claims about emissions or waste avoided** until there are results, with how they were measured. Canada's Competition Act asks for proof of such claims.
 
 ## What the AI costs (December 2026)
 

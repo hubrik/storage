@@ -21,7 +21,11 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <nav aria-label="About STOR.IST" className="mt-3 flex flex-wrap gap-x-5">
           {[
             { href: '/shop', label: 'Shop' },
-            { href: '/about', label: 'How it works' },
+            { href: '/how-it-works', label: 'How it works' },
+            { href: '/about', label: 'About us' },
+            { href: '/sustainability', label: 'Sustainability' },
+            { href: '/founder-letter', label: 'Founder’s letter' },
+            { href: '/investors', label: 'Investors' },
             { href: '/get-the-app', label: 'Get the app' },
             { href: '/returns', label: 'Returns' },
             { href: '/contact', label: 'Contact' },
