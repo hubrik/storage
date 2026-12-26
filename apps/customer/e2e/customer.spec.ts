@@ -93,7 +93,8 @@ test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) =
     await page.getByRole('button', { name: 'Yes, cancel it' }).click();
     await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
   }
-  // Things kept from an earlier run.
+  // Things kept from an earlier run, once they have loaded.
+  await expect(page.getByRole('button', { name: /^(Add |One more: )Boxes$/ })).toBeVisible();
   const remove = page.getByRole('button', { name: /^(Remove |One fewer: )/ });
   while (await remove.count()) await remove.first().click();
   await page.getByLabel('Street address').fill('12 Baker St, Nelson');
