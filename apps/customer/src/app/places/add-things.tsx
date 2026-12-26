@@ -16,7 +16,7 @@ import { useSnaps, type Row, type Shot } from '@/lib/snaps';
 import { tapped } from '@/lib/tap';
 
 export default function AddThingsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const own = useOwnPlaces();
   const place = own.places.find((p) => p.id === id);
   const { rows, pending, problem, setProblem, snap, addTyped, change, remove, save } = useSnaps();
@@ -45,6 +45,7 @@ export default function AddThingsScreen() {
     if (!ok) return;
     // Things in no bin each need a label of their own.
     if (loose) router.replace('/places/needs-label');
+    else if (from === 'add') router.replace({ pathname: '/places/[id]', params: { id: place.id } });
     else goBack();
   }
 

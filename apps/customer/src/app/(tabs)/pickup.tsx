@@ -17,6 +17,7 @@ import {
 } from '@storage/api';
 import {
   addOne,
+  firstName,
   lastOf,
   MAX_PICKUP_THINGS,
   namedThings,
@@ -43,26 +44,19 @@ import { Confirm } from '@/components/confirm';
 import { PickupChoices } from '@/components/pickup-choices';
 import { ScreenTitle } from '@/components/screen-title';
 import { WhoseThings } from '@/components/whose-things';
+import { dayName } from '@/lib/day-name';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
-import { firstName, useTeams } from '@/lib/teams';
+import { useTeams } from '@/lib/teams';
 
 /** What went wrong, shown next to the part it is about. */
 type Problem = {
   where: 'load' | 'site' | 'day' | 'address' | 'card' | 'book' | 'cancel' | { photoOf: string };
   text: string;
 };
-
-const dayName = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
 
 /** A month ahead for one or two days a week. More days a week need no more to choose from. */
 const daysToOffer = (site?: Site) => (site && site.pickup_weekdays.length > 1 ? 8 : 4);

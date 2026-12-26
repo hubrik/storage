@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  choicesForAdding,
   choicesForPlace,
   choicesForThing,
   nextName,
@@ -62,6 +63,16 @@ describe('own places', () => {
     expect(names(choicesForThing(places, { location_id: null, oversized: true }))).not.toContain(
       'Bin 2',
     );
+  });
+  it('offers new things every place but a bin without a label', () => {
+    expect(names(choicesForAdding(places))).toEqual([
+      'Cabin',
+      'Home',
+      'Crawlspace',
+      'Left shelf',
+      'Bin 10',
+      'Den',
+    ]);
   });
   it('offers a shelf other rooms only', () => {
     expect(names(choicesForPlace(places, the('shelf')))).toEqual(['(Home)', 'Den']);

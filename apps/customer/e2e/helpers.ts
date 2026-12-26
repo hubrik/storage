@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const MAILPIT = 'http://127.0.0.1:55324';
 export const EMAIL = 'maya@storage.test';
@@ -26,6 +26,29 @@ export async function latestCode(email = EMAIL): Promise<string> {
 export async function openApp(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+}
+
+/** Clicks the one that can be touched: tabs opened before stay in the page, under the open one. */
+export async function onTop(buttons: Locator) {
+  await expect(async () => {
+    for (const b of await buttons.all()) {
+      const reachable = await b.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+      if (reachable) return b.click({ timeout: 2_000 });
+    }
+    throw new Error('None of them can be touched');
+  }).toPass({ timeout: 20_000 });
+}
+
+/** Opens something from the menu that slides in from the right. */
+export async function openFromMenu(page: Page, name: string) {
+  await onTop(page.getByRole('button', { name: 'Menu', exact: true }));
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await menu.getByRole('button', { name, exact: true }).click();
+  // It has slid away.
+  await expect(page.getByRole('button', { name: 'Close the menu' })).toHaveCount(0);
 }
 
 export async function signInWithCode(page: Page, email = EMAIL) {

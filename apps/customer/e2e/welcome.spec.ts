@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
-import { axe, MAILPIT, smallTargets } from './helpers';
+import { axe, MAILPIT, openFromMenu, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -89,7 +89,7 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toHaveCount(0);
 
   // Feedback from Account.
-  await page.getByRole('tab', { name: /Account/ }).click();
+  await openFromMenu(page, 'Account');
   await page.getByRole('button', { name: 'Send us feedback' }).click();
   await expect(page.getByRole('heading', { name: 'Send us feedback' })).toBeVisible();
   expect(await axe(page)).toEqual([]);

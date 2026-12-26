@@ -1,0 +1,113 @@
+/// <reference types="node" />
+import { execSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import { acceptAgreement, createStorageClient, getLegalDocument } from '@storage/api';
+import { axe, onTop, openFromMenu, signInWithCode, smallTargets } from './helpers';
+
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; SECRET_KEY: string; PUBLISHABLE_KEY: string };
+const client = (key: string) =>
+  createStorageClient(status.API_URL, key, { auth: { persistSession: false } });
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** The screens under the open one stay in the page, hidden. */
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
+const heading = (page: Page, name: string) =>
+  page.getByRole('heading', { name, exact: true }).filter({ visible: true });
+
+async function newCustomer(name: string, ownPlaces: boolean) {
+  const email = `add-${Date.now()}@storage.test`;
+  const svc = client(status.SECRET_KEY);
+  const made = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: name },
+  });
+  expect(made.error).toBeNull();
+  await svc
+    .from('profiles')
+    .update({ onboarded_at: new Date().toISOString(), own_places: ownPlaces })
+    .eq('email', email);
+  const db = client(status.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password: 'password123' });
+  await acceptAgreement(db, (await getLegalDocument(db, 'agreement')).version);
+  return email;
+}
+
+test('the plus guides someone from their first place to a thing in it', async ({ page }) => {
+  // A name typed with a comma is greeted with one comma.
+  await signInWithCode(page, await newCustomer('Robin, Attic', true));
+  await expect(page.getByText('Hi Robin,', { exact: true })).toBeVisible();
+
+  // The plus is the middle one of five.
+  const tabs = page.getByRole('tab');
+  await expect(tabs).toHaveCount(5);
+  await expect(tabs.nth(2)).toHaveAccessibleName('Add stuff');
+  await tabs.nth(2).click();
+  await expect(heading(page, 'Where will it be kept?')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+
+  // No place yet: it starts with one, and goes on to the photos.
+  await button(page, /^At your own place/).click();
+  await expect(heading(page, 'Your first place')).toBeVisible();
+  await button(page, 'Home').click();
+  await button(page, 'Add the place').click();
+  await expect(heading(page, 'Add to Home')).toBeVisible();
+  await button(page, 'Type one without a photo').click();
+  await page.getByLabel('Name', { exact: true }).last().fill('Floor lamp');
+  await button(page, 'Put it in Home').click();
+  await expect(heading(page, 'Needs a label')).toBeVisible();
+  await expect(button(page, /^Floor lamp/)).toBeVisible();
+
+  // The next time there is a place to pick.
+  await page.goto('/add');
+  await button(page, /^At your own place/).click();
+  await expect(heading(page, 'Where is it?')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, /^Home/).click();
+  await expect(heading(page, 'Add to Home')).toBeVisible();
+});
+
+test('without places of their own, the plus leads to a pickup', async ({ page }) => {
+  await signInWithCode(page, await newCustomer('Kim Condo', false));
+  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  await expect(heading(page, 'We pick it up')).toBeVisible();
+  await expect(button(page, /^At your own place/)).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  await onTop(button(page, 'Book a pickup'));
+  await expect(heading(page, 'Book a pickup')).toBeVisible();
+});
+
+test('the menu slides in, opens everything and closes', async ({ page }) => {
+  await signInWithCode(page, await newCustomer('Noor Menu', true));
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await button(page, 'Menu').click();
+  await expect(menu.getByText('Noor Menu')).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Your own places' })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
+  // Once it has finished sliding in.
+  await page.waitForTimeout(400);
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await menu.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(menu).toHaveCount(0);
+
+  await openFromMenu(page, 'Money');
+  await expect(heading(page, 'Money')).toBeVisible();
+  await openFromMenu(page, 'Account');
+  await expect(heading(page, 'Account')).toBeVisible();
+  await openFromMenu(page, 'Your own places');
+  await expect(heading(page, 'Your own places')).toBeVisible();
+  await button(page, 'Back').click();
+  await openFromMenu(page, 'Sign out');
+  await expect(button(page, 'Send me a code')).toBeVisible();
+});

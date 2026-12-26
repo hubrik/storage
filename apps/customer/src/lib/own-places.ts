@@ -14,7 +14,7 @@ import {
   type OwnPlace,
 } from '@storage/core';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { plainError } from './plain-error';
 import { linksTo, listPhoto } from './stuff';
 import { supabase } from './supabase';
@@ -110,4 +110,23 @@ export function labelError(e: unknown): string {
   if (e instanceof ActionError && e.code === '23505')
     return 'That label is already on something else. Use another one.';
   return plainError(e);
+}
+
+/** Whether whoever is chosen has places of their own, or may add them. For links to them. */
+export function useHasOwnPlaces(): boolean {
+  const { ownerId } = useTeams().current;
+  const [has, setHas] = useState<string>();
+  useEffect(() => {
+    if (!ownerId) return;
+    let gone = false;
+    Promise.all([mayChangeOwnPlaces(supabase, ownerId), listOwnPlaces(supabase, ownerId)])
+      .then(([on, places]) => {
+        if (!gone && (on || places.length > 0)) setHas(ownerId);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [ownerId]);
+  return !!ownerId && has === ownerId;
 }

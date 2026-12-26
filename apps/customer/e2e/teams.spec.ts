@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { acceptAgreement, createStorageClient, getLegalDocument } from '@storage/api';
-import { axe, openApp, signInWithCode, smallTargets } from './helpers';
+import { axe, openApp, openFromMenu, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -41,7 +41,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   // Maya invites Sam to one bin.
   await openApp(page);
   await expect(page.getByRole('group', { name: 'Whose things' })).toHaveCount(0);
-  await page.getByRole('tab', { name: /Account/ }).click();
+  await openFromMenu(page, 'Account');
   await page.getByRole('button', { name: 'Your team' }).click();
   await expect(page.getByRole('heading', { name: 'Your team', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Invite someone/ }).click();
