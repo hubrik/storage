@@ -215,6 +215,7 @@ Something about as big as a bin that does not fit in one, such as a trunk or an 
 ## Money (admins)
 
 - **Billing**: monthly bills go out on the 1st and the card on file is charged. Credit from sales is used first. Every bill is emailed. Failed charges are listed with the reason, and the customer gets an email that says how to fix it.
+- **AI use** (under Billing in the menu, admins): how often the AI was used each month and what it cost us in US dollars, by kind and by customer. **Asked for** is what the customer or their team did; **All** adds our staff and what runs by itself.
 - **Adjustments**: credits or charges with a note, for goodwill or mistakes. They show on the customer's next bill.
 - **Payouts**: customers ask to be paid their available credit. A sale counts once the buyer has collected the thing and the return window has ended. Check the request, then **Approve**. The money goes to their bank through Stripe.
 - **Cards**: customers must save a card before their first pickup. **Settings** can turn that off.

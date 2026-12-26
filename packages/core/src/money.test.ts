@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCents, parseDollars, parsePrice, priceText } from './money';
+import { formatCents, formatUsdMicros, parseDollars, parsePrice, priceText } from './money';
 
 describe('money', () => {
   it('formats cents', () => {
@@ -7,6 +7,11 @@ describe('money', () => {
     expect(formatCents(1550)).toBe('$15.50');
     expect(formatCents(-300)).toBe('−$3');
     expect(formatCents(123456)).toBe('$1,234.56');
+  });
+  it('formats what we are billed in US dollars', () => {
+    expect(formatUsdMicros(1_236_000)).toBe('US$1.24');
+    expect(formatUsdMicros(43_210, 3)).toBe('US$0.043');
+    expect(formatUsdMicros(0)).toBe('US$0.00');
   });
   it('parses dollars', () => {
     expect(parseDollars('12')).toBe(1200);

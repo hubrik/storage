@@ -16,6 +16,8 @@ export class AnthropicStandIn {
   /** Answers from the question itself, before any of the above. */
   reply?: (asked: Asked) => unknown;
   stopReason = 'end_turn';
+  /** What it says it used. */
+  usage: Record<string, unknown> = { input_tokens: 1, output_tokens: 1 };
 
   async start(port = 55396) {
     this.server = createServer((req, res) => {
@@ -39,7 +41,7 @@ export class AnthropicStandIn {
             ],
             stop_reason: this.stopReason,
             stop_sequence: null,
-            usage: { input_tokens: 1, output_tokens: 1 },
+            usage: this.usage,
           }),
         );
       })();

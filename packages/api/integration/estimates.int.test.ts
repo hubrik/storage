@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, listedThing, newCustomer } from './customers';
-import { API_URL, PUBLISHABLE_KEY, SECRET_KEY, serviceClient } from './setup';
+import { API_URL, lastAiUses, PUBLISHABLE_KEY, SECRET_KEY, serviceClient } from './setup';
 
 const claude = new AnthropicStandIn();
 const svc = serviceClient();
@@ -58,6 +58,9 @@ describe('estimates for things without a photo', () => {
     expect(await value()).toBe(3500);
     expect(claude.asked.at(-1)!.messages[0]!.content).toBe('1. Zebra lamp; size: medium');
     expect(JSON.stringify(claude.asked)).not.toContain('Esther');
+    expect(await lastAiUses(1)).toMatchObject([
+      { kind: 'price', asked_by: null, owner_id: me.id, cost_usd_micros: 24 },
+    ]);
 
     // Priced, so it is not asked about again.
     expect(await (await run()).json()).toEqual({ priced: 0 });

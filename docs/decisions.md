@@ -620,3 +620,14 @@ Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens al
 - **Links to private photos are made when someone looks,** not for the whole list at once. Until then the small copy from the list shows.
 - **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
 - **Choosing the main photo in the app** is now a button under the photo, since a tap opens it.
+
+## What the AI costs (December 2026)
+
+Rik, Dec 25 2026, approved step 1 of the plan for charging for AI use: write down every use and what it cost. Nothing changes for customers, and no price, free amount or limit is decided here.
+
+- **Every question to Claude goes through `askClaude`** (`functions/_shared/ai-use.ts`), which adds a line to `ai_uses`: what for, who asked, whose thing it was, tokens and cost. Answers that are declined or cannot be read are written down too, because we pay for them. An answer that never came (a timeout) is not, so Anthropic's bill can be a little higher.
+- **The cost is worked out when the answer comes,** in millionths of a US dollar, from Anthropic's price list in that file. When a model or its price changes, change it there. A model without a known price is saved without a cost, counted apart in the back office and reported to Sentry.
+- **It is shown in US dollars,** as Anthropic bills it, so no exchange rate has to be kept.
+- **If a line cannot be saved, the person still gets their answer,** and the error is reported.
+- **Whose thing it was is not always known.** One question can price things of several customers, and staff at the unit photograph things before saying whose they are. A photo for a place of one's own counts for the person's own places, or else for the one owner whose things they manage.
+- **Lines are never changed or removed,** and only admins read them. They hold no photo, name or text.
