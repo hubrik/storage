@@ -5,7 +5,7 @@ import { useState } from 'react';
 import calm from './pictures/room-calm.webp';
 import full from './pictures/room-full.webp';
 
-const cover = 'object-cover object-[50%_60%]';
+const cover = 'object-cover object-[28%_60%] sm:object-[50%_60%]';
 
 /** One room twice: with everything in it, and with only what is used. Sliding uncovers either. */
 export function RoomSlider() {
@@ -16,14 +16,14 @@ export function RoomSlider() {
       <div className="relative aspect-[4/5] overflow-hidden bg-pine sm:aspect-[2/1]">
         <Image
           src={calm}
-          alt="A quiet room with only an armchair, a guitar, a lamp, a picture and a rug in it"
+          alt="A quiet room with only an armchair, a guitar, a lamp, a rug, and a desk with a sewing machine under a picture"
           fill
           sizes="(min-width: 40rem) 100vw, 150vw"
           className={cover}
         />
         <Image
           src={full}
-          alt="The same room filled with skis, boxes, a bike, a tent, books and more pictures"
+          alt="The same room and desk, now surrounded by skis, boxes, a bike, a tent, books and more pictures"
           fill
           sizes="(min-width: 40rem) 100vw, 150vw"
           className={cover}
