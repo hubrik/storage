@@ -16,4 +16,5 @@ export * from './pickup-choices';
 export * from './sign-in-code';
 export * from './site-map';
 export * from './own-places';
+export * from './home-plan';
 export * from './person-name';

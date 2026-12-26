@@ -1,5 +1,5 @@
 // Add things to a place of their own: a photo of each, one after another, and the names fill in.
-import { sharesLabel } from '@storage/core';
+import { count as counted, sharesLabel, thingsLeft } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
@@ -22,6 +22,7 @@ export default function AddThingsScreen() {
   const { rows, pending, problem, setProblem, snap, addTyped, change, remove, save } = useSnaps();
   const [saving, setSaving] = useState(false);
   const count = rows.length + pending;
+  const left = own.plan ? thingsLeft(own.plan) : null;
 
   async function choose() {
     const picked = await ImagePicker.launchImageLibraryAsync({
@@ -38,6 +39,13 @@ export default function AddThingsScreen() {
       return setProblem('Some names are still being found. Wait a moment, or type them.');
     if (rows.some((r) => !r.title.trim()))
       return setProblem('Give each thing a name, or take it off the list.');
+    const adding = rows.filter((r) => !r.added).length;
+    if (left !== null && adding > left)
+      return setProblem(
+        left === 0
+          ? `The free plan has ${counted(own.plan?.free_things ?? 0, 'thing')}, and they are all used.`
+          : `Only ${left} more ${left === 1 ? 'fits' : 'fit'} on the free plan. Take ${adding - left} off this list.`,
+      );
     setSaving(true);
     const loose = !sharesLabel(place.kind);
     const ok = await save(place.id, place.kind === 'bin');
@@ -57,6 +65,13 @@ export default function AddThingsScreen() {
       problem={own.problem}
       onReload={own.loading ? own.reload : undefined}
     >
+      {left !== null && (
+        <Body muted>
+          {left === 0
+            ? 'Your list is full. Take something off it to add more.'
+            : `${counted(left, 'more thing')} can go on the list.`}
+        </Body>
+      )}
       <SnapCamera onSnap={snap} />
       <Button
         label="Choose photos from this phone"

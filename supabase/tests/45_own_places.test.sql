@@ -32,6 +32,9 @@ grant execute on all functions in schema pg_temp to authenticated;
 create temporary table before on commit drop as select pg_temp.money() as money;
 grant select on before to authenticated;
 
+-- An admin switched it off for both. Maya has no limit, so the limits have a test of their own (49).
+update public.profiles set own_places = false, home_unlimited = id = :maya where id in (:maya, :jordan);
+
 -- Who may ----------------------------------------------------------------------------------------
 select tests.act_as(:maya);
 select throws_ok(format($$ select public.add_own_place(%L, 'site', 'Home') $$, :home), '42501', null, 'not until it is switched on');
@@ -111,8 +114,7 @@ select lives_ok(format($$ select public.move_own_place(%L, %L) $$, :bin2, :cabin
 select is((select string_agg(action::text, ',' order by action::text) from public.scan_events where item_id = :lamp), 'created,item_moved,moved_with_bin', 'with the lamp');
 select lives_ok(format($$ select public.rename_own_place(%L, 'Lake cabin') $$, :cabin), 'the cabin is renamed');
 select throws_ok(format($$ select public.remove_own_place(%L) $$, :cabin), '22023', 'There are still things in Lake cabin. Move or remove them first.', 'and stays while there is a lamp');
-select lives_ok(format($$ select public.add_own_place(gen_random_uuid(), 'site', 'Place ' || n) from generate_series(3, 5) n $$), 'five places');
-select throws_ok($$ select public.add_own_place(gen_random_uuid(), 'site', 'Place 6') $$, 'P0001', null, 'not six');
+select lives_ok(format($$ select public.add_own_place(gen_random_uuid(), 'site', 'Place ' || n) from generate_series(3, 5) n $$), 'and three more places');
 select lives_ok($$ select public.remove_own_place((select id from public.locations where name = 'Place 5')) $$, 'an empty one goes');
 select is((select count(*)::int from public.locations where name = 'Place 5'), 0, 'out of sight');
 select lives_ok($$ select public.add_own_place(gen_random_uuid(), 'site', 'Place 5') $$, 'and its name is free again');
@@ -216,13 +218,6 @@ select ok((select count(*) from public.own_places()) > 5, 'everything stays read
 select throws_ok(format($$ select public.add_own_things(%L, '[{"id":"a2000000-0000-4000-a000-0000000000ab","title":"X"}]') $$, :bin2), '42501', null, 'nothing is added');
 select throws_ok(format($$ select public.remove_own_thing(%L) $$, :lamp), '42501', null, 'or removed');
 select throws_ok(format($$ select public.save_map(%L, 200, 100, null, '[]') $$, :room), '42501', null, 'or drawn');
-
--- Limits -----------------------------------------------------------------------------------------
-select tests.reset_role();
-update public.settings set own_things_max = 2;
-update public.profiles set own_places = true where id = :maya;
-select tests.act_as(:maya);
-select throws_ok(format($$ select public.add_own_things(%L, '[{"id":"a2000000-0000-4000-a000-0000000000ab","title":"X"}]') $$, :bin2), 'P0001', 'You can keep 2 things in your own places', 'there is a most');
 
 -- A locker of ours becomes theirs ----------------------------------------------------------------
 select tests.reset_role();

@@ -26,7 +26,7 @@ async function expectAccessible(page: Page, title: string) {
 /** The dev server builds a page on its first visit, which can take longer than the usual 5 seconds. */
 const FIRST_VISIT = { timeout: 20_000 };
 
-test('an admin switches it on, and the customer adds a garage, prints labels and draws the map', async ({
+test('an admin can switch it off and on, and the customer adds a garage, prints labels and draws the map', async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -41,18 +41,24 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   expect(made.error).toBeNull();
   const customerId = made.data.user!.id;
 
-  // The customer finds it off.
+  // The customer finds it on. An admin can switch it off.
   const page = await (await browser.newContext()).newPage();
   await signIn(page, email, '/places');
   await expect(page.getByRole('heading', { name: 'Your own places' })).toBeVisible();
-  await expect(page.getByText('This is not switched on for your account yet.')).toBeVisible();
+  await expect(page.getByText('Free plan: 0 of 1 room and 0 of 50 things.')).toBeVisible();
   await expectAccessible(page, 'Your own places');
 
   const office = await (await browser.newContext()).newPage();
   await signIn(office, 'admin@storage.test', `/admin/customers/${customerId}`);
   const section = office.getByRole('region', { name: 'Their own places' });
+  await expect(section.getByText('Plan: Free.')).toBeVisible();
+  await section.getByRole('button', { name: 'Switch it off' }).click();
+  await expect(section.getByRole('button', { name: 'Switch it on' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('This is switched off for your account.')).toBeVisible();
+  await expect(page.getByLabel('Name of the place')).toHaveCount(0);
   await section.getByRole('button', { name: 'Switch it on' }).click();
-  await expect(section.getByText('On. They see it in the app now.')).toBeVisible();
+  await expect(section.getByText('On. They can add to it now.')).toBeVisible();
   await expect(section.getByRole('button', { name: 'Switch it off' })).toBeVisible();
   const ai = office.getByRole('region', { name: 'AI help' });
   await ai.getByRole('button', { name: 'Take the limit off' }).click();
@@ -72,6 +78,8 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await page.getByRole('button', { name: 'Add the room' }).click();
   await expect(page.getByText('Back room is added.')).toBeVisible();
   await expectAccessible(page, 'Garage');
+  await expect(page.getByText('The free plan has 1 room.')).toBeVisible();
+  await expect(page.getByLabel('What').getByRole('option', { name: 'Room' })).toHaveCount(0);
   await page
     .getByRole('region', { name: 'What is in it' })
     .getByRole('link', { name: 'Back room' })
@@ -150,4 +158,74 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
     page.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: 'Shelf 1' }),
   ).toBeVisible();
   await expectAccessible(page, 'Tools');
+});
+
+test('the plan page shows what is free, what is paid, and what an admin gave', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pat-${Date.now()}@storage.test`;
+  const svc = client(status.SECRET_KEY);
+  const made = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: 'Pat Planner' },
+  });
+  expect(made.error).toBeNull();
+  const customerId = made.data.user!.id;
+  const stripeId = `cus_${randomUUID()}`;
+  await svc.from('profiles').update({ stripe_customer_id: stripeId }).eq('id', customerId);
+  /** What the webhook does when Stripe has news. */
+  const stripeSays = async (planStatus: string, cancels = false) => {
+    const { error } = await svc.rpc('record_home_plan', {
+      p_stripe_customer_id: stripeId,
+      p_subscription_id: `sub_${customerId}`,
+      p_status: planStatus,
+      p_price: 1500,
+      p_period_end: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      p_cancels: cancels,
+    });
+    expect(error).toBeNull();
+  };
+
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, email, '/places');
+  await page.getByRole('link', { name: 'Get more room' }).click();
+  await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible(FIRST_VISIT);
+  await expect(page.getByText('1 room and 50 things. You have')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Get Unlimited for $15.00 a month' }),
+  ).toBeVisible();
+  await expectAccessible(page, 'Your plan');
+
+  // Back from Stripe, the page waits for the confirmation by itself.
+  await page.goto('/places/plan?plan=started');
+  await expect(page.getByText('Waiting for Stripe')).toBeVisible();
+  await stripeSays('active');
+  await expect(page.getByText('Thank you.')).toBeVisible(FIRST_VISIT);
+  await expect(page.getByText('$15.00 a month. The next payment is on')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel the plan' }).click();
+  await expect(page.getByText('Everything on your list stays')).toBeVisible();
+  await expectAccessible(page, 'Your plan');
+  await stripeSays('active', true);
+  await page.goto('/places/plan');
+  await expect(page.getByText('nothing more is charged')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Keep the plan after all' })).toBeVisible();
+  await stripeSays('past_due');
+  await page.reload();
+  await expect(page.getByText('did not go through')).toBeVisible();
+  await expectAccessible(page, 'Your plan');
+
+  const office = await (await browser.newContext()).newPage();
+  await signIn(office, 'admin@storage.test', `/admin/customers/${customerId}`);
+  const section = office.getByRole('region', { name: 'Their own places' });
+  await expect(
+    section.getByText('payment failed, being tried again, $15.00 a month'),
+  ).toBeVisible();
+  await stripeSays('canceled');
+  await section.getByRole('button', { name: 'Give Unlimited for free' }).click();
+  await expect(section.getByText('Plan: Unlimited, for free.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('It is free for you.')).toBeVisible();
 });

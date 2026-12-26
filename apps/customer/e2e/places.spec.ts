@@ -61,6 +61,7 @@ test('someone lists what is in their garage, and everything gets a label', async
 
   await signInWithCode(page, email);
   await button(page, /^My places/).click();
+  await expect(button(page, 'Add a place')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
@@ -73,6 +74,8 @@ test('someone lists what is in their garage, and everything gets a label', async
   await page.getByLabel('Name of the room').fill('Back room');
   await button(page, 'Add the room').click();
   await expect(page.getByText('Back room is added.')).toBeVisible();
+  await expect(page.getByText('The free plan has 1 room.')).toBeVisible();
+  await expect(button(page, 'Add a room')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
   await expect(heading(page, 'Back room')).toBeVisible();
   await button(page, 'Add a shelf').click();
@@ -156,6 +159,8 @@ test('someone lists what is in their garage, and everything gets a label', async
   // The map shows the room, and a full bin cannot be removed.
   await page.goto('/places');
   await goTo(page, /^Garage/, 'Garage');
+  await expect(page.getByText('The free plan has 1 room.')).toBeVisible();
+  await expect(button(page, 'Add a room')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
   await button(page, 'Map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
