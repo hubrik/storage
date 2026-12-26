@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { MenuButton } from '@/components/side-menu';
 import { type } from '@/lib/fonts';
 
-const CUBE_HEIGHT = 30;
+const CUBE_HEIGHT = 26;
 
 export function ScreenTitle({ children }: { children: string }) {
   return (
@@ -32,8 +32,8 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontFamily: type.heading,
-    fontSize: 32,
-    lineHeight: 38,
+    fontSize: 28,
+    lineHeight: 34,
     color: colors.ink,
   },
 });

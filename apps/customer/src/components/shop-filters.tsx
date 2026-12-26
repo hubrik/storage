@@ -197,7 +197,7 @@ export function Group({ title, children }: { title: string; children: React.Reac
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  h1: { fontFamily: type.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
+  h1: { fontFamily: type.heading, fontSize: 24, lineHeight: 30, color: colors.ink },
   close: { minHeight: touch.min, minWidth: touch.min, justifyContent: 'center' },
   title: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

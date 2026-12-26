@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     paddingRight: 12,
   },
   backText: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
-  title: { fontFamily: type.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
+  title: { fontFamily: type.heading, fontSize: 24, lineHeight: 30, color: colors.ink },
   detail: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.muted },
   section: { marginTop: 10, fontFamily: type.semibold, fontSize: 18, color: colors.ink },
 });

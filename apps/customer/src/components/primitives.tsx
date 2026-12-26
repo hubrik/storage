@@ -92,7 +92,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper, padding: 20, gap: 16 },
-  heading: { fontSize: 32, fontWeight: '700', color: colors.ink },
+  heading: { fontSize: 28, fontWeight: '700', color: colors.ink },
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
   muted: { color: colors.muted },
   error: { fontSize: 15, color: colors.danger },
