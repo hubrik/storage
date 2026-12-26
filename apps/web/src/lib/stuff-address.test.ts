@@ -5,7 +5,7 @@ import { readStuffView, stuffAddress, type StuffView } from './stuff-address';
 const read = (address: string) => readStuffView(new URL(address, 'https://stor.ist').searchParams);
 const usual: StuffView = { q: '', filters: ALL_STUFF, sort: 'category', view: 'photos' };
 
-describe('the address of Your stuff', () => {
+describe('the address of My stuff', () => {
   it('is short when nothing is picked', () => {
     expect(stuffAddress(usual)).toBe('/stuff');
     expect(read('/stuff')).toEqual(usual);

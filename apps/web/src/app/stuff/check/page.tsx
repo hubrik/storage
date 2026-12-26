@@ -45,7 +45,7 @@ export default async function CheckPage({
   return (
     <>
       <Link href={back} className="inline-flex min-h-11 items-center underline">
-        {team ? `All of ${team.owner_name}’s stuff` : 'All your stuff'}
+        {team ? `All of ${team.owner_name}’s stuff` : 'All my stuff'}
       </Link>
       <h1 className="mt-2 font-display text-3xl font-bold">
         {toCheck.length > 0 ? 'Check these' : 'Sorting with AI'}

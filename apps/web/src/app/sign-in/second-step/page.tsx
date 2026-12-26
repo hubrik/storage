@@ -23,7 +23,9 @@ export default async function SecondStepPage({
 
   return (
     <main className="mx-auto flex max-w-sm flex-col gap-5 px-5 py-16">
-      <Logo className="mb-5 h-9 w-auto self-start" />
+      <Link href="/" className="mb-5 self-start">
+        <Logo className="h-9 w-auto" label="STOR.IST, home page" />
+      </Link>
       <h1 className="font-display text-3xl font-bold">Second sign-in step</h1>
       {step === 'enter' && (
         <>

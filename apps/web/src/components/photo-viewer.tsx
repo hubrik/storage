@@ -90,7 +90,7 @@ export function PhotoViewer({
         e.preventDefault();
         step(e.key === 'ArrowRight' ? 1 : -1);
       }}
-      className="m-0 h-dvh max-h-none w-dvw max-w-none bg-ink text-white open:flex open:flex-col"
+      className="m-0 h-dvh max-h-none w-dvw max-w-none bg-ink text-white dark:bg-black dark:text-ink open:flex open:flex-col"
     >
       <div className="flex items-center justify-between gap-3 p-3">
         <p aria-live="polite" className="pl-2 text-sm">
@@ -206,4 +206,4 @@ export function PhotoViewer({
 }
 
 const control =
-  'min-h-11 rounded-full border border-white px-4 font-semibold focus-visible:outline-white';
+  'min-h-11 rounded-full border border-white px-4 font-semibold focus-visible:outline-white dark:border-ink dark:focus-visible:outline-ink';

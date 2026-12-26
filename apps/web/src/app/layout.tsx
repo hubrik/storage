@@ -1,14 +1,8 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import { ThemeScript } from '@/components/theme-script';
 import { env } from '@/lib/env';
+import { THEME_SCRIPT } from '@/lib/theme';
 import './globals.css';
-
-const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
-const spaceGrotesk = Space_Grotesk({
-  variable: '--font-space-grotesk',
-  subsets: ['latin'],
-  weight: ['500', '700'],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
@@ -19,7 +13,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-CA" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    // The script sets data-theme before React starts, which React would otherwise warn about.
+    <html lang="en-CA" suppressHydrationWarning>
+      <head>
+        <ThemeScript code={THEME_SCRIPT} />
+      </head>
       <body className="min-h-screen font-sans antialiased">{children}</body>
     </html>
   );

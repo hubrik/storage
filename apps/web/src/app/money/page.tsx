@@ -97,7 +97,10 @@ export default async function MoneyPage({
 function Bill({ bill }: { bill: BillPreview }) {
   const { parts, covered, coverLine } = describeBill(bill);
   return (
-    <section aria-labelledby="bill" className="rounded-xl bg-ink p-5 text-white">
+    <section
+      aria-labelledby="bill"
+      className="rounded-xl bg-ink p-5 text-white dark:bg-white dark:text-ink"
+    >
       <div className="flex flex-wrap justify-between gap-x-4 text-sm">
         <h2 id="bill">{billMonth(bill.month_start)} bill</h2>
         <p>{parts}</p>
@@ -105,11 +108,14 @@ function Bill({ bill }: { bill: BillPreview }) {
       <p className="mt-2">
         <span className="font-display text-4xl font-bold">{formatCents(bill.due)}</span> to pay
       </p>
-      <div aria-hidden className="mt-3 h-2.5 overflow-hidden rounded-full bg-ink-soft">
-        <div className="h-full rounded-full bg-green-light" style={{ width: `${covered}%` }} />
+      <div aria-hidden className="mt-3 h-2.5 overflow-hidden rounded-full bg-ink-soft dark:bg-line">
+        <div
+          className="h-full rounded-full bg-green-light dark:bg-green"
+          style={{ width: `${covered}%` }}
+        />
       </div>
       <div className="mt-2 flex flex-wrap justify-between gap-x-4 text-sm">
-        <p className="font-semibold text-green-light">
+        <p className="font-semibold text-green-light dark:text-green">
           {bill.credit > 0 ? '−' : ''}
           {formatCents(bill.credit)} from sales
         </p>
