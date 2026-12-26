@@ -115,7 +115,7 @@ export default async function Home({
         </div>
       </section>
 
-      <section aria-labelledby="worth" className="bg-ivory text-pine">
+      <section aria-labelledby="worth" className="bg-ivory text-pine dark:bg-white dark:text-ink">
         <div className="mx-auto max-w-5xl px-5 py-20">
           <h2
             id="worth"
@@ -124,7 +124,7 @@ export default async function Home({
             Some things are worth keeping.
           </h2>
           <div className="mt-10 grid gap-10 md:grid-cols-[1.2fr_1fr] md:gap-16">
-            <ul className="divide-y divide-pine/20 border-y border-pine/20 font-display text-xl sm:text-2xl">
+            <ul className="divide-y divide-pine/20 border-y border-pine/20 dark:divide-field/50 dark:border-field/50 font-display text-xl sm:text-2xl">
               {KEPT.map((line) => (
                 <li key={line} className="py-4">
                   {line}

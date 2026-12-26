@@ -1,7 +1,10 @@
 import Image from 'next/image';
 import app from './pictures/app-my-stuff.webp';
 
-/** The customer app in an iPhone. The screen is a picture of the real app, with sample things in it. */
+/**
+ * The customer app in an iPhone. The screen is a picture of the real app, with sample things in it.
+ * The app is light, so the edges of the screen are too, also in dark mode.
+ */
 export function IPhone() {
   return (
     <div className="relative mx-auto w-full max-w-[19rem]">
@@ -24,10 +27,10 @@ export function IPhone() {
       />
       <div className="relative rounded-[3.4rem] bg-linear-to-br from-[#a9ada9] via-[#5b5f5c] to-[#8d918e] p-[3px] shadow-[0_40px_80px_-20px_rgb(0_0_0/0.7)]">
         <div className="rounded-[3.25rem] bg-black p-[9px]">
-          <div className="overflow-hidden rounded-[2.7rem] bg-paper">
+          <div className="overflow-hidden rounded-[2.7rem] bg-[#f6f5f1]">
             <div
               aria-hidden="true"
-              className="relative flex h-11 items-center justify-between px-7 text-[0.8rem] font-semibold text-ink"
+              className="relative flex h-11 items-center justify-between px-7 text-[0.8rem] font-semibold text-[#1b1f1d]"
             >
               9:41
               <span className="absolute left-1/2 top-2.5 h-6 w-[5.2rem] -translate-x-1/2 rounded-full bg-black" />
@@ -53,8 +56,8 @@ export function IPhone() {
               preload
               className="block w-full"
             />
-            <div aria-hidden="true" className="flex h-5 items-center justify-center bg-white">
-              <span className="h-1 w-28 rounded-full bg-ink" />
+            <div aria-hidden="true" className="flex h-5 items-center justify-center bg-[#fff]">
+              <span className="h-1 w-28 rounded-full bg-[#1b1f1d]" />
             </div>
           </div>
         </div>

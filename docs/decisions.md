@@ -644,3 +644,14 @@ Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle o
 - **Pine for customers, ivory for staff,** as on the icons. The line is part of the picture, because Helvetica Neue is not on every phone.
 - **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
 - **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").
+
+## Dark mode on the website (December 2026)
+
+Rik, Dec 26 2026: "Create a dark mode for the website".
+
+- **It follows the device,** until someone uses the switch in the menu. That choice is kept in the browser. Choosing what the device does anyway forgets the choice, so the site follows the device again.
+- **Every page outside the back office.** The back office stays light: its layout has `data-light-only`. The phone apps are not part of this.
+- **One list of colours,** in `apps/web/src/app/globals.css`. The colour names keep their role, not their shade: `white` is a card, or the text on a filled button. New pages are dark without extra work, as long as they use the names and not colour codes. `dark:` is for the few exceptions.
+- **The shades** are the dark ones from the brand kit: pine, ivory and orange, with lighter greens, blues and reds for text.
+- **A small script in the head** picks light or dark before the page is drawn, so it does not flash. Pages can still be made ahead of time, which a cookie would prevent.
+- **Printed pages are always light.**

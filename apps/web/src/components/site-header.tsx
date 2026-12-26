@@ -4,6 +4,7 @@ import { signOutCustomerAction } from '@/app/sign-in/actions';
 import { Logo } from '@/components/logo';
 import { NavLinks, type NavLink } from '@/components/nav-links';
 import { Popup } from '@/components/popup';
+import { ThemeSwitch } from '@/components/theme-switch';
 import { TestNotice } from '@/components/test-notice';
 import { currentUser } from '@/lib/auth';
 
@@ -44,9 +45,10 @@ export async function SiteHeader() {
                 </svg>
               }
               buttonClass="flex size-11 items-center justify-center rounded-lg border border-line-strong md:hidden"
-              className="md:static md:block md:w-auto md:border-0 md:p-0 md:shadow-none"
+              className="md:static md:flex md:w-auto md:items-center md:gap-x-3 md:border-0 md:p-0 md:shadow-none"
             >
               <NavLinks links={links} />
+              <ThemeSwitch />
             </Popup>
           </nav>
           {user ? (
