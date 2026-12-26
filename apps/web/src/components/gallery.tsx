@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { PhotoViewer } from './photo-viewer';
 
 /** The photos of a thing: one large, the rest as thumbnails, and full screen to look closer. */
 export function Gallery({
@@ -13,25 +14,20 @@ export function Gallery({
   small: string[];
   title: string;
 }) {
-  const [at, setAt] = useState(0);
-  const [close, setClose] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [seen, setAt] = useState(0);
+  const [open, setOpen] = useState(false);
   const many = photos.length > 1;
   // A photo can go while the page is open.
-  const current = photos[at] ?? photos[0]!;
+  const at = Math.min(seen, photos.length - 1);
+  const current = photos[at]!;
   const name = many ? `${title}, photo ${at + 1} of ${photos.length}` : title;
-
-  function step(by: number) {
-    setAt((n) => (n + by + photos.length) % photos.length);
-    setClose(false);
-  }
 
   return (
     <div>
       <button
         type="button"
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => setOpen(true)}
         className="relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-line"
       >
         <Image
@@ -74,69 +70,15 @@ export function Gallery({
         </ul>
       )}
 
-      <dialog
-        ref={dialog}
-        aria-label={`Photos of ${title}`}
-        onClose={() => setClose(false)}
-        onKeyDown={(e) => {
-          // While zoomed in, the arrows move around the photo instead.
-          if (!many || close) return;
-          if (e.key === 'ArrowRight') step(1);
-          if (e.key === 'ArrowLeft') step(-1);
-        }}
-        className="m-0 h-dvh max-h-none w-dvw max-w-none bg-ink text-white open:flex open:flex-col"
-      >
-        <div className="flex items-center justify-between gap-3 p-3">
-          <p aria-live="polite" className="pl-2 text-sm">
-            {many ? `Photo ${at + 1} of ${photos.length}` : ''}
-          </p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setClose((z) => !z)} className={control}>
-              {close ? 'Zoom out' : 'Zoom in'}
-            </button>
-            <button
-              type="button"
-              autoFocus
-              onClick={() => dialog.current?.close()}
-              className={control}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-        <div
-          // Focusable while zoomed in, so the arrow keys can scroll it.
-          tabIndex={close ? 0 : undefined}
-          role={close ? 'group' : undefined}
-          aria-label={close ? 'The photo, zoomed in' : undefined}
-          className="min-h-0 flex-1 overflow-auto"
-        >
-          <Image
-            src={current}
-            alt={name}
-            width={1600}
-            height={1200}
-            unoptimized
-            loading="lazy"
-            className={
-              close ? 'h-auto w-[250%] max-w-none sm:w-[180%]' : 'size-full object-contain'
-            }
-          />
-        </div>
-        {many && (
-          <div className="flex justify-center gap-3 p-3">
-            <button type="button" onClick={() => step(-1)} className={control}>
-              Previous
-            </button>
-            <button type="button" onClick={() => step(1)} className={control}>
-              Next
-            </button>
-          </div>
-        )}
-      </dialog>
+      {open && (
+        <PhotoViewer
+          photos={photos.map((src, i) => ({ src, small: small[i] }))}
+          title={title}
+          start={at}
+          onSee={setAt}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </div>
   );
 }
-
-const control =
-  'min-h-11 rounded-full border border-white px-4 font-semibold focus-visible:outline-white';

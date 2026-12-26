@@ -1,8 +1,10 @@
 // "Your stuff": everything they own, to search, filter and sort, as photos or as a list.
 import {
   factsOf,
+  galleryPhotos,
   itemName,
   listPhoto,
+  smallest,
   STUFF_GROUPS,
   stuffChoices,
   stuffSummary,
@@ -41,6 +43,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
+import { useShowPhotos } from '@/components/photo-viewer';
 import { ScreenTitle } from '@/components/screen-title';
 import { SearchField } from '@/components/search-field';
 import { NothingFound, NothingStored, StuffLoading } from '@/components/stuff-empty';
@@ -50,7 +53,7 @@ import { Invitations, WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { present } from '@/lib/present';
 import { useSession } from '@/lib/session';
-import { useStuff } from '@/lib/stuff';
+import { linksTo, useStuff } from '@/lib/stuff';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
 import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
@@ -134,6 +137,31 @@ function StuffOf() {
     setPulling(false);
   }
 
+  const showPhotos = useShowPhotos();
+  const look = useCallback(
+    (id: string) => {
+      const item = items.find((i) => i.id === id);
+      if (!item) return;
+      const all = galleryPhotos(item).map((p) => {
+        const path = smallest(p);
+        const url = photos[path];
+        return { key: p.storage_path, small: url ? { url, path } : undefined };
+      });
+      showPhotos({
+        title: itemName(item),
+        photos: all,
+        load: async () => {
+          const urls = await linksTo(all.map((p) => p.key));
+          const found = all.flatMap((p) => (urls[p.key] ? [{ ...p, url: urls[p.key] }] : []));
+          if (found.length === 0) throw new Error('No links');
+          return found;
+        },
+        action: { label: 'See details', onPress: () => openThing(id) },
+      });
+    },
+    [items, photos, showPhotos],
+  );
+
   const renderItem = useCallback(
     ({ item: { id, item } }: { item: Thing }) => {
       const p = present(item);
@@ -149,11 +177,13 @@ function StuffOf() {
           photo={url ? { url, path } : undefined}
           fg={p.fg}
           bg={p.bg}
+          photoCount={item.photos.length}
           onOpen={openThing}
+          onPhotos={look}
         />
       );
     },
-    [photos, list],
+    [photos, list, look],
   );
 
   const nothingYet = !loading && !error && things.length === 0;

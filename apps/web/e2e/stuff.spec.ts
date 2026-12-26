@@ -122,7 +122,8 @@ test('things at home are there too, with photos, and those of a team', async ({ 
     { id: ladderId, title: 'Step ladder', size: 'large', brand: 'Werner', estimate: 6000 },
   ]);
   const png = PNG.sync.write(new PNG({ width: 80, height: 60 }));
-  await addMyPhoto(robin, ladderId, randomUUID(), new Uint8Array(png).buffer);
+  for (let i = 0; i < 2; i++)
+    await addMyPhoto(robin, ladderId, randomUUID(), new Uint8Array(png).buffer);
   const batch = await makeOwnLabels(robin, 1);
   const [label] = await listLabels(robin, { batchId: batch });
   await labelOwn(robin, label!.code, { kind: 'item', id: ladderId });
@@ -130,7 +131,31 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await signIn(page, email, '/stuff');
   await expect(page.getByText('1 thing in your own places')).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('$60', { exact: true })).toBeVisible();
-  await expect(thing(page, 'Step ladder').locator('img')).toHaveJSProperty('naturalWidth', 80);
+  // A tap on the photo opens both; the rest of the card opens the thing.
+  const photo = page.getByRole('button', { name: 'Look at 2 photos of Step ladder' });
+  await expect(photo.locator('img')).toHaveJSProperty('naturalWidth', 80);
+  await photo.click();
+  const viewer = page.getByRole('dialog', { name: 'Photos of Step ladder' });
+  await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
+  const second = viewer.getByRole('img', {
+    name: 'Step ladder, photo 2 of 2',
+    includeHidden: true,
+  });
+  await expect(second).toHaveJSProperty('naturalWidth', 80);
+  // As a swipe does.
+  await viewer.getByRole('img', { name: 'Step ladder, photo 1 of 2' }).last().hover();
+  await page.mouse.wheel(page.viewportSize()!.width, 0);
+  await expect(viewer.getByText('Photo 2 of 2')).toBeVisible();
+  await expectAccessible(page, 'Your stuff');
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+  await expect(photo).toBeFocused();
+  await photo.click();
+  await viewer.getByRole('link', { name: 'See details' }).click();
+  await expect(page.getByRole('heading', { name: 'Step ladder', level: 1 })).toBeVisible(
+    FIRST_VISIT,
+  );
+  await page.goBack();
   await thing(page, 'Step ladder').click();
   await expect(page.getByRole('button', { name: 'Look closer' })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('Werner')).toBeVisible();

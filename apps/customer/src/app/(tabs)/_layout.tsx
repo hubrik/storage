@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineIcon } from '@/components/line-icon';
+import { PhotoLayer } from '@/components/photo-viewer';
 import { SideMenu } from '@/components/side-menu';
 import { type } from '@/lib/fonts';
 
@@ -28,34 +29,36 @@ function PlusIcon() {
 export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
   return (
-    <SideMenu>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colors.green,
-          tabBarInactiveTintColor: colors.muted,
-          tabBarLabelStyle: { fontFamily: type.semibold, fontSize: 12 },
-          tabBarStyle: {
-            backgroundColor: colors.white,
-            borderTopColor: colors.border,
-            height: BAR_HEIGHT + bottom,
-          },
-          tabBarIconStyle: { width: ICON + 4, height: ICON + 2 },
-          sceneStyle: { backgroundColor: colors.paper },
-        }}
-      >
-        <Tabs.Screen name="index" options={{ title: 'Stuff', tabBarIcon: icon('photos') }} />
-        <Tabs.Screen name="pickup" options={{ title: 'Pickup', tabBarIcon: icon('truck') }} />
-        <Tabs.Screen
-          name="add"
-          options={{ title: 'Add', tabBarAccessibilityLabel: 'Add stuff', tabBarIcon: PlusIcon }}
-        />
-        <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('money') }} />
-        <Tabs.Screen name="shop" options={{ title: 'Shop', tabBarIcon: icon('shop') }} />
-        {/* Opened from the menu, which leaves the plus in the middle. */}
-        <Tabs.Screen name="account" options={{ title: 'Account', href: null }} />
-      </Tabs>
-    </SideMenu>
+    <PhotoLayer>
+      <SideMenu>
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: colors.green,
+            tabBarInactiveTintColor: colors.muted,
+            tabBarLabelStyle: { fontFamily: type.semibold, fontSize: 12 },
+            tabBarStyle: {
+              backgroundColor: colors.white,
+              borderTopColor: colors.border,
+              height: BAR_HEIGHT + bottom,
+            },
+            tabBarIconStyle: { width: ICON + 4, height: ICON + 2 },
+            sceneStyle: { backgroundColor: colors.paper },
+          }}
+        >
+          <Tabs.Screen name="index" options={{ title: 'Stuff', tabBarIcon: icon('photos') }} />
+          <Tabs.Screen name="pickup" options={{ title: 'Pickup', tabBarIcon: icon('truck') }} />
+          <Tabs.Screen
+            name="add"
+            options={{ title: 'Add', tabBarAccessibilityLabel: 'Add stuff', tabBarIcon: PlusIcon }}
+          />
+          <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('money') }} />
+          <Tabs.Screen name="shop" options={{ title: 'Shop', tabBarIcon: icon('shop') }} />
+          {/* Opened from the menu, which leaves the plus in the middle. */}
+          <Tabs.Screen name="account" options={{ title: 'Account', href: null }} />
+        </Tabs>
+      </SideMenu>
+    </PhotoLayer>
   );
 }
 

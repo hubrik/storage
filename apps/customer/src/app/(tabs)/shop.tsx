@@ -20,12 +20,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useShowPhotos } from '@/components/photo-viewer';
 import { ScreenTitle } from '@/components/screen-title';
 import { SearchField } from '@/components/search-field';
 import { Pill, ShopFilterSheet } from '@/components/shop-filters';
 import { ThingCard } from '@/components/thing-card';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
+import { shopPhotos } from '@/lib/shop-photos';
 import { serverUrl, supabase } from '@/lib/supabase';
 
 const PAGE = 24;
@@ -116,6 +118,20 @@ export default function Shop() {
       if (turn === latest.current) adding.current = false;
     }
   }
+
+  const showPhotos = useShowPhotos();
+  const look = useCallback(
+    (id: string) => {
+      const item = items.find((i) => i.id === id);
+      if (!item) return;
+      showPhotos({
+        title: item.title,
+        photos: shopPhotos(item),
+        action: { label: 'See details', onPress: () => open(id) },
+      });
+    },
+    [items, showPhotos],
+  );
 
   const several = (found?.cities.length ?? 0) > 1;
   const count = filterCount(filters);
@@ -226,7 +242,9 @@ export default function Shop() {
             }
             fg={statusColors.for_sale.fg}
             bg={statusColors.for_sale.bg}
+            photoCount={item.photos.length}
             onOpen={open}
+            onPhotos={look}
           />
         )}
       />

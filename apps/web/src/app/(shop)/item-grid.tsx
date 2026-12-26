@@ -1,6 +1,8 @@
-import type { StorefrontItem } from '@storage/api';
+import { listingPhotoUrl, type StorefrontItem } from '@storage/api';
 import { conditionInfo, formatCents } from '@storage/core';
 import Link from 'next/link';
+import { PhotoButton, PhotoCount } from '@/components/photo-button';
+import { photoBase } from '@/lib/supabase/public';
 import { ListingPhoto } from './photo';
 
 /** Things for sale as cards: two across on a phone. */
@@ -20,8 +22,22 @@ export function ItemGrid({
     <ul className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
       {items.map((item, i) => (
         <li key={item.id}>
+          {item.photos.length > 0 && (
+            <PhotoButton
+              title={item.title}
+              href={`/items/${item.id}`}
+              photos={item.photos.map((p, n) => ({
+                src: listingPhotoUrl(photoBase(), p),
+                small: listingPhotoUrl(photoBase(), item.small_photos[n] ?? p),
+              }))}
+              className="w-full rounded-xl"
+            >
+              <ListingPhoto path={item.small_photos[0]} alt="" first={first && i < 4} />
+              <PhotoCount count={item.photos.length} />
+            </PhotoButton>
+          )}
           <Link href={`/items/${item.id}`} className="group block rounded-xl">
-            <ListingPhoto path={item.small_photos[0]} alt="" first={first && i < 4} />
+            {item.photos.length === 0 && <ListingPhoto alt="" />}
             <Heading className="mt-2 font-semibold leading-snug group-hover:underline">
               {item.title}
             </Heading>

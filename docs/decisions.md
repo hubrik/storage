@@ -594,3 +594,13 @@ Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in th
 - **The menu is a layer over the tabs,** opened with the button next to each title. It needs no new native code, so it reaches phones as an update.
 - **Add stuff asks first where it is kept.** At a place of their own: pick it (or make the first one), then photos. In our storage: the pickup form. Someone without places of their own sees only the pickup.
 - **A first name leaves out a comma after it,** since some names are typed as "Rik, Jansen". The name itself stays as typed.
+
+## Swiping through photos (December 2026)
+
+Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens all its photos full screen, to swipe through, in the customer app and on the website.
+
+- **In a list, the photo opens the photos and the rest of the card opens the thing.** The photos have a "See details" button too. A thing without a photo opens its page wherever it is tapped.
+- **The main photo is first,** then the oldest. In the shop the order is the shop's own.
+- **Links to private photos are made when someone looks,** not for the whole list at once. Until then the small copy from the list shows.
+- **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
+- **Choosing the main photo in the app** is now a button under the photo, since a tap opens it.
