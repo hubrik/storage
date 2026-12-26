@@ -185,6 +185,7 @@ function AddEmail({
   }
 
   async function confirm() {
+    if (busy) return;
     if (!otpSchema.safeParse(code).success)
       return setError('Enter the 6-digit code from the email.');
     setBusy(true);

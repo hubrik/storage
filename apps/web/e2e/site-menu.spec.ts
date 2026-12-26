@@ -155,10 +155,8 @@ test('a visitor creates an account from the home page', async ({ page }) => {
   await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible(FIRST_VISIT);
   await expectAccessible(page);
   await page.getByLabel('6-digit code').fill('000000');
-  await page.getByRole('button', { name: 'Create my account' }).click();
   await expect(page.getByText('That code did not work.')).toBeVisible(FIRST_VISIT);
   await page.getByLabel('6-digit code').fill(await latestCode(email));
-  await page.getByRole('button', { name: 'Create my account' }).click();
   await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByRole('button', { name: /your account/ })).toHaveText('OL, your account');
   // Two equal ways to start: the app (a code to scan on a computer, a button on a phone), or a pickup.
@@ -282,7 +280,6 @@ test('a customer has their own menu, changes their details, and signs out', asyn
     })
     .not.toBe('');
   await page.getByLabel('6-digit code').fill(code);
-  await page.getByRole('button', { name: 'Add this email' }).click();
   await expect(page.getByText(`${extra} was added.`)).toBeVisible();
   await page.getByRole('button', { name: `Remove ${extra}` }).click();
   await page.getByRole('button', { name: 'Yes, remove it' }).click();

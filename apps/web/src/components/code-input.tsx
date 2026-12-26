@@ -1,6 +1,6 @@
 'use client';
 import { CODE_LENGTH, nextCode } from '@storage/core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * The emailed code, shown as six boxes. Underneath is one ordinary field, so pasting, the
@@ -9,11 +9,21 @@ import { useState } from 'react';
 export function CodeInput({
   value,
   onChange,
+  autoSubmit = false,
 }: {
   value: string;
   onChange: (code: string) => void;
+  /** Submit the form as soon as the sixth digit is in. */
+  autoSubmit?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const seen = useRef(value);
+  useEffect(() => {
+    if (value === seen.current) return;
+    seen.current = value;
+    if (autoSubmit && value.length === CODE_LENGTH) input.current?.form?.requestSubmit();
+  }, [value, autoSubmit]);
   const active = Math.min(value.length, CODE_LENGTH - 1);
   return (
     <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -21,6 +31,7 @@ export function CodeInput({
       <span className="relative block h-14 max-w-96">
         {/* No maxLength: it would cut "123 456" short before the space is dropped. */}
         <input
+          ref={input}
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"

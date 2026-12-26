@@ -49,6 +49,7 @@ export default function SecondStep() {
 
   const start = () => run(async () => setAdding(await startAuthenticator(supabase)));
   const check = () => {
+    if (busy) return;
     if (!otpSchema.safeParse(code).success)
       return setError('Enter the 6-digit code from your authenticator app.');
     return run(async () => {

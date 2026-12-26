@@ -30,6 +30,7 @@ export default function SignIn() {
   }
 
   async function verify() {
+    if (busy) return;
     setError(null);
     if (!otpSchema.safeParse(code).success)
       return setError('Enter the 6-digit code from the email.');

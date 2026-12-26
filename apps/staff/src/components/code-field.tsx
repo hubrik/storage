@@ -1,12 +1,13 @@
 import { CODE_LENGTH, nextCode } from '@storage/core';
 import { radii, touch } from '@storage/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { themedStyles } from '@/lib/theme';
 
 /**
  * The emailed code, shown as six boxes. Underneath is one ordinary field, so pasting, the
- * keyboard's code suggestion and screen readers work as they do anywhere else.
+ * keyboard's code suggestion and screen readers work as they do anywhere else. The sixth digit
+ * submits it.
  */
 export function CodeField({
   label,
@@ -21,6 +22,12 @@ export function CodeField({
 }) {
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
+  const seen = useRef(value);
+  useEffect(() => {
+    if (value === seen.current) return;
+    seen.current = value;
+    if (value.length === CODE_LENGTH) onSubmit();
+  }, [value, onSubmit]);
   const active = Math.min(value.length, CODE_LENGTH - 1);
   return (
     <View style={{ gap: 6 }}>
