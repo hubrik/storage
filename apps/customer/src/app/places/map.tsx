@@ -1,6 +1,6 @@
 // The map of a place, floor or room, seen from above. It is drawn on the website.
 import { getSiteMap, type SiteMapPlace } from '@storage/api';
-import { wayTo } from '@storage/core';
+import { onMap, wayTo } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
@@ -12,7 +12,8 @@ import { SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { supabase } from '@/lib/supabase';
 
 export default function MapScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  /** `place` is the one to point out: they came from its page. */
+  const { id, place: placeId } = useLocalSearchParams<{ id: string; place?: string }>();
   const own = useOwnPlaces();
   const siteId = wayTo(own.places, id)[0]?.id;
   const [map, setMap] = useState<SiteMapPlace[]>();
@@ -25,20 +26,36 @@ export default function MapScreen() {
   }, [siteId]);
 
   const room = map?.find((p) => p.id === id);
-  const open = (placeId: string) =>
-    router.push({ pathname: '/places/[id]', params: { id: placeId } });
+  const place = own.places.find((p) => p.id === placeId);
+  const spot = place && onMap(own.places, place.id);
+  const drawn = spot?.room.id === id ? spot.drawn : undefined;
+  const pointedOut =
+    place &&
+    drawn &&
+    (drawn === place
+      ? `${place.name} is highlighted.`
+      : `${place.name} is on ${drawn.name}, which is highlighted.`);
+  const open = (to: string) => {
+    const page = { pathname: '/places/[id]', params: { id: to } } as const;
+    // Back to the page they came from, not a second one on top of it.
+    if (to === placeId) router.dismissTo(page);
+    else router.push(page);
+  };
   return (
     <BackScreen
       title={room ? `Map of ${room.name}` : 'Map'}
-      detail={
+      detail={[
+        pointedOut,
         room && room.width === null
           ? 'Seen from above. This is a sketch until you arrange it on the website.'
-          : 'Seen from above. Tap anything to see what is in it.'
-      }
+          : 'Seen from above. Tap anything to see what is in it.',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       loading={!room && !failed}
       problem={failed ? 'Could not load the map. Check your connection.' : own.problem}
     >
-      {map && room && <PlaceMap map={map} room={room} onOpen={open} />}
+      {map && room && <PlaceMap map={map} room={room} highlight={drawn?.id} onOpen={open} />}
       {map
         ?.filter((p) => p.parent_id === id && p.kind === 'floor')
         .map((f) => (

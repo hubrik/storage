@@ -4,6 +4,7 @@ import {
   choicesForPlace,
   choicesForThing,
   nextName,
+  onMap,
   ownPlacesIn,
   placeLine,
   placeNeedsLabel,
@@ -45,6 +46,25 @@ describe('own places', () => {
   it('shows a shared bin whose room is not shared', () => {
     expect(ownPlacesIn([the('bin10')], null).map((p) => p.name)).toEqual(['Bin 10']);
     expect(placeLine([the('bin10')], 'bin10')).toBe('Bin 10');
+  });
+  it('finds a place on the map of the room around it', () => {
+    const at = (all: OwnPlace[], id: string) => {
+      const found = onMap(all, id);
+      return found && [found.room.name, found.drawn.name];
+    };
+    expect(at(places, 'shelf')).toEqual(['Crawlspace', 'Left shelf']);
+    expect(at(places, 'bin10')).toEqual(['Crawlspace', 'Left shelf']);
+    expect(at(places, 'crawl')).toEqual(['Home', 'Crawlspace']);
+    expect(at(places, 'home')).toBeNull();
+    // Shared without the room it is in.
+    expect(at([the('bin10'), the('shelf')], 'bin10')).toBeNull();
+    const floors = [
+      place('up', 'floor', 'home', 'Upstairs'),
+      place('attic', 'locker', 'up', 'Attic'),
+      the('home'),
+    ];
+    expect(at(floors, 'attic')).toEqual(['Upstairs', 'Attic']);
+    expect(at(floors, 'up')).toBeNull();
   });
   it('counts everything inside, and says where a place is', () => {
     expect(thingsInside(places, 'home')).toBe(4);
