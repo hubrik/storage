@@ -182,7 +182,7 @@ export default function SortingScreen() {
       {news && toCheck.length + sorted.length + waiting + unsorted === 0 && (
         <>
           <Body>Nothing to check. Everything has a category.</Body>
-          <Button label="Back to your stuff" onPress={() => router.dismissTo('/')} />
+          <Button label="Back to My stuff" onPress={() => router.dismissTo('/')} />
         </>
       )}
     </BackScreen>

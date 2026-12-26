@@ -86,7 +86,7 @@ export function sortNews<T extends Sortable>(sorting: Sorting, items: T[]): Sort
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
-/** The line at the top of Your stuff that leads to all of it. Null when there is nothing to say. */
+/** The line at the top of My stuff that leads to all of it. Null when there is nothing to say. */
 export function sortLine(
   news: SortNews<unknown>,
 ): { label: string; detail: string; toDo: boolean } | null {
