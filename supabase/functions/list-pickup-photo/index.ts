@@ -3,9 +3,9 @@
 // What leaves: the photo, the names of things on the booking, and names already listed. Never the
 // customer's name or address.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { z } from 'npm:zod@4';
 import { overAiLimit } from '../_shared/ai-limit.ts';
+import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller, type Caller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
@@ -92,16 +92,19 @@ ${SORT_RULES}
 const ONE = `This photo was taken of one thing, and other photos cover the rest. Return exactly one entry: the thing the photo is of, usually the biggest or nearest the middle. Leave out whatever is behind or beside it. A box or bag with its contents showing is one thing, named for what is in it. Put its colour in the name when that tells it from another thing of the same kind. Set sure to true.`;
 
 type Booked = { id: string; title: string | null; status: string };
+type Pickup = { customerId: string; booked: Booked[] };
 
 /** What is still to be picked up at a pickup this person works on, or why they cannot list it. */
 async function openPickup(
   db: ReturnType<typeof adminClient>,
   id: string,
   caller: Caller,
-): Promise<Booked[] | Response> {
+): Promise<Pickup | Response> {
   const pickup = await db
     .from('pickups')
-    .select('id, site_id, driver_id, status, pickup_items(item:items(id, title, status))')
+    .select(
+      'id, customer_id, site_id, driver_id, status, pickup_items(item:items(id, title, status))',
+    )
     .eq('id', id)
     .maybeSingle();
   if (pickup.error) throw new Error(pickup.error.message);
@@ -113,9 +116,10 @@ async function openPickup(
   )
     return errorResponse('This pickup is not yours', 404);
   if (pickup.data.status !== 'booked') return errorResponse('This pickup is closed', 409);
-  return (pickup.data.pickup_items as unknown as { item: Booked }[])
+  const booked = (pickup.data.pickup_items as unknown as { item: Booked }[])
     .map((p) => p.item)
     .filter((i) => i.status === 'expected');
+  return { customerId: pickup.data.customer_id, booked };
 }
 
 serve('list-pickup-photo', async (req) => {
@@ -150,8 +154,18 @@ serve('list-pickup-photo', async (req) => {
   if (await overAiLimit(db, caller.id, `list-pickup-photo${one ? '-one' : ''}`, perDay))
     return errorResponse('That is all the photo lists for today. Type the list instead.', 429);
 
+  // At the unit nobody has said yet whose things these are.
+  let ownerId = pickup?.customerId ?? null;
+  if (own) {
+    const owner = await db.rpc('own_places_owner', { p_person_id: caller.id });
+    if (owner.error) throw new Error(owner.error.message);
+    ownerId = owner.data;
+  }
+  const kind = one ? ('photo_of_one' as const) : ('photo_list' as const);
+  const use = { kind, askedBy: caller.id, ownerId };
+
   const shelves = await readShelves(db);
-  const booked = pickup ?? [];
+  const booked = pickup?.booked ?? [];
   const lines = booked.map((b, i) => `${i + 1}. ${b.title ?? 'Unnamed thing'}`).join('\n');
 
   const client = new Anthropic({
@@ -163,12 +177,8 @@ serve('list-pickup-photo', async (req) => {
     maxRetries: 0,
   });
   try {
-    const answer = await client.beta.messages.parse({
-      model: 'claude-opus-5-6',
+    const found = await askClaude(db, client, use, listSchema, {
       max_tokens: 16_000,
-      // If the safety checks decline a harmless photo, another model answers in the same call.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       system: `${SYSTEM}\n\nThe categories, each with its kinds, as id (name):\n${shelvesText(shelves)}`,
       messages: [
         {
@@ -190,9 +200,8 @@ ${one ? ONE : 'List the things in this photo.'}`,
           ],
         },
       ],
-      output_config: { effort: one ? 'low' : 'medium', format: betaZodOutputFormat(listSchema) },
+      effort: one ? 'low' : 'medium',
     });
-    const found = answer.stop_reason === 'end_turn' ? answer.parsed_output : null;
     if (!found) return errorResponse('The photo could not be read. Try another one.', 422);
     return json({
       things: found.things
