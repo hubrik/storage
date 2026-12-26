@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { acceptAgreement, createStorageClient, getLegalDocument } from '@storage/api';
-import { axe, openApp, openFromMenu, signInWithCode, smallTargets } from './helpers';
+import { axe, closeThing, openApp, openFromMenu, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -89,9 +89,11 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await sam.getByRole('button', { name: /Box of books/ }).click();
   await sam.getByRole('button', { name: 'Keep it stored instead' }).click();
   await expect(sam.getByText('Box of books stays stored.')).toBeVisible();
-  await sam.getByRole('button', { name: 'Close' }).click();
+  await closeThing(sam);
   await sam.getByRole('tab', { name: /Pickup/ }).click();
+  await sam.getByRole('button', { name: /^Pick up/ }).click();
   await expect(sam.getByText(/shared only some places with you/)).toBeVisible();
+  await sam.getByRole('button', { name: 'Back' }).click();
 
   // Maya sees what Sam did, and changes it to looking at everything.
   await page.reload();
@@ -111,8 +113,9 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(sam.getByText('What should happen to it?')).toHaveCount(0);
   await expect(sam.getByRole('button', { name: 'Take a photo' })).toHaveCount(0);
   expect(await axe(sam)).toEqual([]);
-  await sam.getByRole('button', { name: 'Close' }).click();
+  await closeThing(sam);
   await sam.getByRole('tab', { name: /Pickup/ }).click();
+  await sam.getByRole('button', { name: /^Pick up/ }).click();
   await expect(sam.getByText('No pickup is booked. Maya Customer can book one.')).toBeVisible();
   await sam
     .getByRole('group', { name: 'Whose things' })
@@ -125,8 +128,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await page.getByRole('button', { name: 'Take off the team' }).click();
   await page.getByRole('button', { name: 'Yes, take them off' }).click();
   await expect(page.getByText('Sam Helper is off your team.')).toBeVisible();
-  await sam.reload();
-  await sam.getByRole('tab', { name: /Stuff/ }).click();
+  await sam.goto('/');
   await expect(sam.getByText('Your shelves are ready')).toBeVisible();
   await expect(sam.getByRole('group', { name: 'Whose things' })).toHaveCount(0);
   await context.close();

@@ -594,7 +594,7 @@ Rik, Dec 25 2026: all stored things show on the customer website as well as in t
 
 Rik, Dec 26 2026: a customer can also do these on the website.
 
-- **Three places:** `/pickups` books, shows and cancels a pickup. `/stuff/[id]` keeps, sells or brings home a thing, changes its details and adds a photo. `/money` is the app's Money tab: this month's bill, the card, payouts and past bills.
+- **Three places:** `/pickups` books, shows and cancels a pickup. `/stuff/[id]` keeps, sells or brings home a thing, changes its details and adds a photo. `/money` is the app’s Money page: this month's bill, the card, payouts and past bills.
 - **One copy of the rules.** The website calls the same database functions as the app, and the words for bills, the starting prices, the days offered and how a typed price is read are shared (`packages/api`, `packages/core`).
 - **When a card is required first,** the website asks for it before the pickup form, so nothing typed is lost on the way to Stripe and back.
 - **The storage agreement is a tick box on the pickup form** for someone who has not accepted it yet.
@@ -789,3 +789,16 @@ Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple
 - **Deleting an account cannot stop a plan at Apple.** The app and the website say so before someone deletes theirs.
 - **Android does not sell it.** `expo-iap` is left out of the Android build.
 - **Tests.** A stand-in for Apple on port 55395 (`packages/api/integration/apple-stand-in.ts`) answers the calls the functions make. Buying itself is tried in TestFlight.
+
+## Pickup page with four choices (December 2026)
+
+Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
+
+- **Tabs:** Stuff, Places, Add, Pickup, Shop. Money is in the menu.
+- **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.
+- **Dropping off is free.** The price of a pickup is for the drive. The intake fee for each bin or thing still applies.
+- **Same times for bringing and collecting.** Both use the times under Collection in the back office, and each visit takes one spot, whatever it is for.
+- **One pickup or drop-off at a time,** as it was for pickups: both are filled from the same list of things.
+- **Nobody is paid per pickup for a drop-off.** That rate is for driving. Staff at the counter have their hours.
+- **Retrieve books one time for several things** (`book_collection` could do that already). Changing a time or keeping a thing stored stays on the page of the thing.
+- **Not on the website yet:** booking a drop-off, and collecting several things at once. A drop-off booked in the app does show there, and can be cancelled.

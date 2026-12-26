@@ -59,12 +59,12 @@ function describe(e: HistoryEvent): { title: string; about?: string; items?: Ite
       return { title: ACCEPTED[e.accepted.kind], about: `Version ${e.accepted.version}` };
     case 'pickup_booked':
       return {
-        title: `Booked a pickup for ${formatDay(e.pickup.pickup_date)}`,
+        title: `Booked a ${e.pickup.window_id ? 'drop-off' : 'pickup'} for ${formatDay(e.pickup.pickup_date)}`,
         about: join([e.pickup.address, e.pickup.status === 'cancelled' && 'cancelled later']),
       };
     case 'pickup_signed':
       return {
-        title: 'Pickup signed off',
+        title: e.pickup.window_id ? 'Drop-off signed off' : 'Pickup signed off',
         about: join([
           e.pickup.collected_count != null && count(e.pickup.collected_count),
           e.pickup.address,

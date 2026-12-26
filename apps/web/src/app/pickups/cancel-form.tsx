@@ -3,12 +3,22 @@ import { useState } from 'react';
 import { ActionForm, danger, plain } from '@/components/action-form';
 import { cancelThePickup } from './actions';
 
-export function CancelForm({ id, day, of }: { id: string; day: string; of?: string }) {
+export function CancelForm({
+  id,
+  what,
+  day,
+  of,
+}: {
+  id: string;
+  what: 'pickup' | 'drop-off';
+  day: string;
+  of?: string;
+}) {
   const [sure, setSure] = useState(false);
   if (!sure)
     return (
       <button type="button" onClick={() => setSure(true)} className={`mt-6 ${plain}`}>
-        Cancel this pickup
+        Cancel this {what}
       </button>
     );
   return (
@@ -26,8 +36,10 @@ export function CancelForm({ id, day, of }: { id: string; day: string; of?: stri
         <input type="hidden" name="id" value={id} />
         {of && <input type="hidden" name="of" value={of} />}
         <p>
-          <strong>Cancel the pickup on {day}?</strong> We keep your list, so you can book another
-          day.
+          <strong>
+            Cancel the {what} on {day}?
+          </strong>{' '}
+          We keep your list, so you can book another day.
         </p>
       </ActionForm>
     </div>

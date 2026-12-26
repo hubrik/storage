@@ -67,7 +67,7 @@ export default function AddToPlaceScreen() {
               <LinkRow
                 icon="plus"
                 label="Add a room, shelf or bin"
-                onPress={() => router.push('/places')}
+                onPress={() => router.dismissTo('/places')}
               />
             </>
           )}

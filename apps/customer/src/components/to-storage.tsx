@@ -39,6 +39,6 @@ export const BookPickup = () => (
     icon="truck"
     label="Go to your pickup"
     detail="Pick a day, and check the list"
-    onPress={() => router.navigate('/pickup')}
+    onPress={() => router.push('/book-pickup')}
   />
 );
