@@ -4,9 +4,9 @@
 // What leaves: names, brands, models and sizes, a photo when the name is not enough, and names the
 // same owner sorted before. Never who owns them, and never a photo taken at a customer's door.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
+import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, hasServiceKey } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
@@ -108,11 +108,11 @@ async function sortBatch(
   shelves: Shelves,
   { step, things, examples }: Batch,
 ): Promise<number | null> {
-  const answer = await client.beta.messages.parse({
-    model: 'claude-opus-5-6',
+  const owner = await db.from('items').select('owner_id').eq('id', things[0].item_id).single();
+  if (owner.error) throw new Error(owner.error.message);
+  const use = { kind: 'sorting' as const, askedBy: null, ownerId: owner.data.owner_id as string };
+  const found = await askClaude(db, client, use, answerSchema, {
     max_tokens: 8000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     system: `${SYSTEM}\n\nThe categories, each with its kinds, as id (name):\n${shelvesText(shelves)}`,
     messages: [
       {
@@ -137,9 +137,8 @@ async function sortBatch(
         ],
       },
     ],
-    output_config: { effort: 'low', format: betaZodOutputFormat(answerSchema) },
+    effort: 'low',
   });
-  const found = answer.stop_reason === 'end_turn' ? answer.parsed_output : null;
   if (!found) return null;
   const values = found.things.flatMap((f) => {
     const thing = things[f.number - 1];

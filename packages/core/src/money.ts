@@ -34,3 +34,7 @@ export function parsePrice(input: string, min: Cents): Cents | null {
 
 /** Cents as they go into a price field: "1200" or "12.50". */
 export const priceText = (cents: Cents) => formatCents(cents).replace(/[$,\s]/g, '');
+
+/** What a supplier bills us in US dollars, from millionths of one: "US$1.24", or "US$0.043" for one use. */
+export const formatUsdMicros = (micros: number, digits = 2) =>
+  `US$${(micros / 1_000_000).toLocaleString('en-CA', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;

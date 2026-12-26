@@ -2,10 +2,10 @@
 // category, brand, model, colour, condition and marks. The customer asks for it and decides what to
 // use; nothing is saved here. Only the photos leave: no name, no notes.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
 import { overAiLimit } from '../_shared/ai-limit.ts';
+import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
@@ -103,6 +103,13 @@ serve('suggest-details', async (req) => {
   if (await overAiLimit(db, caller.id, 'suggest-details', settings.data.ai_suggestions_per_day))
     return errorResponse('That is all the suggestions for today. Try again tomorrow.', 429);
 
+  const item = await db.from('items').select('owner_id').eq('id', body.data.item_id).single();
+  if (item.error) throw new Error(item.error.message);
+  const use = {
+    kind: 'suggestion' as const,
+    askedBy: caller.id,
+    ownerId: item.data.owner_id as string,
+  };
   const categories = await db.from('categories').select('slug, name').order('position');
   if (categories.error) throw new Error(categories.error.message);
   const choices = categories.data.map((c) => `${c.slug}: ${c.name}`).join('\n');
@@ -130,12 +137,8 @@ serve('suggest-details', async (req) => {
     maxRetries: 1,
   });
   try {
-    const answer = await client.beta.messages.parse({
-      model: 'claude-opus-5-6',
+    const s = await askClaude(db, client, use, suggestionSchema, {
       max_tokens: 4000,
-      // If the safety checks decline a harmless photo, another model answers in the same call.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       system: SYSTEM,
       messages: [
         {
@@ -146,9 +149,8 @@ serve('suggest-details', async (req) => {
           ],
         },
       ],
-      output_config: { effort: 'low', format: betaZodOutputFormat(suggestionSchema) },
+      effort: 'low',
     });
-    const s = answer.stop_reason === 'end_turn' ? answer.parsed_output : null;
     const name = s?.name.trim().slice(0, 120);
     if (!s?.recognized || !name)
       return errorResponse('We could not tell what this is. Try a clearer photo.', 422);
