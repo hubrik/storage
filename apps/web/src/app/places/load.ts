@@ -1,5 +1,5 @@
 import 'server-only';
-import { listOwnPlaces, mayChangeOwnPlaces } from '@storage/api';
+import { getHomePlan, listOwnPlaces, mayChangeOwnPlaces } from '@storage/api';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
@@ -20,11 +20,12 @@ export const loadPlace = cache(async (param: string) => {
   if (error) throw error;
   if (!data?.owner_id) notFound();
   const mine = data.owner_id === profile.id;
-  const [places, on] = await Promise.all([
+  const [places, on, plan] = await Promise.all([
     listOwnPlaces(supabase, data.owner_id),
     mine ? mayChangeOwnPlaces(supabase, profile.id) : false,
+    getHomePlan(supabase, data.owner_id),
   ]);
   const place = places.find((p) => p.id === id.data);
   if (!place) notFound();
-  return { supabase, places, place, canChange: mine && on };
+  return { supabase, places, place, canChange: mine && on, plan };
 });

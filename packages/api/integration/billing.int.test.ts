@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   approvePayout,
@@ -14,35 +13,14 @@ import {
   startCardSetup,
   startPayoutOnboarding,
 } from '../src';
-import { API_URL, serviceClient, signedIn } from './setup';
+import { serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
+import { sendWebhook } from './stripe-webhook';
 
-// Matches supabase/config.jsonc (local only).
-const WEBHOOK_SECRET = 'whsec_local_stand_in';
-const signer = new Stripe('sk_test_local_stand_in');
 const stripe = new StripeStandIn();
 const period = previousMonth(
   new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' }),
 );
-
-async function sendWebhook(
-  event: { id: string; type: string; data: { object: unknown } },
-  secret = WEBHOOK_SECRET,
-) {
-  const payload = JSON.stringify({
-    object: 'event',
-    api_version: '2026-11-18.endive',
-    created: 0,
-    ...event,
-  });
-  const header = signer.webhooks.generateTestHeaderString({ payload, secret });
-  const res = await fetch(`${API_URL}/functions/v1/stripe-webhook`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'stripe-signature': header },
-    body: payload,
-  });
-  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
-}
 
 /** A new customer with a bin rented since the start of last month. */
 async function customerWithBin(name: string) {

@@ -4,6 +4,7 @@ import {
   getCustomer,
   myDetailsSchema,
   removeCustomerEmail,
+  setHomeUnlimited,
   setOwnPlaces,
   setUnlimitedAi,
   updateMyDetails,
@@ -73,7 +74,7 @@ export async function switchOwnPlaces(_prev: ActionResult, form: FormData): Prom
   const on = parsed.data.on === 'yes';
   return change(
     () => setOwnPlaces(supabase, parsed.data.customer_id, on),
-    on ? 'On. They see it in the app now.' : 'Off. They can still look at what they had.',
+    on ? 'On. They can add to it now.' : 'Off. They can still look at what they had.',
   );
 }
 
@@ -88,5 +89,19 @@ export async function switchUnlimitedAi(
   return change(
     () => setUnlimitedAi(supabase, parsed.data.customer_id, on),
     on ? 'They have no daily limit now.' : 'The daily limit is back.',
+  );
+}
+
+export async function switchHomeUnlimited(
+  _prev: ActionResult,
+  form: FormData,
+): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const parsed = customer.extend({ on: z.enum(['yes', 'no']) }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return refused(parsed.error);
+  const on = parsed.data.on === 'yes';
+  return change(
+    () => setHomeUnlimited(supabase, parsed.data.customer_id, on),
+    on ? 'They have no limit now, for free.' : 'The free limit is back.',
   );
 }

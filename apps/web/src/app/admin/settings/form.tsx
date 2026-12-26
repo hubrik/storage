@@ -95,6 +95,42 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
         disabled={!editable}
         className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
       >
+        <legend className="px-1 font-display text-lg font-bold">Organizing at home</legend>
+        <Field
+          label="Unlimited plan, per month ($)"
+          hint="Those who pay already keep the price they started with."
+        >
+          <input
+            name="home_plan_price"
+            defaultValue={dollars(s.home_plan_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Free rooms">
+          <input
+            name="free_rooms"
+            defaultValue={s.free_rooms}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <Field
+          label="Free things"
+          hint="Lowering this takes nothing away. People over it cannot add more."
+        >
+          <input
+            name="free_things"
+            defaultValue={s.free_things}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
         <legend className="px-1 font-display text-lg font-bold">Selling elsewhere</legend>
         <label className="flex items-center gap-2 text-sm font-semibold">
           <input

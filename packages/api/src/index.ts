@@ -7,6 +7,7 @@ export * from './profiles';
 export * from './account';
 export * from './teams';
 export * from './own-places';
+export * from './home-plan';
 export * from './staff';
 export * from './inventory';
 export * from './places';

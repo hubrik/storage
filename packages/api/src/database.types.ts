@@ -509,6 +509,57 @@ export type Database = {
           },
         ];
       };
+      home_plans: {
+        Row: {
+          cancels: boolean;
+          created_at: string;
+          customer_id: string;
+          ended_at: string | null;
+          external_id: string;
+          id: string;
+          period_end: string;
+          price_cents: number;
+          source: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancels?: boolean;
+          created_at?: string;
+          customer_id: string;
+          ended_at?: string | null;
+          external_id: string;
+          id?: string;
+          period_end: string;
+          price_cents: number;
+          source?: string;
+          status: string;
+          updated_at?: string;
+        };
+        Update: {
+          cancels?: boolean;
+          created_at?: string;
+          customer_id?: string;
+          ended_at?: string | null;
+          external_id?: string;
+          id?: string;
+          period_end?: string;
+          price_cents?: number;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'home_plans_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       item_photos: {
         Row: {
           created_at: string;
@@ -1741,6 +1792,7 @@ export type Database = {
           deleted_at: string | null;
           email: string | null;
           full_name: string | null;
+          home_unlimited: boolean;
           id: string;
           intake_fee_waived: boolean;
           onboarded_at: string | null;
@@ -1762,6 +1814,7 @@ export type Database = {
           deleted_at?: string | null;
           email?: string | null;
           full_name?: string | null;
+          home_unlimited?: boolean;
           id: string;
           intake_fee_waived?: boolean;
           onboarded_at?: string | null;
@@ -1782,6 +1835,7 @@ export type Database = {
           deleted_at?: string | null;
           email?: string | null;
           full_name?: string | null;
+          home_unlimited?: boolean;
           id?: string;
           intake_fee_waived?: boolean;
           onboarded_at?: string | null;
@@ -2073,12 +2127,13 @@ export type Database = {
           created_at: string;
           ebay_enabled: boolean;
           facebook_enabled: boolean;
+          free_rooms: number;
+          free_things: number;
+          home_plan_price_cents: number;
           id: boolean;
           intake_fee_cents: number;
           minimum_price_cents: number;
           oversized_price_cents: number;
-          own_places_max: number;
-          own_things_max: number;
           payment_retry_days: number[];
           payout_minimum_cents: number;
           photo_suggestions: boolean;
@@ -2102,12 +2157,13 @@ export type Database = {
           created_at?: string;
           ebay_enabled?: boolean;
           facebook_enabled?: boolean;
+          free_rooms?: number;
+          free_things?: number;
+          home_plan_price_cents?: number;
           id?: boolean;
           intake_fee_cents?: number;
           minimum_price_cents?: number;
           oversized_price_cents?: number;
-          own_places_max?: number;
-          own_things_max?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
           photo_suggestions?: boolean;
@@ -2130,12 +2186,13 @@ export type Database = {
           created_at?: string;
           ebay_enabled?: boolean;
           facebook_enabled?: boolean;
+          free_rooms?: number;
+          free_things?: number;
+          home_plan_price_cents?: number;
           id?: boolean;
           intake_fee_cents?: number;
           minimum_price_cents?: number;
           oversized_price_cents?: number;
-          own_places_max?: number;
-          own_things_max?: number;
           payment_retry_days?: number[];
           payout_minimum_cents?: number;
           photo_suggestions?: boolean;
@@ -3588,6 +3645,20 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_seconds: number };
         Returns: boolean;
       };
+      home_plan: {
+        Args: { p_owner_id?: string };
+        Returns: {
+          cancels: boolean;
+          free_rooms: number;
+          free_things: number;
+          paid_until: string;
+          price_cents: number;
+          rooms: number;
+          status: string;
+          things: number;
+          unlimited: boolean;
+        }[];
+      };
       intake_item: {
         Args: {
           p_container_code: string;
@@ -4178,6 +4249,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_home_plan: {
+        Args: {
+          p_cancels: boolean;
+          p_ended_at?: string;
+          p_period_end: string;
+          p_price: number;
+          p_status: string;
+          p_stripe_customer_id: string;
+          p_subscription_id: string;
+        };
+        Returns: undefined;
+      };
       record_order_dispute: {
         Args: {
           p_amount: number;
@@ -4606,6 +4689,7 @@ export type Database = {
         Returns: undefined;
       };
       set_floor: { Args: { p_floor_id: string; p_location_id: string }; Returns: undefined };
+      set_home_unlimited: { Args: { p_customer_id: string; p_on: boolean }; Returns: undefined };
       set_intake_make: {
         Args: { p_brand: string; p_item_id: string; p_model: string };
         Returns: undefined;
@@ -4678,6 +4762,7 @@ export type Database = {
           deleted_at: string | null;
           email: string | null;
           full_name: string | null;
+          home_unlimited: boolean;
           id: string;
           intake_fee_waived: boolean;
           onboarded_at: string | null;
@@ -4900,7 +4985,8 @@ export type Database = {
         | 'payout_sent'
         | 'take_down'
         | 'item_listed'
-        | 'buyer_question';
+        | 'buyer_question'
+        | 'plan_ended';
       order_status: 'paid' | 'handed_over' | 'refunded';
       payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
@@ -5073,6 +5159,7 @@ export const Constants = {
         'take_down',
         'item_listed',
         'buyer_question',
+        'plan_ended',
       ],
       order_status: ['paid', 'handed_over', 'refunded'],
       payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],

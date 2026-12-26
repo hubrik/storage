@@ -4,6 +4,7 @@ import {
   changeEmail,
   removeEmail,
   saveDetails,
+  switchHomeUnlimited,
   switchOwnPlaces,
   switchUnlimitedAi,
 } from './actions';
@@ -87,6 +88,19 @@ export function UnlimitedAiForm({ customerId, on }: { customerId: string; on: bo
     <ActionForm
       action={switchUnlimitedAi}
       submit={on ? 'Put the limit back' : 'Take the limit off'}
+      buttonClass={plain}
+    >
+      <input type="hidden" name="customer_id" value={customerId} />
+      <input type="hidden" name="on" value={on ? 'no' : 'yes'} />
+    </ActionForm>
+  );
+}
+
+export function HomeUnlimitedForm({ customerId, on }: { customerId: string; on: boolean }) {
+  return (
+    <ActionForm
+      action={switchHomeUnlimited}
+      submit={on ? 'Stop giving it for free' : 'Give Unlimited for free'}
       buttonClass={plain}
     >
       <input type="hidden" name="customer_id" value={customerId} />

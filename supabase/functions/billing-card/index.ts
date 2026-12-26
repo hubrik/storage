@@ -3,6 +3,7 @@
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { cameFrom, returnUrl, stripeClient } from '../_shared/stripe.ts';
+import { stripeCustomerOf } from '../_shared/stripe-customer.ts';
 import { serve } from '../_shared/sentry.ts';
 
 // Tags these sessions in the Stripe dashboard.
@@ -17,34 +18,10 @@ serve('billing-card', async (req) => {
   if (!caller) return errorResponse('Sign in first', 401);
   if (caller.role !== 'customer') return errorResponse('Only customers add a card', 403);
 
-  const { data: profile, error } = await admin
-    .from('profiles')
-    .select('id, email, full_name, stripe_customer_id')
-    .eq('id', caller.id)
-    .single();
-  if (error || !profile) return errorResponse('Profile not found', 404);
-
   const from = await cameFrom(req);
   try {
     const stripe = stripeClient();
-    let customerId = profile.stripe_customer_id as string | null;
-    if (!customerId) {
-      const customer = await stripe.customers.create(
-        {
-          email: profile.email ?? undefined,
-          name: profile.full_name ?? undefined,
-          metadata: { profile_id: profile.id },
-        },
-        { idempotencyKey: `customer:${profile.id}` },
-      );
-      customerId = customer.id;
-      const linked = await admin.rpc('set_stripe_customer', {
-        p_customer_id: profile.id,
-        p_stripe_customer_id: customerId,
-      });
-      if (linked.error) throw new Error(linked.error.message);
-    }
-
+    const customerId = await stripeCustomerOf(stripe, admin, caller.id);
     const session = await stripe.checkout.sessions.create({
       mode: 'setup',
       currency: 'cad',
@@ -55,8 +32,8 @@ serve('billing-card', async (req) => {
       wallet_options: { link: { display: 'never' } },
       success_url: returnUrl('card', 'saved', from),
       cancel_url: returnUrl('card', 'cancelled', from),
-      metadata: { profile_id: profile.id },
-      setup_intent_data: { metadata: { profile_id: profile.id } },
+      metadata: { profile_id: caller.id },
+      setup_intent_data: { metadata: { profile_id: caller.id } },
       // deno-lint-ignore no-explicit-any
       ...({ integration_identifier: INTEGRATION_ID } as any),
     });

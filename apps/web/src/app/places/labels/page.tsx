@@ -33,7 +33,7 @@ export default async function OwnLabelsPage() {
           <LabelsForm />
         </section>
       ) : (
-        <p className="mt-6">This is not switched on for your account now.</p>
+        <p className="mt-6">This is switched off for your account.</p>
       )}
       {sheets.length > 0 && (
         <section aria-labelledby="made" className="mt-8 max-w-2xl">

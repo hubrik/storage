@@ -1,21 +1,32 @@
 import {
+  getCustomerHomePlan,
   hasUnlimitedAi,
   listCustomerTeam,
   listExtraEmails,
   mayChangeOwnPlaces,
+  moneyDay,
 } from '@storage/api';
-import { DetailsForm, EmailForm, OwnPlacesForm, RemoveEmailForm, UnlimitedAiForm } from '../forms';
+import { formatCents } from '@storage/core';
+import {
+  DetailsForm,
+  EmailForm,
+  HomeUnlimitedForm,
+  OwnPlacesForm,
+  RemoveEmailForm,
+  UnlimitedAiForm,
+} from '../forms';
 import { loadCustomer } from './customer';
 
 export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const [extras, team, ownPlaces, unlimitedAi] = await Promise.all([
+  const [extras, team, ownPlaces, unlimitedAi, plan] = await Promise.all([
     listExtraEmails(supabase, customer.id),
     listCustomerTeam(supabase, customer.id),
     mayChangeOwnPlaces(supabase, customer.id),
     hasUnlimitedAi(supabase, customer.id),
+    getCustomerHomePlan(supabase, customer.id),
   ]);
   const canEdit = role === 'admin';
 
@@ -78,12 +89,13 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
       <Section id="own-places" title="Their own places">
         <p className="text-sm text-muted">
-          Lets this customer keep a list of what is in their own garage, basement or anywhere else,
-          in the app and on the website. It is private: nobody on our team can see it, and nothing
-          is charged for it.
+          Their list of what is in their own garage, basement or anywhere else. It is private:
+          nobody on our team can see it. Switched off, they can look but not change it.
         </p>
         <p>{ownPlaces ? 'On.' : 'Off.'}</p>
         {canEdit && <OwnPlacesForm customerId={customer.id} on={ownPlaces} />}
+        <p className="border-t border-line pt-4">Plan: {planLine(plan)}</p>
+        {canEdit && <HomeUnlimitedForm customerId={customer.id} on={plan.free} />}
       </Section>
 
       <Section id="ai-limit" title="AI help">
@@ -96,6 +108,22 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       </Section>
     </div>
   );
+}
+
+const PAID: Record<string, string> = {
+  trialing: 'pays',
+  active: 'pays',
+  past_due: 'payment failed, being tried again,',
+};
+
+/** In words, with what they pay next to what we gave them. */
+function planLine({ free, paid }: Awaited<ReturnType<typeof getCustomerHomePlan>>): string {
+  const words = paid && PAID[paid.status];
+  const paying =
+    words &&
+    `${words} ${formatCents(paid.price_cents)} a month, ${paid.cancels ? 'ends' : 'renews'} ${moneyDay(paid.period_end)}`;
+  if (free) return paying ? `Unlimited for free, but still ${paying}.` : 'Unlimited, for free.';
+  return paying ? `Unlimited, ${paying}.` : 'Free.';
 }
 
 function Section({

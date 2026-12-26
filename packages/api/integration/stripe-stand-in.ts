@@ -12,6 +12,33 @@ const CARDS: Record<Card, { id: string; last4?: string }> = {
 
 type Call = { method: string; path: string; body: Record<string, string>; idempotencyKey?: string };
 
+type PlanSession = {
+  id: string;
+  object: 'checkout.session';
+  mode: 'subscription';
+  status: 'open' | 'complete' | 'expired';
+  customer: string;
+  metadata: Record<string, string>;
+  planMetadata: Record<string, string>;
+  price: string;
+  url: string;
+  subscription?: string;
+};
+
+type Subscription = {
+  id: string;
+  object: 'subscription';
+  customer: string;
+  status: 'active' | 'past_due' | 'canceled';
+  metadata: Record<string, string>;
+  cancel_at_period_end: boolean;
+  cancel_at: number | null;
+  ended_at: number | null;
+  latest_invoice: string;
+  default_payment_method: Card;
+  items: { data: { price: { unit_amount: number }; current_period_end: number }[] };
+};
+
 export class StripeStandIn {
   private server?: Server;
   private n = 0;
@@ -29,6 +56,10 @@ export class StripeStandIn {
   private readonly setupCards = new Map<string, Card>();
   /** Storefront Checkout sessions, as created: what a completed-session webhook would carry. */
   readonly paymentSessions: { id: string; amount: number; metadata: Record<string, string> }[] = [];
+  private readonly prices: { id: string; lookup_key: string; unit_amount: number }[] = [];
+  /** Checkout sessions for the monthly plan. */
+  readonly planSessions: PlanSession[] = [];
+  private readonly subscriptions = new Map<string, Subscription>();
   private readonly byKey = new Map<string, { status: number; body: unknown }>();
 
   private id(prefix: string) {
@@ -52,6 +83,39 @@ export class StripeStandIn {
 
   callsTo(method: string, path: string) {
     return this.calls.filter((c) => c.method === method && c.path === path);
+  }
+
+  /** Someone pays on the page of this session: its subscription starts, with the next card. */
+  payForPlan(sessionId: string): PlanSession {
+    const session = this.planSessions.find((s) => s.id === sessionId);
+    if (session?.status !== 'open') throw new Error('That page is not open any more');
+    const id = this.id('sub');
+    this.subscriptions.set(id, {
+      id,
+      object: 'subscription',
+      customer: session.customer,
+      status: 'active',
+      metadata: session.planMetadata,
+      cancel_at_period_end: false,
+      cancel_at: null,
+      ended_at: null,
+      latest_invoice: this.id('in'),
+      default_payment_method: this.nextCard,
+      items: {
+        data: [
+          {
+            price: this.prices.find((p) => p.id === session.price)!,
+            current_period_end: Math.floor(Date.now() / 1000) + 30 * 86_400,
+          },
+        ],
+      },
+    });
+    return Object.assign(session, { status: 'complete' as const, subscription: id });
+  }
+
+  /** Something that happens at Stripe by itself, such as a payment that fails. */
+  changePlan(id: string, change: Partial<Subscription>): Subscription {
+    return Object.assign(this.subscriptions.get(id)!, change);
   }
 
   private async handle(req: IncomingMessage): Promise<{ status: number; body: unknown }> {
@@ -105,6 +169,92 @@ export class StripeStandIn {
         url: `https://checkout.stripe.com/c/pay/${id}`,
       });
     }
+    if (method === 'GET' && path === '/v1/prices')
+      return ok(list(this.prices.filter((p) => p.lookup_key === body['lookup_keys[0]'])));
+    if (method === 'POST' && path === '/v1/prices') {
+      const price = {
+        id: this.id('price'),
+        object: 'price',
+        lookup_key: body.lookup_key!,
+        unit_amount: Number(body.unit_amount),
+      };
+      this.prices.push(price);
+      return ok(price);
+    }
+    if (method === 'GET' && path === '/v1/checkout/sessions')
+      return ok(
+        list(
+          this.planSessions.filter(
+            (s) => s.customer === body.customer && (!body.status || s.status === body.status),
+          ),
+        ),
+      );
+    if (method === 'POST' && path === '/v1/checkout/sessions' && body.mode === 'subscription') {
+      const id = this.id('cs');
+      const session: PlanSession = {
+        id,
+        object: 'checkout.session',
+        mode: 'subscription',
+        status: 'open',
+        customer: body.customer!,
+        metadata: metadataOf(body),
+        planMetadata: metadataOf(body, 'subscription_data[metadata]['),
+        price: body['line_items[0][price]']!,
+        url: `https://checkout.stripe.com/c/pay/${id}`,
+      };
+      this.planSessions.push(session);
+      return ok(session);
+    }
+    if (method === 'POST' && (m = path.match(/^\/v1\/checkout\/sessions\/([^/]+)\/expire$/))) {
+      const session = this.planSessions.find((s) => s.id === m![1]);
+      if (session) return ok(Object.assign(session, { status: 'expired' }));
+    }
+    if (method === 'GET' && path === '/v1/subscriptions')
+      // As at Stripe: those that ended are left out unless asked for.
+      return ok(
+        list(
+          [...this.subscriptions.values()].filter(
+            (s) => s.customer === body.customer && s.status !== 'canceled',
+          ),
+        ),
+      );
+    if ((m = path.match(/^\/v1\/subscriptions\/([^/]+)$/))) {
+      const plan = this.subscriptions.get(m[1]!);
+      if (plan && method === 'DELETE')
+        Object.assign(plan, { status: 'canceled', ended_at: Math.floor(Date.now() / 1000) });
+      if (plan && method === 'POST') {
+        if (body.cancel_at_period_end)
+          plan.cancel_at_period_end = body.cancel_at_period_end === 'true';
+        const card = Object.entries(CARDS).find(([, c]) => c.id === body.default_payment_method);
+        if (card) plan.default_payment_method = card[0] as Card;
+      }
+      if (plan)
+        return ok({
+          ...plan,
+          default_payment_method:
+            body['expand[0]'] === 'default_payment_method'
+              ? paymentMethod(plan.default_payment_method)
+              : CARDS[plan.default_payment_method].id,
+        });
+    }
+    if (method === 'POST' && (m = path.match(/^\/v1\/invoices\/([^/]+)\/pay$/))) {
+      const plan = [...this.subscriptions.values()].find((s) => s.latest_invoice === m![1]);
+      if (plan?.default_payment_method === 'declined')
+        return {
+          status: 402,
+          body: {
+            error: {
+              type: 'card_error',
+              code: 'card_declined',
+              message: 'Your card was declined.',
+            },
+          },
+        };
+      if (plan) {
+        plan.status = 'active';
+        return ok({ id: m[1], object: 'invoice', status: 'paid' });
+      }
+    }
     if (method === 'POST' && path === '/v1/refunds')
       return ok({
         id: this.id('re'),
@@ -129,18 +279,11 @@ export class StripeStandIn {
     }
 
     if (method === 'GET' && (m = path.match(/^\/v1\/setup_intents\/([^/]+)$/))) {
-      const card = CARDS[this.setupCards.get(m[1]!) ?? 'visa'];
       return ok({
         id: m[1],
         object: 'setup_intent',
         status: 'succeeded',
-        payment_method: {
-          id: card.id,
-          object: 'payment_method',
-          ...(card.last4
-            ? { type: 'card', card: { brand: 'visa', last4: card.last4 } }
-            : { type: 'link', link: { email: 'link@storage.test' } }),
-        },
+        payment_method: paymentMethod(this.setupCards.get(m[1]!) ?? 'visa'),
       });
     }
 
@@ -245,11 +388,24 @@ export class StripeStandIn {
   }
 }
 
-function metadataOf(body: Record<string, string>) {
+const list = (data: unknown[]) => ({ object: 'list', data, has_more: false });
+
+function paymentMethod(name: Card) {
+  const card = CARDS[name];
+  return {
+    id: card.id,
+    object: 'payment_method',
+    ...(card.last4
+      ? { type: 'card', card: { brand: 'visa', last4: card.last4 } }
+      : { type: 'link', link: { email: 'link@storage.test' } }),
+  };
+}
+
+function metadataOf(body: Record<string, string>, prefix = 'metadata[') {
   return Object.fromEntries(
     Object.entries(body)
-      .filter(([k]) => k.startsWith('metadata['))
-      .map(([k, v]) => [k.slice('metadata['.length, -1), v]),
+      .filter(([k]) => k.startsWith(prefix))
+      .map(([k, v]) => [k.slice(prefix.length, -1), v]),
   );
 }
 

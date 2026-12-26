@@ -69,7 +69,11 @@ Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point 
   - `charge.dispute.closed`
   - `charge.dispute.funds_withdrawn`
   - `charge.dispute.funds_reinstated`
-- [ ] Ask your accountant about tax. **Tax on storage** is a setting. **Tax on sales** is saved but not charged yet.
+  - `customer.subscription.created`
+  - `customer.subscription.updated`
+  - `customer.subscription.deleted`
+- [ ] In Stripe, under Billing, Subscriptions and emails: when all retries of a failed payment fail, **cancel the subscription**. Then the Unlimited plan ends, and the customer can start it again.
+- [ ] Ask your accountant about tax. **Tax on storage** is a setting. **Tax on sales** is saved but not charged yet. No tax is added to the **Unlimited plan** either.
 
 ## 4. Website
 
