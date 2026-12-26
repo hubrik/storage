@@ -2,7 +2,7 @@
 // The card is recorded when Stripe's webhook says the session completed (stripe-webhook).
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
-import { returnUrl, stripeClient } from '../_shared/stripe.ts';
+import { cameFrom, returnUrl, stripeClient } from '../_shared/stripe.ts';
 import { serve } from '../_shared/sentry.ts';
 
 // Tags these sessions in the Stripe dashboard.
@@ -24,6 +24,7 @@ serve('billing-card', async (req) => {
     .single();
   if (error || !profile) return errorResponse('Profile not found', 404);
 
+  const from = await cameFrom(req);
   try {
     const stripe = stripeClient();
     let customerId = profile.stripe_customer_id as string | null;
@@ -52,8 +53,8 @@ serve('billing-card', async (req) => {
       // on its own: Stripe can offer it wherever cards are taken, and it saves no card digits.
       allowed_payment_method_types: ['card'],
       wallet_options: { link: { display: 'never' } },
-      success_url: returnUrl('card', 'saved'),
-      cancel_url: returnUrl('card', 'cancelled'),
+      success_url: returnUrl('card', 'saved', from),
+      cancel_url: returnUrl('card', 'cancelled', from),
       metadata: { profile_id: profile.id },
       setup_intent_data: { metadata: { profile_id: profile.id } },
       // deno-lint-ignore no-explicit-any

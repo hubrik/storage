@@ -6,7 +6,17 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/places', '/stuff', '/orders/', '/l/', '/sign-in', '/app-return'],
+      disallow: [
+        '/admin',
+        '/places',
+        '/stuff',
+        '/pickups',
+        '/money',
+        '/orders/',
+        '/l/',
+        '/sign-in',
+        '/app-return',
+      ],
     },
     // Search engines may read a test site, because that is how they see its "noindex".
     ...(env.NEXT_PUBLIC_TEST_SITE === 'yes'

@@ -2,6 +2,7 @@
 import {
   bookCollection,
   bringHome,
+  collectAt,
   getCollectionSlots,
   getItemSite,
   getMyBookings,
@@ -16,6 +17,7 @@ import {
   sellItem,
   setMyMainPhoto,
   smallest,
+  startingPrices,
   suggestDetails,
   suggestedPrices,
   withdrawItem,
@@ -114,8 +116,8 @@ export default function ItemScreen() {
   const [canSuggest, setCanSuggest] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion>();
-  const [askedPrice, setAskedPrice] = useState<number | null>(5000);
-  const [askedFloor, setAskedFloor] = useState<number | null>(4000);
+  const [askedPrice, setAskedPrice] = useState<number | null>(null);
+  const [askedFloor, setAskedFloor] = useState<number | null>(null);
   // A price from before, or the one offered to start with, is never below what we accept.
   const price = askedPrice == null ? null : Math.max(askedPrice, minPrice);
   const floor = askedFloor == null ? null : Math.max(askedFloor, minPrice);
@@ -158,13 +160,9 @@ export default function ItemScreen() {
         show(next);
         startDetails(next);
         setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
-        // Selling starts from their own price, or else from the estimate and a fifth less.
-        if (next.list_price) setAskedPrice(next.list_price);
-        else if (next.estimated_value) {
-          setAskedPrice(next.estimated_value);
-          setAskedFloor(Math.round((next.estimated_value * 0.8) / 100) * 100);
-        }
-        if (next.floor_price) setAskedFloor(next.floor_price);
+        const start = startingPrices(next);
+        setAskedPrice(start.price);
+        setAskedFloor(start.floor);
       })
       .catch(() => setLoadError('Could not open this item.'));
     supabase
@@ -987,15 +985,6 @@ export default function ItemScreen() {
       </ScrollView>
     </SafeAreaView>
   );
-}
-
-/** " at 601 Front St, Nelson", " in Nelson", or nothing until the site has an address. */
-function collectAt(site: ItemSite | null): string {
-  if (!site) return '';
-  const { address, city } = site;
-  if (!address) return city ? ` in ${city}` : '';
-  const named = !city || address.toLowerCase().includes(city.toLowerCase());
-  return ` at ${named ? address : `${address}, ${city}`}`;
 }
 
 function SlotPicker({

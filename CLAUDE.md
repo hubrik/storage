@@ -58,7 +58,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 - A person signs in with `profiles.email`; confirmed extra emails are in `profile_emails`. Email people by inserting into `emails` for the main one: a trigger makes the copies.
 - Staff and drivers see and change only their sites (`site_members`). A new staff table, policy or function uses `private.my_sites()` and friends or `private.check_site()`, and goes in `43_site_access.test.sql`.
 - A customer's own places are `locations` with an `owner_id`, and the things there have `items.in_own_place`. The team, admins too, never sees or changes them (restrictive policies, `private.refuse_team`). Their functions start with `private.require_plan_editor` or end in `_own_place`, `_own_thing`; screens are `places/` in the customer app and `/places` on the website.
-- How a customer's things are worded, filtered and searched is shared by the app and the website (`/stuff`): `packages/api/src/my-stuff.ts` and `packages/core/src/stuff-search.ts`.
+- How a customer's things are worded, filtered and searched is shared by the app and the website (`/stuff`): `packages/api/src/my-stuff.ts` and `packages/core/src/stuff-search.ts`. The same goes for bills and payouts (`/money`): `packages/api/src/my-money.ts`.
 - RLS helper functions go in the `private` schema (not exposed by the API).
 - Money is integer cents (CAD). Prices and rules come from the `settings` table, never from constants.
 - TypeScript strict, no `any`, zod at every boundary. Screens stay thin.

@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { signOutCustomerAction } from '@/app/sign-in/actions';
 import { Logo } from '@/components/logo';
+import { TestNotice } from '@/components/test-notice';
 
 const LINKS = [
   { href: '/stuff', label: 'Your stuff' },
+  { href: '/pickups', label: 'Pickups' },
+  { href: '/money', label: 'Money' },
   { href: '/places', label: 'Places' },
   { href: '/places/labels', label: 'Print labels' },
 ];
@@ -20,6 +23,7 @@ export function AccountFrame({
 }) {
   return (
     <>
+      <TestNotice />
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 px-5 py-2">
           <Link href="/stuff" className="flex min-h-11 items-center">

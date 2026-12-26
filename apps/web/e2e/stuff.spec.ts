@@ -86,7 +86,7 @@ test('Maya finds her stored things on the website', async ({ page }) => {
   await expectAccessible(page, 'Your stuff');
   await thing(page, 'Sea kayak').click();
   await expect(page.getByRole('heading', { name: 'Sea kayak', level: 1 })).toBeVisible(FIRST_VISIT);
-  await expect(page.getByText('Oversized spot O-2')).toBeVisible();
+  await expect(page.getByText('Oversized spot O-2', { exact: true })).toBeVisible();
   await expectAccessible(page, 'Sea kayak');
   await page.goBack();
   await expect(page.getByRole('checkbox', { name: /^In an oversized spot/ })).toBeChecked();

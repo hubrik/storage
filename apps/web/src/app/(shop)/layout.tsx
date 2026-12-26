@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Logo } from '@/components/logo';
-import { env } from '@/lib/env';
+import { TestNotice } from '@/components/test-notice';
 import { FooterReturns } from './returns';
 import { SearchBox, SearchBoxWithWords } from './search-box';
 
@@ -14,11 +14,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
       >
         Skip to the page
       </a>
-      {env.NEXT_PUBLIC_TEST_SITE === 'yes' && (
-        <p className="bg-sale-tint px-5 py-2 text-center text-sm font-semibold text-sale">
-          We are still testing this shop. Please do not use a real card: no payment here is real.
-        </p>
-      )}
+      <TestNotice />
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 px-5 py-2">
           <Link href="/" className="flex min-h-11 items-center">

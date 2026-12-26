@@ -164,6 +164,17 @@ export async function listSameWords(db: StorageClient): Promise<SameWord[]> {
   return data;
 }
 
+/** What selling starts from: their own prices, or else the estimate and a fifth less, or $50. */
+export function startingPrices(
+  item: Pick<MyItem, 'list_price' | 'floor_price' | 'estimated_value'>,
+): { price: number; floor: number } {
+  const guess = item.list_price ? null : item.estimated_value;
+  return {
+    price: item.list_price || guess || 5000,
+    floor: item.floor_price || (guess ? Math.round((guess * 0.8) / 100) * 100 : 4000),
+  };
+}
+
 export const sellSchema = z
   .object({ listPrice: z.number().int().min(100), floorPrice: z.number().int().min(100) })
   .refine((v) => v.listPrice >= v.floorPrice, {
@@ -235,6 +246,20 @@ export async function getMyBill(db: StorageClient): Promise<BillPreview> {
   const { data, error } = await db.rpc('bill_preview', {});
   if (error) throw error;
   return billSchema.parse(data);
+}
+
+/** What the customer has to know from Settings to sell something. */
+export async function getSaleRules(db: StorageClient) {
+  const { data, error } = await db
+    .from('settings')
+    .select('commission_rate_bps, minimum_price_cents, photo_suggestions')
+    .single();
+  if (error) throw error;
+  return {
+    commissionBps: data.commission_rate_bps,
+    minPrice: data.minimum_price_cents,
+    canSuggest: data.photo_suggestions,
+  };
 }
 
 /** What the customer keeps from a sale at this price, given the selling fee. */

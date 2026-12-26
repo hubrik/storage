@@ -1,21 +1,33 @@
 import {
+  collectAt,
   describeItem,
+  getCollectionSlots,
+  getItemSite,
+  getMyBookings,
   getMyItem,
+  getSaleRules,
   itemName,
   listCategories,
   listOwnPlaces,
   listTeamsIAmOn,
   photoUrls,
   placeName,
+  sellerShare,
   smallest,
+  startingPrices,
+  type MyItem,
 } from '@storage/api';
 import {
   conditionInfo,
+  firstName,
   formatCents,
   mainPhoto,
   makeText,
+  OFFICE_TZ,
   placeLine,
+  priceText,
   SIZE_LABELS,
+  windowLabel,
 } from '@storage/core';
 import { statusColors } from '@storage/ui';
 import type { Metadata } from 'next';
@@ -23,10 +35,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
+import { AddPhoto } from '@/components/add-photo';
 import { Gallery } from '@/components/gallery';
 import { requireSignedIn } from '@/lib/auth';
+import { ThingDetails } from '../details-form';
+import { ThingChoice, type Sale } from '../thing-choice';
 import { ThingPhoto } from '../thing-photo';
 
+type Db = Awaited<ReturnType<typeof requireSignedIn>>['supabase'];
 type Props = { params: Promise<{ id: string }> };
 
 /** Null for the team, who have no things of their own: the frame around the page says so. */
@@ -50,27 +66,82 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: thing ? itemName(thing.item) : 'Your stuff' };
 }
 
-/** One thing to look at. It is changed, sold or brought home in the app. */
+const CHOICE_STATUS: Partial<Record<MyItem['status'], Sale['status']>> = {
+  stored: 'stored',
+  for_sale: 'for_sale',
+  return_requested: 'coming',
+  ready: 'ready',
+};
+
+/** What selling it or bringing it home needs to know. Null when neither is possible. */
+async function loadSale(
+  db: Db,
+  item: MyItem,
+  rules: Awaited<ReturnType<typeof getSaleRules>>,
+  owner: string | undefined,
+): Promise<Sale | null> {
+  const status = CHOICE_STATUS[item.status];
+  // In a place of their own: we do not have it, so we cannot sell it or bring it.
+  if (!status || item.in_own_place) return null;
+  const [open, bookings, site] = await Promise.all([
+    getCollectionSlots(db, item.id),
+    getMyBookings(db),
+    getItemSite(db, item.id),
+  ]);
+  // Times are on the clock where the thing is.
+  const timeZone = site?.timezone ?? OFFICE_TZ;
+  const booking = bookings.find((b) => b.items.some((i) => i.item_id === item.id));
+  const start = startingPrices(item);
+  return {
+    id: item.id,
+    name: itemName(item),
+    status,
+    price: start.price,
+    lowest: start.floor,
+    minPrice: rules.minPrice,
+    commissionBps: rules.commissionBps,
+    place: placeName(item),
+    city: site?.city ?? null,
+    collectAt: collectAt(site),
+    slots: open
+      // The current time is not a change of time.
+      .filter((s) => Date.parse(s.starts_at) !== Date.parse(booking?.window.starts_at ?? ''))
+      .map((s) => ({ id: s.id, label: windowLabel(s, timeZone), left: s.spots_left })),
+    booking: booking && {
+      id: booking.id,
+      label: windowLabel(booking.window, timeZone),
+      things: booking.items.length,
+    },
+    owner: owner && firstName(owner),
+  };
+}
+
+/** One thing: its photos and details, and what should happen to it. */
 export default async function ThingPage({ params }: Props) {
   const thing = await loadThing((await params).id);
   if (!thing) return null;
   const { supabase, item, mine } = thing;
   const main = mainPhoto(item.photos);
   const photos = main ? [main, ...item.photos.filter((p) => p.id !== main.id)] : [];
-  const [urls, categories, places, teams] = await Promise.all([
+  const [urls, categories, places, teams, rules] = await Promise.all([
     photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
       (): Record<string, string> => ({}),
     ),
     listCategories(supabase),
     item.in_own_place ? listOwnPlaces(supabase, item.owner_id) : [],
     mine ? [] : listTeamsIAmOn(supabase),
+    getSaleRules(supabase),
   ]);
   const shown = photos.filter((p) => urls[p.storage_path]);
   const { group, label, meta } = describeItem(item);
   const { fg, bg } = statusColors[group];
   const name = itemName(item);
-  const owner = teams.find((t) => t.owner_id === item.owner_id)?.owner_name;
+  const team = teams.find((t) => t.owner_id === item.owner_id);
+  const owner = team?.owner_name;
   const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
+  // Someone on the owner's team may only be allowed to look.
+  const canManage = mine || team?.role === 'manage';
+  const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
   const at = item.location;
 
   const where = at && (
@@ -84,7 +155,7 @@ export default async function ThingPage({ params }: Props) {
       )}
     </>
   );
-  const facts: [string, React.ReactNode][] = [
+  const known: [string, React.ReactNode][] = [
     ['Whose', owner],
     ['Where it is', where],
     [
@@ -106,6 +177,20 @@ export default async function ThingPage({ params }: Props) {
     ['Notes', item.description],
   ];
 
+  const facts = (
+    <dl className="w-full divide-y divide-line rounded-xl border border-line bg-white px-4">
+      {known.map(
+        ([term, value]) =>
+          value && (
+            <div key={term} className="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
+              <dt className="text-sm text-muted">{term}</dt>
+              <dd className="break-words whitespace-pre-line">{value}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  );
+
   return (
     <>
       <Link
@@ -115,15 +200,20 @@ export default async function ThingPage({ params }: Props) {
         {owner ? `All of ${owner}’s stuff` : 'All your stuff'}
       </Link>
       <div className="mt-2 grid gap-8 lg:grid-cols-[3fr_2fr]">
-        {shown.length > 0 ? (
-          <Gallery
-            photos={shown.map((p) => urls[p.storage_path]!)}
-            small={shown.map((p) => urls[smallest(p)] ?? urls[p.storage_path]!)}
-            title={name}
-          />
-        ) : (
-          <ThingPhoto group={group} className="aspect-[4/3] w-full rounded-xl" />
-        )}
+        <div>
+          {shown.length > 0 ? (
+            <Gallery
+              photos={shown.map((p) => urls[p.storage_path]!)}
+              small={shown.map((p) => urls[smallest(p)] ?? urls[p.storage_path]!)}
+              title={name}
+            />
+          ) : (
+            <ThingPhoto group={group} className="aspect-[4/3] w-full rounded-xl" />
+          )}
+          {canManage && theirs && (
+            <AddPhoto itemId={item.id} label="Add a photo" name="Your photo" done="Photo added." />
+          )}
+        </div>
         <div>
           <h1 className="font-display text-3xl font-bold">{name}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-3">
@@ -135,22 +225,55 @@ export default async function ThingPage({ params }: Props) {
             </span>
             {group !== 'stored' && group !== 'other' && <span className="text-muted">{meta}</span>}
           </p>
-          <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white px-4">
-            {facts.map(
-              ([term, value]) =>
-                value && (
-                  <div key={term} className="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
-                    <dt className="text-sm text-muted">{term}</dt>
-                    <dd className="break-words whitespace-pre-line">{value}</dd>
-                  </div>
-                ),
+          {item.status === 'for_sale' && !item.listed_at && (
+            <p className="mt-4 rounded-xl bg-sale-tint p-4">
+              We are checking it and taking photos. We tell you when it is in the shop.
+            </p>
+          )}
+          {(item.status === 'sold' || item.status === 'handed_over') && item.list_price != null && (
+            <p className="mt-4 rounded-xl bg-green-tint p-4">
+              Sold for {formatCents(item.list_price)}. After the {rules.commissionBps / 100}%
+              selling fee, {formatCents(sellerShare(item.list_price, rules.commissionBps))} comes
+              off {owner ? 'their' : 'your'} bill.
+            </p>
+          )}
+          <div className="mt-5 flex flex-col gap-5">
+            {sale && <ThingChoice thing={sale} />}
+            {canManage && theirs ? (
+              <ThingDetails
+                id={item.id}
+                details={{
+                  title: item.title ?? '',
+                  description: item.description ?? '',
+                  category: item.category ?? '',
+                  brand: item.brand ?? '',
+                  model: item.model ?? '',
+                  color: item.color ?? '',
+                  condition: item.condition ?? '',
+                  conditionNote: item.condition_note ?? '',
+                  price: item.list_price == null ? '' : priceText(item.list_price),
+                }}
+                categories={categories.map((c) => ({ slug: c.slug, name: c.name }))}
+                minPrice={rules.minPrice}
+                checked={item.listed_at != null}
+                priced={item.status !== 'for_sale' && !item.in_own_place}
+                own={item.in_own_place}
+                canSuggest={
+                  rules.canSuggest && item.photos.some((p) => p.kind !== 'door_verification')
+                }
+              >
+                {facts}
+              </ThingDetails>
+            ) : (
+              facts
             )}
-          </dl>
-          {theirs && (
+          </div>
+          {theirs && item.in_own_place && canManage && (
+            <p className="mt-4 text-sm text-muted">To move it, open the STOR.IST app.</p>
+          )}
+          {theirs && !canManage && (
             <p className="mt-4 text-sm text-muted">
-              {item.in_own_place
-                ? 'To change it or move it, open the STOR.IST app.'
-                : 'To change it, sell it or bring it home, open the STOR.IST app.'}
+              {owner} lets you look at this. Ask them if something should change.
             </p>
           )}
         </div>

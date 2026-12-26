@@ -1,7 +1,7 @@
 // Add stuff, the plus in the tab bar. First where it is kept, since that decides the rest: at home they
 // take the photos themselves, and what comes to us is picked up.
 import { getMyOpenPickup, mayChangeOwnPlaces } from '@storage/api';
-import { firstName } from '@storage/core';
+import { dayName, firstName } from '@storage/core';
 import { colors } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -11,7 +11,7 @@ import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { WhoseThings } from '@/components/whose-things';
-import { dayName } from '@/lib/day-name';
+
 import { type } from '@/lib/fonts';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';

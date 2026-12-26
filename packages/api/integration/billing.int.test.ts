@@ -85,6 +85,13 @@ describe('billing with Stripe (stand-in)', () => {
     const sessionCall = stripe.callsTo('POST', '/v1/checkout/sessions').at(-1)!;
     expect(sessionCall.body.mode).toBe('setup');
     expect(sessionCall.body.currency).toBe('cad');
+    // From the app: a page that says to go back to it. From the website: the page they were on.
+    expect(sessionCall.body.success_url).toMatch(/\/app-return\?for=card&outcome=saved$/);
+    await startCardSetup(ann.db, 'pickups');
+    expect(stripe.callsTo('POST', '/v1/checkout/sessions').at(-1)!.body).toMatchObject({
+      success_url: expect.stringMatching(/\/pickups\?card=saved$/),
+      cancel_url: expect.stringMatching(/\/pickups\?card=cancelled$/),
+    });
     // Only a card, and no Link: Stripe can offer Link even when only cards are allowed.
     expect(sessionCall.body['allowed_payment_method_types[0]']).toBe('card');
     expect(sessionCall.body['allowed_payment_method_types[1]']).toBeUndefined();

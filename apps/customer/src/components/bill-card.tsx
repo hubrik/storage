@@ -1,42 +1,21 @@
 // This month's bill: what storage costs, what sales took off, what is left to pay.
-import type { BillPreview } from '@storage/api';
-import { formatCents, OFFICE_TZ } from '@storage/core';
+import { billMonth, describeBill, type BillPreview } from '@storage/api';
+import { formatCents } from '@storage/core';
 import { colors, radii } from '@storage/ui';
 import { StyleSheet, Text, View } from 'react-native';
 import { type } from '@/lib/fonts';
 
-const monthName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-CA', { month: 'long', timeZone: OFFICE_TZ });
-
 export function BillCard({ bill }: { bill: BillPreview }) {
-  const parts: string[] = [];
-  if (bill.bins)
-    parts.push(`${bill.bins} ${bill.bins === 1 ? 'bin' : 'bins'} × ${formatCents(bill.bin_price)}`);
-  if (bill.oversized_spots)
-    parts.push(`${bill.oversized_spots} oversized × ${formatCents(bill.oversized_price)}`);
-  if (bill.shelf_things)
-    parts.push(`${bill.shelf_things} on a shelf × ${formatCents(bill.shelf_price)}`);
-  const covered =
-    bill.charges > 0
-      ? Math.min(100, Math.round((bill.credit / bill.charges) * 100))
-      : bill.credit > 0
-        ? 100
-        : 0;
-  const coverLine =
-    bill.left_over > 0
-      ? `Your sales cover the whole bill. ${formatCents(bill.left_over)} extra is yours.`
-      : bill.credit > 0
-        ? `Your sales cover ${covered}% of this month. Sell more to pay less.`
-        : 'Put things up for sale and your share comes off this bill.';
+  const { parts, covered, coverLine } = describeBill(bill);
   return (
     <View
       style={styles.card}
       accessible
-      accessibilityLabel={`${monthName(bill.month_start)} bill. ${formatCents(bill.due)} to pay. ${coverLine}`}
+      accessibilityLabel={`${billMonth(bill.month_start)} bill. ${formatCents(bill.due)} to pay. ${coverLine}`}
     >
       <View style={styles.row}>
-        <Text style={styles.small}>{monthName(bill.month_start)} bill</Text>
-        <Text style={styles.small}>{parts.join(' + ')}</Text>
+        <Text style={styles.small}>{billMonth(bill.month_start)} bill</Text>
+        <Text style={styles.small}>{parts}</Text>
       </View>
       <View style={[styles.row, { justifyContent: 'flex-start', gap: 8, marginTop: 6 }]}>
         <Text style={styles.due}>{formatCents(bill.due)}</Text>

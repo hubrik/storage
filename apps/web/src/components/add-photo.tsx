@@ -3,9 +3,27 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { errorMessage } from '@/lib/errors';
-import { uploadShopPhoto } from '@/lib/shop-photo';
+import { uploadMyPhoto, uploadShopPhoto } from '@/lib/photos';
 
-export function AddShopPhoto({ itemId, inShop }: { itemId: string; inShop: boolean }) {
+/** A button that takes a picture from the computer or phone and puts it with a thing. */
+export function AddPhoto({
+  itemId,
+  shop,
+  label,
+  name,
+  of,
+  done,
+}: {
+  itemId: string;
+  /** Staff's photo for the shop. Left out: a customer's own. */
+  shop?: boolean;
+  label: string;
+  /** What the file field is called. */
+  name: string;
+  /** Which thing, when several are on one page. */
+  of?: string;
+  done: string;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -15,13 +33,8 @@ export function AddShopPhoto({ itemId, inShop }: { itemId: string; inShop: boole
     setBusy(true);
     setState(null);
     try {
-      await uploadShopPhoto(itemId, file);
-      setState({
-        ok: true,
-        message: inShop
-          ? 'Photo added. It shows in the shop within a minute or so.'
-          : 'Photo added. It shows in the shop once this is listed.',
-      });
+      await (shop ? uploadShopPhoto : uploadMyPhoto)(itemId, file);
+      setState({ ok: true, message: done });
       router.refresh();
     } catch (e) {
       setState({ ok: false, message: errorMessage(e) });
@@ -36,7 +49,7 @@ export function AddShopPhoto({ itemId, inShop }: { itemId: string; inShop: boole
         ref={input}
         type="file"
         accept="image/*"
-        aria-label="Shop photo"
+        aria-label={name}
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
@@ -52,7 +65,8 @@ export function AddShopPhoto({ itemId, inShop }: { itemId: string; inShop: boole
         onClick={() => input.current?.click()}
         className="min-h-11 rounded-lg border border-line-strong bg-white px-4 font-semibold disabled:opacity-60"
       >
-        {busy ? 'Adding…' : 'Add shop photo'}
+        {busy ? 'Adding…' : label}
+        {of && <span className="sr-only"> of {of}</span>}
       </button>
       <FormMessage state={state} />
     </div>

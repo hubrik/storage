@@ -10,6 +10,7 @@ import {
   listSites,
   needsCard,
   photoUrls,
+  pickupDaysToOffer,
   siteLabel,
   startCardSetup,
   type Pickup,
@@ -17,6 +18,7 @@ import {
 } from '@storage/api';
 import {
   addOne,
+  dayName,
   firstName,
   lastOf,
   MAX_PICKUP_THINGS,
@@ -44,7 +46,6 @@ import { Confirm } from '@/components/confirm';
 import { PickupChoices } from '@/components/pickup-choices';
 import { ScreenTitle } from '@/components/screen-title';
 import { WhoseThings } from '@/components/whose-things';
-import { dayName } from '@/lib/day-name';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
@@ -57,9 +58,6 @@ type Problem = {
   where: 'load' | 'site' | 'day' | 'address' | 'card' | 'book' | 'cancel' | { photoOf: string };
   text: string;
 };
-
-/** A month ahead for one or two days a week. More days a week need no more to choose from. */
-const daysToOffer = (site?: Site) => (site && site.pickup_weekdays.length > 1 ? 8 : 4);
 
 const onlyOne = (sites: Site[]) => (sites.length === 1 ? sites[0] : undefined);
 
@@ -121,7 +119,7 @@ function BookPickup() {
       // One place needs no choosing; with several, keep what was chosen.
       const at = offered.find((s) => s.id === asked.current) ?? onlyOne(offered);
       asked.current = at?.id;
-      const days = at ? await getPickupDates(supabase, at.id, daysToOffer(at)) : [];
+      const days = at ? await getPickupDates(supabase, at.id, pickupDaysToOffer(at)) : [];
       setOpen(pickup);
       setSites(offered);
       // Another place may have been tapped while these loaded.
@@ -189,7 +187,8 @@ function BookPickup() {
     setDates([]);
     setProblem((was) => (was?.where === 'site' || was?.where === 'day' ? undefined : was));
     try {
-      const days = await getPickupDates(supabase, id, daysToOffer(sites.find((s) => s.id === id)));
+      const at = sites.find((s) => s.id === id);
+      const days = at ? await getPickupDates(supabase, id, pickupDaysToOffer(at)) : [];
       if (asked.current === id) setDates(days);
     } catch {
       if (asked.current === id)

@@ -116,9 +116,12 @@ export async function needsCard(db: StorageClient, userId: string): Promise<bool
   return settings.data.card_required && !card;
 }
 
+/** The page of the website that Stripe sends someone back to. Left out: they are in the app. */
+export type StripeReturn = 'money' | 'pickups';
+
 /** Opens Stripe's card page: returns its URL. The card is saved when Stripe confirms. */
-export async function startCardSetup(db: StorageClient): Promise<string> {
-  return z.object({ url: z.url() }).parse(await invoke(db, 'billing-card', {})).url;
+export async function startCardSetup(db: StorageClient, from?: StripeReturn): Promise<string> {
+  return z.object({ url: z.url() }).parse(await invoke(db, 'billing-card', { from })).url;
 }
 
 export const payoutSummarySchema = z.object({
@@ -144,10 +147,11 @@ export async function getPayoutSummary(db: StorageClient): Promise<PayoutSummary
 /** First payout: Stripe's bank account page. Returns ready, or the page to open. */
 export async function startPayoutOnboarding(
   db: StorageClient,
+  from?: StripeReturn,
 ): Promise<{ ready: boolean; url?: string }> {
   return z
     .object({ ready: z.boolean(), url: z.url().optional() })
-    .parse(await invoke(db, 'payout-onboarding', {}));
+    .parse(await invoke(db, 'payout-onboarding', { from }));
 }
 
 /** Ask for everything that can be paid out. The id makes a repeated tap harmless. */

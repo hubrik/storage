@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBuyerOrder } from '@storage/api';
 import { firstName, formatCents, OFFICE_TZ, windowLabel } from '@storage/core';
+import { RefreshSoon } from '@/components/refresh-soon';
 import { publicClient } from '@/lib/supabase/public';
 import { BookForm } from './book-form';
 import { SiteAddress, SiteContact } from './pickup-site';
-import { RefreshSoon } from './refresh';
 
 // The token is the buyer's secret: keep the page out of search engines and shared caches.
 export const metadata = { title: 'Your order', robots: { index: false, follow: false } };

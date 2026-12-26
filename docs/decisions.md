@@ -88,7 +88,7 @@ Accepted for the pilot, not changed:
 ## Phase 5: Billing, credit and payouts
 
 - **Stripe test mode only, through a stand-in locally.** No Stripe account was connected during the build. Locally and in tests the edge functions talk to a small stand-in for the Stripe API (`packages/api/integration/stripe-stand-in.ts`, port 55398) with a made-up `sk_test_` key, configured in `supabase/config.jsonc`. The shared Stripe client refuses `sk_live_` and `rk_live_` keys unless `STRIPE_ALLOW_LIVE=yes` is set on purpose. To try a real Stripe sandbox, put its test key and webhook secret in the edge function secrets and leave `STRIPE_API_URL` empty. Stripe SDK 23, API version `2026-11-18.endive`.
-- **Card on file: Stripe Checkout in setup mode.** The app asks the `billing-card` function for a Checkout page (`mode: setup`, CAD, cards only, with Link hidden: Link saves no card digits, so Money said "No card yet" after it) and opens it in the in-app browser. The card is recorded only when the `checkout.session.completed` webhook arrives: the function fetches the SetupIntent's card, makes it the customer's default, and stores the brand and last four digits. Stripe's pages send people to `/app-return` on the web app, which tells them to close the page; the app reloads when the browser closes.
+- **Card on file: Stripe Checkout in setup mode.** The app asks the `billing-card` function for a Checkout page (`mode: setup`, CAD, cards only, with Link hidden: Link saves no card digits, so Money said "No card yet" after it) and opens it in the in-app browser. The card is recorded only when the `checkout.session.completed` webhook arrives: the function fetches the SetupIntent's card, makes it the customer's default, and stores the brand and last four digits. Stripe's pages send people to `/app-return` on the web app, which tells them to close the page; the app reloads when the browser closes. Someone who started on the website goes back to the page they came from (`/money` or `/pickups`).
 - **Statements: the ledger decides, Stripe moves the money.** On the 1st (pg_cron, 01:00 at the unit) `run_statements` posts each rental's storage for the month just ended as a ledger entry, then gathers every entry not yet on a statement (storage, intake, adjustments, sales, commission, payments) onto one statement per customer. The amount due is the customer's ledger balance, if positive, so credit is always applied first; `credit_applied` and `carried_in` show how. Admins can also make a month's statements from the dashboard; making them twice changes nothing.
 - **Part months are prorated by day** (setting `prorate_rentals`, on): a bin is charged for each day it is open, the first and last days included, divided by the days in the month. Rounded to the cent. The running bill in the app uses the same rule.
 - **Tax is a ledger entry** (`tax`) on storage and intake, at `storage_tax_rate_bps`, which stays 0 until an accountant confirms. Sales tax is a setting for Phase 6 orders.
@@ -570,10 +570,21 @@ Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are r
 Rik, Dec 25 2026: all stored things show on the customer website as well as in the app.
 
 - **`/stuff` lists everything,** with us and in their own places, with the same search, filters, sorting and estimated value as Stuff in the app. The words and rules are one copy, used by both.
-- **It is for looking.** Changing, selling and bringing home stay in the app until the rest of the website account is built.
 - **What is typed and picked is in the address,** so going back from a thing keeps it.
 - **Someone on a team** picks whose things to see. Row security decides what that is; the address cannot ask for more.
 - **The label of a thing** opens its page for the owner and their team, instead of a short note.
+
+## Pickups, selling and money on the website (December 2026)
+
+Rik, Dec 26 2026: a customer can also do these on the website.
+
+- **Three places:** `/pickups` books, shows and cancels a pickup. `/stuff/[id]` keeps, sells or brings home a thing, changes its details and adds a photo. `/money` is the app's Money tab: this month's bill, the card, payouts and past bills.
+- **One copy of the rules.** The website calls the same database functions as the app, and the words for bills, the starting prices, the days offered and how a typed price is read are shared (`packages/api`, `packages/core`).
+- **When a card is required first,** the website asks for it before the pickup form, so nothing typed is lost on the way to Stripe and back.
+- **The storage agreement is a tick box on the pickup form** for someone who has not accepted it yet.
+- **Stripe opens in the same tab** and sends them back to the page they left. The page then waits for the webhook, and shows the card by itself. The two functions take only `money` or `pickups` as the page to return to, never an address.
+- **On a team,** a manager with everything books pickups for the owner. Money is only ever one's own.
+- **Still only in the app:** choosing the main photo, moving things between places of their own, and answering a team invitation.
 
 ## Plus button and menu in the customer app (December 2026)
 
