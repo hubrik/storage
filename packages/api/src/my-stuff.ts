@@ -118,8 +118,8 @@ export function stuffSummary(all: StuffFacts[]): string {
   const shelved = things.filter(
     (t) => t.place?.kind === 'shelf' && t.status !== 'ready' && t.status !== 'sold',
   ).length;
-  if (things.length === 0) return `${count(own, 'thing')} in your own places`;
-  return `${own > 0 ? `${count(own, 'thing')} in your own places, and with us ` : ''}${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
+  if (things.length === 0) return `${count(own, 'thing')} in My places`;
+  return `${own > 0 ? `${count(own, 'thing')} in My places, and with us ` : ''}${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
 }
 
 export const STUFF_GROUPS: { key: 'all' | CustomerGroup; label: string }[] = [
@@ -143,7 +143,7 @@ const PLACES: { key: StuffPlace; label: string }[] = [
   { key: 'bin', label: 'In a bin' },
   { key: 'shelf', label: 'On a shelf' },
   { key: 'spot', label: 'In an oversized spot' },
-  { key: 'own', label: 'In your own places' },
+  { key: 'own', label: 'In My places' },
   { key: 'not_here', label: 'Not here yet' },
 ];
 const SIZES = (Object.keys(SIZE_LABELS) as SizeCategory[]).map((key) => ({

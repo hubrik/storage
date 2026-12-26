@@ -130,9 +130,9 @@ function Panel({ onClose }: { onClose: () => void }) {
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.lines}>
-            {tab('photos', 'Your stuff', '/')}
+            {tab('photos', 'My stuff', '/')}
             {tab('plus', 'Add stuff', '/add')}
-            {ownPlaces && line('home', 'Your own places', () => router.push('/places'))}
+            {ownPlaces && line('home', 'My places', () => router.push('/places'))}
             {tab('truck', 'Pickup', '/pickup')}
             {tab('money', 'Money', '/money')}
             {tab('shop', 'Shop', '/shop')}

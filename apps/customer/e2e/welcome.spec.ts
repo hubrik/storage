@@ -81,11 +81,11 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   await expect(page.getByText('Tick the box to accept first.')).toBeVisible();
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Accept and continue' }).click();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
 
   // Once only.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toHaveCount(0);
 
   // Feedback from Account.

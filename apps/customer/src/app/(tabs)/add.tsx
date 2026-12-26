@@ -27,7 +27,7 @@ type Ways = {
 const PICKUP_STEPS = [
   'Pick a day and tap what you have.',
   'We come to your door, label each thing and take its photo.',
-  'It shows up in your stuff, with where it is.',
+  'It shows up in My stuff, with where it is.',
 ];
 
 export default function AddTab() {

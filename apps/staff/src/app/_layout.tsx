@@ -5,6 +5,7 @@ import { colors } from '@storage/ui';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { LoadingScreen } from '@/components/loading-screen';
 import { FeedbackProvider } from '@/lib/feedback';
 import { QueueProvider } from '@/lib/queue';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -80,6 +81,11 @@ function NotConfigured() {
   );
 }
 
+function Loading() {
+  const { loading } = useSession();
+  return <LoadingScreen ready={!loading} />;
+}
+
 function RootLayout() {
   if (!serverConfigured) return <NotConfigured />;
   return (
@@ -88,6 +94,7 @@ function RootLayout() {
         <QueueProvider>
           <StatusBar style="dark" />
           <RootStack />
+          <Loading />
         </QueueProvider>
       </FeedbackProvider>
     </SessionProvider>

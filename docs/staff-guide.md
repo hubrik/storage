@@ -112,7 +112,7 @@ If the signal drops, keep working. Scans and photos wait in the queue (the numbe
 
 Someone brings more for a bin they already have? Do the same: pick them, scan their bin, add the things, and scan the shelf it goes back on. A bin with another customer's things in it is refused. Each thing pays the fee for a thing.
 
-The customer sees each thing in their app as soon as it is scanned in, with its photo. Its estimated value shows too, and all of them are added up at the top of **Your stuff**. Something you typed in by hand gets its price a few minutes later.
+The customer sees each thing in their app as soon as it is scanned in, with its photo. Its estimated value shows too, and all of them are added up at the top of **My stuff**. Something you typed in by hand gets its price a few minutes later.
 
 ### Photos first, then the place
 
