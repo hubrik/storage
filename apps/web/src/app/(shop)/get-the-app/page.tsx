@@ -1,7 +1,7 @@
 import { listShopContacts } from '@storage/api';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { appNote, GetAppButton } from '@/components/get-app-button';
+import { appNote, GetAppButton, mainButton } from '@/components/get-app-button';
 import { env } from '@/lib/env';
 import { publicClient } from '@/lib/supabase/public';
 import { InfoPage, Part } from '../info-page';
@@ -11,7 +11,24 @@ export const metadata = {
   description: 'How to get the STOR.IST app on your iPhone.',
 };
 
-export default async function GetTheAppPage() {
+export default async function GetTheAppPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ phone?: string | string[] }>;
+}) {
+  // Where the QR code brings an Android phone.
+  if ((await searchParams).phone === 'android' && !env.NEXT_PUBLIC_PLAY_STORE_URL)
+    return (
+      <InfoPage title="Get the app">
+        <p className="mb-6 mt-3 text-lg">
+          The STOR.IST app is for iPhone, and there is none for Android yet. This website works on
+          your phone too: see your things, book pickups and look after your account.
+        </p>
+        <Link href="/stuff" prefetch={false} className={mainButton}>
+          Go to My stuff
+        </Link>
+      </InfoPage>
+    );
   if (env.NEXT_PUBLIC_APP_STORE_URL)
     return (
       <InfoPage title="Get the app">
