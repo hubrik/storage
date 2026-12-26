@@ -158,7 +158,7 @@ function CloseButton({ onPress }: { onPress: () => void }) {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  h1: { fontFamily: type.heading, fontSize: 24, lineHeight: 30, color: colors.ink },
+  h1: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
   h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
   close: {
     width: touch.min,
