@@ -91,7 +91,7 @@ test('what the AI sorted is grouped, checked with one tap, and taken back', asyn
   expect(await smallTargets(page)).toEqual([]);
 
   // A kind shows as a filter once its category is on.
-  await button(page, 'Filter your stuff').click();
+  await button(page, 'Filter my stuff').click();
   await expect(button(page, /^Climbing \(/)).toHaveCount(0);
   await button(page, /^Camping, water and sports \(6\)/).click();
   await button(page, /^Climbing \(3\)/).click();

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ThemeScript } from '@/components/theme-script';
 import { env } from '@/lib/env';
 import { THEME_SCRIPT } from '@/lib/theme';
 import './globals.css';
@@ -15,7 +16,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // The script sets data-theme before React starts, which React would otherwise warn about.
     <html lang="en-CA" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeScript code={THEME_SCRIPT} />
       </head>
       <body className="min-h-screen font-sans antialiased">{children}</body>
     </html>
