@@ -1624,6 +1624,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          ai_unlimited: boolean;
           card_brand: string | null;
           card_last4: string | null;
           created_at: string;
@@ -1644,6 +1645,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          ai_unlimited?: boolean;
           card_brand?: string | null;
           card_last4?: string | null;
           created_at?: string;
@@ -1663,6 +1665,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          ai_unlimited?: boolean;
           card_brand?: string | null;
           card_last4?: string | null;
           created_at?: string;
@@ -1952,6 +1955,7 @@ export type Database = {
       };
       settings: {
         Row: {
+          ai_suggestions_per_day: number;
           bin_intake_fee_cents: number;
           bin_price_cents: number;
           card_required: boolean;
@@ -1980,6 +1984,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          ai_suggestions_per_day?: number;
           bin_intake_fee_cents?: number;
           bin_price_cents?: number;
           card_required?: boolean;
@@ -2007,6 +2012,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          ai_suggestions_per_day?: number;
           bin_intake_fee_cents?: number;
           bin_price_cents?: number;
           card_required?: boolean;
@@ -4388,6 +4394,7 @@ export type Database = {
           timezone: string;
         }[];
       };
+      set_ai_unlimited: { Args: { p_customer_id: string; p_on: boolean }; Returns: undefined };
       set_channel_cursor: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
@@ -4450,6 +4457,7 @@ export type Database = {
       set_user_role: {
         Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: {
+          ai_unlimited: boolean;
           card_brand: string | null;
           card_last4: string | null;
           created_at: string;

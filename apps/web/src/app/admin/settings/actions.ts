@@ -36,6 +36,11 @@ const formSchema = z.object({
     .transform((v) => v || null),
   minimum_price: dollars('Lowest price').refine((c) => c >= 100, 'Lowest price: at least $1'),
   return_window_days: z.coerce.number().int().min(0).max(365),
+  suggestions_per_day: z.coerce
+    .number()
+    .int()
+    .min(1, 'Suggestions a day: at least 1')
+    .max(10000, 'Suggestions a day: at most 10000'),
   storage_tax: percent('Tax on storage'),
   sales_tax: percent('Tax on sales'),
   retry_days: z.string().transform((v, ctx) => {
@@ -81,6 +86,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',
+      ai_suggestions_per_day: f.suggestions_per_day,
       pickup_photo_lists: form.get('pickup_photo_lists') === 'on',
       second_step_required: form.get('second_step_required') === 'on',
     });

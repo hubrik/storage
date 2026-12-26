@@ -5,6 +5,7 @@ import {
   inviteToTeam,
   listMyTeam,
   listTeamsIAmOn,
+  setUnlimitedAi,
   suggestDetails,
 } from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
@@ -123,6 +124,25 @@ describe('suggestions from photos', () => {
     await expect(suggestDetails(me.db, id)).rejects.toThrow('switched off');
     await turn(true);
     expect(claude.asked).toHaveLength(before);
+  });
+
+  it('stops at the daily limit, except for someone without one', async () => {
+    const id = await thing([{ kind: 'intake', bytes: 'lamp' }]);
+    claude.answer = LAMP;
+    const svc = serviceClient();
+    const limit = (n: number) =>
+      svc.from('settings').update({ ai_suggestions_per_day: n }).eq('id', true);
+    await limit(1);
+    try {
+      await suggestDetails(me.db, id).catch(() => undefined);
+      await expect(suggestDetails(me.db, id)).rejects.toThrow('all the suggestions for today');
+      const { data } = await me.db.auth.getUser();
+      const free = await setUnlimitedAi(await signedIn('admin@storage.test'), data.user!.id, true);
+      expect(free).toBeUndefined();
+      expect(await suggestDetails(me.db, id)).toMatchObject({ title: LAMP.name });
+    } finally {
+      await limit(100);
+    }
   });
 
   it('works for someone who manages the things, not for someone who may only look', async () => {
