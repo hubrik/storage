@@ -1,7 +1,7 @@
-// The top of a tab and the tab bar slide out of the way while someone scrolls down, and come back as
-// soon as they scroll up. They follow the finger, and finish on their own when it lets go.
+// The top of a screen, and the tab bar on a tab, slide out of the way while someone scrolls down, and
+// come back as soon as they scroll up. They follow the finger, and finish on their own when it lets go.
 import { BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { useFocusEffect } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import {
   createContext,
   useCallback,
@@ -15,7 +15,9 @@ import {
   AccessibilityInfo,
   Platform,
   View,
+  type ColorValue,
   type LayoutChangeEvent,
+  type ScrollViewProps,
   type ViewStyle,
 } from 'react-native';
 import Animated, {
@@ -25,7 +27,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { useColors } from '@/lib/theme';
 
 const BAR_HEIGHT = 66;
@@ -86,6 +88,8 @@ function useScreenReader() {
   return on;
 }
 
+type Room = { top: number; bottom: number; scroll: ReturnType<typeof useSliding> };
+
 /**
  * A tab with a top part that slides away. The list inside is an Animated one: it takes `scroll` as
  * props, and leaves `top` and `bottom` free around what is in it.
@@ -95,36 +99,111 @@ export function SlidingScreen({
   children,
 }: {
   header: ReactNode;
-  children: (room: {
-    top: number;
-    bottom: number;
-    scroll: ReturnType<typeof useSliding>;
-  }) => ReactNode;
+  children: (room: Room) => ReactNode;
 }) {
   const colors = useColors();
-  const away = useAway();
-  const bottom = useTabBarHeight();
+  return (
+    <Sliding
+      away={useAway()}
+      // Tabs opened before stay under this one, and share where the bars are.
+      open={useIsFocused()}
+      header={header}
+      headerStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}
+      color={colors.paper}
+      bottom={useTabBarHeight()}
+      edges={['top']}
+    >
+      {children}
+    </Sliding>
+  );
+}
+
+/** A screen over the tabs, which scrolls under a top part that slides away. */
+export function SlidingPage({
+  header,
+  color,
+  padding = 20,
+  above = padding,
+  contentStyle,
+  children,
+  ...props
+}: Omit<
+  ScrollViewProps,
+  'style' | 'contentContainerStyle' | 'onScroll' | 'onLayout' | 'refreshControl'
+> & {
+  header: ReactNode;
+  color?: ColorValue;
+  /** At the sides. */
+  padding?: number;
+  /** Above the top part. */
+  above?: number;
+  contentStyle?: ViewStyle;
+  /** `top` is how far down the content starts. */
+  refreshControl?: (top: number) => ScrollViewProps['refreshControl'];
+}) {
+  const colors = useColors();
+  const { refreshControl, ...rest } = props;
+  return (
+    <Sliding
+      away={useSharedValue(0)}
+      open
+      header={header}
+      headerStyle={{ paddingTop: above, paddingHorizontal: padding, paddingBottom: 12 }}
+      color={color ?? colors.paper}
+      bottom={0}
+      edges={['top', 'bottom']}
+    >
+      {({ top, scroll }) => (
+        <Animated.ScrollView
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          {...rest}
+          {...scroll}
+          refreshControl={refreshControl?.(top)}
+          contentContainerStyle={[
+            { paddingTop: top, paddingHorizontal: padding, paddingBottom: 40 },
+            contentStyle,
+          ]}
+        >
+          {children}
+        </Animated.ScrollView>
+      )}
+    </Sliding>
+  );
+}
+
+function Sliding({
+  away,
+  open,
+  header,
+  headerStyle,
+  color,
+  bottom,
+  edges,
+  children,
+}: {
+  away: SharedValue<number>;
+  open: boolean;
+  header: ReactNode;
+  headerStyle: ViewStyle;
+  color: ColorValue;
+  bottom: number;
+  edges: Edge[];
+  children: (room: Room) => ReactNode;
+}) {
   const [top, setTop] = useState(TOP_HEIGHT);
-  const scroll = useSliding(top);
+  const scroll = useSliding(away, open, top);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -away.get() * top }] }));
   return (
     // The strip behind the clock stays, so that the time can be read.
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: color }}>
       <View style={{ flex: 1, overflow: 'hidden' }}>
         {/* First, so that it is read out first. */}
         <Animated.View
           onLayout={(e) => setTop(e.nativeEvent.layout.height)}
           style={[
-            {
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 1,
-              paddingHorizontal: 20,
-              paddingVertical: 12,
-              backgroundColor: colors.paper,
-            },
+            { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, backgroundColor: color },
+            headerStyle,
             slide,
           ]}
         >
@@ -136,30 +215,22 @@ export function SlidingScreen({
   );
 }
 
-function useSliding(top: number) {
-  const away = useAway();
+function useSliding(away: SharedValue<number>, open: boolean, top: number) {
   const still = useScreenReader();
   const last = useSharedValue(0);
-  const focused = useSharedValue(false);
   const room = useRef(0);
 
   const show = useCallback(() => away.set(withTiming(0, { duration: MS })), [away]);
-  // Both are there on every tab that is opened, however far down it was left.
-  useFocusEffect(
-    useCallback(() => {
-      focused.set(true);
-      show();
-      return () => focused.set(false);
-    }, [focused, show]),
-  );
+  // Both are there on every tab that is opened, however far down it was left. Not useFocusEffect:
+  // right after signing in, the first tab is not told that it has come into view.
   useEffect(() => {
-    if (still) show();
-  }, [still, show]);
+    if (open || still) show();
+  }, [open, still, show]);
 
   function settle(y: number) {
     'worklet';
     const now = away.get();
-    if (!focused.get() || now === 0 || now === 1) return;
+    if (!open || now === 0 || now === 1) return;
     // Near the top there is nothing under the top part yet.
     away.set(withTiming(now > 0.5 && y >= top ? 1 : 0, { duration: MS }));
   }
@@ -173,7 +244,7 @@ function useSliding(top: number) {
       const y = Math.max(0, Math.min(e.contentOffset.y, most));
       const moved = y - last.get();
       last.set(y);
-      if (still || !focused.get() || moved === 0) return;
+      if (still || !open || moved === 0) return;
       const next = Math.max(0, Math.min(away.get() + moved / top, 1));
       away.set(Math.min(next, y / top));
     },

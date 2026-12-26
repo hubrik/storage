@@ -1,11 +1,11 @@
-// A screen one step in: a way back, a title, and what is under it.
+// A screen one step in: a way back and a title, which slide away while scrolling, and what is under it.
 import { touch } from '@storage/ui';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, RefreshControl, Text } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { Button, Outcome } from '@/components/primitives';
+import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { themedStyles, useColors } from '@/lib/theme';
 
@@ -34,60 +34,60 @@ export function BackScreen({
   const colors = useColors();
   const styles = useStyles();
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        refreshControl={
-          onReload && (
-            <RefreshControl
-              refreshing={false}
-              onRefresh={() => void onReload()}
-              tintColor={colors.green}
-            />
-          )
-        }
-      >
-        <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
-          <LineIcon name="back" />
-          <Text style={styles.backText}>Back</Text>
-        </Pressable>
-        <View>
+    <SlidingPage
+      above={4}
+      contentStyle={{ gap: 12 }}
+      refreshControl={(top) =>
+        onReload && (
+          <RefreshControl
+            refreshing={false}
+            progressViewOffset={top}
+            onRefresh={() => void onReload()}
+            tintColor={colors.green}
+          />
+        )
+      }
+      header={
+        <>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
+            <LineIcon name="back" />
+            <Text style={styles.backText}>Back</Text>
+          </Pressable>
           <Text accessibilityRole="header" style={styles.title}>
             {title}
           </Text>
-          {where ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint="Shows it on the map"
-              onPress={where.onPress}
-              style={({ pressed }) => [styles.where, pressed && { opacity: 0.6 }]}
-            >
-              <LineIcon name="map" size={20} color={colors.green} />
-              <Text style={[styles.detail, { flexShrink: 1 }]}>
-                <Text style={styles.whereText}>{where.text}</Text>
-                {!!detail && ` · ${detail}`}
-              </Text>
-            </Pressable>
-          ) : (
-            !!detail && <Text style={styles.detail}>{detail}</Text>
+        </>
+      }
+    >
+      {where ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Shows it on the map"
+          onPress={where.onPress}
+          style={({ pressed }) => [styles.where, pressed && { opacity: 0.6 }]}
+        >
+          <LineIcon name="map" size={20} color={colors.green} />
+          <Text style={[styles.detail, { flexShrink: 1 }]}>
+            <Text style={styles.whereText}>{where.text}</Text>
+            {!!detail && ` · ${detail}`}
+          </Text>
+        </Pressable>
+      ) : (
+        !!detail && <Text style={styles.detail}>{detail}</Text>
+      )}
+      {problem ? (
+        <>
+          <Outcome text={problem} />
+          {onReload && (
+            <Button label="Try again" variant="secondary" onPress={() => void onReload()} />
           )}
-        </View>
-        {problem ? (
-          <>
-            <Outcome text={problem} />
-            {onReload && (
-              <Button label="Try again" variant="secondary" onPress={() => void onReload()} />
-            )}
-          </>
-        ) : loading ? (
-          <ActivityIndicator color={colors.green} />
-        ) : (
-          children
-        )}
-      </ScrollView>
-    </SafeAreaView>
+        </>
+      ) : loading ? (
+        <ActivityIndicator color={colors.green} />
+      ) : (
+        children
+      )}
+    </SlidingPage>
   );
 }
 
@@ -101,8 +101,8 @@ export function SectionTitle({ children }: { children: string }) {
 }
 
 const useStyles = themedStyles((colors) => ({
-  content: { padding: 20, paddingTop: 4, paddingBottom: 40, gap: 12 },
   back: {
+    marginBottom: 12,
     alignSelf: 'flex-start',
     minHeight: touch.min,
     flexDirection: 'row',

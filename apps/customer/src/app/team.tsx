@@ -18,11 +18,11 @@ import {
 import { radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { Confirm } from '@/components/confirm';
 import { Body, Button, Field, Heading, Outcome } from '@/components/primitives';
 import { TeamAccessFields } from '@/components/team-access';
+import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
@@ -71,73 +71,66 @@ export default function TeamScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView
-        contentContainerStyle={{ padding: 24, gap: 16 }}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        <Heading>Your team</Heading>
-        <Body muted>
-          Let others see or manage your things, such as family or a colleague. They never see your
-          bills, card or payouts. You pay for storage, and money from sales comes to you.
-        </Body>
+    <SlidingPage padding={24} contentStyle={{ gap: 16 }} header={<Heading>Your team</Heading>}>
+      <Body muted>
+        Let others see or manage your things, such as family or a colleague. They never see your
+        bills, card or payouts. You pay for storage, and money from sales comes to you.
+      </Body>
 
-        {!loaded && !loadError && <ActivityIndicator color={colors.green} />}
-        {loadError && (
-          <>
-            <Outcome text="Could not load your team. Check your connection." />
-            <Button label="Try again" variant="secondary" onPress={() => void load()} />
-          </>
-        )}
-        {loaded?.members.map((m) => (
-          <Member
-            key={m.id}
-            member={m}
-            spaces={loaded.spaces}
-            onStart={() => setResult(undefined)}
-            onDone={done}
+      {!loaded && !loadError && <ActivityIndicator color={colors.green} />}
+      {loadError && (
+        <>
+          <Outcome text="Could not load your team. Check your connection." />
+          <Button label="Try again" variant="secondary" onPress={() => void load()} />
+        </>
+      )}
+      {loaded?.members.map((m) => (
+        <Member
+          key={m.id}
+          member={m}
+          spaces={loaded.spaces}
+          onStart={() => setResult(undefined)}
+          onDone={done}
+        />
+      ))}
+      {result && <Outcome ok text={result} />}
+      {loaded &&
+        (inviting ? (
+          <Invite spaces={loaded.spaces} onDone={done} onCancel={() => setInviting(false)} />
+        ) : (
+          <Button
+            label={loaded.members.length === 0 ? 'Invite someone' : 'Invite someone else'}
+            onPress={() => {
+              setResult(undefined);
+              setInviting(true);
+            }}
           />
         ))}
-        {result && <Outcome ok text={result} />}
-        {loaded &&
-          (inviting ? (
-            <Invite spaces={loaded.spaces} onDone={done} onCancel={() => setInviting(false)} />
-          ) : (
-            <Button
-              label={loaded.members.length === 0 ? 'Invite someone' : 'Invite someone else'}
-              onPress={() => {
-                setResult(undefined);
-                setInviting(true);
-              }}
-            />
+
+      {teams.length > 0 && (
+        <>
+          <SectionTitle>Teams you are on</SectionTitle>
+          {teams.map((t) => (
+            <OtherTeam key={t.id} team={t} onLeft={reloadTeams} />
           ))}
+        </>
+      )}
 
-        {teams.length > 0 && (
-          <>
-            <SectionTitle>Teams you are on</SectionTitle>
-            {teams.map((t) => (
-              <OtherTeam key={t.id} team={t} onLeft={reloadTeams} />
+      {loaded && loaded.changes.length > 0 && (
+        <>
+          <SectionTitle>What your team did</SectionTitle>
+          <View style={styles.card}>
+            {loaded.changes.map((c) => (
+              <View key={`${c.id} ${c.what}`}>
+                <Text style={styles.line}>{changeLine(c)}</Text>
+                <Text style={styles.small}>{day(c.at)}</Text>
+              </View>
             ))}
-          </>
-        )}
-
-        {loaded && loaded.changes.length > 0 && (
-          <>
-            <SectionTitle>What your team did</SectionTitle>
-            <View style={styles.card}>
-              {loaded.changes.map((c) => (
-                <View key={`${c.id} ${c.what}`}>
-                  <Text style={styles.line}>{changeLine(c)}</Text>
-                  <Text style={styles.small}>{day(c.at)}</Text>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
-        <Button label="Close" variant="secondary" onPress={() => router.back()} />
-      </ScrollView>
-    </SafeAreaView>
+          </View>
+        </>
+      )}
+      <Button label="Close" variant="secondary" onPress={() => router.back()} />
+    </SlidingPage>
   );
 }
 

@@ -4,14 +4,11 @@ import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
+import { SlidingPage } from '@/components/slide-away';
 import { supabase } from '@/lib/supabase';
-import { useColors } from '@/lib/theme';
 
 export default function Feedback() {
-  const colors = useColors();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const [message, setMessage] = useState('');
   const [id] = useState(() => Crypto.randomUUID());
@@ -38,34 +35,35 @@ export default function Feedback() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
-        <Heading>Send us feedback</Heading>
-        {sent ? (
-          <>
-            <Body>
-              Thank you. We read every message, and we will get back to you if you asked something.
-            </Body>
-            <Button label="Done" onPress={() => router.back()} />
-          </>
-        ) : (
-          <>
-            <Body muted>Something confusing, broken, or a wish? Tell us in your own words.</Body>
-            <Field
-              label="Your message"
-              multiline
-              numberOfLines={6}
-              maxLength={2000}
-              value={message}
-              onChangeText={setMessage}
-              style={{ minHeight: 140, paddingVertical: 12, textAlignVertical: 'top' }}
-            />
-            {error && <ErrorText>{error}</ErrorText>}
-            <Button label="Send" busy={busy} onPress={send} />
-            <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+    <SlidingPage
+      padding={24}
+      contentStyle={{ gap: 16 }}
+      header={<Heading>Send us feedback</Heading>}
+    >
+      {sent ? (
+        <>
+          <Body>
+            Thank you. We read every message, and we will get back to you if you asked something.
+          </Body>
+          <Button label="Done" onPress={() => router.back()} />
+        </>
+      ) : (
+        <>
+          <Body muted>Something confusing, broken, or a wish? Tell us in your own words.</Body>
+          <Field
+            label="Your message"
+            multiline
+            numberOfLines={6}
+            maxLength={2000}
+            value={message}
+            onChangeText={setMessage}
+            style={{ minHeight: 140, paddingVertical: 12, textAlignVertical: 'top' }}
+          />
+          {error && <ErrorText>{error}</ErrorText>}
+          <Button label="Send" busy={busy} onPress={send} />
+          <Button label="Cancel" variant="secondary" onPress={() => router.back()} />
+        </>
+      )}
+    </SlidingPage>
   );
 }
