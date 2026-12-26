@@ -4476,6 +4476,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      move_own_floor: { Args: { p_id: string; p_up: boolean }; Returns: undefined };
       move_own_place: { Args: { p_id: string; p_to_id: string }; Returns: undefined };
       move_own_thing: { Args: { p_item_id: string; p_location_id: string }; Returns: undefined };
       my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
@@ -4505,13 +4506,18 @@ export type Database = {
         Args: { p_owner_id?: string };
         Returns: {
           depth: number;
+          floor: number;
           height: number;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
           label: string;
+          level: number;
+          levels: number;
           name: string;
           parent_id: string;
           photo_path: string;
+          slot: number;
+          slots: number;
           things: number;
           width: number;
         }[];

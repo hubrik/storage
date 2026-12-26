@@ -36,10 +36,10 @@ test('the plan is sold only on an iPhone, and one paid through Apple is changed 
 
   await signInWithCode(page, email);
   await page.goto('/places');
-  await expect(page.getByText('Free plan: 0 of 1 room and 0 of 50 things.')).toBeVisible();
+  await expect(page.getByText('Free plan: 0 of 1 area and 0 of 50 things.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Get Unlimited' })).toHaveCount(0);
   await page.goto('/places/plan');
-  await expect(page.getByText(/^Free\. You use 0 of 1 room/)).toBeVisible();
+  await expect(page.getByText(/^Free\. You use 0 of 1 area/)).toBeVisible();
   await expect(page.getByText(/a month|website/)).toHaveCount(0);
 
   const { error } = await svc.from('home_plans').insert({

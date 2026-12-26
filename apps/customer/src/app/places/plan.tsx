@@ -58,7 +58,7 @@ export default function PlanScreen() {
           {store.price ? (
             <>
               <Body>
-                Unlimited: as many rooms and things as you like, for {store.price} a month. Apple
+                Unlimited: as many areas and things as you like, for {store.price} a month. Apple
                 charges it to your Apple Account every month until you cancel. You can cancel any
                 time in the settings of your iPhone, at least a day before the next payment.
               </Body>

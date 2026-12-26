@@ -1,10 +1,10 @@
 // The map of a place, floor or room, seen from above. It is drawn on the website.
 import { getSiteMap, type SiteMapPlace } from '@storage/api';
-import { onMap, wayTo } from '@storage/core';
+import { onMap, onPlan, wayTo } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { BackScreen } from '@/components/back-screen';
+import { Fragment, useEffect, useState } from 'react';
+import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
 import { PlaceMap } from '@/components/place-map';
 import { Body, Button } from '@/components/primitives';
@@ -26,6 +26,10 @@ export default function MapScreen() {
   }, [siteId]);
 
   const room = map?.find((p) => p.id === id);
+  /** Above each other, the top one first. */
+  const floors = (map ?? [])
+    .filter((p) => p.parent_id === id && p.kind === 'floor')
+    .sort((a, b) => (b.floor ?? 0) - (a.floor ?? 0));
   const place = own.places.find((p) => p.id === placeId);
   const spot = place && onMap(own.places, place.id);
   const drawn = spot?.room.id === id ? spot.drawn : undefined;
@@ -55,17 +59,23 @@ export default function MapScreen() {
       loading={!room && !failed}
       problem={failed ? 'Could not load the map. Check your connection.' : own.problem}
     >
-      {map && room && <PlaceMap map={map} room={room} highlight={drawn?.id} onOpen={open} />}
-      {map
-        ?.filter((p) => p.parent_id === id && p.kind === 'floor')
-        .map((f) => (
-          <LinkRow
-            key={f.id}
-            icon="map"
-            label={f.name}
-            onPress={() => router.push({ pathname: '/places/map', params: { id: f.id } })}
-          />
+      {map &&
+        floors.map((f) => (
+          <Fragment key={f.id}>
+            <LinkRow
+              icon="map"
+              label={f.name}
+              onPress={() => router.push({ pathname: '/places/map', params: { id: f.id } })}
+            />
+            <PlaceMap map={map} room={f} onOpen={open} />
+          </Fragment>
         ))}
+      {map && room && (floors.length === 0 || onPlan(map, room.id).length > 0) && (
+        <>
+          {floors.length > 0 && <SectionTitle>Not on a floor</SectionTitle>}
+          <PlaceMap map={map} room={room} highlight={drawn?.id} onOpen={open} />
+        </>
+      )}
       {own.canPlaces && !own.owner && (
         <>
           <Button

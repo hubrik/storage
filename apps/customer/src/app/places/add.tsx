@@ -22,7 +22,7 @@ export default function AddToPlaceScreen() {
       title={first ? 'Your first place' : 'Where is it?'}
       detail={
         first
-          ? 'Start with where it is, such as Home. You can add rooms, shelves and bins later.'
+          ? 'Start with where it is, such as Home. You can add areas, shelves and bins later.'
           : 'Pick the place it is in. Next you take a photo of each thing.'
       }
       loading={own.loading}
@@ -66,7 +66,7 @@ export default function AddToPlaceScreen() {
               )}
               <LinkRow
                 icon="plus"
-                label="Add a room, shelf or bin"
+                label="Add an area, shelf or bin"
                 onPress={() => router.dismissTo('/places')}
               />
             </>

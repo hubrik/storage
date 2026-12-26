@@ -46,7 +46,7 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   const page = await (await browser.newContext()).newPage();
   await signIn(page, email, '/places');
   await expect(page.getByRole('heading', { name: 'My places' })).toBeVisible();
-  await expect(page.getByText('Free plan: 0 of 1 room and 0 of 50 things.')).toBeVisible();
+  await expect(page.getByText('Free plan: 0 of 1 area and 0 of 50 things.')).toBeVisible();
   await expectAccessible(page, 'My places');
 
   const office = await (await browser.newContext()).newPage();
@@ -76,11 +76,11 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await page.getByRole('button', { name: 'Add the place' }).click();
   await expect(page.getByRole('heading', { name: 'Garage', level: 1 })).toBeVisible(FIRST_VISIT);
   await page.getByLabel('Name').first().fill('Back room');
-  await page.getByRole('button', { name: 'Add the room' }).click();
+  await page.getByRole('button', { name: 'Add the area' }).click();
   await expect(page.getByText('Back room is added.')).toBeVisible();
   await expectAccessible(page, 'Garage');
-  await expect(page.getByText('The free plan has 1 room.')).toBeVisible();
-  await expect(page.getByLabel('What').getByRole('option', { name: 'Room' })).toHaveCount(0);
+  await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
+  await expect(page.getByLabel('What').getByRole('option', { name: 'Area' })).toHaveCount(0);
   await page
     .getByRole('region', { name: 'What is in it' })
     .getByRole('link', { name: 'Back room' })
@@ -93,6 +93,19 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await add.getByRole('button', { name: 'Add the bin' }).click();
   await expect(add.getByText('Bin 1 is added.')).toBeVisible();
   await expect(page.getByText('Needs a label')).toBeVisible();
+
+  // Everything at once, each under what it is in.
+  await page.goto('/places');
+  await page.getByRole('link', { name: 'Full list' }).click();
+  await expect(page.getByRole('link', { name: 'Full list' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const room = page.getByRole('listitem').filter({ hasText: /^Area/ });
+  await expect(room.getByRole('link')).toHaveText(['Back room', 'Shelf 1', 'Bin 1']);
+  await expectAccessible(page, 'My places');
+  await room.getByRole('link', { name: 'Back room' }).click();
+  await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible();
 
   // The map: the room gets its real size, and the bin is moved with the keys.
   await page.getByRole('link', { name: 'Arrange the map' }).click();
@@ -225,7 +238,7 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
     .getByRole('link', { name: 'Get Unlimited' })
     .click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible(FIRST_VISIT);
-  await expect(page.getByText('You use 0 of 1 room and 0 of 50 things.')).toBeVisible();
+  await expect(page.getByText('You use 0 of 1 area and 0 of 50 things.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Get Unlimited for $15 a month' })).toBeVisible();
   await expectAccessible(page, 'Your plan');
 

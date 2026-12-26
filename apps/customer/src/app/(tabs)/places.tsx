@@ -1,9 +1,16 @@
 // Places of their own: home, garage, cabin. What is in them is private.
-import { canAddPlace, firstName, ownPlacesIn, usedLine } from '@storage/core';
+import {
+  canAddPlace,
+  firstName,
+  mainPlaces,
+  ownPlacesIn,
+  PLACE_KIND,
+  usedLine,
+} from '@storage/core';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl } from 'react-native';
+import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AddPlace } from '@/components/add-place';
 import { GetUnlimited } from '@/components/get-unlimited';
@@ -11,8 +18,11 @@ import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
+import { PlaceTree } from '@/components/place-tree';
+import { Pill } from '@/components/shop-filters';
 import { WhoseThings } from '@/components/whose-things';
 import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { usePlacesView } from '@/lib/places-view';
 import { useColors } from '@/lib/theme';
 
 export default function PlacesScreen() {
@@ -20,9 +30,14 @@ export default function PlacesScreen() {
   const own = useOwnPlaces();
   const { places, owner, canPlaces, unlabelled, plan } = own;
   const [adding, setAdding] = useState(false);
+  const [view, setView] = usePlacesView();
   const whole = ownPlacesIn(places, null);
+  const main = mainPlaces(places);
+  const nested = places.length > main.length;
   const canAdd = canPlaces && !!plan && canAddPlace(plan, whole.length);
   const waiting = unlabelled.places.length + unlabelled.things.length;
+
+  const open = (id: string) => router.push({ pathname: '/places/[id]', params: { id } });
 
   const content = own.problem ? (
     <>
@@ -52,22 +67,33 @@ export default function PlacesScreen() {
           onPress={() => router.push('/places/needs-label')}
         />
       )}
-      {whole.map((p) => (
-        <LinkRow
-          key={p.id}
-          icon={own.placePhoto(p) ? undefined : 'home'}
-          photo={own.placePhoto(p)}
-          label={p.name}
-          detail={placeDetail(places, p)}
-          onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}
-        />
-      ))}
+      {nested && (
+        <View role="group" aria-label="View" style={{ flexDirection: 'row', gap: 8 }}>
+          <Pill label="Overview" on={view === 'overview'} onPress={() => setView('overview')} />
+          <Pill label="Full list" on={view === 'list'} onPress={() => setView('list')} />
+        </View>
+      )}
+      {nested && view === 'list' ? (
+        <PlaceTree places={places} onOpen={open} />
+      ) : (
+        main.map(({ place: p, depth }) => (
+          <LinkRow
+            key={p.id}
+            icon={depth > 0 || own.placePhoto(p) ? undefined : 'home'}
+            photo={own.placePhoto(p)}
+            label={p.name}
+            detail={placeDetail(places, p, depth > 0 ? PLACE_KIND[p.kind] : undefined)}
+            indent={depth}
+            onPress={() => open(p.id)}
+          />
+        ))
+      )}
       {places.length === 0 && !owner && !canPlaces && (
         <Body>Adding places is not switched on for you yet.</Body>
       )}
       {places.length === 0 && canPlaces && !adding && (
         <Body>
-          Start with a place, such as Home. Then add its rooms, shelves and bins, and take a photo
+          Start with a place, such as Home. Then add its areas, shelves and bins, and take a photo
           of each thing.
         </Body>
       )}
@@ -94,7 +120,7 @@ export default function PlacesScreen() {
             onCancel={() => setAdding(false)}
             onAdded={(id) => {
               setAdding(false);
-              router.push({ pathname: '/places/[id]', params: { id } });
+              open(id);
             }}
           />
         ) : (
