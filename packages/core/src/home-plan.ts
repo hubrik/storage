@@ -9,6 +9,11 @@ export const publicHomePlanSchema = z.object({
 });
 export type PublicHomePlan = z.infer<typeof publicHomePlanSchema>;
 
+/** The monthly plan in the App Store: its product id in App Store Connect. It never changes. */
+export const APPLE_PLAN_PRODUCT = 'ist.stor.customer.unlimited.monthly';
+/** Where someone stops what they pay Apple for, or changes how they pay. Opens Settings on an iPhone. */
+export const APPLE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
+
 export type HomePlan = {
   /** They pay for the plan, or an admin gave it to them. */
   unlimited: boolean;
@@ -23,6 +28,10 @@ export type HomePlan = {
   paid_until: string | null;
   /** It ends then, and does not renew. */
   cancels: boolean;
+  /** Where it is paid: on the website, or to Apple in the iPhone app. Null without a plan. */
+  source: 'web' | 'apple' | null;
+  /** Of the price. Apple can charge in another one. */
+  currency: string;
 };
 
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

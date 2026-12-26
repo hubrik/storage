@@ -36,13 +36,24 @@ async function priceFor(stripe: Stripe, cents: number): Promise<string> {
 }
 
 async function start(stripe: Stripe, db: Db, customerId: string): Promise<Response> {
-  const [profile, settings] = await Promise.all([
+  const [profile, settings, apple] = await Promise.all([
     db.from('profiles').select('home_unlimited').eq('id', customerId).single(),
     db.from('settings').select('home_plan_price_cents').single(),
+    db
+      .from('home_plans')
+      .select('id')
+      .eq('customer_id', customerId)
+      .eq('source', 'apple')
+      .in('status', LIVE)
+      .limit(1),
   ]);
-  if (profile.error || settings.error) throw new Error((profile.error ?? settings.error)!.message);
+  const failed = profile.error ?? settings.error ?? apple.error;
+  if (failed || !profile.data || !settings.data || !apple.data) throw new Error(failed?.message);
   if (profile.data.home_unlimited)
     return errorResponse('You have unlimited rooms and things already, for free.', 409);
+
+  if (apple.data.length > 0)
+    return errorResponse('You have this plan already, paid through Apple.', 409);
 
   const customer = await stripeCustomerOf(stripe, db, customerId);
   // Stripe is asked, not the database: its message about a plan just bought may still be on its way.

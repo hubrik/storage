@@ -9,7 +9,7 @@ import {
   paymentDay,
   type PlanPayment,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatPrice } from '@storage/core';
 import {
   DetailsForm,
   EmailForm,
@@ -137,8 +137,8 @@ const DISPUTE = {
 };
 
 const paymentLine = (p: PlanPayment) =>
-  `${paymentDay(p.paid_at)}: ${formatCents(p.amount_cents)}` +
-  (p.refunded_cents ? `, ${formatCents(p.refunded_cents)} refunded` : '') +
+  `${paymentDay(p.paid_at)}: ${formatPrice(p.amount_cents, p.currency)}` +
+  (p.refunded_cents ? `, ${formatPrice(p.refunded_cents, p.currency)} refunded` : '') +
   (p.dispute ? DISPUTE[p.dispute] : '');
 
 /** In words, with what they pay next to what we gave them. */
@@ -146,7 +146,7 @@ function planLine({ free, paid }: Awaited<ReturnType<typeof getCustomerHomePlan>
   const words = paid && PAID[paid.status];
   const paying =
     words &&
-    `${words} ${formatCents(paid.price_cents)} a month, ${paid.cancels ? 'ends' : 'renews'} ${moneyDay(paid.period_end)}`;
+    `${words} ${formatPrice(paid.price_cents, paid.currency)} a month${paid.source === 'apple' ? ' through Apple' : ''}${paid.sandbox ? ' (a test, no real money)' : ''}, ${paid.cancels ? 'ends' : 'renews'} ${moneyDay(paid.period_end)}`;
   if (free) return paying ? `Unlimited for free, but still ${paying}.` : 'Unlimited, for free.';
   return paying ? `Unlimited, ${paying}.` : 'Free.';
 }

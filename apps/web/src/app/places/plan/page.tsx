@@ -1,5 +1,11 @@
 import { getHomePlan, moneyDay } from '@storage/api';
-import { formatCents, usedLine, type HomePlan } from '@storage/core';
+import {
+  APPLE_SUBSCRIPTIONS_URL,
+  formatCents,
+  formatPrice,
+  usedLine,
+  type HomePlan,
+} from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CardButton } from '@/components/card-button';
@@ -91,6 +97,8 @@ function Unlimited({ plan, started }: { plan: HomePlan; started: boolean }) {
       <p>You have {usedLine(plan)}.</p>
       {!plan.status ? (
         <p>It is free for you.</p>
+      ) : plan.source === 'apple' ? (
+        <PaidToApple plan={plan} until={until} />
       ) : plan.status === 'past_due' ? (
         <>
           <p className="text-danger">
@@ -114,5 +122,31 @@ function Unlimited({ plan, started }: { plan: HomePlan; started: boolean }) {
         </>
       )}
     </section>
+  );
+}
+
+/** Bought in the iPhone app: only Apple can change or stop it. */
+function PaidToApple({ plan, until }: { plan: HomePlan; until: string | null }) {
+  return (
+    <>
+      {plan.status === 'past_due' ? (
+        <p className="text-danger">
+          Apple could not take your last payment, and will try again. Check how you pay Apple.
+        </p>
+      ) : plan.cancels ? (
+        <p>It ends on {until}, and nothing more is charged.</p>
+      ) : (
+        <p>
+          {formatPrice(plan.price_cents, plan.currency)} a month. The next payment is on {until}.
+        </p>
+      )}
+      <p>
+        You pay through Apple. Change or cancel it in{' '}
+        <a href={APPLE_SUBSCRIPTIONS_URL} className="font-semibold underline">
+          your Apple subscriptions
+        </a>
+        , or on your iPhone under Settings, your name, Subscriptions.
+      </p>
+    </>
   );
 }

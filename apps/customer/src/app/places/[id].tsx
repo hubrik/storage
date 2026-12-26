@@ -26,6 +26,7 @@ import { useState } from 'react';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
+import { GetUnlimited } from '@/components/get-unlimited';
 import { LinkRow } from '@/components/link-row';
 import { PhotoLayer } from '@/components/photo-viewer';
 import { PlaceChoices } from '@/components/place-choices';
@@ -79,7 +80,7 @@ function Place() {
   const spot = onMap(places, place.id);
   const holds = placeDetail(places, place);
 
-  // Only shown as what the free plan has: the app may not sell more, or say where to buy it.
+  // Only the iPhone app may sell more. Elsewhere it is shown as what the free plan has.
   const noRoom = CAN_ADD[place.kind].includes('locker') && !!plan && !canAddRoom(plan);
 
   function start(next: Open | undefined) {
@@ -295,7 +296,10 @@ function Place() {
         ))}
 
       {canPlaces && noRoom && plan && (
-        <Body muted>The free plan has {count(plan.free_rooms, 'room')}.</Body>
+        <>
+          <Body muted>The free plan has {count(plan.free_rooms, 'room')}.</Body>
+          <GetUnlimited owner={own.owner} />
+        </>
       )}
 
       {here.length > 0 && (

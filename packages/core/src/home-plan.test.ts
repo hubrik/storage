@@ -11,6 +11,8 @@ const free: HomePlan = {
   status: null,
   paid_until: null,
   cancels: false,
+  source: null,
+  currency: 'CAD',
 };
 
 describe('the plan for home', () => {

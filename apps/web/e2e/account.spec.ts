@@ -402,3 +402,24 @@ test('money: what was paid for the Unlimited plan', async ({ page }) => {
   ]);
   await expectAccessible(page, 'Money');
 });
+
+test('the plan bought in the iPhone app is changed at Apple, not here', async ({ page }) => {
+  const ivy = await newCustomer('Ivy');
+  const { error } = await svc.from('home_plans').insert({
+    customer_id: ivy.id,
+    source: 'apple',
+    external_id: `apple_${ivy.id}`,
+    status: 'active',
+    price_cents: 1499,
+    period_end: '2027-02-01T20:00:00Z',
+  });
+  expect(error).toBeNull();
+  await signIn(page, ivy.email, '/places/plan');
+  await expect(page.getByText('$14.99 a month. The next payment is on')).toBeVisible(FIRST_VISIT);
+  await expect(page.getByRole('link', { name: 'your Apple subscriptions' })).toHaveAttribute(
+    'href',
+    'https://apps.apple.com/account/subscriptions',
+  );
+  await expect(page.getByRole('button', { name: 'Cancel the plan' })).toHaveCount(0);
+  await expectAccessible(page, 'Your plan');
+});

@@ -481,6 +481,12 @@
       "STRIPE_WEBHOOK_SECRET": "whsec_local_stand_in",
       "STRIPE_API_URL": "http://host.docker.internal:55398",
       "SITE_URL": "http://localhost:3000",
+      // Local only: Apple calls go to a stand-in (packages/api/integration). The key is made up for it
+      // and opens nothing. Never put a real In-App Purchase key here.
+      "APPLE_API_URL": "http://host.docker.internal:55395",
+      "APPLE_IAP_KEY_ID": "LOCALKEY",
+      "APPLE_IAP_ISSUER_ID": "local-stand-in",
+      "APPLE_IAP_KEY": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgaFn0Zh9DCyEt+x0g4flQcn3qzvk7Fj1esPo/SnegHxOhRANCAAS/n5C0SJJYtC3kzlrQBry9YCSTFGHOuFwSTHEGqH6T0dixxCiGGHtFuVpAd1OsV3uedxawMD+WCLnlXIbJyE8A",
       // Local only: order emails go to Mailpit (http://127.0.0.1:55324), never out.
       "EMAIL_API_URL": "http://host.docker.internal:55324/api/v1/send",
       // Local only: eBay calls go to a stand-in (packages/api/integration) with made-up credentials.
@@ -556,5 +562,7 @@
     "sort-things": { "verify_jwt": false },
     "home-plan": { "verify_jwt": false },
     "check-plans": { "verify_jwt": false },
+    "apple-plan": { "verify_jwt": false },
+    "apple-webhook": { "verify_jwt": false },
   },
 }

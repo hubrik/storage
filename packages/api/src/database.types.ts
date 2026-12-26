@@ -717,6 +717,7 @@ export type Database = {
         Row: {
           amount_cents: number;
           created_at: string;
+          currency: string;
           customer_id: string;
           dispute: string | null;
           external_id: string;
@@ -731,6 +732,7 @@ export type Database = {
         Insert: {
           amount_cents: number;
           created_at?: string;
+          currency?: string;
           customer_id: string;
           dispute?: string | null;
           external_id: string;
@@ -744,6 +746,7 @@ export type Database = {
         Update: {
           amount_cents?: number;
           created_at?: string;
+          currency?: string;
           customer_id?: string;
           dispute?: string | null;
           external_id?: string;
@@ -775,12 +778,14 @@ export type Database = {
         Row: {
           cancels: boolean;
           created_at: string;
+          currency: string;
           customer_id: string;
           ended_at: string | null;
           external_id: string;
           id: string;
           period_end: string;
           price_cents: number;
+          sandbox: boolean;
           source: string;
           status: string;
           updated_at: string;
@@ -789,12 +794,14 @@ export type Database = {
         Insert: {
           cancels?: boolean;
           created_at?: string;
+          currency?: string;
           customer_id: string;
           ended_at?: string | null;
           external_id: string;
           id?: string;
           period_end: string;
           price_cents: number;
+          sandbox?: boolean;
           source?: string;
           status: string;
           updated_at?: string;
@@ -802,12 +809,14 @@ export type Database = {
         Update: {
           cancels?: boolean;
           created_at?: string;
+          currency?: string;
           customer_id?: string;
           ended_at?: string | null;
           external_id?: string;
           id?: string;
           period_end?: string;
           price_cents?: number;
+          sandbox?: boolean;
           source?: string;
           status?: string;
           updated_at?: string;
@@ -4096,11 +4105,13 @@ export type Database = {
         Args: { p_owner_id?: string };
         Returns: {
           cancels: boolean;
+          currency: string;
           free_rooms: number;
           free_things: number;
           paid_until: string;
           price_cents: number;
           rooms: number;
+          source: string;
           status: string;
           things: number;
           unlimited: boolean;
@@ -4636,6 +4647,33 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      record_apple_plan: {
+        Args: {
+          p_account_token: string;
+          p_caller: string;
+          p_cancels: boolean;
+          p_currency: string;
+          p_ended_at?: string;
+          p_original_id: string;
+          p_period_end: string;
+          p_price: number;
+          p_sandbox: boolean;
+          p_status: string;
+        };
+        Returns: string;
+      };
+      record_apple_plan_payment: {
+        Args: {
+          p_account_token: string;
+          p_amount: number;
+          p_currency: string;
+          p_original_id: string;
+          p_paid_at: string;
+          p_refunded: number;
+          p_transaction_id: string;
+        };
+        Returns: undefined;
       };
       record_card_dispute_won: {
         Args: { p_reference: string; p_stripe_customer_id: string };

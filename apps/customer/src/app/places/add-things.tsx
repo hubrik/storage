@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
+import { GetUnlimited } from '@/components/get-unlimited';
 import { LineIcon } from '@/components/line-icon';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
@@ -73,6 +74,7 @@ export default function AddThingsScreen() {
             : `${counted(left, 'more thing')} can go on the list.`}
         </Body>
       )}
+      {left === 0 && <GetUnlimited owner={own.owner} />}
       <SnapCamera onSnap={snap} />
       <Button
         label="Choose photos from this phone"

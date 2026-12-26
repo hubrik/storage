@@ -98,6 +98,7 @@ it('says how a payment for the plan stands', () => {
   const paid = {
     id: '7d1f7c1e-3f0a-4d0e-9a53-0f1b1a2c3d4e',
     amount_cents: 1500,
+    currency: 'CAD',
     refunded_cents: 0,
     dispute: null,
     paid_at: '2026-12-27T02:00:00Z',
@@ -105,6 +106,9 @@ it('says how a payment for the plan stands', () => {
   expect(describePlanPayment(paid)).toBe('Paid');
   expect(describePlanPayment({ ...paid, dispute: 'won' })).toBe('Paid');
   expect(describePlanPayment({ ...paid, refunded_cents: 500 })).toBe('Paid. $5 paid back to you.');
+  expect(describePlanPayment({ ...paid, currency: 'USD', refunded_cents: 500 })).toBe(
+    'Paid. $5 USD paid back to you.',
+  );
   expect(describePlanPayment({ ...paid, refunded_cents: 1500 })).toBe('Paid back to you');
   expect(describePlanPayment({ ...paid, dispute: 'open' })).toBe('Your bank is looking into it');
   expect(describePlanPayment({ ...paid, dispute: 'lost' })).toBe('Paid back to you');
