@@ -75,7 +75,6 @@ export default function PlacesScreen() {
         <Body>{owner} has not shared any places with you.</Body>
       )}
       {plan && !plan.unlimited && <Body muted>Free plan: {usedLine(plan)}.</Body>}
-      {plan && !plan.unlimited && !adding && <GetUnlimited owner={owner} />}
       {plan?.status && (
         <LinkRow
           icon="money"
@@ -84,7 +83,8 @@ export default function PlacesScreen() {
           onPress={() => router.push('/places/plan')}
         />
       )}
-      {canAdd &&
+      {canPlaces &&
+        plan &&
         (adding ? (
           <AddPlace
             kind="site"
@@ -98,7 +98,7 @@ export default function PlacesScreen() {
             }}
           />
         ) : (
-          <Button label="Add a place" onPress={() => setAdding(true)} />
+          <Button label="Add a place" disabled={!canAdd} onPress={() => setAdding(true)} />
         ))}
       {canPlaces && !owner && !adding && (
         <>
@@ -112,6 +112,9 @@ export default function PlacesScreen() {
             on the website, with the same email. You can draw a map of each place there too.
           </Body>
         </>
+      )}
+      {plan && !plan.unlimited && !adding && (
+        <GetUnlimited owner={owner} variant={canAdd ? 'secondary' : 'primary'} />
       )}
     </>
   );
