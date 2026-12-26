@@ -1,5 +1,5 @@
 // A customer's own places: their garage or basement, with rooms, shelves and bins.
-import type { MapKind, OwnPlace, SizeCategory } from '@storage/core';
+import type { MapKind, OwnPlace, SizeCategory, Sorted } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { ActionError } from './pickups';
@@ -83,10 +83,15 @@ export type NewThing = {
   model?: string;
   /** What it would sell for second-hand, in cents, when that is known already. */
   estimate?: number;
+  /** Where it belongs, read from its photo. */
+  sorted?: Sorted;
 };
 
 export async function addOwnThings(db: StorageClient, placeId: string, things: NewThing[]) {
-  const { error } = await db.rpc('add_own_things', { p_location_id: placeId, p_things: things });
+  const { error } = await db.rpc('add_own_things', {
+    p_location_id: placeId,
+    p_things: things.map(({ sorted, ...thing }) => ({ ...thing, ...sorted })),
+  });
   check(error);
 }
 

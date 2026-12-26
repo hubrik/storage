@@ -38,13 +38,14 @@ export function readStuffView(params: URLSearchParams): StuffView {
       ...ALL_STUFF,
       group,
       kinds: params.getAll('kind').map((k) => (k === NO_KIND ? '' : k)),
+      types: params.getAll('type').map((t) => t.slice(0, 60)),
       places: only(PLACES, params.getAll('place')),
       sizes: only(SIZES, params.getAll('size')),
       needs: only(NEEDS, params.getAll('need')),
     },
     sort: z
       .enum(STUFF_SORTS.map((s) => s.key))
-      .catch('newest')
+      .catch('category')
       .parse(params.get('sort')),
     view: params.get('view') === 'list' ? 'list' : 'photos',
   };
@@ -57,10 +58,11 @@ export function stuffAddress({ q, filters, sort, view }: StuffView, of?: string)
   if (q.trim()) params.set('q', q.trim());
   if (filters.group !== 'all') params.set('show', filters.group);
   filters.kinds.forEach((k) => params.append('kind', k || NO_KIND));
+  filters.types.forEach((t) => params.append('type', t));
   filters.places.forEach((p) => params.append('place', p));
   filters.sizes.forEach((s) => params.append('size', s));
   filters.needs.forEach((n) => params.append('need', n));
-  if (sort !== 'newest') params.set('sort', sort);
+  if (sort !== 'category') params.set('sort', sort);
   if (view !== 'photos') params.set('view', view);
   return params.size > 0 ? `/stuff?${params}` : '/stuff';
 }

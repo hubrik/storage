@@ -6,14 +6,14 @@ import { z } from 'zod';
 
 const prefsSchema = z.object({
   view: z.enum(['photos', 'list']).catch('photos'),
-  sort: z.enum(STUFF_SORTS.map((s) => s.key) as [StuffSort, ...StuffSort[]]).catch('newest'),
+  sort: z.enum(STUFF_SORTS.map((s) => s.key) as [StuffSort, ...StuffSort[]]).catch('category'),
 });
 export type StuffPrefs = z.infer<typeof prefsSchema>;
 export type StuffView = StuffPrefs['view'];
 const KEY = 'stuff-prefs';
 
 export function useStuffPrefs() {
-  const [prefs, setPrefs] = useState<StuffPrefs>({ view: 'photos', sort: 'newest' });
+  const [prefs, setPrefs] = useState<StuffPrefs>({ view: 'photos', sort: 'category' });
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((saved) => saved && setPrefs(prefsSchema.parse(JSON.parse(saved))))

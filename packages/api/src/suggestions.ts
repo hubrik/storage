@@ -39,6 +39,11 @@ const pickupListSchema = z.object({
       size: z.enum(['small', 'medium', 'large', 'oversized']),
       /** What it would sell for second-hand, in cents. */
       estimate: z.number().int().nullable().default(null),
+      /** Where it belongs. Null when that is not clear from the photo: it is sorted later. */
+      sorted: z
+        .object({ category: z.string(), kind: z.string().nullable() })
+        .nullable()
+        .default(null),
       /** Clearly laid out to be taken. When false, the driver decides. */
       sure: z.boolean(),
       /** The thing on the booking that this is, or is part of. */

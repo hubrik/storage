@@ -138,6 +138,7 @@ export function useSnaps() {
       brand: r.brand,
       model: r.model,
       estimate: r.estimate,
+      sorted: r.sorted,
     });
     try {
       for (let i = 0; i < fresh.length; i += 100)

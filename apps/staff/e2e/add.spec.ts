@@ -85,6 +85,8 @@ const oneThing = (name: string, size = 'medium') => ({
       model: null,
       maybe_brand: null,
       maybe_model: null,
+      category: null,
+      kind: null,
       size,
       price: 25,
       sure: true,

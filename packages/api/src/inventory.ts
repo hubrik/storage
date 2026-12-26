@@ -14,6 +14,7 @@ export const inventoryQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   status: itemStatusSchema.optional(),
   ownerId: z.string().uuid().optional(),
+  category: z.string().max(60).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });
@@ -21,7 +22,7 @@ export type InventoryQuery = z.input<typeof inventoryQuerySchema>;
 
 /** Search the inventory. Matches title, description, owner, location and label codes. */
 export async function listInventory(db: StorageClient, query: InventoryQuery = {}) {
-  const { q, status, ownerId, page, pageSize } = inventoryQuerySchema.parse(query);
+  const { q, status, ownerId, category, page, pageSize } = inventoryQuerySchema.parse(query);
   let req = db
     .from('inventory')
     .select('*', { count: 'exact' })
@@ -33,6 +34,7 @@ export async function listInventory(db: StorageClient, query: InventoryQuery = {
     }
   }
   if (status) req = req.eq('status', status);
+  if (category) req = req.eq('category', category);
   if (ownerId) req = req.eq('owner_id', ownerId);
   const { data, error, count } = await req;
   if (error) throw error;

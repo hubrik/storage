@@ -2,13 +2,16 @@
 import {
   bookCollection,
   bringHome,
+  closeSort,
   getMyItem,
   itemDetailsSchema,
   keepStored,
   moveCollection,
   sellItem,
+  setItemCategory,
   setMyItemKind,
   setMySaleDetails,
+  sortMyThings,
   updateMyItem,
   withdrawItem,
 } from '@storage/api';
@@ -97,6 +100,7 @@ export async function changeTime(bookingId: string, windowId: string) {
 const detailsSchema = itemDetailsSchema.extend({
   id: z.uuid(),
   category: z.string().max(60).nullable(),
+  kind: z.string().max(60).nullable(),
   brand: z.string().trim().max(60),
   model: z.string().trim().max(80),
   color: z.string().trim().max(60),
@@ -120,6 +124,9 @@ export async function saveDetails(given: ThingDetails) {
         d.model !== (was.model ?? '')
       )
         await setMyItemKind(db, d.id, d);
+      // After the category, because a kind belongs to one.
+      if (d.kind !== was.kind || (d.kind && d.category !== was.category))
+        await setItemCategory(db, d.id, d.category, d.kind);
       const askingPrice = d.askingPrice === undefined ? was.list_price : d.askingPrice;
       const lowestPrice = d.lowestPrice ?? null;
       if (
@@ -140,4 +147,32 @@ export async function saveDetails(given: ThingDetails) {
     if (d.title !== was.title || (d.description ?? '') !== (was.description ?? ''))
       await updateMyItem(db, d.id, d);
   });
+}
+
+const filing = z.object({
+  id: z.uuid(),
+  category: z.string().min(1).max(60),
+  kind: z.string().max(60).nullable(),
+});
+
+/** Puts a thing the AI could not place in a category. */
+export async function fileThing(id: string, category: string, kind: string | null) {
+  return change(filing, { id, category, kind }, 'Saved.', (db, t) =>
+    setItemCategory(db, t.id, t.category, t.kind),
+  );
+}
+
+/** Asks the AI to sort everything without a category. */
+export async function sortStuffWithAi(ownerId: string) {
+  return change(z.uuid(), ownerId, 'Sorting now.', sortMyThings);
+}
+
+/** Keeps the last sorting, or takes it back. */
+export async function closeSorting(id: string, undo: boolean) {
+  return change(
+    z.object({ id: z.uuid(), undo: z.boolean() }),
+    { id, undo },
+    undo ? 'Taken back.' : 'Kept.',
+    (db, s) => closeSort(db, s.id, s.undo),
+  );
 }

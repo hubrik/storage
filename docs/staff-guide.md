@@ -61,6 +61,14 @@ Admins can change a customer under **Details**:
 - To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top. Or in the back office: **Locations → Attach a label** next to the place, then **Open the camera** and scan the label, or type the code printed under it.
 - A damaged label on a bin, shelf or spot: do the same (in the back office it says **Scan a QR code**). The new label replaces the old one.
 
+## Categories
+
+The AI gives each thing a category, and often a kind, such as **Camping, water and sports · Climbing**. It does not touch one that a person chose.
+
+- **Back office → Inventory → Check these** has the things it could not place. Tap one of its guesses, or **Something else** to pick yourself.
+- To change one, open the thing under **Inventory**, pick the **Category** and **Kind**, and press **Save details**.
+- **Category** above the list shows only the things in one.
+
 ## What is in a place
 
 Every bin, shelf, floor spot, locker and site has its own page in the back office. It lists the bins in it and every item, with a photo, whose it is and which bin it is in. Open it from:

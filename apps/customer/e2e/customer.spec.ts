@@ -223,6 +223,7 @@ test('shop: things other customers sell, never your own', async ({ page }) => {
       title: 'Camping stove',
       description: '',
       category: 'outdoors',
+      kind: null,
       brand: '',
       model: '',
       color: 'Green',

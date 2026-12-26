@@ -108,6 +108,7 @@ describe('nameThing', () => {
     maybe_brand: null,
     maybe_model: 'Boreo',
     estimate: 3500,
+    sorted: { category: 'outdoors', kind: 'climbing' },
     booked_id: 'line',
   };
   const waiting: ListedThing = { id: 'a', title: '', size: 'medium', taking: true, naming: true };
@@ -121,6 +122,7 @@ describe('nameThing', () => {
         brand: 'Petzl',
         maybe: { model: 'Boreo' },
         estimate: 3500,
+        sorted: { category: 'outdoors', kind: 'climbing' },
         taking: true,
         naming: false,
       },
@@ -135,6 +137,7 @@ describe('nameThing', () => {
     expect(mine?.title).toBe('My helmet');
     // The price was for what the photo shows, which may not be what they typed.
     expect(mine?.estimate).toBeUndefined();
+    expect(mine?.sorted).toBeUndefined();
   });
   it('leaves a thing that is no longer waiting alone', () => {
     const packed = { ...waiting, title: 'My helmet', naming: false };
