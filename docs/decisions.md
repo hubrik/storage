@@ -714,6 +714,7 @@ Rik, Dec 26 2026: people organize their home first, then move things out to our 
 - **A failed payment does not stop the plan** while Stripe tries again. When Stripe gives up, it ends.
 - **The app does not say that the website sells it.** Apple (3.1.1, 3.1.3) wants plans for app features sold as in-app purchases, and outside the US no pointers to a website. The iPhone app sells it through Apple: see "The plan in the iPhone app". Elsewhere the app only shows what the free plan has and how much is used.
 - **Those who had places of their own before keep them without a limit** (`profiles.home_unlimited`), which an admin can also give on a customer's page.
+- **The website offers it to customers on the free plan:** in a box on My places, and in a line above the header on their other pages. Closing that line hides it for a month, in a cookie (`plan-notice`), so the server knows and it does not flash. Nobody whose places are switched off sees it. The plan itself is in the user menu.
 - **No tax is added** until an accountant says so.
 
 ## The price of a pickup (December 2026)

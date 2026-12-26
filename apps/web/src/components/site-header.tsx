@@ -1,12 +1,17 @@
-import { firstName, isStaffRole } from '@storage/core';
+import { firstName, formatCents, isStaffRole } from '@storage/core';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { signOutCustomerAction } from '@/app/sign-in/actions';
 import { Logo } from '@/components/logo';
 import { NavLinks, type NavLink } from '@/components/nav-links';
+import { PlanNotice } from '@/components/plan-notice';
 import { Popup } from '@/components/popup';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { TestNotice } from '@/components/test-notice';
 import { currentUser } from '@/lib/auth';
+import { myHomePlan } from '@/lib/home-plan';
+
+const PLAN_NOTICE = 'plan-notice';
 
 const SHOP: NavLink = { href: '/shop', label: 'Shop', also: ['/search', '/items'] };
 const VISITOR: NavLink[] = [
@@ -27,9 +32,17 @@ const CUSTOMER: NavLink[] = [
 export async function SiteHeader() {
   const user = await currentUser();
   const links = user?.role === 'customer' ? CUSTOMER : VISITOR;
+  const home = await myHomePlan();
+  const offer = home?.offer && !(await cookies()).has(PLAN_NOTICE);
   return (
     <>
       <TestNotice />
+      {offer && (
+        <PlanNotice
+          cookie={PLAN_NOTICE}
+          text={`Organize your whole home, with no limits, for ${formatCents(home.plan.price_cents)} a month.`}
+        />
+      )}
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-5xl items-center gap-x-2 px-5 sm:gap-x-3 py-2">
           <Link href="/" className="mr-auto flex min-h-11 shrink-0 items-center">
@@ -57,6 +70,7 @@ export async function SiteHeader() {
               name={user.profile.full_name}
               email={user.profile.email}
               team={isStaffRole(user.role)}
+              plan={home && (home.plan.unlimited ? 'Unlimited' : 'Free')}
             />
           ) : (
             <Link
@@ -76,10 +90,13 @@ function UserMenu({
   name,
   email,
   team,
+  plan,
 }: {
   name: string | null;
   email: string | null;
   team: boolean;
+  /** What it is called. Null when it could not be read. */
+  plan: string | null;
 }) {
   const item = 'flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-paper';
   return (
@@ -110,6 +127,14 @@ function UserMenu({
           <li>
             <Link href="/account/team" prefetch={false} className={item}>
               My team
+            </Link>
+          </li>
+        )}
+        {!team && (
+          <li>
+            <Link href="/places/plan" prefetch={false} className={`${item} justify-between gap-3`}>
+              Your plan
+              {plan && <span className="font-normal text-muted">{plan}</span>}
             </Link>
           </li>
         )}

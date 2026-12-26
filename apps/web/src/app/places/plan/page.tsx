@@ -1,4 +1,4 @@
-import { getHomePlan, moneyDay } from '@storage/api';
+import { getHomePlan, mayChangeOwnPlaces, moneyDay } from '@storage/api';
 import {
   APPLE_SUBSCRIPTIONS_URL,
   formatCents,
@@ -26,9 +26,10 @@ export default async function PlanPage({
 }) {
   const { supabase, profile, customer } = await requireSignedIn('/places/plan');
   if (!customer) return null;
-  const [{ plan: came }, plan] = await Promise.all([
+  const [{ plan: came }, plan, on] = await Promise.all([
     searchParams,
     getHomePlan(supabase, profile.id),
+    mayChangeOwnPlaces(supabase, profile.id),
   ]);
   const waiting = came === 'started' && !plan.unlimited;
   return (
@@ -49,7 +50,7 @@ export default async function PlanPage({
             Waiting for Stripe to confirm your payment. Your plan shows here by itself.
           </p>
         ) : plan.unlimited ? (
-          <Unlimited plan={plan} started={came === 'started'} />
+          <Unlimited plan={plan} started={came === 'started'} canAdd={on} />
         ) : (
           <Free plan={plan} />
         )}
@@ -82,7 +83,16 @@ function Free({ plan }: { plan: HomePlan }) {
   );
 }
 
-function Unlimited({ plan, started }: { plan: HomePlan; started: boolean }) {
+function Unlimited({
+  plan,
+  started,
+  canAdd,
+}: {
+  plan: HomePlan;
+  started: boolean;
+  /** Not when an admin switched their places off. */
+  canAdd: boolean;
+}) {
   const until = plan.paid_until && moneyDay(plan.paid_until);
   return (
     <section aria-labelledby="unlimited" className={`${box} flex flex-col gap-3`}>
@@ -95,6 +105,14 @@ function Unlimited({ plan, started }: { plan: HomePlan; started: boolean }) {
         </p>
       )}
       <p>You have {usedLine(plan)}.</p>
+      {canAdd && (
+        <Link
+          href="/places#add"
+          className="flex min-h-11 items-center self-start rounded-xl bg-ink px-4 font-semibold text-white"
+        >
+          Add a place
+        </Link>
+      )}
       {!plan.status ? (
         <p>It is free for you.</p>
       ) : plan.source === 'apple' ? (

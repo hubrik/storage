@@ -228,10 +228,30 @@ test('a customer has their own menu, changes their details, and signs out', asyn
     await page.goto(path);
     await expectMenu(page, CUSTOMER);
   }
+  // The offer is above the header, except where the page itself has it. Closed, it stays away.
+  const offer = page.getByRole('complementary', { name: 'Unlimited plan' });
+  await expect(page.getByRole('region', { name: 'Organize your whole home' })).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  await page.goto('/stuff');
+  await expect(offer.getByText('for $15 a month')).toBeVisible();
+  await expect(offer.getByRole('link', { name: 'Get Unlimited' })).toHaveAttribute(
+    'href',
+    '/places/plan',
+  );
+  await expectAccessible(page);
+  await offer.getByRole('button', { name: 'Close this message' }).click();
+  await expect(offer).toHaveCount(0);
+  await page.goto('/money');
+  await expect(page.getByRole('heading', { name: 'Money', level: 1 })).toBeVisible();
+  await expect(offer).toHaveCount(0);
   const avatar = page.getByRole('button', { name: /your account/ });
   await expect(avatar).toHaveText('NS, your account');
   await avatar.click();
   await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Your plan Free' })).toHaveAttribute(
+    'href',
+    '/places/plan',
+  );
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Account details' }).click();
   await expect(page.getByRole('heading', { name: 'Account details' })).toBeVisible(FIRST_VISIT);

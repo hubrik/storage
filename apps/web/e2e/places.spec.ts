@@ -220,7 +220,10 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
 
   const page = await (await browser.newContext()).newPage();
   await signIn(page, email, '/places');
-  await page.getByRole('link', { name: 'Get more room' }).click();
+  await page
+    .getByRole('region', { name: 'Organize your whole home' })
+    .getByRole('link', { name: 'Get Unlimited' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('You use 0 of 1 room and 0 of 50 things.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Get Unlimited for $15 a month' })).toBeVisible();
@@ -231,6 +234,16 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
   await expect(page.getByText('Waiting for Stripe')).toBeVisible();
   await stripeSays('active');
   await expect(page.getByText('Thank you.')).toBeVisible(FIRST_VISIT);
+  await page.getByRole('link', { name: 'Add a place' }).click();
+  await expect(page.getByLabel('Name of the place')).toBeInViewport(FIRST_VISIT);
+  // Nothing more to offer, here or above the header.
+  await expect(page.getByRole('link', { name: 'Get Unlimited' })).toHaveCount(0);
+  await page.goto('/stuff');
+  await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
+  await expect(page.getByRole('link', { name: 'Get Unlimited' })).toHaveCount(0);
+  await page.getByRole('button', { name: /your account/ }).click();
+  await page.getByRole('link', { name: 'Your plan Unlimited' }).click();
+  await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
   await expect(page.getByText('$15 a month. The next payment is on')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel the plan' }).click();
   await expect(page.getByText('Everything on your list stays')).toBeVisible();
