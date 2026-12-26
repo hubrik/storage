@@ -44,9 +44,9 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   // The customer finds it on. An admin can switch it off.
   const page = await (await browser.newContext()).newPage();
   await signIn(page, email, '/places');
-  await expect(page.getByRole('heading', { name: 'Your own places' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My places' })).toBeVisible();
   await expect(page.getByText('Free plan: 0 of 1 room and 0 of 50 things.')).toBeVisible();
-  await expectAccessible(page, 'Your own places');
+  await expectAccessible(page, 'My places');
 
   const office = await (await browser.newContext()).newPage();
   await signIn(office, 'admin@storage.test', `/admin/customers/${customerId}`);

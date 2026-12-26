@@ -11,7 +11,7 @@ import {
 import { STUFF_GROUPS } from '@storage/api';
 import { z } from 'zod';
 
-/** What is typed and picked on Your stuff. It is in the address, so that Back and a bookmark keep it. */
+/** What is typed and picked on My stuff. It is in the address, so that Back and a bookmark keep it. */
 export type StuffView = {
   q: string;
   filters: StuffFilters;

@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         '/stuff',
         '/pickups',
         '/money',
+        '/account',
         '/orders/',
         '/l/',
         '/sign-in',
