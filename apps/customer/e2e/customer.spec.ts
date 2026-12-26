@@ -105,6 +105,7 @@ test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) =
   await page.getByRole('button', { name: 'Add Bikes' }).click();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+  await expect(page.getByText('The pickup is $20, however much you send.')).toBeVisible();
   await page.getByRole('button', { name: 'Book pickup of 3 things' }).click();
   await expect(page.getByText('Pick a day.')).toBeInViewport();
   await page.getByRole('radio').first().click();

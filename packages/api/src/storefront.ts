@@ -152,6 +152,8 @@ export const shopContactSchema = z.object({
   city: z.string().nullable(),
   phone: z.string().nullable(),
   email: z.string().nullable(),
+  /** Null where nothing is picked up. */
+  pickup_price_cents: z.number().int().nullable(),
 });
 export type ShopContact = z.infer<typeof shopContactSchema>;
 

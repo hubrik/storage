@@ -308,7 +308,7 @@ describe('a pickup listed from one photo', () => {
       .eq('customer_id', customer.id)
       .eq('type', 'intake')
       .order('amount');
-    // The helmet from the unit, and one fee for the packed bin.
-    expect(fees).toEqual([{ amount: 300 }, { amount: 1000 }]);
+    // The helmet from the unit, one fee for the packed bin, and the pickup.
+    expect(fees).toEqual([{ amount: 300 }, { amount: 1000 }, { amount: 2000 }]);
   });
 });

@@ -683,7 +683,7 @@ Rik, Dec 25 2026: people organize at home first, then move things out to us as n
 
 - **Storage prices come from Settings,** through the public view `storefront_settings`. When they cannot be read, the page leaves that part out.
 - **The home plans have buttons since they opened to everyone.** Their price and what is free come from Settings the same way.
-- **A pickup is $20 in Nelson,** one price per trip however many bins (Rik). The page states it; it moves to Settings when the app charges it.
+- **A pickup is $20 in Nelson,** one price per trip however many bins (Rik). The page reads it from the place, under Locations in the back office.
 - **Nothing on the page says how things are guarded or what we pay for damage.** That waits for the owner, the insurer and the lawyer.
 - **The main button is "Create an Account"** until the app is in the App Store. Then it is "Get the App".
 - **Public pages use Helvetica Neue where the device has it,** and Arial otherwise, because the font is licensed. The back office keeps Inter and Space Grotesk.
@@ -712,3 +712,12 @@ Rik, Dec 26 2026: people organize their home first, then move things out to our 
 - **The iPhone app sells nothing and does not say where to buy.** It shows what the free plan has and how much is used. Apple (3.1.1, 3.1.3) wants plans for app features sold as in-app purchases, and outside the US no pointers to a website. Selling it in the app comes before the App Store release; `home_plans.source` is ready for it.
 - **Those who had places of their own before keep them without a limit** (`profiles.home_unlimited`), which an admin can also give on a customer's page.
 - **No tax is added** until an accountant says so.
+
+## The price of a pickup (December 2026)
+
+Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fee for each bin ($10) or other thing ($3).
+
+- **Each site has its own price** (`locations.pickup_price_cents`), because other cities will differ. Only admins change it.
+- **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
+- **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
+- **On the bill it is part of "intake and pickups",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).

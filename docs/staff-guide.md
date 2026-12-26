@@ -105,7 +105,7 @@ The links at the top of the page go up to the shelf, locker and site it is in.
    - Made a mistake? Tap **Change** next to a thing to fix its name, brand or model, take it out of its bin (then put it in another one), or take it off the list.
    - To label one thing on its own, tap it on the list, or **Add a thing not on the list**. Stick a blank label on it, scan it, take the photo.
    - **Not saved** in red means a label or bin was refused, so that thing does not count yet. Tap it to label it again, or remove it under **need a look**. The customer can sign once nothing is red.
-3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label. If the list has to change after that, open the pickup and tap **Change the list**: the customer signs again for the new one. This works until something from it is stored.
+3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label, plus the price of the pickup itself. If the list has to change after that, open the pickup and tap **Change the list**: the customer signs again for the new one. This works until something from it is stored.
 4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it on a shelf and scan the shelf: everything in it is stored. For things with their own label, scan the bin, shelf or floor spot they go on, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
 
 If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.
@@ -141,6 +141,7 @@ Then set how it runs:
 
 - **Time zone.** Customers can use the site once this is set. Collection times are typed on the clock there.
 - **Pickup days** and **Days ahead to book**. Tick every day drivers go out from this site, or none if they do not. Pickups already booked stay on their day when you change this.
+- **Price of a pickup** (admins): what a customer pays for one trip from this site, however much they send, on top of the intake fees. Type 0 when it is free. It goes on their bill when the first thing of the pickup is in storage. Pickups already booked keep the price they were booked at.
 - **eBay location key**, if you sell on eBay: the key of the site's inventory location in the eBay account.
 
 With more than one site, **Collection** and the **Pick list** show a button for each. A thing with a collection booked cannot move to another site until the booking is cancelled.

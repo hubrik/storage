@@ -1143,6 +1143,7 @@ export type Database = {
           parent_id: string | null;
           phone: string | null;
           pickup_notice_days: number | null;
+          pickup_price_cents: number | null;
           pickup_weekdays: number[];
           removed_at: string | null;
           shelf_levels: number | null;
@@ -1174,6 +1175,7 @@ export type Database = {
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
+          pickup_price_cents?: number | null;
           pickup_weekdays?: number[];
           removed_at?: string | null;
           shelf_levels?: number | null;
@@ -1204,6 +1206,7 @@ export type Database = {
           parent_id?: string | null;
           phone?: string | null;
           pickup_notice_days?: number | null;
+          pickup_price_cents?: number | null;
           pickup_weekdays?: number[];
           removed_at?: string | null;
           shelf_levels?: number | null;
@@ -1664,6 +1667,7 @@ export type Database = {
           id: string;
           notes: string | null;
           pickup_date: string;
+          price_cents: number;
           signed_off_at: string | null;
           signed_off_name: string | null;
           site_id: string;
@@ -1682,6 +1686,7 @@ export type Database = {
           id?: string;
           notes?: string | null;
           pickup_date: string;
+          price_cents?: number;
           signed_off_at?: string | null;
           signed_off_name?: string | null;
           site_id: string;
@@ -1699,6 +1704,7 @@ export type Database = {
           id?: string;
           notes?: string | null;
           pickup_date?: string;
+          price_cents?: number;
           signed_off_at?: string | null;
           signed_off_name?: string | null;
           site_id?: string;
@@ -2928,6 +2934,7 @@ export type Database = {
           id: string;
           name: string;
           phone: string | null;
+          pickup_price_cents: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2936,6 +2943,7 @@ export type Database = {
           id?: string | null;
           name?: string | null;
           phone?: never;
+          pickup_price_cents?: number | null;
         };
         Update: {
           city?: never;
@@ -2943,6 +2951,7 @@ export type Database = {
           id?: string | null;
           name?: string | null;
           phone?: never;
+          pickup_price_cents?: number | null;
         };
         Relationships: [];
       };
@@ -3012,6 +3021,7 @@ export type Database = {
           id: string;
           notes: string | null;
           pickup_date: string;
+          price_cents: number;
           signed_off_at: string | null;
           signed_off_name: string | null;
           site_id: string;
@@ -3116,6 +3126,7 @@ export type Database = {
           id: string;
           notes: string | null;
           pickup_date: string;
+          price_cents: number;
           signed_off_at: string | null;
           signed_off_name: string | null;
           site_id: string;
@@ -3250,6 +3261,7 @@ export type Database = {
           id: string;
           notes: string | null;
           pickup_date: string;
+          price_cents: number;
           signed_off_at: string | null;
           signed_off_name: string | null;
           site_id: string;
@@ -4044,6 +4056,7 @@ export type Database = {
         }[];
       };
       pickup_dates: { Args: { p_count?: number; p_site_id: string }; Returns: string[] };
+      pickup_price: { Args: { p_site_id: string }; Returns: number };
       post_adjustment: {
         Args: {
           p_adjustment_id: string;
@@ -4812,6 +4825,7 @@ export type Database = {
           id: string;
           notes: string | null;
           pickup_date: string;
+          price_cents: number;
           signed_off_at: string | null;
           signed_off_name: string | null;
           site_id: string;

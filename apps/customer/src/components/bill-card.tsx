@@ -35,7 +35,7 @@ export function BillCard({ bill }: { bill: BillPreview }) {
       </View>
       <Text style={styles.cover}>{coverLine}</Text>
       {bill.intake > 0 && (
-        <Text style={styles.note}>Includes {formatCents(bill.intake)} one-time intake</Text>
+        <Text style={styles.note}>Includes {formatCents(bill.intake)} for intake and pickups</Text>
       )}
     </View>
   );

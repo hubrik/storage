@@ -15,7 +15,13 @@ import { control, primary } from '@/components/action-form';
 import { FormMessage } from '@/components/form-message';
 import { bookAPickup } from './actions';
 
-type Site = { id: string; label: string; days: { date: string; label: string }[] };
+type Site = {
+  id: string;
+  label: string;
+  days: { date: string; label: string }[];
+  /** What a pickup there costs, in words. */
+  price: string | null;
+};
 /** What went wrong, shown next to the part it is about. */
 type Problem = { at: 'site' | 'day' | 'address' | 'agreement' | 'book'; text: string };
 
@@ -288,6 +294,7 @@ export function BookForm({
 
       <div className="flex flex-col items-start gap-3">
         {problemAt('book')}
+        {site?.price && <p>{site.price}</p>}
         <button type="submit" disabled={busy || things.length === 0} className={primary}>
           {things.length === 0
             ? 'Choose what you have first'

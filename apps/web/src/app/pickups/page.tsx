@@ -3,15 +3,17 @@ import {
   getLastPickupAddress,
   getMyOpenPickup,
   getPickupDates,
+  getPickupPrice,
   listMyItems,
   listSites,
   needsCard,
   photoUrls,
   pickupDaysToOffer,
+  pickupPriceLine,
   siteLabel,
   type Pickup,
 } from '@storage/api';
-import { dayName, firstName, SIZE_LABELS } from '@storage/core';
+import { dayName, firstName, formatCents, SIZE_LABELS } from '@storage/core';
 import { AddPhoto } from '@/components/add-photo';
 import { CardButton } from '@/components/card-button';
 import { RefreshSoon } from '@/components/refresh-soon';
@@ -88,6 +90,12 @@ async function OpenPickup({ db, pickup, whose }: { db: Db; pickup: Pickup; whose
         A driver labels and photographs each thing at the door.{' '}
         {team ? `${team.owner_name} confirms` : 'You confirm'} the count.
       </p>
+      {pickup.price_cents > 0 && (
+        <p className="mt-1">
+          {formatCents(pickup.price_cents)} for the pickup, on {team ? 'their' : 'your'} monthly
+          bill.
+        </p>
+      )}
       <h2 className="mt-8 font-display text-xl font-bold">{team ? 'Their' : 'Your'} things</h2>
       <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-white px-4">
         {pickup.pickup_items.map(({ item }) => {
@@ -134,14 +142,18 @@ async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardS
   ]);
   const offered = all.filter((s) => s.pickup_weekdays.length > 0);
   const sites = await Promise.all(
-    offered.map(async (s) => ({
-      id: s.id,
-      label: siteLabel(s, offered),
-      days: (await getPickupDates(db, s.id, pickupDaysToOffer(s))).map((date) => ({
-        date,
-        label: dayName(date),
-      })),
-    })),
+    offered.map(async (s) => {
+      const [dates, price] = await Promise.all([
+        getPickupDates(db, s.id, pickupDaysToOffer(s)),
+        getPickupPrice(db, s.id),
+      ]);
+      return {
+        id: s.id,
+        label: siteLabel(s, offered),
+        days: dates.map((date) => ({ date, label: dayName(date) })),
+        price: pickupPriceLine(price, team?.owner_name),
+      };
+    }),
   );
 
   return (

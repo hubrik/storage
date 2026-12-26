@@ -123,7 +123,7 @@ function Bill({ bill }: { bill: BillPreview }) {
       </div>
       <p className="mt-2 text-sm">{coverLine}</p>
       {bill.intake > 0 && (
-        <p className="mt-1 text-sm">Includes {formatCents(bill.intake)} one-time intake</p>
+        <p className="mt-1 text-sm">Includes {formatCents(bill.intake)} for intake and pickups</p>
       )}
     </section>
   );
