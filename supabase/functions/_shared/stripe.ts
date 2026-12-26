@@ -30,10 +30,24 @@ export function stripeClient(): Stripe {
 
 export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
-/** Where Stripe-hosted pages send the customer back: a page on the web app. */
-export function returnUrl(what: 'card' | 'payouts', outcome = 'done'): string {
+/** Pages of the website that send people to Stripe, and get them back. */
+const WEB_PAGES = ['money', 'pickups'];
+
+/**
+ * Where Stripe-hosted pages send the customer back: the page of the website they came from, or,
+ * from the app, a page that says to go back to it.
+ */
+export function returnUrl(what: 'card' | 'payouts', outcome = 'done', from?: unknown): string {
   const site = requireEnv('SITE_URL').replace(/\/$/, '');
+  if (typeof from === 'string' && WEB_PAGES.includes(from))
+    return `${site}/${from}?${what}=${outcome}`;
   return `${site}/app-return?for=${what}&outcome=${outcome}`;
+}
+
+/** The `from` in the body, for `returnUrl`. The app sends an empty one. */
+export async function cameFrom(req: Request): Promise<unknown> {
+  const body: unknown = await req.json().catch(() => null);
+  return body && typeof body === 'object' && 'from' in body ? body.from : undefined;
 }
 
 export function isStripeError(e: unknown): e is Stripe.errors.StripeError {

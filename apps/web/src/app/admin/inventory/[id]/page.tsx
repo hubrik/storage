@@ -3,10 +3,10 @@ import { CUSTOMER_STATUS_LABELS, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/status-badge';
+import { AddPhoto } from '@/components/add-photo';
 import { requireTeam } from '@/lib/auth';
 import { MOVABLE } from '@/lib/movable';
 import { SCAN_LABELS } from '@/lib/scan-labels';
-import { AddShopPhoto } from './add-photo';
 import { DetailsForm } from './details-form';
 import { MoveForm } from './move-form';
 import { PutBackForm } from './put-back-form';
@@ -157,7 +157,17 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             </ul>
           )}
           {(item.status === 'stored' || item.status === 'for_sale') && (
-            <AddShopPhoto itemId={item.id!} inShop={listing.listed_at != null} />
+            <AddPhoto
+              itemId={item.id!}
+              shop
+              label="Add shop photo"
+              name="Shop photo"
+              done={
+                listing.listed_at != null
+                  ? 'Photo added. It shows in the shop within a minute or so.'
+                  : 'Photo added. It shows in the shop once this is listed.'
+              }
+            />
           )}
         </section>
 

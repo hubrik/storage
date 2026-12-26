@@ -2,7 +2,7 @@
 import { useActionState, useRef } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { errorMessage } from '@/lib/errors';
-import { uploadShopPhoto } from '@/lib/shop-photo';
+import { uploadShopPhoto } from '@/lib/photos';
 import { putBack } from './actions';
 
 /** For a thing a buyer returned: it has no place and no label until staff put it away. */

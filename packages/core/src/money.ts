@@ -20,3 +20,17 @@ export function parseDollars(input: string): Cents | null {
   const frac = m[2] ? Number(m[2].padEnd(2, '0')) : 0;
   return whole * 100 + frac;
 }
+
+/** A price as people type it: "45", "45.", "1,200" or "12,50". Null when it is not one, or is under `min`. */
+export function parsePrice(input: string, min: Cents): Cents | null {
+  const cents = parseDollars(
+    input
+      .replace(/,(?=\d{3}(\D|$))/g, '')
+      .replace(',', '.')
+      .replace(/\.$/, ''),
+  );
+  return cents != null && cents >= min ? cents : null;
+}
+
+/** Cents as they go into a price field: "1200" or "12.50". */
+export const priceText = (cents: Cents) => formatCents(cents).replace(/[$,\s]/g, '');

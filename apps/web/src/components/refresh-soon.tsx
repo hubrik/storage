@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-/** While the payment is being confirmed, look again every few seconds. */
+/** While Stripe's confirmation is on its way, look again every few seconds. */
 export function RefreshSoon() {
   const router = useRouter();
   useEffect(() => {

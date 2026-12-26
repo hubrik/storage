@@ -1,12 +1,12 @@
 'use client';
-import { addShopPhoto } from '@storage/api';
+import { addMyPhoto, addShopPhoto } from '@storage/api';
 import { createClient } from './supabase/client';
 
 const MAX_EDGE = 1600;
 
 /**
  * Shrink a picture the way the staff app does (1600 px, JPEG 70%). Drawing it again also drops
- * what the camera wrote into the file, such as where it was taken: these photos become public.
+ * what the camera wrote into the file, such as where it was taken: a shop photo becomes public.
  */
 async function toJpeg(file: File): Promise<Blob> {
   const picture = await createImageBitmap(file).catch(() => null);
@@ -34,4 +34,10 @@ export async function uploadShopPhoto(itemId: string, file: File) {
     photoId: crypto.randomUUID(),
     jpeg: await toJpeg(file),
   });
+}
+
+/** The same, for a customer's own photo of their thing. */
+export async function uploadMyPhoto(itemId: string, file: File) {
+  const jpeg = await toJpeg(file);
+  await addMyPhoto(createClient(), itemId, crypto.randomUUID(), await jpeg.arrayBuffer());
 }

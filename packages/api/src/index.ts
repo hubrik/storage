@@ -19,6 +19,7 @@ export * from './customer';
 export * from './my-stuff';
 export * from './pickups';
 export * from './billing';
+export * from './my-money';
 export * from './storefront';
 export * from './listings';
 export * from './to-list';

@@ -67,3 +67,12 @@ export function windowLabel(
   });
   return `${day}, ${timeIn(timeZone, window.starts_at)}–${timeIn(timeZone, window.ends_at)}`;
 }
+
+/** "Friday, January 8", for a date without a time. */
+export const dayName = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-CA', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });

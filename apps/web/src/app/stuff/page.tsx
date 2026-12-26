@@ -6,16 +6,15 @@ import {
   listMyItems,
   listPhoto,
   listSameWords,
-  listTeamsIAmOn,
   photoUrls,
   stuffChoices,
   wordsOf,
 } from '@storage/api';
 import Link from 'next/link';
+import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
+import { loadWhose } from '@/lib/whose';
 import { StuffList, type ListedThing } from './stuff-list';
-
-const pill = 'flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold';
 
 /** Everything a customer owns that we know of: with us, and in their own places. */
 export default async function StuffPage({
@@ -26,12 +25,8 @@ export default async function StuffPage({
   const { supabase, profile, customer } = await requireSignedIn('/stuff');
   if (!customer) return null;
   const { of } = await searchParams;
-  const all = await listTeamsIAmOn(supabase);
-  const teams = all.filter((t) => t.joined);
-  const invitations = all.filter((t) => !t.joined);
-  // Anyone else in the address, or a team they are no longer on: their own things.
-  const team = teams.find((t) => t.owner_id === of);
-  const ownerId = team?.owner_id ?? profile.id;
+  const whose = await loadWhose(supabase, profile.id, of);
+  const { team, ownerId, invitations } = whose;
 
   const [items, categories, sameWords] = await Promise.all([
     listMyItems(supabase, ownerId),
@@ -60,23 +55,7 @@ export default async function StuffPage({
       <h1 className="font-display text-3xl font-bold">
         {team ? `${team.owner_name}’s stuff` : 'Your stuff'}
       </h1>
-      {teams.length > 0 && (
-        <nav aria-label="Whose things" className="mt-3 flex flex-wrap gap-2">
-          {[{ owner_id: '', owner_name: 'Mine' }, ...teams].map((t) => {
-            const on = t.owner_id === (team?.owner_id ?? '');
-            return (
-              <Link
-                key={t.owner_id}
-                href={t.owner_id ? `/stuff?of=${t.owner_id}` : '/stuff'}
-                aria-current={on ? 'page' : undefined}
-                className={`${pill} ${on ? 'border-ink bg-ink text-white' : 'border-field bg-white'}`}
-              >
-                {t.owner_name}
-              </Link>
-            );
-          })}
-        </nav>
-      )}
+      <WhoseThings href="/stuff" whose={whose} />
       {invitations.map((i) => (
         <p key={i.id} className="mt-4 rounded-xl bg-green-tint p-4">
           {i.owner_name} invited you to their team. Open the STOR.IST app to answer.
@@ -93,9 +72,17 @@ export default async function StuffPage({
         />
       ) : (
         <p className="mt-6 rounded-xl border border-line bg-white p-8 text-center text-muted">
-          {team
-            ? 'Nothing to show here yet.'
-            : 'Nothing here yet. Book a pickup in the STOR.IST app and we collect your things. They show up here with photos.'}
+          {team ? (
+            'Nothing to show here yet.'
+          ) : (
+            <>
+              Nothing here yet.{' '}
+              <Link href="/pickups" className="font-semibold underline">
+                Book a pickup
+              </Link>{' '}
+              and we collect your things. They show up here with photos.
+            </>
+          )}
         </p>
       )}
     </>
