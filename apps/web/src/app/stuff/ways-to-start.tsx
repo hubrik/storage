@@ -92,9 +92,9 @@ export async function WaysToStart({ db }: { db: StorageClient }) {
             </div>
             <Image
               src={van}
-              alt="Two people in STOR.IST shirts load a storage bin and a guitar into a green STOR.IST van outside a house"
+              alt="Two people in STOR.IST shirts load storage bins into a green STOR.IST van outside a house"
               sizes="(min-width: 64rem) 31rem, 100vw"
-              className="aspect-square w-full object-cover object-right md:aspect-3/2 lg:aspect-auto lg:h-full"
+              className="aspect-square w-full object-cover md:aspect-3/2 lg:aspect-auto lg:h-full"
             />
           </div>
         }
