@@ -120,7 +120,7 @@ test('what is in a bin at home goes on the pickup list, and is booked', async ({
 
   // At home, only the stove is left. Cancelling brings the skis back, still on the list.
   await page.goto('/places');
-  await button(page, /^Garage/).click();
+  // The first page lists the areas too, so there is no stop at the garage.
   await button(page, /^Back room/).click();
   await button(page, /^Bin 1/).click();
   await expect(text(page, 'In it (1)')).toBeVisible();
