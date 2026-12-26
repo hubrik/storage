@@ -1,11 +1,11 @@
 // What still has no label: bins, and things that are in no bin.
+import { itemName } from '@storage/api';
 import { placeLine } from '@storage/core';
 import { router } from 'expo-router';
 import { BackScreen } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button } from '@/components/primitives';
 import { labelKind, useOwnPlaces, type LabelTarget } from '@/lib/own-places';
-import { itemName } from '@/lib/stuff';
 
 export default function NeedsLabelScreen() {
   const own = useOwnPlaces();

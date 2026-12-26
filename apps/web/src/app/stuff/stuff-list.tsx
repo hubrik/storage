@@ -1,0 +1,340 @@
+'use client';
+import {
+  STUFF_GROUPS,
+  stuffSummary,
+  toggleStuff,
+  type StuffChoice,
+  type StuffPart,
+} from '@storage/api';
+import {
+  ALL_STUFF,
+  countStuff,
+  filterStuff,
+  findThings,
+  formatCents,
+  searchable,
+  sortStuff,
+  STUFF_SORTS,
+  stuffFilterCount,
+  totalWorth,
+  type CustomerGroup,
+  type SameWord,
+  type StuffFacts,
+} from '@storage/core';
+import { statusColors } from '@storage/ui';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { control, plain } from '@/components/action-form';
+import { readStuffView, stuffAddress, type StuffView } from '@/lib/stuff-address';
+import { ThingPhoto } from './thing-photo';
+
+export type ListedThing = StuffFacts & {
+  title: string;
+  group: CustomerGroup;
+  label: string;
+  meta: string;
+  photo?: string;
+  /** What it can be found by. */
+  words: (string | null | undefined)[];
+};
+
+type Choices = { part: StuffPart; title: string; choices: StuffChoice[] }[];
+
+const PAUSE_MS = 300;
+const VIEWS = [
+  { key: 'photos', label: 'Photos' },
+  { key: 'list', label: 'List' },
+] as const;
+
+/** Searching, filters and sorting work on what is already here, so results show with every letter. */
+export function StuffList({
+  things: listed,
+  choices,
+  sameWords,
+  of,
+}: {
+  things: ListedThing[];
+  choices: Choices;
+  sameWords: SameWord[];
+  /** Whose things they are, when not their own. */
+  of?: string;
+}) {
+  const params = useSearchParams();
+  const [state, setState] = useState(() => readStuffView(params));
+  const [seen, setSeen] = useState(params);
+  // "Your stuff" in the menu starts again with everything.
+  if (params !== seen) {
+    setSeen(params);
+    if (stuffAddress(readStuffView(params)) === '/stuff') setState(readStuffView(params));
+  }
+  const { q, filters, sort, view } = state;
+  const change = (part: Partial<StuffView>) => setState((s) => ({ ...s, ...part }));
+
+  const address = stuffAddress(state, of);
+  useEffect(() => {
+    // Not with every letter: browsers limit how often an address may change.
+    const t = setTimeout(() => {
+      if (address !== `${location.pathname}${location.search}`)
+        window.history.replaceState(null, '', address);
+    }, PAUSE_MS);
+    return () => clearTimeout(t);
+  }, [address]);
+
+  const things = useMemo(() => listed.map((t) => ({ ...t, find: searchable(t.words) })), [listed]);
+  const search = useMemo(() => findThings(q, things, sameWords), [q, things, sameWords]);
+  const counts = useMemo(() => countStuff(search.found, filters), [search, filters]);
+  const visible = useMemo(
+    () => sortStuff(filterStuff(search.found, filters), sort),
+    [search, filters, sort],
+  );
+  const worth = useMemo(() => totalWorth(listed), [listed]);
+  const filterCount = stuffFilterCount(filters);
+  const narrowed = !!q.trim() || filterCount > 0 || filters.group !== 'all';
+
+  return (
+    <>
+      <p className="mt-1 text-muted">{stuffSummary(listed)}</p>
+      {worth.priced > 0 && (
+        <p className="mt-4 rounded-xl border border-line bg-white p-4">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-semibold">Estimated value</span>
+            <span className="font-display text-2xl font-bold">{formatCents(worth.cents)}</span>
+          </span>
+          <span className="block text-sm text-muted">
+            What {of ? 'these' : 'your'} things might sell for second-hand.
+            {worth.waiting > 0 &&
+              ` ${worth.waiting} ${worth.waiting === 1 ? 'thing has' : 'things have'} no price yet.`}
+          </span>
+        </p>
+      )}
+
+      <search className="mt-6 flex flex-wrap items-end gap-3">
+        <label className="flex min-w-60 flex-1 flex-col gap-1 text-sm font-semibold">
+          {of ? 'Search these things' : 'Search your stuff'}
+          <input
+            type="search"
+            value={q}
+            maxLength={100}
+            onChange={(e) => change({ q: e.target.value })}
+            autoComplete="off"
+            placeholder="Name, brand or bin"
+            className={`${control} text-base`}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Sort by
+          <select
+            value={sort}
+            onChange={(e) =>
+              change({ sort: STUFF_SORTS.find((s) => s.key === e.target.value)?.key ?? sort })
+            }
+            className={`${control} text-base`}
+          >
+            {STUFF_SORTS.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div role="group" aria-label="View" className="flex rounded-xl bg-line p-1">
+          {VIEWS.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              aria-pressed={view === v.key}
+              onClick={() => change({ view: v.key })}
+              className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${view === v.key ? 'bg-white' : ''}`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+      </search>
+
+      <div role="group" aria-label="Show" className="mt-4 flex flex-wrap gap-2">
+        {STUFF_GROUPS.map((g) => {
+          const on = filters.group === g.key;
+          const n = (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0;
+          // Most of the time nothing is on its way.
+          if (g.key === 'other' && n === 0 && !on) return null;
+          return (
+            <button
+              key={g.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => change({ filters: { ...filters, group: g.key } })}
+              className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-field bg-white'}`}
+            >
+              {g.label} · {n}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[15rem_1fr]">
+        <Filters
+          choices={choices}
+          counts={counts}
+          on={filters}
+          count={filterCount}
+          onToggle={(part, key) => change({ filters: toggleStuff(filters, part, key) })}
+          onClear={() => change({ filters: { ...ALL_STUFF, group: filters.group } })}
+        />
+        <section aria-label="Things">
+          <p role="status" className="mb-3 text-sm text-muted empty:mb-0">
+            {narrowed &&
+              visible.length > 0 &&
+              `${search.close ? 'No exact match. Close: ' : ''}${visible.length} of ${listed.length} things`}
+          </p>
+          {visible.length === 0 ? (
+            <div className="rounded-xl border border-line bg-white p-8 text-center">
+              <p className="mb-4">
+                {q.trim() ? `Nothing here matches “${q.trim()}”` : 'Nothing fits all of that'}
+                {q.trim() && (filterCount > 0 || filters.group !== 'all')
+                  ? ' with these filters.'
+                  : '.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => change({ q: '', filters: ALL_STUFF })}
+                className={plain}
+              >
+                Show everything
+              </button>
+            </div>
+          ) : (
+            <ul
+              className={
+                view === 'list'
+                  ? 'flex flex-col gap-2'
+                  : 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
+              }
+            >
+              {visible.map((t) => (
+                <li key={t.id}>
+                  <Thing thing={t} list={view === 'list'} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
+  const { fg } = statusColors[t.group];
+  const frame = 'rounded-2xl border border-line bg-white hover:border-ink';
+  if (list)
+    return (
+      <Link
+        href={`/stuff/${t.id}`}
+        prefetch={false}
+        className={`flex items-center gap-3 p-2 pr-4 ${frame}`}
+      >
+        <ThingPhoto url={t.photo} group={t.group} className="size-16 rounded-lg" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{t.title}</span>
+          <span className="block text-sm text-muted">{t.meta}</span>
+        </span>
+        <span className="text-right text-sm">
+          <span className="block font-semibold" style={{ color: fg }}>
+            {t.label}
+          </span>
+          {/* The price of a thing for sale or sold is under its name. */}
+          {t.group !== 'for_sale' && t.group !== 'sold' && !!t.worth && (
+            <span className="block text-muted">about {formatCents(t.worth)}</span>
+          )}
+        </span>
+      </Link>
+    );
+  return (
+    <Link
+      href={`/stuff/${t.id}`}
+      prefetch={false}
+      className={`relative block h-full overflow-hidden ${frame}`}
+    >
+      <ThingPhoto url={t.photo} group={t.group} className="aspect-[4/3] w-full" />
+      <span
+        className="absolute top-2 left-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold"
+        style={{ color: fg }}
+      >
+        {t.label}
+      </span>
+      <span className="block p-3">
+        <span className="line-clamp-2 leading-snug font-semibold">{t.title}</span>
+        <span className="mt-1 block text-sm text-muted">{t.meta}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Beside the things on a wide screen, behind a button on a phone. */
+function Filters({
+  choices,
+  counts,
+  on,
+  count,
+  onToggle,
+  onClear,
+}: {
+  choices: Choices;
+  counts: ReturnType<typeof countStuff>;
+  on: StuffView['filters'];
+  count: number;
+  onToggle: (part: StuffPart, key: string) => void;
+  onClear: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="filters"
+        onClick={() => setOpen((o) => !o)}
+        className={`w-full lg:hidden ${plain}`}
+      >
+        Filters{count > 0 && ` (${count})`}
+      </button>
+      <div
+        id="filters"
+        role="group"
+        aria-label="Filters"
+        className={`${open ? 'flex' : 'hidden'} mt-3 flex-col gap-5 rounded-xl border border-line bg-white p-4 lg:mt-0 lg:flex`}
+      >
+        {choices.map(({ part, title, choices: all }) => {
+          const picked: string[] = on[part];
+          // A choice nobody can use is left out, unless it is on.
+          const shown = all.filter((c) => counts[part][c.key] || picked.includes(c.key));
+          if (shown.length === 0) return null;
+          return (
+            <fieldset key={part}>
+              <legend className="font-semibold">{title}</legend>
+              {shown.map((c) => (
+                <label key={c.key} className="flex min-h-11 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(c.key)}
+                    onChange={() => onToggle(part, c.key)}
+                    className="size-5 shrink-0 accent-ink"
+                  />
+                  <span className="flex-1 leading-snug">{c.label}</span>
+                  <span className="text-sm text-muted">{counts[part][c.key] ?? 0}</span>
+                </label>
+              ))}
+            </fieldset>
+          );
+        })}
+        {count > 0 && (
+          <button type="button" onClick={onClear} className={plain}>
+            Clear filters
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

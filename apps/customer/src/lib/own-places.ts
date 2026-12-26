@@ -3,6 +3,7 @@ import {
   ActionError,
   listMyItems,
   listOwnPlaces,
+  listPhoto,
   mayChangeOwnPlaces,
   type MyItem,
 } from '@storage/api';
@@ -16,7 +17,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { plainError } from './plain-error';
-import { linksTo, listPhoto } from './stuff';
+import { linksTo } from './stuff';
 import { supabase } from './supabase';
 import { useTeams } from './teams';
 

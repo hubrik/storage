@@ -35,7 +35,7 @@ export async function requireAdmin() {
   return user;
 }
 
-/** For pages about a customer's own places. The team has no such places, so `customer` is false for them. */
+/** For a customer's things and places. The team has none of their own, so `customer` is false for them. */
 export async function requireSignedIn(next: string) {
   const user = await currentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(next)}`);

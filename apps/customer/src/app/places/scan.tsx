@@ -1,5 +1,5 @@
 // Scan a label: to put it on something, to see what is behind it, or to start a new bin with it.
-import { addOwnPlace, labelOwn, lookupLabel } from '@storage/api';
+import { addOwnPlace, itemName, labelOwn, lookupLabel } from '@storage/api';
 import { CAN_ADD, nextName, placeLine, type OwnPlace } from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,7 +10,6 @@ import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { labelError, labelKind, useOwnPlaces, type LabelTarget } from '@/lib/own-places';
-import { itemName } from '@/lib/stuff';
 import { supabase } from '@/lib/supabase';
 
 const paramsSchema = z.object({

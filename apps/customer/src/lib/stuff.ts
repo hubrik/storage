@@ -2,13 +2,14 @@
 import {
   listCategories,
   listMyItems,
+  listPhoto,
   listSameWords,
   mayChangeOwnPlaces,
   photoUrls,
   type Category,
   type MyItem,
 } from '@storage/api';
-import { mainPhoto, type SameWord } from '@storage/core';
+import type { SameWord } from '@storage/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
@@ -44,14 +45,6 @@ export async function linksTo(paths: string[]): Promise<Record<string, string>> 
       return url ? [[p, url]] : [];
     }),
   );
-}
-
-/** Where the small copy of a photo is, or the photo itself until there is one. */
-export const smallest = (photo: MyItem['photos'][number]) => photo.thumb_path ?? photo.storage_path;
-
-export function listPhoto(item: MyItem): string | undefined {
-  const photo = mainPhoto(item.photos);
-  return photo && smallest(photo);
 }
 
 export function useStuff(): Stuff {
@@ -122,6 +115,3 @@ export function useStuff(): Stuff {
     reload,
   };
 }
-
-/** Name shown for an item; staff may not have named it yet. */
-export const itemName = (item: Pick<MyItem, 'title'>) => item.title?.trim() || 'Unnamed item';

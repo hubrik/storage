@@ -14,7 +14,9 @@ const status = JSON.parse(
 const client = (key: string) =>
   createStorageClient(status.API_URL, key, { auth: { persistSession: false } });
 
-async function expectAccessible(page: Page) {
+/** `title` is waited for: Next.js can send a page's title a moment after the page itself. */
+async function expectAccessible(page: Page, title: string) {
+  await expect(page).toHaveTitle(`${title} · STOR.IST`);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -44,7 +46,7 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await signIn(page, email, '/places');
   await expect(page.getByRole('heading', { name: 'Your own places' })).toBeVisible();
   await expect(page.getByText('This is not switched on for your account yet.')).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessible(page, 'Your own places');
 
   const office = await (await browser.newContext()).newPage();
   await signIn(office, 'admin@storage.test', `/admin/customers/${customerId}`);
@@ -65,7 +67,7 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await page.getByLabel('Name').first().fill('Back room');
   await page.getByRole('button', { name: 'Add the room' }).click();
   await expect(page.getByText('Back room is added.')).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessible(page, 'Garage');
   await page
     .getByRole('region', { name: 'What is in it' })
     .getByRole('link', { name: 'Back room' })
@@ -89,7 +91,7 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await page.getByRole('button', { name: 'Save map' }).click();
   await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('Seen from above, to scale.', { exact: false })).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessible(page, 'Back room');
   await page
     .getByRole('group', { name: 'Map of Back room' })
     .getByRole('link', { name: /^Shelf 1/ })
@@ -102,7 +104,7 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await page.getByLabel('How many').fill('3');
   await page.getByRole('button', { name: 'Make labels' }).click();
   await expect(page.getByText('3 labels')).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessible(page, 'Print labels');
   const link = await page.getByRole('link', { name: 'Print on Letter paper' }).getAttribute('href');
   const pdf = await page.request.get(link!);
   expect(pdf.headers()['content-type']).toBe('application/pdf');
@@ -143,5 +145,5 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await expect(
     page.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: 'Shelf 1' }),
   ).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessible(page, 'Tools');
 });

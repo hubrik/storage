@@ -20,7 +20,7 @@ import { ListingPhoto } from '../../photo';
 import { returnPeriod } from '../../returns';
 import { AskForm } from './ask-form';
 import { BuyButton } from './buy-button';
-import { Gallery } from './gallery';
+import { Gallery } from '@/components/gallery';
 import { productJsonLd } from './json-ld';
 
 type Props = { params: Promise<{ id: string }> };

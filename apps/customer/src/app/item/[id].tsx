@@ -6,13 +6,16 @@ import {
   getItemSite,
   getMyBookings,
   getMyItem,
+  itemName,
   keepStored,
   listCategories,
   moveCollection,
   photoUrls,
+  placeName,
   sellerShare,
   sellItem,
   setMyMainPhoto,
+  smallest,
   suggestDetails,
   suggestedPrices,
   withdrawItem,
@@ -59,8 +62,7 @@ import { type } from '@/lib/fonts';
 import { useItemDetails } from '@/lib/item-details';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
-import { placeName, present } from '@/lib/present';
-import { itemName, smallest } from '@/lib/stuff';
+import { present } from '@/lib/present';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
 
