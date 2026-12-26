@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+/* For the few places where swapping the colours below is not enough. */
+@custom-variant dark {
+  @media screen {
+    :root[data-theme='dark']:not(:has([data-light-only])) & {
+      @slot;
+    }
+  }
+}
+
 /* Tokens from packages/ui, mirrored for Tailwind. Keep in step with packages/ui/src/index.ts. */
 @theme {
   --color-green: #1f6f54;
@@ -16,8 +25,53 @@
   --color-sale: #9a4a12;
   --color-sale-tint: #fbeadb;
   --color-danger: #a3271f;
+  /* The logo's own colours, for the home page. Orange takes pine text, never white. */
+  --color-pine: #012416;
+  --color-ivory: #faedd2;
+  --color-orange: #ff5a00;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+/* Used from code (status-colors.ts, logo.tsx), where Tailwind does not see them. */
+@theme static {
+  --color-stored: #2f4b6e;
+  --color-stored-tint: #e6ecf3;
+  --color-sold: #4a4f4c;
+  --color-sold-tint: #ecebe6;
+  --color-logo: #012416;
+}
+
+/*
+ * Dark mode. The names keep their role, not their shade: "white" is the surface of a card and the text
+ * on a filled button, "ink" the text and that button. So a page needs nothing of its own to be dark.
+ * To change how dark mode looks, change this list. Pine, ivory and orange stay as they are.
+ * lib/theme.ts sets data-theme. The back office is light only, and so is anything printed.
+ */
+@media screen {
+  :root[data-theme='dark']:not(:has([data-light-only])) {
+    color-scheme: dark;
+    --color-white: #0b3525;
+    --color-paper: #012416;
+    --color-ink: #faedd2;
+    --color-ink-soft: #d9d3bd;
+    --color-muted: #aebcae;
+    --color-line: #1f4a38;
+    --color-line-strong: #2f5f4a;
+    --color-field: #7c9a8a;
+    --color-green: #7adba9;
+    --color-green-dark: #a6e8c6;
+    --color-green-light: #17694a;
+    --color-green-tint: #0b4a2f;
+    --color-sale: #ff9a61;
+    --color-sale-tint: #45250b;
+    --color-danger: #ffa3a8;
+    --color-stored: #a6c2ff;
+    --color-stored-tint: #17345c;
+    --color-sold: #d9d3bd;
+    --color-sold-tint: #1f4a38;
+    --color-logo: #faedd2;
+  }
 }
 
 body {

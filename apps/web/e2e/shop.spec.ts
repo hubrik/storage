@@ -200,7 +200,7 @@ test.describe('the shop', () => {
     await office.getByRole('button', { name: 'Put it in the shop' }).click();
     await expect(office.getByText('It is in the shop. See it')).toBeVisible();
 
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('link', { name: new RegExp(title) })).toContainText('Good');
     await page.getByRole('link', { name: new RegExp(title) }).click();
     await expect(page.getByText('Condition: good')).toBeVisible();
@@ -277,7 +277,7 @@ test.describe('the shop', () => {
     const link = (title: string) => page.getByRole('link', { name: new RegExp(title) });
     const things = page.getByRole('link', { name: new RegExp(word) });
 
-    await page.goto('/');
+    await page.goto('/shop');
     await page.getByRole('searchbox', { name: 'Search the shop' }).fill(word);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('heading', { name: `Results for “${word}”` })).toBeVisible();
@@ -349,7 +349,7 @@ test.describe('the shop', () => {
       }),
     );
 
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('heading', { name: 'Local finds from Nelson' })).toBeVisible();
     await page.getByRole('link', { name: new RegExp(title) }).click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
@@ -387,7 +387,7 @@ test.describe('the shop', () => {
     await expect(page.getByText(/^Booked: /)).toBeVisible();
 
     // Gone from the shop at once.
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
     await page.goto(`/items/${itemId}`);
     await expect(page.getByRole('heading', { name: 'This one has sold' })).toBeVisible();
