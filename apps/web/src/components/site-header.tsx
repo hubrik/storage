@@ -105,6 +105,13 @@ function UserMenu({
             Account details
           </Link>
         </li>
+        {!team && (
+          <li>
+            <Link href="/account/team" prefetch={false} className={item}>
+              My team
+            </Link>
+          </li>
+        )}
         <li>
           <form action={signOutCustomerAction}>
             <button className={item}>Sign out</button>

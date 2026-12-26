@@ -600,7 +600,7 @@ Rik, Dec 26 2026: a customer can also do these on the website.
 - **The storage agreement is a tick box on the pickup form** for someone who has not accepted it yet.
 - **Stripe opens in the same tab** and sends them back to the page they left. The page then waits for the webhook, and shows the card by itself. The two functions take only `money` or `pickups` as the page to return to, never an address.
 - **On a team,** a manager with everything books pickups for the owner. Money is only ever one's own.
-- **Still only in the app:** choosing the main photo, moving things between places of their own, and answering a team invitation.
+- **Still only in the app:** choosing the main photo, and moving things between places of their own.
 
 ## Plus button and menu in the customer app (December 2026)
 
@@ -630,6 +630,7 @@ Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own p
 - **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, Contact. Customers: My stuff, Pickups, Money, My places, Shop.
 - **The circle at the top right shows initials.** Its menu has Account details and Sign out, and Back office for the team. Signing out leads to the home page.
 - **Account details (`/account`)** is the app's "Edit your account": name, phone and emails. The team can change a name and phone there.
+- **My team (`/account/team`)** is under Account details in that menu (Rik, Dec 26 2026). It does what "Your team" does in the app, and invitations from others are answered there too. The words are one copy, in `packages/api/src/teams.ts`. People who work for us have no team, so they do not see it.
 - **"Print labels" moved** from the menu to the pages of My places.
 - **The home page, second round (Rik, Dec 26 2026):** the title is "The art of keeping things"; the buttons are "Get the App" and "Create an Account"; the app is shown in an iPhone; cards for Organize, Move, Sell and Buy. The screen in the iPhone is a picture of the real app with sample things in it, and the photos of those things are AI-made. Take a new one when My stuff changes its look: `apps/web/src/app/(shop)/pictures`.
 - **Accounts can be made on the website** (`/create-account`), with a name and an emailed code, as in the app.
