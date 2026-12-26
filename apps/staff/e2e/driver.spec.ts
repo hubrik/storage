@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { wallTimeToIso } from '@storage/core';
 import { AnthropicStandIn } from '../../../packages/api/integration/anthropic-stand-in';
 import { admin, DRIVER, DRIVER_ID, newCode, newCustomer, signIn, status } from './people';
 
@@ -33,6 +34,36 @@ async function todaysPickup() {
   await svc.from('labels').insert(codes.map((code) => ({ code })));
   return { pickupId, things, codes, name, email };
 }
+
+test('staff take in a drop-off at the counter', async ({ page }) => {
+  const svc = admin();
+  const { name, db: customer } = await newCustomer('Counter');
+  // The last quarter hour of today, so that it has not started yet.
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+  const time = await svc
+    .from('collection_windows')
+    .insert({
+      site_id: SITE_ID,
+      starts_at: wallTimeToIso('America/Vancouver', day, '23:45'),
+      ends_at: wallTimeToIso('America/Vancouver', day, '23:59'),
+      capacity: 1,
+    })
+    .select('id')
+    .single();
+  const { error } = await customer.rpc('book_drop_off', {
+    p_pickup_id: randomUUID(),
+    p_window_id: time.data!.id,
+    p_items: [{ id: randomUUID(), title: 'Snowshoes' }],
+  });
+  expect(error).toBeNull();
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: "Today's pickups and drop-offs" }).click();
+  await page.getByRole('button', { name: new RegExp(`${name}.*Drop-off, .*11:45`) }).click();
+  await expect(page.getByText(/^Drop-off at our storage, .*11:45/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Photograph it all' })).toBeVisible();
+  await page.getByRole('button', { name: 'Snowshoes, label and scan' }).click();
+  await expect(page.getByRole('button', { name: 'Type the code instead' })).toBeVisible();
+});
 
 test('the driver labels, photographs and signs off a pickup at the door', async ({ page }) => {
   const { pickupId, things, codes, name } = await todaysPickup();

@@ -1,6 +1,6 @@
-// A customer's own places: a garage with its rooms, shelves and bins. The words are for customers.
-import type { PlaceSize } from './place-size';
-import type { MapKind } from './site-map';
+// A customer's own places: a house with its floors, areas, shelves and bins. The words are for customers.
+import { isRoom, type PlaceSize } from './place-size';
+import { shelfGrid, type MapKind, type ShelfGrid } from './site-map';
 
 export type OwnPlace = {
   id: string;
@@ -14,16 +14,28 @@ export type OwnPlace = {
   things: number;
   /** Its picture. */
   photo_path: string | null;
+  /** Of a floor: its order in the building, the lowest first. */
+  floor: number | null;
+  /** Of a shelf: how many levels it has, and how many bins fit side by side on one. */
+  levels: number | null;
+  slots: number | null;
+  /** Of a bin on a shelf: 1 is the lowest level, and the left end of it. */
+  level: number | null;
+  slot: number | null;
 } & PlaceSize;
 
 export const PLACE_KIND: Record<MapKind, string> = {
   site: 'Place',
   floor: 'Floor',
-  locker: 'Room',
+  locker: 'Area',
   shelf: 'Shelf',
   bin: 'Bin',
   spot: 'Spot',
 };
+
+/** "a bin", "an area" */
+export const aPlace = (kind: MapKind): string =>
+  `${kind === 'locker' ? 'an' : 'a'} ${PLACE_KIND[kind].toLowerCase()}`;
 
 /** What can be added in each, the most likely first. The database has the same rules. */
 export const CAN_ADD: Record<MapKind, MapKind[]> = {
@@ -51,18 +63,44 @@ export const PLACE_IDEAS = ['Home', 'Garage', 'Basement', 'Cabin', 'Storage unit
 const KIND_ORDER: MapKind[] = ['site', 'floor', 'locker', 'shelf', 'spot', 'bin'];
 const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-/** What is in a place, or the whole places themselves: rooms before shelves before bins, by name. */
+/** Where the bins on a shelf are, seen from the front, once someone has said how many levels it has. */
+export function ownShelfGrid(places: readonly OwnPlace[], shelf: OwnPlace): ShelfGrid | null {
+  if (shelf.levels === null || shelf.slots === null) return null;
+  return shelfGrid(
+    { levels: shelf.levels, slots: shelf.slots },
+    places
+      .filter((p) => p.parent_id === shelf.id && p.kind === 'bin')
+      .sort((a, b) => byName.compare(a.name, b.name)),
+  );
+}
+
+/** The level of its shelf that a bin is on. Null when that has none, or the bin is not on a shelf. */
+export function levelOf(places: readonly OwnPlace[], bin: OwnPlace): number | null {
+  const shelf = places.find((p) => p.id === bin.parent_id && p.kind === 'shelf');
+  return (shelf && ownShelfGrid(places, shelf)?.places[bin.id]?.level) ?? null;
+}
+
+/**
+ * What is in a place, or the whole places themselves: areas before shelves before bins, by name.
+ * Floors and the bins on a shelf with levels go from the top down, as they are above each other.
+ */
 export function ownPlacesIn<P extends OwnPlace>(
   places: readonly P[],
   parentId: string | null,
 ): P[] {
   // Someone who sees only one bin of another person gets it without what it is in.
   const top = (p: P) => p.parent_id === null || !places.some((q) => q.id === p.parent_id);
+  const shelf = places.find((p) => p.id === parentId && p.kind === 'shelf');
+  const at = (shelf && ownShelfGrid(places, shelf)?.places) ?? {};
   return places
     .filter((p) => (parentId === null ? top(p) : p.parent_id === parentId))
     .sort(
       (a, b) =>
-        KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || byName.compare(a.name, b.name),
+        KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
+        (b.floor ?? 0) - (a.floor ?? 0) ||
+        (at[b.id]?.level ?? 0) - (at[a.id]?.level ?? 0) ||
+        (at[a.id]?.slot ?? 0) - (at[b.id]?.slot ?? 0) ||
+        byName.compare(a.name, b.name),
     );
 }
 
@@ -124,6 +162,16 @@ function choices<P extends OwnPlace>(
     });
   return down(null, 0);
 }
+
+/** Every place under what it is in, and how deep that is. */
+export const nestedPlaces = <P extends OwnPlace>(places: readonly P[]) =>
+  choices(places, () => true).map(({ place, depth }) => ({ place, depth }));
+
+/** The whole places with their floors and areas. What is shared without those is there too. */
+export const mainPlaces = <P extends OwnPlace>(places: readonly P[]) => {
+  const top = ownPlacesIn(places, null);
+  return nestedPlaces(places.filter((p) => isRoom(p.kind) || top.includes(p)));
+};
 
 /** Where a thing can go. Something too big for a bin is not offered one. */
 export const choicesForThing = <P extends OwnPlace>(

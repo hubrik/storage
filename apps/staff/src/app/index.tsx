@@ -46,7 +46,7 @@ export default function Home() {
               <Button label="Pick list" onPress={() => router.push('/pick')} />
               <Button label="Hand over" onPress={() => router.push('/handover')} />
               <Button
-                label="Today's pickups"
+                label="Today's pickups and drop-offs"
                 variant="secondary"
                 onPress={() => router.push('/pickups')}
               />

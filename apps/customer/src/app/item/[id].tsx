@@ -58,6 +58,7 @@ import { LineIcon } from '@/components/line-icon';
 import { OwnThing } from '@/components/own-thing';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { PriceField } from '@/components/price-field';
+import { TimeChoices } from '@/components/time-choices';
 import { ThingPhoto } from '@/components/thing-photo';
 import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
@@ -103,6 +104,8 @@ const CHOICES: {
     tint: 'greenTint',
   },
 ];
+
+const NO_TIMES = 'No collection times are open yet. We will let you know.';
 
 export default function ItemScreen() {
   const colors = useColors();
@@ -492,12 +495,12 @@ export default function ItemScreen() {
             )}
             {canManage && (!booking || changingTime) && (
               <>
-                <SlotPicker
+                <TimeChoices
                   slots={otherSlots}
                   timeZone={timeZone}
                   value={slot}
                   onChange={setSlot}
-                  other={!!booking}
+                  none={booking ? 'No other times are open right now.' : NO_TIMES}
                 />
                 {booking && booking.items.length > 1 && (
                   <Text style={styles.choiceSub}>
@@ -964,7 +967,13 @@ export default function ItemScreen() {
                 <Text style={styles.choiceSub}>
                   Pick a time to collect it{where}. We have it ready on the collection shelf.
                 </Text>
-                <SlotPicker slots={slots} timeZone={timeZone} value={slot} onChange={setSlot} />
+                <TimeChoices
+                  slots={slots}
+                  timeZone={timeZone}
+                  value={slot}
+                  onChange={setSlot}
+                  none={NO_TIMES}
+                />
                 {bin && (
                   <>
                     <Text style={styles.choiceSub}>
@@ -1050,61 +1059,6 @@ export default function ItemScreen() {
   );
 }
 
-function SlotPicker({
-  slots,
-  timeZone,
-  value,
-  onChange,
-  other,
-}: {
-  slots: CollectionSlot[];
-  timeZone: string;
-  value?: string;
-  onChange: (id: string) => void;
-  /** These are the times besides the one already booked. */
-  other?: boolean;
-}) {
-  const colors = useColors();
-  const styles = useStyles();
-  if (slots.length === 0) {
-    return (
-      <Text style={styles.choiceSub}>
-        {other
-          ? 'No other times are open right now.'
-          : 'No collection times are open yet. We will let you know.'}
-      </Text>
-    );
-  }
-  return (
-    <View style={{ gap: 8 }} accessibilityRole="radiogroup">
-      {slots.map((s) => {
-        const full = s.spots_left <= 0;
-        const on = value === s.id;
-        return (
-          <Pressable
-            key={s.id}
-            accessibilityRole="radio"
-            aria-checked={on}
-            aria-disabled={full}
-            disabled={full}
-            onPress={() => onChange(s.id)}
-            style={[
-              styles.slot,
-              on && { borderColor: colors.green, backgroundColor: colors.white },
-              full && { opacity: 0.6 },
-            ]}
-          >
-            <Text style={styles.choiceLabel}>{windowLabel(s, timeZone)}</Text>
-            <Text style={styles.choiceSub}>
-              {full ? 'Full' : `${s.spots_left} ${s.spots_left === 1 ? 'spot' : 'spots'} left`}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const useStyles = themedStyles((colors) => ({
   center: {
     flex: 1,
@@ -1162,16 +1116,6 @@ const useStyles = themedStyles((colors) => ({
     gap: 10,
   },
   homeText: { color: colors.greenDark, fontFamily: type.body, fontSize: 14, lineHeight: 20 },
-  slot: {
-    minHeight: 52,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
-    justifyContent: 'center',
-  },
   section: {
     marginTop: 22,
     marginBottom: 8,

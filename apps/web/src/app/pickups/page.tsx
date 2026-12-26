@@ -10,6 +10,7 @@ import {
   photoUrls,
   pickupDaysToOffer,
   pickupPriceLine,
+  pickupWhen,
   siteLabel,
   thingsToCollect,
   type Pickup,
@@ -20,6 +21,7 @@ import {
   firstName,
   formatCents,
   MAX_PICKUP_THINGS,
+  OFFICE_TZ,
   SIZE_LABELS,
 } from '@storage/core';
 import { AddPhoto } from '@/components/add-photo';
@@ -47,9 +49,10 @@ export default async function PickupsPage({
   // The home address is on a pickup, so it is not for someone with only some places.
   const hidden = team && !team.everything;
   const open = hidden ? null : await getMyOpenPickup(supabase, ownerId);
+  const word = open?.window ? 'drop-off' : 'pickup';
   const heading =
     open || !canManage
-      ? `${team ? `${firstName(team.owner_name)}’s` : 'Your'} pickup`
+      ? `${team ? `${firstName(team.owner_name)}’s` : 'Your'} ${word}`
       : 'Book a pickup';
 
   return (
@@ -83,22 +86,34 @@ export default async function PickupsPage({
 
 async function OpenPickup({ db, pickup, whose }: { db: Db; pickup: Pickup; whose: Whose }) {
   const { team, canManage } = whose;
-  const [urls, items] = await Promise.all([
+  const [urls, items, sites] = await Promise.all([
     photoUrls(
       db,
       pickup.pickup_items.flatMap(({ item }) => item.photos[0]?.storage_path ?? []),
     ).catch((): Record<string, string> => ({})),
     listMyItems(db, whose.ownerId),
+    pickup.window ? listSites(db) : [],
   ]);
+  // A drop-off is booked in the app. Its time is on the clock where our storage is.
+  const when = pickupWhen(
+    pickup,
+    sites.find((s) => s.id === pickup.site_id)?.timezone ?? OFFICE_TZ,
+  );
   const later = items.filter((i) => i.to_storage_at).length;
   return (
     <>
       <p className="mt-4 text-lg">
-        <strong>{dayName(pickup.pickup_date)}</strong> · {pickup.address}
+        <strong>{when}</strong> · {pickup.address}
       </p>
-      {pickup.notes && <p className="mt-1">For the driver: {pickup.notes}</p>}
+      {pickup.notes && (
+        <p className="mt-1">
+          For {pickup.window ? 'us' : 'the driver'}: {pickup.notes}
+        </p>
+      )}
       <p className="mt-1 text-muted">
-        A driver labels and photographs each thing at the door.{' '}
+        {pickup.window
+          ? 'You bring your things to us. We label and photograph each thing with you.'
+          : 'A driver labels and photographs each thing at the door.'}{' '}
         {team ? `${team.owner_name} confirms` : 'You confirm'} the count.
       </p>
       {pickup.price_cents > 0 && (
@@ -137,11 +152,16 @@ async function OpenPickup({ db, pickup, whose }: { db: Db; pickup: Pickup; whose
       {later > 0 && (
         <p className="mt-3 text-muted">
           {count(later, 'more thing')} on your pickup list {later === 1 ? 'goes' : 'go'} with the
-          next pickup, because this one is booked already.
+          next one, because this one is booked already.
         </p>
       )}
       {canManage && (
-        <CancelForm id={pickup.id} day={dayName(pickup.pickup_date)} of={team?.owner_id} />
+        <CancelForm
+          id={pickup.id}
+          what={pickup.window ? 'drop-off' : 'pickup'}
+          day={dayName(pickup.pickup_date)}
+          of={team?.owner_id}
+        />
       )}
     </>
   );

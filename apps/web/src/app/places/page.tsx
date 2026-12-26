@@ -2,18 +2,29 @@ import { getHomePlan, listOwnPlaces, mayChangeOwnPlaces } from '@storage/api';
 import {
   canAddPlace,
   canAddRoom,
+  count,
   formatCents,
+  mainPlaces,
   ownPlacesIn,
+  PLACE_KIND,
   thingsInside,
   thingsLeft,
   usedLine,
+  withInside,
   type HomePlan,
 } from '@storage/core';
 import Link from 'next/link';
 import { requireSignedIn } from '@/lib/auth';
 import { NewPlaceForm } from './forms';
+import { PlaceTree } from './place-tree';
 
-export default async function PlacesPage() {
+const holds = (things: number) => (things === 0 ? 'Empty' : count(things, 'thing'));
+
+export default async function PlacesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { supabase, profile, customer } = await requireSignedIn('/places');
   if (!customer) return null;
   const [places, on, plan] = await Promise.all([
@@ -22,6 +33,9 @@ export default async function PlacesPage() {
     getHomePlan(supabase, profile.id),
   ]);
   const whole = ownPlacesIn(places, null);
+  const main = mainPlaces(places);
+  const nested = places.length > main.length;
+  const asList = nested && (await searchParams).view === 'list';
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -60,21 +74,58 @@ export default async function PlacesPage() {
           </Link>
         </p>
       )}
-      {whole.length > 0 && (
+      {nested && (
+        <nav aria-label="View" className="mt-6 flex gap-2">
+          {[
+            { label: 'Overview', href: '/places', on: !asList },
+            { label: 'Full list', href: '/places?view=list', on: asList },
+          ].map((v) => (
+            <Link
+              key={v.href}
+              href={v.href}
+              aria-current={v.on ? 'page' : undefined}
+              className={`flex min-h-11 items-center rounded-full border px-4 font-semibold ${v.on ? 'border-ink bg-ink text-white' : 'border-line-strong bg-white'}`}
+            >
+              {v.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {asList && <PlaceTree places={places} />}
+      {whole.length > 0 && !asList && (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {whole.map((p) => {
-            const things = thingsInside(places, p.id);
+            // Its floors and areas, each under what it is in.
+            const inside = mainPlaces(withInside(places, p.id)).slice(1);
             return (
-              <li key={p.id}>
-                <Link
-                  href={`/places/${p.id}`}
-                  className="block rounded-xl border border-line bg-white p-4 hover:border-ink"
-                >
+              <li key={p.id} className="rounded-xl border border-line bg-white p-4">
+                <Link href={`/places/${p.id}`} className="block hover:underline">
                   <span className="font-display text-xl font-bold">{p.name}</span>
                   <span className="block text-sm text-muted">
-                    {things === 0 ? 'Empty' : `${things} ${things === 1 ? 'thing' : 'things'}`}
+                    {holds(thingsInside(places, p.id))}
                   </span>
                 </Link>
+                {inside.length > 0 && (
+                  <ul className="mt-2 border-t border-line pt-1">
+                    {inside.map(({ place, depth }) => (
+                      <li
+                        key={place.id}
+                        className="flex flex-wrap items-center gap-x-3"
+                        style={{ paddingLeft: `${depth - 1}rem` }}
+                      >
+                        <Link
+                          href={`/places/${place.id}`}
+                          className="flex min-h-11 items-center font-semibold underline"
+                        >
+                          {place.name}
+                        </Link>
+                        <span className="text-sm text-muted">
+                          {PLACE_KIND[place.kind]} · {holds(thingsInside(places, place.id))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             );
           })}
@@ -102,7 +153,7 @@ function Offer({ plan }: { plan: HomePlan }) {
       ? 'Your free list is full'
       : canAddRoom(plan)
         ? 'Organize your whole home'
-        : 'Ready for another room?';
+        : 'Ready for another area?';
   return (
     <section
       aria-labelledby="offer"
@@ -114,7 +165,7 @@ function Offer({ plan }: { plan: HomePlan }) {
         </h2>
         <p className="mt-1">Free plan: {usedLine(plan)}.</p>
         <p className="mt-1">
-          Unlimited has as many rooms and things as you like, for {formatCents(plan.price_cents)} a
+          Unlimited has as many areas and things as you like, for {formatCents(plan.price_cents)} a
           month. Cancel any time.
         </p>
       </div>

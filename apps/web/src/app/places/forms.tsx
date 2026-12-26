@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { nextName, PLACE_IDEAS, PLACE_KIND, type MapKind, type OwnPlace } from '@storage/core';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
-import { addPlace, makeLabels, movePlace, removePlace, renamePlace } from './actions';
+import { addPlace, makeLabels, moveFloor, movePlace, removePlace, renamePlace } from './actions';
 
 /** A whole new place, such as "Home". */
 export function NewPlaceForm() {
@@ -26,7 +26,7 @@ export function NewPlaceForm() {
   );
 }
 
-/** A room, shelf or bin in a place. The next free name is filled in. */
+/** An area, shelf or bin in a place. The next free name is filled in. */
 export function AddInsideForm({
   parentId,
   kinds,
@@ -37,7 +37,7 @@ export function AddInsideForm({
   places: OwnPlace[];
 }) {
   const [chosen, setKind] = useState(kinds[0]!);
-  // Adding the last free room takes "Room" off the list.
+  // Adding the last free room takes "Area" off the list.
   const kind = kinds.includes(chosen) ? chosen : kinds[0]!;
   const [typed, setTyped] = useState<string>();
   return (
@@ -89,6 +89,20 @@ export function RenameForm({ id, name }: { id: string; name: string }) {
         autoComplete="off"
         required
       />
+    </ActionForm>
+  );
+}
+
+/** One floor up or down. */
+export function FloorForm({ id, up }: { id: string; up: boolean }) {
+  return (
+    <ActionForm
+      action={moveFloor}
+      submit={up ? 'Move it up a floor' : 'Move it down a floor'}
+      buttonClass={plain}
+    >
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="up" value={up ? 'yes' : 'no'} />
     </ActionForm>
   );
 }

@@ -1,8 +1,8 @@
 // A screen one step in: a way back and a title, which slide away while scrolling, and what is under it.
 import { touch } from '@storage/ui';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, Text } from 'react-native';
+import type { ComponentRef, ReactNode, Ref } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, Text, type ScrollView } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { Button, Outcome } from '@/components/primitives';
 import { SlidingPage } from '@/components/slide-away';
@@ -18,6 +18,7 @@ export function BackScreen({
   loading,
   problem,
   onReload,
+  ref,
   children,
 }: {
   title: string;
@@ -29,12 +30,15 @@ export function BackScreen({
   /** Why there is nothing to show. */
   problem?: string;
   onReload?: () => Promise<void>;
+  /** To scroll it from outside. */
+  ref?: Ref<ComponentRef<typeof ScrollView>>;
   children?: ReactNode;
 }) {
   const colors = useColors();
   const styles = useStyles();
   return (
     <SlidingPage
+      ref={ref}
       above={4}
       contentStyle={{ gap: 12 }}
       refreshControl={(top) =>

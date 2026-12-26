@@ -25,6 +25,8 @@ const pickupSchema = z.object({
   id: z.uuid(),
   created_at: z.string(),
   pickup_date: z.string(),
+  /** Set for a drop-off. */
+  window_id: z.uuid().nullable(),
   address: z.string(),
   status: z.enum(['booked', 'collected', 'cancelled']),
   signed_off_at: z.string().nullable(),
@@ -149,7 +151,9 @@ export async function listCustomerHistory(
     everyRow((from, to) =>
       db
         .from('pickups')
-        .select('id, created_at, pickup_date, address, status, signed_off_at, collected_count')
+        .select(
+          'id, created_at, pickup_date, window_id, address, status, signed_off_at, collected_count',
+        )
         .eq('customer_id', mine)
         .order('id')
         .range(from, to),

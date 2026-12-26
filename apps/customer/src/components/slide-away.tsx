@@ -9,11 +9,14 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
+  type RefAttributes,
 } from 'react';
 import {
   AccessibilityInfo,
   Platform,
+  type ScrollView,
   View,
   type ColorValue,
   type LayoutChangeEvent,
@@ -128,7 +131,8 @@ export function SlidingPage({
   children,
   ...props
 }: Omit<
-  ScrollViewProps,
+  // `ref` goes to the ScrollView with the rest.
+  ScrollViewProps & RefAttributes<ComponentRef<typeof ScrollView>>,
   'style' | 'contentContainerStyle' | 'onScroll' | 'onLayout' | 'refreshControl'
 > & {
   header: ReactNode;

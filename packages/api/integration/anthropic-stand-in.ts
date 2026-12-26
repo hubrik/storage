@@ -26,7 +26,9 @@ export class AnthropicStandIn {
         for await (const c of req) chunks.push(c as Buffer);
         const asked = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Asked;
         this.asked.push(asked);
-        res.writeHead(200, { 'content-type': 'application/json' });
+        // An idle connection is closed by Node after about 6 seconds. A question sent on it at that
+        // moment fails, so each answer closes its own.
+        res.writeHead(200, { 'content-type': 'application/json', connection: 'close' });
         res.end(
           JSON.stringify({
             id: 'msg_standin',

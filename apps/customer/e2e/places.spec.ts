@@ -91,12 +91,12 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Garage/, 'Garage');
 
-  await button(page, 'Add a room').click();
-  await page.getByLabel('Name of the room').fill('Back room');
-  await button(page, 'Add the room').click();
+  await button(page, 'Add an area').click();
+  await page.getByLabel('Name of the area').fill('Back room');
+  await button(page, 'Add the area').click();
   await expect(page.getByText('Back room is added.')).toBeVisible();
-  await expect(page.getByText('The free plan has 1 room.')).toBeVisible();
-  await expect(button(page, 'Add a room')).toHaveCount(0);
+  await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
+  await expect(button(page, 'Add an area')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
   await expect(heading(page, 'Back room')).toBeVisible();
   await button(page, 'Add a shelf').click();
@@ -201,11 +201,32 @@ test('someone lists what is in their garage, and everything gets a label', async
   await page.getByLabel('Search my stuff').fill('ladder');
   await expect(button(page, /Ladder/)).toBeVisible();
 
+  // Everything at once, each under what it is in. The choice is kept.
+  await page.goto('/places');
+  await button(page, 'Full list').click();
+  await expect(button(page, /^(Place|Area|Shelf|Bin) .*(Empty|things)$/)).toHaveText([
+    /^PlaceGarage3 things$/,
+    /^AreaBack room3 things$/,
+    /^ShelfShelf 1Empty$/,
+    /^BinBin 3Empty$/,
+    /^Bin · 24 × 18 × 12 inBin 13 things$/,
+    /^BinBin 2Needs a labelEmpty$/,
+  ]);
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await page.reload();
+  await button(page, /Bin 3/).click();
+  await expect(heading(page, 'Bin 3')).toBeVisible();
+  await page.goto('/places');
+  await button(page, 'Overview').click();
+  await expect(button(page, /Bin 3/)).toHaveCount(0);
+  await expect(button(page, /^Back room/)).toContainText('Area · 3 things');
+
   // The map shows the room, and a full bin cannot be removed.
   await page.goto('/places');
   await goTo(page, /^Garage/, 'Garage');
-  await expect(page.getByText('The free plan has 1 room.')).toBeVisible();
-  await expect(button(page, 'Add a room')).toHaveCount(0);
+  await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
+  await expect(button(page, 'Add an area')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
   await button(page, 'Map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();

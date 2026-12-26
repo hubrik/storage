@@ -120,12 +120,12 @@ test('what is in a bin at home goes on the pickup list, and is booked', async ({
 
   // At home, only the stove is left. Cancelling brings the skis back, still on the list.
   await page.goto('/places');
-  await button(page, /^Garage/).click();
+  // The first page lists the areas too, so there is no stop at the garage.
   await button(page, /^Back room/).click();
   await button(page, /^Bin 1/).click();
   await expect(text(page, 'In it (1)')).toBeVisible();
   await expect(text(page, /1 thing from here is booked for a pickup/)).toBeVisible();
-  await page.goto('/pickup');
+  await page.goto('/book-pickup');
   await button(page, 'Cancel this pickup').click();
   await button(page, 'Yes, cancel it').click();
   await expect(heading(page, 'Book a pickup')).toBeVisible();

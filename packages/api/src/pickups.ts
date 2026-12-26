@@ -1,4 +1,4 @@
-import { formatCents } from '@storage/core';
+import { dayName, formatCents, OFFICE_TZ, windowLabel } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 
@@ -79,6 +79,24 @@ export async function bookPickup(db: StorageClient, input: BookPickupInput) {
   return data;
 }
 
+export const bookDropOffSchema = bookPickupSchema
+  .omit({ siteId: true, date: true, address: true })
+  .extend({ windowId: z.uuid('Pick a time') });
+
+/** The customer brings their things to us, at one of the open times. Free. */
+export async function bookDropOff(db: StorageClient, input: z.input<typeof bookDropOffSchema>) {
+  const p = bookDropOffSchema.parse(input);
+  const { data, error } = await db.rpc('book_drop_off', {
+    p_pickup_id: p.pickupId,
+    p_window_id: p.windowId,
+    p_items: p.things,
+    p_notes: p.notes ?? '',
+    p_owner_id: p.ownerId,
+  });
+  if (error) fail(error);
+  return data;
+}
+
 export async function cancelPickup(db: StorageClient, pickupId: string) {
   const { error } = await db.rpc('cancel_pickup', { p_pickup_id: pickupId });
   if (error) fail(error);
@@ -109,6 +127,15 @@ export const pickupSchema = z.object({
   collected_count: z.number().int().nullable(),
   // Missing in a list a phone kept from before.
   price_cents: z.number().int().default(0),
+  /** Set for a drop-off: when the customer comes to us. The address is ours then. */
+  window: z
+    .object({
+      starts_at: z.string(),
+      ends_at: z.string(),
+      /** Null for customers, who find their sites with `listSites`. */
+      site: z.object({ timezone: z.string().nullable() }).nullish(),
+    })
+    .nullish(),
   customer: z.object({ full_name: z.string().nullable(), phone: z.string().nullable() }).nullable(),
   driver: z.object({ full_name: z.string().nullable() }).nullable().optional(),
   pickup_items: z.array(
@@ -121,8 +148,17 @@ export const pickupSchema = z.object({
 });
 export type Pickup = z.infer<typeof pickupSchema>;
 
+/** The day we come, or the day and time a customer comes to us. */
+export const pickupWhen = (
+  pickup: Pick<Pickup, 'pickup_date' | 'window'>,
+  timeZone: string = OFFICE_TZ,
+): string =>
+  pickup.window
+    ? windowLabel(pickup.window, pickup.window.site?.timezone ?? timeZone)
+    : dayName(pickup.pickup_date);
+
 const PICKUP_SELECT =
-  'id, site_id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, price_cents, customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(load:pickup_loads(bin_name), item:items(id, title, brand, model, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
+  'id, site_id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, price_cents, window:collection_windows(starts_at, ends_at, site:locations(timezone)), customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(load:pickup_loads(bin_name), item:items(id, title, brand, model, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
 const ADMIN_PICKUP_SELECT = `${PICKUP_SELECT}, driver:profiles!pickups_driver_id_fkey(full_name)`;
 
 /** The customer's booked pickup, if any. */
@@ -146,6 +182,7 @@ export async function getLastPickupAddress(
     .from('pickups')
     .select('address')
     .eq('customer_id', userId)
+    .is('window_id', null)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -174,6 +211,26 @@ export async function getCollectionSlots(
   const { data, error } = await db.rpc('collection_slots', { p_item_id: itemId });
   if (error) fail(error);
   return z.array(slotSchema).parse(data);
+}
+
+/** When customers can come to a site, to bring things or to collect them. */
+export async function getVisitTimes(db: StorageClient, siteId: string): Promise<CollectionSlot[]> {
+  const { data, error } = await db.rpc('visit_times', { p_site_id: siteId });
+  if (error) fail(error);
+  return z.array(slotSchema).parse(data);
+}
+
+const toRetrieveSchema = z.object({ item_id: z.uuid(), site_id: z.uuid() });
+export type ToRetrieve = z.infer<typeof toRetrieveSchema>;
+
+/** The things someone can still pick a time to collect, and the site each is at. */
+export async function getThingsToRetrieve(
+  db: StorageClient,
+  ownerId?: string,
+): Promise<ToRetrieve[]> {
+  const { data, error } = await db.rpc('things_to_retrieve', { p_owner_id: ownerId });
+  if (error) fail(error);
+  return z.array(toRetrieveSchema).parse(data);
 }
 
 export async function bookCollection(
@@ -214,7 +271,7 @@ export async function keepStored(db: StorageClient, itemId: string) {
 export const bookingSchema = z.object({
   id: z.uuid(),
   status: z.enum(['booked', 'completed', 'cancelled']),
-  window: z.object({ starts_at: z.string(), ends_at: z.string() }),
+  window: z.object({ site_id: z.uuid(), starts_at: z.string(), ends_at: z.string() }),
   items: z.array(z.object({ item_id: z.uuid() })),
 });
 export type CollectionBooking = z.infer<typeof bookingSchema>;
@@ -224,7 +281,7 @@ export async function getMyBookings(db: StorageClient): Promise<CollectionBookin
   const { data, error } = await db
     .from('collection_bookings')
     .select(
-      'id, status, window:collection_windows(starts_at, ends_at), items:collection_booking_items(item_id)',
+      'id, status, window:collection_windows(site_id, starts_at, ends_at), items:collection_booking_items(item_id)',
     )
     .eq('status', 'booked');
   if (error) fail(error);
