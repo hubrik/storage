@@ -16,7 +16,6 @@ import {
   keepStored,
   listCategories,
   moveCollection,
-  photosLabel,
   photoUrls,
   placeName,
   sellerShare,
@@ -49,15 +48,7 @@ import {
 import { radii, touch, type Colors } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { CategoryField } from '@/components/category-field';
@@ -398,25 +389,7 @@ export default function ItemScreen() {
         automaticallyAdjustKeyboardInsets
       >
         <View style={styles.header}>
-          <View style={[styles.thumb, { backgroundColor: p.bg }]}>
-            {main && urls[smallest(main)] ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={photosLabel(itemName(item), pictures.length)}
-                onPress={() => setLooking(0)}
-                style={StyleSheet.absoluteFill}
-              >
-                <ThingPhoto
-                  photo={{ url: urls[smallest(main)]!, path: smallest(main) }}
-                  icon={40}
-                  color={p.fg}
-                />
-              </Pressable>
-            ) : (
-              <ThingPhoto icon={40} color={p.fg} />
-            )}
-          </View>
-          <View style={{ flex: 1 }}>
+          <View style={styles.heading}>
             <Text accessibilityRole="header" style={styles.h2}>
               {name}
             </Text>
@@ -1136,15 +1109,9 @@ const useStyles = themedStyles((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.white,
   },
-  header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  thumb: {
-    width: 72,
-    height: 72,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
+  header: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
+  // Puts the first line of the name level with the close button.
+  heading: { flex: 1, paddingTop: (touch.min - 26) / 2 },
   h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 26, color: colors.ink },
   small: { marginTop: 4, fontFamily: type.body, fontSize: 13, color: colors.muted },
   status: { marginTop: 2, fontFamily: type.semibold, fontSize: 13 },

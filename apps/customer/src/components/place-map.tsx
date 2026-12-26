@@ -16,10 +16,13 @@ const DOOR = 36;
 export function PlaceMap({
   map,
   room,
+  highlight,
   onOpen,
 }: {
   map: SiteMapPlace[];
   room: SiteMapPlace;
+  /** The one to point out. */
+  highlight?: string;
   onOpen: (placeId: string) => void;
 }) {
   const colors = useColors();
@@ -39,7 +42,14 @@ export function PlaceMap({
       <View accessibilityLabel={`Map of ${room.name}`} role="group" style={styles.sheet}>
         <View style={{ width, height }}>
           {placed.map((p) => (
-            <Piece key={p.place.id} map={map} at={p} scale={scale} onOpen={onOpen} />
+            <Piece
+              key={p.place.id}
+              map={map}
+              at={p}
+              scale={scale}
+              highlighted={p.place.id === highlight}
+              onOpen={onOpen}
+            />
           ))}
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <Svg width={width} height={height} aria-hidden>
@@ -93,11 +103,13 @@ function Piece({
   map,
   at,
   scale,
+  highlighted,
   onOpen,
 }: {
   map: SiteMapPlace[];
   at: PlacedPlace<SiteMapPlace>;
   scale: number;
+  highlighted: boolean;
   onOpen: (placeId: string) => void;
 }) {
   const styles = useStyles();
@@ -113,11 +125,13 @@ function Piece({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected: highlighted }}
       onPress={() => onOpen(place.id)}
       style={[
         styles.piece,
         place.kind === 'shelf' && styles.shelf,
         place.kind === 'locker' && styles.room,
+        highlighted && styles.highlighted,
         {
           left: PAD + at.x * scale,
           top: PAD + at.y * scale,
@@ -126,11 +140,19 @@ function Piece({
         },
       ]}
     >
-      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.name}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[styles.name, highlighted && styles.onHighlight]}
+      >
         {place.name}
       </Text>
       {detail && tall > 36 && (
-        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.bins}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.bins, highlighted && styles.onHighlight]}
+        >
           {detail}
         </Text>
       )}
@@ -158,6 +180,8 @@ const useStyles = themedStyles((colors) => ({
   },
   shelf: { borderColor: colors.ink, backgroundColor: colors.paper },
   room: { borderWidth: 2, borderRadius: 0, borderColor: colors.ink, backgroundColor: colors.white },
+  highlighted: { zIndex: 1, borderColor: colors.saleOrange, backgroundColor: colors.saleOrange },
+  onHighlight: { color: colors.paper },
   name: { fontFamily: type.semibold, fontSize: 13, lineHeight: 16, color: colors.ink },
   bins: { fontFamily: type.body, fontSize: 12, lineHeight: 15, color: colors.muted },
 }));

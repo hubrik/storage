@@ -11,6 +11,7 @@ import {
   canAddRoom,
   choicesForPlace,
   count,
+  onMap,
   ownPlacesIn,
   PLACE_KIND,
   placeLine,
@@ -58,6 +59,8 @@ export default function PlaceScreen() {
   const kind = labelKind(place.kind);
   const needsLabel = placeNeedsLabel(place);
   const above = placeLine(places, place.parent_id);
+  const spot = onMap(places, place.id);
+  const holds = placeDetail(places, place);
 
   // Only shown as what the free plan has: the app may not sell more, or say where to buy it.
   const noRoom = CAN_ADD[place.kind].includes('locker') && !!plan && !canAddRoom(plan);
@@ -93,7 +96,19 @@ export default function PlaceScreen() {
   return (
     <BackScreen
       title={place.name}
-      detail={[above && `In ${above}`, placeDetail(places, place)].filter(Boolean).join(' · ')}
+      where={
+        spot
+          ? {
+              text: `In ${above}`,
+              onPress: () =>
+                router.push({
+                  pathname: '/places/map',
+                  params: { id: spot.room.id, place: place.id },
+                }),
+            }
+          : undefined
+      }
+      detail={spot || !above ? holds : `In ${above} · ${holds}`}
       onReload={own.reload}
     >
       {result && <Outcome text={result.text} ok={result.ok} />}

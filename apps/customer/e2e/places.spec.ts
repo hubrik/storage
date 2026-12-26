@@ -166,4 +166,21 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Shelf 1/, 'Shelf 1');
+
+  // Where a shelf is opens the map with it pointed out, and a tap on it goes back to its page.
+  await button(page, /^In Back room, Garage/).click();
+  await expect(page.getByText(/^Shelf 1 is highlighted\./)).toBeVisible();
+  const lit = button(page, /^Shelf 1/);
+  const orange = 'rgb(154, 74, 18)';
+  await expect(lit).toHaveCSS('background-color', orange);
+  expect(await axe(page)).toEqual([]);
+  await lit.click();
+  await expect(heading(page, 'Shelf 1')).toHaveCount(1);
+  // A bin on a shelf: the map shows the shelf.
+  await goTo(page, /^Bin 3/, 'Bin 3');
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, /^In Shelf 1, Back room, Garage/).click();
+  await expect(page.getByText(/^Bin 3 is on Shelf 1, which is highlighted\./)).toBeVisible();
+  await expect(lit).toHaveCSS('background-color', orange);
 });

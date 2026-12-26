@@ -85,6 +85,22 @@ export const placeLine = (places: readonly OwnPlace[], id: string | null): strin
     .map((p) => p.name)
     .join(', ');
 
+/**
+ * Where a place is on a map: the nearest room, floor or whole place around it, and what is drawn
+ * there. For a bin on a shelf that is the shelf. Null when nothing around it can be drawn, and for a
+ * floor, which has a map of its own.
+ */
+export function onMap<P extends OwnPlace>(
+  places: readonly P[],
+  id: string,
+): { room: P; drawn: P } | null {
+  const place = places.find((p) => p.id === id);
+  const around = places.find((p) => p.id === place?.parent_id);
+  if (!place || !around) return null;
+  if (!['site', 'floor', 'locker'].includes(around.kind)) return onMap(places, around.id);
+  return place.kind === 'floor' ? null : { room: around, drawn: place };
+}
+
 export type PlaceChoice<P extends OwnPlace = OwnPlace> = {
   place: P;
   depth: number;

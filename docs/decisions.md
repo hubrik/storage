@@ -620,6 +620,7 @@ Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens al
 - **Links to private photos are made when someone looks,** not for the whole list at once. Until then the small copy from the list shows.
 - **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
 - **Choosing the main photo in the app** is now a button under the photo, since a tap opens it.
+- **The item screen has no small photo beside the name** (Rik, Dec 26 2026): the photos are right under it. The close button stays level with the first line of the name, however long the name is.
 
 ## Home page and one menu on the website (December 2026)
 
