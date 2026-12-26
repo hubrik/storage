@@ -1,5 +1,11 @@
 'use server';
-import { moveItem, parseLabelCode, putBackItem, updateItemDetails } from '@storage/api';
+import {
+  moveItem,
+  parseLabelCode,
+  putBackItem,
+  setItemCategory,
+  updateItemDetails,
+} from '@storage/api';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
@@ -11,19 +17,26 @@ const detailsSchema = z.object({
   title: z.string().trim().max(120),
   description: z.string().trim().max(4000),
   size_category: z.enum(['small', 'medium', 'large', 'oversized', '']),
+  category: z.string().max(60),
+  kind: z.string().max(60).default(''),
+  // What they were, so that saving something else does not count as choosing them.
+  was_category: z.string(),
+  was_kind: z.string(),
 });
 
 export async function saveItemDetails(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const { supabase } = await requireTeam();
   const parsed = detailsSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { ok: false, message: 'Check the fields and try again.' };
-  const { id, title, description, size_category } = parsed.data;
+  const { id, title, description, size_category, category, kind } = parsed.data;
   try {
     await updateItemDetails(supabase, id, {
       title: title || null,
       description: description || null,
       size_category: size_category || null,
     });
+    if (category !== parsed.data.was_category || kind !== parsed.data.was_kind)
+      await setItemCategory(supabase, id, category || null, kind || null);
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }

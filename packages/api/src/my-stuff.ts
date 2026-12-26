@@ -1,5 +1,6 @@
 // How a customer's things are described to them, the same in the app and on the website.
 import {
+  ALL_STUFF,
   CUSTOMER_STATUS_LABELS,
   customerGroup,
   formatCents,
@@ -14,13 +15,14 @@ import {
   type StuffPlace,
 } from '@storage/core';
 import type { MyItem } from './customer';
-import type { Category } from './to-list';
+import { categoryName, type Category } from './categories';
 
 /** Name shown for an item; staff may not have named it yet. */
 export const itemName = (item: Pick<MyItem, 'title'>) => item.title?.trim() || 'Unnamed item';
 
 /** Where the small copy of a photo is, or the photo itself until there is one. */
-export const smallest = (photo: MyItem['photos'][number]) => photo.thumb_path ?? photo.storage_path;
+export const smallest = (photo: Pick<MyItem['photos'][number], 'thumb_path' | 'storage_path'>) =>
+  photo.thumb_path ?? photo.storage_path;
 
 /** The picture for a thing in a list. */
 export function listPhoto(item: MyItem): string | undefined {
@@ -74,6 +76,7 @@ export const factsOf = (item: MyItem): StuffFacts => ({
   name: item.title,
   status: item.status,
   category: item.category,
+  kind: item.kind,
   size: item.size_category,
   place: item.location,
   own: item.in_own_place,
@@ -88,7 +91,7 @@ export const wordsOf = (item: MyItem, categories: Category[]): (string | null | 
   item.brand,
   item.model,
   item.description,
-  categories.find((c) => c.slug === item.category)?.name,
+  categoryName(categories, item.category, item.kind),
   placeName(item),
   describeItem(item).label,
 ];
@@ -143,6 +146,8 @@ const SIZES = (Object.keys(SIZE_LABELS) as SizeCategory[]).map((key) => ({
 
 export const stuffChoices = (
   categories: Category[],
+  /** The kinds of a category only show while that one is on. */
+  { kinds }: Pick<StuffFilters, 'kinds'> = ALL_STUFF,
 ): { part: StuffPart; title: string; choices: StuffChoice[] }[] => [
   { part: 'needs', title: 'Worth a look', choices: NEEDS },
   {
@@ -153,13 +158,84 @@ export const stuffChoices = (
       { key: '', label: 'No category yet' },
     ],
   },
+  {
+    part: 'types',
+    title: 'Kind',
+    choices: categories
+      .filter((c) => kinds.includes(c.slug))
+      .flatMap((c) => c.kinds.map((k) => ({ key: k.slug, label: k.name }))),
+  },
   { part: 'places', title: 'Where it is', choices: PLACES },
   { part: 'sizes', title: 'Size', choices: SIZES },
 ];
 
 /** Puts a choice on, or takes it off. */
-export function toggleStuff(f: StuffFilters, part: StuffPart, key: string): StuffFilters {
+export function toggleStuff(
+  f: StuffFilters,
+  part: StuffPart,
+  key: string,
+  categories: Pick<Category, 'slug' | 'kinds'>[],
+): StuffFilters {
   const on: string[] = f[part];
   const next = on.includes(key) ? on.filter((k) => k !== key) : [...on, key];
-  return { ...f, [part]: next };
+  if (part !== 'kinds') return { ...f, [part]: next };
+  // Kinds go with their category: none may be on that is no longer shown.
+  const shown = categories.filter((c) => next.includes(c.slug)).flatMap((c) => c.kinds);
+  return { ...f, kinds: next, types: f.types.filter((t) => shown.some((k) => k.slug === t)) };
+}
+
+/** Things under a heading. Without a title they follow straight on from the one above. */
+export type StuffShelf<T> = {
+  key: string;
+  /** The category, on its first shelf. */
+  category?: string;
+  /** How many things the whole category has. */
+  count: number;
+  kind?: string;
+  things: T[];
+};
+/** With fewer things than this, headings for the kinds take more room than they are worth. */
+const KINDS_FROM = 6;
+
+/** Things sorted by category, under a heading for each category and kind, in the order given. */
+export function shelveStuff<T extends Pick<StuffFacts, 'category' | 'kind'>>(
+  things: T[],
+  categories: Category[],
+): StuffShelf<T>[] {
+  const known = new Set(categories.map((c) => c.slug));
+  const loose = things.filter((t) => !t.category || !known.has(t.category));
+  const shelves = categories.flatMap((c): StuffShelf<T>[] => {
+    const all = things.filter((t) => t.category === c.slug);
+    if (all.length === 0) return [];
+    const parts = [...c.kinds, { slug: null, name: 'Other' }].flatMap((k) => {
+      const some = all.filter((t) => t.kind === k.slug);
+      return some.length > 0 ? [{ slug: k.slug, name: k.name, things: some }] : [];
+    });
+    const split = all.length >= KINDS_FROM && parts.length > 1;
+    if (!split)
+      return [
+        {
+          key: c.slug,
+          category: c.name,
+          count: all.length,
+          things: parts.flatMap((p) => p.things),
+        },
+      ];
+    return parts.map((p, i) => ({
+      key: `${c.slug} ${p.slug ?? ''}`,
+      category: i === 0 ? c.name : undefined,
+      count: all.length,
+      kind: p.name,
+      things: p.things,
+    }));
+  });
+  if (loose.length > 0)
+    shelves.push({
+      key: '',
+      // With nothing sorted yet, a heading would say nothing.
+      category: shelves.length > 0 ? 'No category yet' : undefined,
+      count: loose.length,
+      things: loose,
+    });
+  return shelves;
 }

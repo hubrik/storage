@@ -107,6 +107,7 @@ export function usePhotoList(stop: Stop | undefined, only?: string) {
           model: t.model ?? undefined,
           maybe: { brand: t.maybe_brand ?? undefined, model: t.maybe_model ?? undefined },
           estimate: t.estimate ?? undefined,
+          sorted: t.sorted ?? undefined,
         });
       }
       if (!current()) return;

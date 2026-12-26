@@ -519,6 +519,22 @@ Accepted for the pilot, not changed:
 - **The total on Your stuff adds up what is still theirs:** the owner's own price where there is one, else the estimate. Sold and returned things are left out, and it says how many have no price yet.
 - **It uses the switch for lists from photos** (`settings.pickup_photo_lists`). The draft privacy policy says that names are sent.
 
+## Sorting things with AI (December 2026)
+
+Rik, Dec 26 2026, approved step 1 of the plan: everything gets a category by itself. Changing many things at once, and filling in brand, colour and condition in bulk, are not built.
+
+- **A second level called Kind, and a category Papers and keepsakes** (Rik, Dec 26 2026). A kind belongs to one category (`category_kinds`) and is optional. The shop still filters by category only.
+- **A new thing gets its category from the look at its photo** that already names it (`list-pickup-photo`), so it costs no extra question.
+- **The rest wait in a line** (`private.sort_queue`): typed by hand, renamed, or added before this. `sort-things` sorts them from their names in batches, then looks at the photo of the ones it was not sure of. It never sends the owner, but it does send how the same owner filed a few similar things, so their habits count. A failure is tried six times, further apart each time.
+- **What it cannot place goes on Check these,** with its two best guesses as buttons. The owner has it in the app and on the website, and staff have it for stored things under Inventory. Nothing is filed on a guess.
+- **A person's choice is never changed by the AI.** `items.category_by` says who chose. Changing the category by hand makes it a person's.
+- **A sorting can be taken back** from the same page. That clears only what the AI sorted and nobody changed since. Only the owner, or someone who manages all their things, can.
+- **Photos of a door or a closed bin are never sent by the automatic sorting.** They say where a thing is and not what it is, so a thing with only such a photo and an unclear name goes to Check these.
+- **It uses the switch for lists from photos** (`settings.pickup_photo_lists`). Asking for a sorting is limited to ten times a day, except for customers whose AI limit an admin lifted.
+- **Things at home are sorted too,** and stay out of the team's sight, as in all own places.
+
+Not confirmed by Rik: Your stuff is grouped by category unless the customer picks another order, with kinds as smaller headings once a category has six things; sports shoes go with their sport; papers and keepsakes never show as "Stored over 6 months", because keeping them is the point.
+
 ## Access by site and the second sign-in step (December 2026)
 
 Step 1 of the plan for customer-run locations. Until now everyone on the team could see and change everything.

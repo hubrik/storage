@@ -155,6 +155,8 @@ export type StuffFilters = {
   group: 'all' | CustomerGroup;
   /** Category slugs; '' is "no category yet". */
   kinds: string[];
+  /** Slugs of the kinds within those categories, such as Climbing. */
+  types: string[];
   places: StuffPlace[];
   sizes: SizeCategory[];
   needs: StuffNeed[];
@@ -162,6 +164,7 @@ export type StuffFilters = {
 export const ALL_STUFF: StuffFilters = {
   group: 'all',
   kinds: [],
+  types: [],
   places: [],
   sizes: [],
   needs: [],
@@ -173,6 +176,8 @@ export type StuffFacts = {
   name: string | null;
   status: ItemStatus;
   category: string | null;
+  /** What sort of thing it is within its category. */
+  kind: string | null;
   size: SizeCategory | null;
   place: { name: string; kind: string } | null;
   /** In a place of their own, not with us. */
@@ -185,6 +190,8 @@ export type StuffFacts = {
 };
 
 const LONG_STORED_MONTHS = 6;
+/** Photos, letters and documents: we never nudge anyone to part with those. */
+const KEEPSAKES = 'papers';
 
 export function needsOf(t: StuffFacts, now: Date): StuffNeed[] {
   const needs: StuffNeed[] = [];
@@ -192,7 +199,8 @@ export function needsOf(t: StuffFacts, now: Date): StuffNeed[] {
   if (open && (!t.name?.trim() || !t.category || !t.hasPhoto)) needs.push('details');
   const then = new Date(now);
   then.setMonth(then.getMonth() - LONG_STORED_MONTHS);
-  if (t.status === 'stored' && Date.parse(t.since) <= then.getTime()) needs.push('long_stored');
+  if (t.status === 'stored' && t.category !== KEEPSAKES && Date.parse(t.since) <= then.getTime())
+    needs.push('long_stored');
   return needs;
 }
 
@@ -205,11 +213,11 @@ const placeOf = (t: StuffFacts): StuffPlace | null => {
 
 /** One part of the filters: which of its choices a thing fits, and which are on. */
 type Part = Exclude<keyof StuffFilters, 'group'>;
-const PARTS: Part[] = ['kinds', 'places', 'sizes', 'needs'];
+const PARTS: Part[] = ['kinds', 'types', 'places', 'sizes', 'needs'];
 function fitsOf(t: StuffFacts, part: Part, now: Date): string[] {
   if (part === 'kinds') return [t.category ?? ''];
   if (part === 'needs') return needsOf(t, now);
-  const one = part === 'places' ? placeOf(t) : t.size;
+  const one = part === 'types' ? t.kind : part === 'places' ? placeOf(t) : t.size;
   return one ? [one] : [];
 }
 
@@ -229,7 +237,15 @@ export type StuffCounts = Record<keyof StuffFilters, Record<string, number>> & {
 
 /** How many things each choice has, with the other parts of the filters as they are. */
 export function countStuff(things: StuffFacts[], f: StuffFilters, now = new Date()): StuffCounts {
-  const counts: StuffCounts = { all: 0, group: {}, kinds: {}, places: {}, sizes: {}, needs: {} };
+  const counts: StuffCounts = {
+    all: 0,
+    group: {},
+    kinds: {},
+    types: {},
+    places: {},
+    sizes: {},
+    needs: {},
+  };
   const add = (part: keyof StuffFilters, key: string) =>
     (counts[part][key] = (counts[part][key] ?? 0) + 1);
   for (const t of things) {
@@ -273,6 +289,7 @@ export function totalWorth(things: Pick<StuffFacts, 'status' | 'worth'>[]): {
 // Order
 // ---------------------------------------------------------------------------
 export const STUFF_SORTS = [
+  { key: 'category', label: 'By category' },
   { key: 'newest', label: 'Newest first' },
   { key: 'oldest', label: 'Longest stored' },
   { key: 'name', label: 'Name, A to Z' },
@@ -291,6 +308,8 @@ const text = (a: string | null | undefined, b: string | null | undefined) =>
 export function sortStuff<T extends StuffFacts>(things: T[], sort: StuffSort): T[] {
   const newest = (a: T, b: T) => b.since.localeCompare(a.since) || a.id.localeCompare(b.id);
   const order: Record<StuffSort, (a: T, b: T) => number> = {
+    category: (a, b) =>
+      text(a.category, b.category) || text(a.kind, b.kind) || text(a.name?.trim(), b.name?.trim()),
     newest,
     oldest: (a, b) => -newest(a, b),
     name: (a, b) => text(a.name?.trim(), b.name?.trim()),

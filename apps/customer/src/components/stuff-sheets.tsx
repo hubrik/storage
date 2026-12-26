@@ -48,7 +48,7 @@ export function StuffFilterSheet({
             </Text>
             <CloseButton onPress={onClose} />
           </View>
-          {stuffChoices(categories).map(({ part, title, choices }) => {
+          {stuffChoices(categories, draft).map(({ part, title, choices }) => {
             const shown = choices.filter(
               (c) => counts[part][c.key] || (draft[part] as string[]).includes(c.key),
             );
@@ -63,7 +63,7 @@ export function StuffFilterSheet({
                     on={(draft[part] as string[]).includes(c.key)}
                     onPress={() => {
                       tapped();
-                      setDraft((d) => toggleStuff(d, part, c.key));
+                      setDraft((d) => toggleStuff(d, part, c.key, categories));
                     }}
                   />
                 ))}

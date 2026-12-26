@@ -553,5 +553,6 @@
     "suggest-details": { "verify_jwt": false },
     "list-pickup-photo": { "verify_jwt": false },
     "estimate-values": { "verify_jwt": false },
+    "sort-things": { "verify_jwt": false },
   },
 }

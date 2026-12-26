@@ -37,6 +37,7 @@ const placedSchema = z.object({
 const extraSchema = z.object({
   id: z.uuid(),
   category: z.string().nullable(),
+  kind: z.string().nullable(),
   brand: z.string().nullable(),
   model: z.string().nullable(),
   color: z.string().nullable(),
@@ -81,7 +82,7 @@ export async function listCustomerStuff(
       db
         .from('items')
         .select(
-          'id, category, brand, model, color, estimated_value, photos:item_photos(storage_path, thumb_path, kind, is_main, created_at)',
+          'id, category, kind, brand, model, color, estimated_value, photos:item_photos(storage_path, thumb_path, kind, is_main, created_at)',
         )
         .eq('owner_id', customerId)
         .order('id')
@@ -107,6 +108,7 @@ export async function listCustomerStuff(
         size: size_category,
         since: created_at,
         category: extra?.category ?? null,
+        kind: extra?.kind ?? null,
         brand: extra?.brand ?? null,
         model: extra?.model ?? null,
         place: row.location_name
@@ -122,6 +124,7 @@ export async function listCustomerStuff(
           title,
           row.description,
           extra?.category,
+          extra?.kind,
           extra?.brand,
           extra?.model,
           extra?.color,

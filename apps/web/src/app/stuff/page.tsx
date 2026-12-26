@@ -1,13 +1,15 @@
 import {
   describeItem,
   factsOf,
+  getSorting,
   itemName,
   listCategories,
   listMyItems,
   listPhoto,
   listSameWords,
   photoUrls,
-  stuffChoices,
+  sortLine,
+  sortNews,
   wordsOf,
 } from '@storage/api';
 import Link from 'next/link';
@@ -28,11 +30,15 @@ export default async function StuffPage({
   const whose = await loadWhose(supabase, profile.id, of);
   const { team, ownerId, invitations } = whose;
 
-  const [items, categories, sameWords] = await Promise.all([
+  const [items, categories, sameWords, sorting] = await Promise.all([
     listMyItems(supabase, ownerId),
     listCategories(supabase),
     listSameWords(supabase),
+    // The list works without it.
+    getSorting(supabase, ownerId).catch(() => null),
   ]);
+  const mayFile = !team || team.role === 'manage';
+  const line = mayFile && sorting && sortLine(sortNews(sorting, items));
   const kept = items.filter((i) => i.status !== 'returned');
   // The list is still useful when the pictures cannot be shown.
   const urls = await photoUrls(
@@ -61,12 +67,21 @@ export default async function StuffPage({
           {i.owner_name} invited you to their team. Open the STOR.IST app to answer.
         </p>
       ))}
+      {line && (
+        <Link
+          href={team ? `/stuff/check?of=${team.owner_id}` : '/stuff/check'}
+          className={`mt-4 flex min-h-11 flex-wrap items-baseline gap-x-3 rounded-xl border p-4 hover:border-ink ${line.toDo ? 'border-sale bg-sale-tint' : 'border-line bg-white'}`}
+        >
+          <span className="font-semibold underline">{line.label}</span>
+          <span className="text-sm">{line.detail}</span>
+        </Link>
+      )}
       {things.length > 0 ? (
         <StuffList
           // Another person's things start without the search and filters of the last.
           key={ownerId}
           things={things}
-          choices={stuffChoices(categories)}
+          categories={categories}
           sameWords={sameWords}
           of={team?.owner_id}
         />

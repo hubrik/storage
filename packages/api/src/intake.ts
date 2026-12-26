@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { QueueOp, SendResult } from '@storage/core';
+import type { QueueOp, SendResult, Sorted } from '@storage/core';
 import { invoke } from './billing';
 import type { StorageClient } from './client';
 import type { Tables } from './database.types';
@@ -94,7 +94,7 @@ export async function sendQueueOp(
         const make = await sendMake(op, (make) =>
           db.rpc('set_intake_make', { p_item_id: op.itemId, ...make }),
         );
-        return make.ok ? sendEstimate(db, op) : make;
+        return make.ok ? sendFromPhoto(db, op) : make;
       }
       case 'move_bin': {
         const { error, status } = await db.rpc('move_bin_to_shelf', {
@@ -127,14 +127,14 @@ export async function sendQueueOp(
             ...make,
           }),
         );
-        return make.ok ? sendEstimate(db, op) : make;
+        return make.ok ? sendFromPhoto(db, op) : make;
       }
       case 'load_bin': {
         const { error, status } = await db.rpc('load_bin', {
           p_load_id: op.loadId,
           p_pickup_id: op.pickupId,
           p_bin_code: op.binCode,
-          p_things: op.things,
+          p_things: op.things.map(({ sorted, ...thing }) => ({ ...thing, ...sorted })),
         });
         return error ? classify(status, error.message, error.code) : { ok: true };
       }
@@ -200,18 +200,32 @@ async function sendMake(
   return !sent.ok && sent.retry ? sent : { ok: true };
 }
 
-/** What it is worth, sent last: a change of name or brand asks for a new estimate. */
-async function sendEstimate(
+/**
+ * What it is worth and where it belongs, sent last: a change of name or brand asks for both again.
+ * Only a lost signal is worth another try.
+ */
+async function sendFromPhoto(
   db: StorageClient,
-  op: { itemId: string; estimate?: number },
+  op: { itemId: string; estimate?: number; sorted?: Sorted },
 ): Promise<SendResult> {
-  if (op.estimate === undefined) return { ok: true };
-  const { error, status } = await db.rpc('set_thing_estimate', {
-    p_item_id: op.itemId,
-    p_cents: op.estimate,
-  });
-  const sent: SendResult = error ? classify(status, error.message, error.code) : { ok: true };
-  return !sent.ok && sent.retry ? sent : { ok: true };
+  const sent: SendResult[] = [];
+  if (op.estimate !== undefined) {
+    const { error, status } = await db.rpc('set_thing_estimate', {
+      p_item_id: op.itemId,
+      p_cents: op.estimate,
+    });
+    if (error) sent.push(classify(status, error.message, error.code));
+  }
+  if (op.sorted) {
+    const { error, status } = await db.rpc('set_thing_sorted', {
+      p_item_id: op.itemId,
+      p_category: op.sorted.category,
+      // Null is allowed; the generated types cannot say so.
+      p_kind: op.sorted.kind as string,
+    });
+    if (error) sent.push(classify(status, error.message, error.code));
+  }
+  return sent.find((s) => !s.ok && s.retry) ?? { ok: true };
 }
 
 function isAlreadyThere(error: { message: string }) {

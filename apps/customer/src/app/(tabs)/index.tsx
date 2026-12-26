@@ -3,6 +3,9 @@ import {
   factsOf,
   itemName,
   listPhoto,
+  shelveStuff,
+  sortLine,
+  sortNews,
   STUFF_GROUPS,
   stuffChoices,
   stuffSummary,
@@ -28,7 +31,7 @@ import {
 } from '@storage/core';
 import { colors, radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -56,6 +59,30 @@ import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
 
 type Thing = StuffFacts & { item: MyItem; find: Searchable };
+
+/** One line of the list: a heading, or a thing, or two side by side. */
+type Row =
+  { key: string; heading: string; count: number; big: boolean } | { key: string; things: Thing[] };
+
+const Heading = memo(function Heading({
+  heading,
+  count,
+  big,
+}: {
+  heading: string;
+  count: number;
+  big: boolean;
+}) {
+  return (
+    <Text
+      accessibilityRole="header"
+      aria-level={big ? 2 : 3}
+      style={big ? styles.category : styles.kind}
+    >
+      {heading} <Text style={styles.small}>{count}</Text>
+    </Text>
+  );
+});
 
 const VIEWS: { key: StuffView; label: string }[] = [
   { key: 'photos', label: 'Photos' },
@@ -93,9 +120,10 @@ export default function Stuff() {
 }
 
 function StuffOf() {
-  const { name: owner } = useTeams().current;
+  const { name: owner, canManage } = useTeams().current;
   const { profile } = useSession();
-  const { items, photos, categories, sameWords, ownPlaces, loading, error, reload } = useStuff();
+  const { items, photos, categories, sameWords, sorting, ownPlaces, loading, error, reload } =
+    useStuff();
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
   const [query, setQuery] = useState('');
@@ -113,12 +141,33 @@ function StuffOf() {
     [search, filters, sort],
   );
 
+  const columns = view === 'list' ? 1 : 2;
+  const rows = useMemo((): Row[] => {
+    const shelves =
+      sort === 'category'
+        ? shelveStuff(visible, categories)
+        : [{ key: '', count: 0, things: visible }];
+    return shelves.flatMap((s): Row[] => [
+      ...(s.category
+        ? [{ key: `category ${s.key}`, heading: s.category, count: s.count, big: true }]
+        : []),
+      ...(s.kind
+        ? [{ key: `kind ${s.key}`, heading: s.kind, count: s.things.length, big: false }]
+        : []),
+      ...Array.from({ length: Math.ceil(s.things.length / columns) }, (_, i) => {
+        const things = s.things.slice(i * columns, (i + 1) * columns);
+        return { key: things[0]!.id, things };
+      }),
+    ]);
+  }, [visible, sort, categories, columns]);
+  const line = canManage && sorting && sortLine(sortNews(sorting, items));
+
   const words = query.trim();
   const filterCount = stuffFilterCount(filters);
   const narrowed = !!words || filterCount > 0 || filters.group !== 'all';
   const applied = useMemo(
     () =>
-      stuffChoices(categories).flatMap(({ part, choices }) =>
+      stuffChoices(categories, filters).flatMap(({ part, choices }) =>
         choices
           .filter((c) => (filters[part] as string[]).includes(c.key))
           .map((c) => ({ ...c, part })),
@@ -134,14 +183,15 @@ function StuffOf() {
     setPulling(false);
   }
 
-  const renderItem = useCallback(
-    ({ item: { id, item } }: { item: Thing }) => {
+  const card = useCallback(
+    ({ id, item }: Thing) => {
       const p = present(item);
       const path = listPhoto(item);
       const url = path && photos[path];
       const Card = list ? ThingRow : ThingCard;
       return (
         <Card
+          key={id}
           id={id}
           name={itemName(item)}
           meta={p.meta}
@@ -154,6 +204,15 @@ function StuffOf() {
       );
     },
     [photos, list],
+  );
+  const renderItem = useCallback(
+    ({ item: row }: { item: Row }) =>
+      'heading' in row ? (
+        <Heading heading={row.heading} count={row.count} big={row.big} />
+      ) : (
+        <View style={list ? undefined : styles.row}>{row.things.map(card)}</View>
+      ),
+    [card, list],
   );
 
   const nothingYet = !loading && !error && things.length === 0;
@@ -187,13 +246,11 @@ function StuffOf() {
         )}
       </View>
       <FlatList
-        // The number of columns cannot change on a list that is already there.
+        // Starts at the top again when it looks different.
         key={view}
-        data={visible}
-        keyExtractor={(t) => t.id}
+        data={rows}
+        keyExtractor={(r) => r.key}
         renderItem={renderItem}
-        numColumns={list ? 1 : 2}
-        columnWrapperStyle={list ? undefined : { gap: 12 }}
         initialNumToRender={10}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -208,6 +265,15 @@ function StuffOf() {
         ListHeaderComponent={
           <View style={{ gap: 10, marginBottom: 2 }}>
             <Invitations />
+            {line && (
+              <LinkRow
+                icon="list"
+                label={line.label}
+                detail={line.toDo ? undefined : line.detail}
+                mark={line.toDo ? line.detail : undefined}
+                onPress={() => router.push('/sorting')}
+              />
+            )}
             {ownPlaces && (
               <LinkRow
                 icon="home"
@@ -269,7 +335,7 @@ function StuffOf() {
                         accessibilityLabel={`Remove filter: ${c.label}`}
                         onPress={() => {
                           tapped();
-                          setFilters((f) => toggleStuff(f, c.part, c.key));
+                          setFilters((f) => toggleStuff(f, c.part, c.key, categories));
                         }}
                         style={styles.applied}
                       >
@@ -376,6 +442,15 @@ function StuffOf() {
 const styles = StyleSheet.create({
   head: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
   small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  category: {
+    marginTop: 14,
+    fontFamily: type.heading,
+    fontSize: 20,
+    lineHeight: 26,
+    color: colors.ink,
+  },
+  kind: { marginTop: 4, fontFamily: type.semibold, fontSize: 16, color: colors.ink },
+  row: { flexDirection: 'row', gap: 12 },
   worth: {
     padding: 14,
     gap: 2,

@@ -1,8 +1,11 @@
 'use client';
 import {
+  shelveStuff,
   STUFF_GROUPS,
+  stuffChoices,
   stuffSummary,
   toggleStuff,
+  type Category,
   type StuffChoice,
   type StuffPart,
 } from '@storage/api';
@@ -24,7 +27,7 @@ import {
 import { statusColors } from '@storage/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { control, plain } from '@/components/action-form';
 import { readStuffView, stuffAddress, type StuffView } from '@/lib/stuff-address';
 import { ThingPhoto } from './thing-photo';
@@ -50,12 +53,12 @@ const VIEWS = [
 /** Searching, filters and sorting work on what is already here, so results show with every letter. */
 export function StuffList({
   things: listed,
-  choices,
+  categories,
   sameWords,
   of,
 }: {
   things: ListedThing[];
-  choices: Choices;
+  categories: Category[];
   sameWords: SameWord[];
   /** Whose things they are, when not their own. */
   of?: string;
@@ -87,6 +90,14 @@ export function StuffList({
   const visible = useMemo(
     () => sortStuff(filterStuff(search.found, filters), sort),
     [search, filters, sort],
+  );
+  // Under headings when they are by category, or else in one go.
+  const shelves = useMemo(
+    () =>
+      sort === 'category'
+        ? shelveStuff(visible, categories)
+        : [{ key: '', count: visible.length, things: visible }],
+    [visible, sort, categories],
   );
   const worth = useMemo(() => totalWorth(listed), [listed]);
   const filterCount = stuffFilterCount(filters);
@@ -175,11 +186,11 @@ export function StuffList({
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[15rem_1fr]">
         <Filters
-          choices={choices}
+          choices={stuffChoices(categories, filters)}
           counts={counts}
           on={filters}
           count={filterCount}
-          onToggle={(part, key) => change({ filters: toggleStuff(filters, part, key) })}
+          onToggle={(part, key) => change({ filters: toggleStuff(filters, part, key, categories) })}
           onClear={() => change({ filters: { ...ALL_STUFF, group: filters.group } })}
         />
         <section aria-label="Things">
@@ -205,19 +216,35 @@ export function StuffList({
               </button>
             </div>
           ) : (
-            <ul
-              className={
-                view === 'list'
-                  ? 'flex flex-col gap-2'
-                  : 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
-              }
-            >
-              {visible.map((t) => (
-                <li key={t.id}>
-                  <Thing thing={t} list={view === 'list'} />
-                </li>
-              ))}
-            </ul>
+            shelves.map((s) => (
+              <Fragment key={s.key}>
+                {s.category && (
+                  <h2 className="mt-8 mb-3 font-display text-xl font-bold first:mt-0">
+                    {s.category}{' '}
+                    <span className="font-sans text-sm font-normal text-muted">{s.count}</span>
+                  </h2>
+                )}
+                {s.kind && (
+                  <h3 className="mt-5 mb-2 font-semibold">
+                    {s.kind}{' '}
+                    <span className="text-sm font-normal text-muted">{s.things.length}</span>
+                  </h3>
+                )}
+                <ul
+                  className={
+                    view === 'list'
+                      ? 'flex flex-col gap-2'
+                      : 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
+                  }
+                >
+                  {s.things.map((t) => (
+                    <li key={t.id}>
+                      <Thing thing={t} list={view === 'list'} />
+                    </li>
+                  ))}
+                </ul>
+              </Fragment>
+            ))
           )}
         </section>
       </div>

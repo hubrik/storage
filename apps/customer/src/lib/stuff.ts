@@ -1,5 +1,6 @@
 // Loads the things of whoever is chosen, and photo links, and reloads whenever the screen comes into view.
 import {
+  getSorting,
   listCategories,
   listMyItems,
   listPhoto,
@@ -8,6 +9,7 @@ import {
   photoUrls,
   type Category,
   type MyItem,
+  type Sorting,
 } from '@storage/api';
 import type { SameWord } from '@storage/core';
 import { useFocusEffect } from 'expo-router';
@@ -21,6 +23,8 @@ export type Stuff = {
   photos: Record<string, string>;
   categories: Category[];
   sameWords: SameWord[];
+  /** How putting things in categories is going. Undefined until it is known. */
+  sorting?: Sorting;
   /** They can keep a list of what is in places of their own. */
   ownPlaces: boolean;
   /** Until the things have been loaded once. */
@@ -54,6 +58,7 @@ export function useStuff(): Stuff {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [sameWords, setSameWords] = useState<SameWord[]>([]);
+  const [sorting, setSorting] = useState<Sorting>();
   const [ownPlaces, setOwnPlaces] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -67,6 +72,9 @@ export function useStuff(): Stuff {
       .catch(() => undefined);
     listSameWords(supabase)
       .then(setSameWords)
+      .catch(() => undefined);
+    getSorting(supabase, ownerId)
+      .then(setSorting)
       .catch(() => undefined);
     mayChangeOwnPlaces(supabase, ownerId)
       .then(setOwnPlaces)
@@ -109,6 +117,7 @@ export function useStuff(): Stuff {
     photos,
     categories,
     sameWords,
+    sorting,
     ownPlaces: hasPlaces,
     loading,
     error,

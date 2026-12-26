@@ -19,9 +19,11 @@ const code = () =>
 const noPhoto = () => Promise.reject(new Error('no photo'));
 const box = { left: 10, top: 20, right: 110, bottom: 220 };
 const unknown = { brand: null, model: null, maybe_brand: null, maybe_model: null };
+const noCategory = { category: null as string | null, kind: null as string | null };
 const seen = (name: string, booking_line: number | null, sure = true, size = 'medium') => ({
   name,
   ...unknown,
+  ...noCategory,
   size,
   price: null as number | null,
   sure,
@@ -97,8 +99,16 @@ describe('a pickup listed from one photo', () => {
   it('lists each thing, and ties it to the booking', async () => {
     claude.answer = {
       things: [
-        { ...seen(' Pink climbing rope ', 1), brand: ' Petzl ', maybe_model: 'Volta', price: 79.6 },
-        seen('Yellow stool', null, false, 'large'),
+        {
+          ...seen(' Pink climbing rope ', 1),
+          brand: ' Petzl ',
+          maybe_model: 'Volta',
+          price: 79.6,
+          category: 'outdoors',
+          kind: 'climbing',
+        },
+        // A kind of another category is left out.
+        { ...seen('Yellow stool', null, false, 'large'), category: 'furniture', kind: 'climbing' },
         seen('Nut tool', 7, true, 'small'),
         seen('  ', null),
       ],
@@ -112,6 +122,7 @@ describe('a pickup listed from one photo', () => {
           maybe_model: 'Volta',
           size: 'medium',
           estimate: 8000,
+          sorted: { category: 'outdoors', kind: 'climbing' },
           sure: true,
           booked_id: bunch,
           box,
@@ -121,6 +132,7 @@ describe('a pickup listed from one photo', () => {
           ...unknown,
           size: 'large',
           estimate: null,
+          sorted: { category: 'furniture', kind: null },
           sure: false,
           booked_id: null,
           box,
@@ -131,6 +143,7 @@ describe('a pickup listed from one photo', () => {
           ...unknown,
           size: 'small',
           estimate: null,
+          sorted: null,
           sure: true,
           booked_id: null,
           box,
@@ -196,12 +209,13 @@ describe('a pickup listed from one photo', () => {
       title: 'Blue helmet',
       brand: 'Petzl',
       estimate: 2500,
+      sorted: { category: 'bikes', kind: null },
     };
     expect(await sendQueueOp(staff, op, noPhoto)).toEqual({ ok: true });
     expect(await sendQueueOp(staff, op, noPhoto)).toEqual({ ok: true });
     const { data: item } = await customer.db
       .from('items')
-      .select('title, status, brand, model, estimated_value')
+      .select('title, status, brand, model, estimated_value, category, category_by')
       .eq('id', op.itemId)
       .single();
     expect(item).toEqual({
@@ -210,6 +224,8 @@ describe('a pickup listed from one photo', () => {
       brand: 'Petzl',
       model: null,
       estimated_value: 2500,
+      category: 'bikes',
+      category_by: 'ai',
     });
     const { data: fees } = await svc
       .from('ledger_entries')
@@ -241,6 +257,7 @@ describe('a pickup listed from one photo', () => {
           size: 'medium' as const,
           brand: 'Petzl',
           estimate: 8000,
+          sorted: { category: 'outdoors', kind: 'climbing' },
         },
         { id: rope, title: 'Nut tool', size: 'small' as const },
       ],
@@ -264,12 +281,18 @@ describe('a pickup listed from one photo', () => {
     expect(await sendQueueOp(staff, receive, noPhoto)).toEqual({ ok: true });
     const { data: things } = await customer.db
       .from('items')
-      .select('title, status, brand, estimated_value')
+      .select('title, status, brand, estimated_value, kind')
       .in('id', [bunch, rope])
       .order('title');
     expect(things).toEqual([
-      { title: 'Nut tool', status: 'stored', brand: null, estimated_value: null },
-      { title: 'Pink climbing rope', status: 'stored', brand: 'Petzl', estimated_value: 8000 },
+      { title: 'Nut tool', status: 'stored', brand: null, estimated_value: null, kind: null },
+      {
+        title: 'Pink climbing rope',
+        status: 'stored',
+        brand: 'Petzl',
+        estimated_value: 8000,
+        kind: 'climbing',
+      },
     ]);
     const { data: fees } = await svc
       .from('ledger_entries')

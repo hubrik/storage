@@ -114,6 +114,8 @@ test('things from photos go straight on a shelf, each with its own label', async
     model: null,
     maybe_brand: null,
     maybe_model: null,
+    category: null,
+    kind: null,
     size: 'oversized',
     price: 25,
     sure: true,

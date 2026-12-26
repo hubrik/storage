@@ -1,5 +1,6 @@
 // One item: photos, name and notes, and what should happen to it.
 import {
+  categoryName,
   bookCollection,
   bringHome,
   collectAt,
@@ -296,7 +297,10 @@ export default function ItemScreen() {
       ...(item?.listed_at
         ? {}
         : {
-            category: s.category?.slug ?? details.category,
+            // A kind belongs to one category.
+            ...(s.category && s.category.slug !== details.category
+              ? { category: s.category.slug, kind: null }
+              : {}),
             brand: s.brand ?? details.brand,
             model: s.model ?? details.model,
             color: s.color ?? details.color,
@@ -624,7 +628,7 @@ export default function ItemScreen() {
             <Text style={styles.section}>About it</Text>
             <View style={{ gap: 6 }}>
               {[
-                categories.find((c) => c.slug === item.category)?.name,
+                categoryName(categories, item.category, item.kind),
                 makeText({ brand: item.brand ?? undefined, model: item.model ?? undefined }),
                 item.color,
                 item.condition && `${conditionInfo(item.condition).label} condition`,
@@ -730,7 +734,8 @@ export default function ItemScreen() {
                 <CategoryField
                   categories={categories}
                   value={details.category}
-                  onChange={(category) => details.change({ category })}
+                  kind={details.kind}
+                  onChange={details.change}
                 />
                 <View>
                   <Text style={styles.label} nativeID="brand-label">
