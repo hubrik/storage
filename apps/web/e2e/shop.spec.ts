@@ -315,7 +315,7 @@ test.describe('the shop', () => {
     await expect(page.getByRole('heading', { name: 'We don’t have that right now' })).toBeVisible();
 
     // Lists never load the full photo once the small one is made, a couple at a time.
-    const photo = link(red).locator('img');
+    const photo = page.getByRole('button', { name: `Look at the photo of ${red}` }).locator('img');
     await expect(async () => {
       await fetch(`${status.API_URL}/functions/v1/publish-listing-photos`, {
         method: 'POST',
@@ -325,6 +325,13 @@ test.describe('the shop', () => {
       await expect(photo).toHaveAttribute('src', /\.small\.jpg$/, { timeout: 2_000 });
     }).toPass({ timeout: 60_000 });
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
+
+    // Tapping the photo opens it large, with a way to the thing's own page.
+    await photo.click();
+    const viewer = page.getByRole('dialog', { name: `Photos of ${red}` });
+    await expect(viewer).toBeVisible();
+    await viewer.getByRole('link', { name: 'See details' }).click();
+    await expect(page.getByRole('heading', { name: red, level: 1 })).toBeVisible();
   });
 
   test('a visitor buys a thing, it leaves the shop, they book a collection time', async ({

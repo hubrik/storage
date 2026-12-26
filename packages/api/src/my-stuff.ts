@@ -30,6 +30,16 @@ export function listPhoto(item: MyItem): string | undefined {
   return photo && smallest(photo);
 }
 
+/** Its photos in the order to swipe through them: the one that stands for it, then the oldest first. */
+export function galleryPhotos(item: Pick<MyItem, 'photos'>): MyItem['photos'] {
+  const main = mainPhoto(item.photos);
+  return main ? [main, ...item.photos.filter((p) => p.id !== main.id)] : [];
+}
+
+/** What the button on a photo in a list is called. */
+export const photosLabel = (name: string, count: number) =>
+  count > 1 ? `Look at ${count} photos of ${name}` : `Look at the photo of ${name}`;
+
 export function placeName(item: {
   location: { name: string; kind: string } | null;
   in_own_place?: boolean;

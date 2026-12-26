@@ -89,19 +89,39 @@ test('the owner says what kind of thing it is, and finds it by that', async ({ p
   await expect(thing(page, /Holiday decorations/)).toBeVisible();
 });
 
-test('the owner picks the main photo', async ({ page }) => {
+test('the owner swipes through the photos and picks the main one', async ({ page }) => {
   const photos = await withPhotos('Box of books');
   try {
     await openApp(page);
-    await thing(page, /Box of books/).click();
+    // A tap on the photo opens both; the rest of the card opens the thing.
+    await page.getByRole('button', { name: 'Look at 2 photos of Box of books' }).click();
+    const viewer = page.getByRole('dialog', { name: 'Photos of Box of books' });
+    await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
+    await expect(viewer.getByRole('img', { name: /photo 1 of 2/ })).toBeVisible();
+    await expect(viewer.getByRole('button', { name: 'Previous photo' })).toBeDisabled();
+    // As a swipe does.
+    await viewer.getByRole('img', { name: /photo 1 of 2/ }).hover();
+    await page.mouse.wheel(390, 0);
+    await expect(viewer.getByText('Photo 2 of 2')).toBeVisible();
+    await viewer.getByRole('button', { name: 'Previous photo' }).click();
+    await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    expect(await smallTargets(page)).toEqual([]);
+    await viewer.getByRole('button', { name: 'Close the photos' }).click();
+    await expect(viewer).toHaveCount(0);
+    await page.getByRole('button', { name: 'Look at 2 photos of Box of books' }).click();
+    await viewer.getByRole('button', { name: 'See details' }).click();
     // Staff's photo stands for it, not the one from the door.
     await expect(page.getByRole('button', { name: 'Main photo of Box of books' })).toBeVisible();
     // Once the photos have loaded, screen readers are told to skip them: the name is next to them.
     await expect(page.locator('img[alt=""]').first()).toBeAttached();
     await expect(page.locator('img:not([alt])')).toHaveCount(0);
     await page.getByRole('button', { name: 'Photo of Box of books', exact: true }).click();
+    await expect(viewer.getByText('Photo 2 of 2')).toBeVisible();
+    // It has faded in.
+    await expect(viewer).toHaveCSS('opacity', '1');
     expect(await axe(page)).toEqual([]);
-    await page.getByRole('button', { name: 'Use as the main photo' }).click();
+    await viewer.getByRole('button', { name: 'Use as the main photo' }).click();
     await expect(page.getByText('This is the main photo now.')).toBeVisible();
     expect(await photos.main()).toEqual([{ kind: 'door_verification' }]);
   } finally {
