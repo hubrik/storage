@@ -132,6 +132,7 @@ function useSliding(top: number) {
   const away = useAway();
   const still = useScreenReader();
   const last = useSharedValue(0);
+  const length = useSharedValue(0);
   const focused = useSharedValue(false);
   const room = useRef(0);
 
@@ -165,6 +166,10 @@ function useSliding(top: number) {
       const y = Math.max(0, Math.min(e.contentOffset.y, most));
       const moved = y - last.get();
       last.set(y);
+      // Nor is the jump when the list itself gets longer or shorter, as when a search is cleared.
+      const resized = e.contentSize.height !== length.get();
+      length.set(e.contentSize.height);
+      if (resized) return;
       if (still || !focused.get() || moved === 0) return;
       const next = Math.max(0, Math.min(away.get() + moved / top, 1));
       away.set(Math.min(next, y / top));
