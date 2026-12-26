@@ -1,5 +1,14 @@
 import { getHomePlan, listOwnPlaces, mayChangeOwnPlaces } from '@storage/api';
-import { canAddPlace, ownPlacesIn, thingsInside, usedLine } from '@storage/core';
+import {
+  canAddPlace,
+  canAddRoom,
+  formatCents,
+  ownPlacesIn,
+  thingsInside,
+  thingsLeft,
+  usedLine,
+  type HomePlan,
+} from '@storage/core';
 import Link from 'next/link';
 import { requireSignedIn } from '@/lib/auth';
 import { NewPlaceForm } from './forms';
@@ -41,12 +50,16 @@ export default async function PlacesPage() {
           .
         </p>
       )}
-      <p className="mt-6">
-        {plan.unlimited ? 'Unlimited plan' : 'Free plan'}: {usedLine(plan)}.{' '}
-        <Link href="/places/plan" className="underline">
-          {plan.unlimited ? 'Your plan' : 'Get more room'}
-        </Link>
-      </p>
+      {on && !plan.unlimited ? (
+        <Offer plan={plan} />
+      ) : (
+        <p className="mt-6">
+          {plan.unlimited ? 'Unlimited plan' : 'Free plan'}: {usedLine(plan)}.{' '}
+          <Link href="/places/plan" className="underline">
+            Your plan
+          </Link>
+        </p>
+      )}
       {whole.length > 0 && (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {whole.map((p) => {
@@ -79,5 +92,38 @@ export default async function PlacesPage() {
         </section>
       )}
     </>
+  );
+}
+
+/** What the free plan has left, and the one without limits. */
+function Offer({ plan }: { plan: HomePlan }) {
+  const title =
+    thingsLeft(plan) === 0
+      ? 'Your free list is full'
+      : canAddRoom(plan)
+        ? 'Organize your whole home'
+        : 'Ready for another room?';
+  return (
+    <section
+      aria-labelledby="offer"
+      className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border border-green bg-green-tint p-5"
+    >
+      <div className="max-w-2xl">
+        <h2 id="offer" className="font-display text-xl font-bold">
+          {title}
+        </h2>
+        <p className="mt-1">Free plan: {usedLine(plan)}.</p>
+        <p className="mt-1">
+          Unlimited has as many rooms and things as you like, for {formatCents(plan.price_cents)} a
+          month. Cancel any time.
+        </p>
+      </div>
+      <Link
+        href="/places/plan"
+        className="flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
+      >
+        Get Unlimited
+      </Link>
+    </section>
   );
 }
