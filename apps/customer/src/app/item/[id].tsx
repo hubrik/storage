@@ -6,11 +6,13 @@ import {
   getCollectionSlots,
   getItemSite,
   getMyBookings,
+  galleryPhotos,
   getMyItem,
   itemName,
   keepStored,
   listCategories,
   moveCollection,
+  photosLabel,
   photoUrls,
   placeName,
   sellerShare,
@@ -33,7 +35,6 @@ import {
   conditionInfo,
   firstName,
   formatCents,
-  mainPhoto,
   makeText,
   OFFICE_TZ,
   settingsSchema,
@@ -58,6 +59,7 @@ import { ConditionField } from '@/components/condition-field';
 import { Confirm } from '@/components/confirm';
 import { LineIcon } from '@/components/line-icon';
 import { OwnThing } from '@/components/own-thing';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { PriceField } from '@/components/price-field';
 import { ThingPhoto } from '@/components/thing-photo';
 import { type } from '@/lib/fonts';
@@ -66,6 +68,7 @@ import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { present } from '@/lib/present';
 import { supabase } from '@/lib/supabase';
+import { linksTo } from '@/lib/stuff';
 import { useTeams } from '@/lib/teams';
 
 type Choice = 'stored' | 'for_sale' | 'home';
@@ -112,7 +115,8 @@ export default function ItemScreen() {
   const [choice, setChoice] = useState<Choice>('stored');
   const [minPrice, setMinPrice] = useState(100);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [picking, setPicking] = useState<string>();
+  /** Which photo they are looking at. */
+  const [looking, setLooking] = useState<number>();
   const [canSuggest, setCanSuggest] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion>();
@@ -225,7 +229,12 @@ export default function ItemScreen() {
   }
 
   const p = present(item);
-  const main = mainPhoto(item.photos);
+  const pictures = galleryPhotos(item);
+  const main = pictures[0];
+  const small = pictures.map((ph) => {
+    const [path, url] = [smallest(ph), urls[smallest(ph)]];
+    return { key: ph.storage_path, small: url ? { url, path } : undefined };
+  });
   // Times are on the clock where the thing is.
   const timeZone = site?.timezone ?? OFFICE_TZ;
   const where = collectAt(site);
@@ -356,15 +365,22 @@ export default function ItemScreen() {
       >
         <View style={styles.header}>
           <View style={[styles.thumb, { backgroundColor: p.bg }]}>
-            <ThingPhoto
-              photo={
-                main && urls[smallest(main)]
-                  ? { url: urls[smallest(main)]!, path: smallest(main) }
-                  : undefined
-              }
-              icon={40}
-              color={p.fg}
-            />
+            {main && urls[smallest(main)] ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={photosLabel(itemName(item), pictures.length)}
+                onPress={() => setLooking(0)}
+                style={StyleSheet.absoluteFill}
+              >
+                <ThingPhoto
+                  photo={{ url: urls[smallest(main)]!, path: smallest(main) }}
+                  icon={40}
+                  color={p.fg}
+                />
+              </Pressable>
+            ) : (
+              <ThingPhoto icon={40} color={p.fg} />
+            )}
           </View>
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={styles.h2}>
@@ -536,7 +552,7 @@ export default function ItemScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 8 }}
             >
-              {item.photos.map((ph) => {
+              {pictures.map((ph, i) => {
                 const url = urls[smallest(ph)];
                 if (!url) return null;
                 const isMain = ph.id === main?.id;
@@ -545,10 +561,8 @@ export default function ItemScreen() {
                     key={ph.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${isMain ? 'Main photo' : 'Photo'} of ${itemName(item)}`}
-                    aria-pressed={picking === ph.id}
-                    disabled={busy || !canManage || item.photos.length < 2}
-                    onPress={() => setPicking(isMain || picking === ph.id ? undefined : ph.id)}
-                    style={[styles.photo, picking === ph.id && styles.picked]}
+                    onPress={() => setLooking(i)}
+                    style={styles.photo}
                   >
                     <ThingPhoto photo={{ url, path: smallest(ph) }} icon={40} color={p.fg} />
                     {isMain && item.photos.length > 1 && (
@@ -582,31 +596,10 @@ export default function ItemScreen() {
             </ScrollView>
           </>
         )}
-        {picking ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() =>
-              void run(
-                'photos',
-                async () => {
-                  await setMyMainPhoto(supabase, id, picking);
-                  setPicking(undefined);
-                },
-                'This is the main photo now.',
-              )
-            }
-            style={[styles.secondary, { marginTop: 8 }]}
-          >
-            <Text style={styles.secondaryText}>Use as the main photo</Text>
-          </Pressable>
-        ) : (
-          canManage &&
-          item.photos.length > 1 && (
-            <Text style={[styles.choiceSub, { marginTop: 8 }]}>
-              Tap a photo to make it the main one in your list.
-            </Text>
-          )
+        {editable && item.photos.length > 1 && (
+          <Text style={[styles.choiceSub, { marginTop: 8 }]}>
+            Tap a photo to see it bigger, or to make it the main one in your list.
+          </Text>
         )}
         {messageAt('photos')}
 
@@ -985,6 +978,32 @@ export default function ItemScreen() {
           </>
         )}
       </ScrollView>
+      {looking !== undefined && (
+        <PhotoViewer
+          title={name}
+          photos={small}
+          load={async () => {
+            const big = await linksTo(small.map((ph) => ph.key));
+            return small.map((ph) => ({ ...ph, url: big[ph.key] }));
+          }}
+          start={looking}
+          action={
+            editable && !busy && pictures.length > 1
+              ? {
+                  label: 'Use as the main photo',
+                  hidden: (at) => at === 0,
+                  onPress: (at) =>
+                    void run(
+                      'photos',
+                      () => setMyMainPhoto(supabase, id, pictures[at]!.id),
+                      'This is the main photo now.',
+                    ),
+                }
+              : undefined
+          }
+          onClose={() => setLooking(undefined)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -1125,7 +1144,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   photo: { overflow: 'hidden', width: 112, height: 112, borderRadius: radii.md },
-  picked: { borderWidth: 3, borderColor: colors.green },
   mainMark: {
     position: 'absolute',
     right: 6,

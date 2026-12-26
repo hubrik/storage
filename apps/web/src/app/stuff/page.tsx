@@ -1,6 +1,7 @@
 import {
   describeItem,
   factsOf,
+  galleryPhotos,
   itemName,
   listCategories,
   listMyItems,
@@ -46,6 +47,7 @@ export default async function StuffPage({
       ...describeItem(item),
       title: itemName(item),
       photo: photo ? urls[photo] : undefined,
+      photos: galleryPhotos(item).map((p) => p.storage_path),
       words: wordsOf(item, categories),
     };
   });

@@ -10,21 +10,16 @@ import { conditionInfo, conditionText, formatCents, sizeText } from '@storage/co
 import { colors, radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { Image } from 'expo-image';
 import { BoxIcon } from '@/components/item-icon';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { Body, Button, ErrorText } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
+import { shopPhotos } from '@/lib/shop-photos';
 import { openStripe } from '@/lib/stripe';
 import { serverUrl, supabase } from '@/lib/supabase';
 
@@ -34,6 +29,8 @@ export default function ShopItem() {
   const [returnDays, setReturnDays] = useState(0);
   const [busy, setBusy] = useState(false);
   const [gone, setGone] = useState(false);
+  /** The photo they tapped. */
+  const [looking, setLooking] = useState<number>();
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -105,13 +102,20 @@ export default function ShopItem() {
               </View>
             ) : (
               item.photos.map((p, i) => (
-                <Image
+                <Pressable
                   key={p}
-                  source={{ uri: listingPhotoUrl(serverUrl, p) }}
-                  style={styles.photo}
-                  resizeMode="cover"
-                  accessibilityLabel={`${item.title}, photo ${i + 1}`}
-                />
+                  accessibilityRole="button"
+                  accessibilityLabel={`Look closer: ${item.title}, photo ${i + 1}`}
+                  onPress={() => setLooking(i)}
+                >
+                  <Image
+                    source={{ uri: listingPhotoUrl(serverUrl, p) }}
+                    style={styles.photo}
+                    contentFit="cover"
+                    accessible={false}
+                    accessibilityLabel=""
+                  />
+                </Pressable>
               ))
             )}
             <Text accessibilityRole="header" style={styles.title}>
@@ -170,6 +174,14 @@ export default function ShopItem() {
           </Body>
         )}
       </ScrollView>
+      {item && looking !== undefined && (
+        <PhotoViewer
+          title={item.title}
+          photos={shopPhotos(item)}
+          start={looking}
+          onClose={() => setLooking(undefined)}
+        />
+      )}
     </SafeAreaView>
   );
 }

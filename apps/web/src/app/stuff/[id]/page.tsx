@@ -1,6 +1,7 @@
 import {
   collectAt,
   describeItem,
+  galleryPhotos,
   getCollectionSlots,
   getItemSite,
   getMyBookings,
@@ -21,7 +22,6 @@ import {
   conditionInfo,
   firstName,
   formatCents,
-  mainPhoto,
   makeText,
   OFFICE_TZ,
   placeLine,
@@ -121,8 +121,7 @@ export default async function ThingPage({ params }: Props) {
   const thing = await loadThing((await params).id);
   if (!thing) return null;
   const { supabase, item, mine } = thing;
-  const main = mainPhoto(item.photos);
-  const photos = main ? [main, ...item.photos.filter((p) => p.id !== main.id)] : [];
+  const photos = galleryPhotos(item);
   const [urls, categories, places, teams, rules] = await Promise.all([
     photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
       (): Record<string, string> => ({}),
