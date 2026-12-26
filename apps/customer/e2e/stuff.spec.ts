@@ -111,6 +111,14 @@ test('the owner swipes through the photos and picks the main one', async ({ page
     await expect(viewer).toHaveCount(0);
     await page.getByRole('button', { name: 'Look at 2 photos of Box of books' }).click();
     await viewer.getByRole('button', { name: 'See details' }).click();
+    // The photos show once, under the name, and the close button is level with its first line.
+    const heading = page.getByRole('heading', { name: 'Box of books' });
+    const [name, close] = await Promise.all([
+      heading.boundingBox(),
+      page.getByRole('button', { name: 'Close', exact: true }).boundingBox(),
+    ]);
+    expect(name!.x).toBeLessThan(30);
+    expect(Math.abs(close!.y + close!.height / 2 - (name!.y + 13))).toBeLessThan(2);
     // Staff's photo stands for it, not the one from the door.
     await expect(page.getByRole('button', { name: 'Main photo of Box of books' })).toBeVisible();
     // Once the photos have loaded, screen readers are told to skip them: the name is next to them.
