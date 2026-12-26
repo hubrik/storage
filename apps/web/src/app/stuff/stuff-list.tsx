@@ -77,11 +77,22 @@ export function StuffList({
   const address = stuffAddress(state, of);
   useEffect(() => {
     // Not with every letter: browsers limit how often an address may change.
-    const t = setTimeout(() => {
+    const write = () => {
       if (address !== `${location.pathname}${location.search}`)
         window.history.replaceState(null, '', address);
-    }, PAUSE_MS);
-    return () => clearTimeout(t);
+    };
+    const t = setTimeout(write, PAUSE_MS);
+    // A link tapped within the pause: written after that, the address would cancel the page change.
+    const now = (e: MouseEvent) => {
+      if (!(e.target instanceof Element && e.target.closest('a'))) return;
+      clearTimeout(t);
+      write();
+    };
+    document.addEventListener('click', now, { capture: true });
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('click', now, { capture: true });
+    };
   }, [address]);
 
   const things = useMemo(() => listed.map((t) => ({ ...t, find: searchable(t.words) })), [listed]);
