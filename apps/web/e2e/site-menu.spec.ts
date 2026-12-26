@@ -30,7 +30,7 @@ async function expectMenu(page: Page, names: string[]) {
 }
 
 const VISITOR = ['Shop', 'How it works', 'Contact'];
-const CUSTOMER = ['My stuff', 'Pickups', 'Deliveries', 'Money', 'My places', 'Shop'];
+const CUSTOMER = ['My places', 'My stuff', 'Pickups', 'Deliveries', 'Money', 'Shop'];
 
 test('a visitor gets one menu everywhere, and the home page leads to the app', async ({ page }) => {
   test.setTimeout(120_000);

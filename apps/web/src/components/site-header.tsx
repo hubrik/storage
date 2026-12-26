@@ -15,11 +15,11 @@ const VISITOR: NavLink[] = [
   { href: '/contact', label: 'Contact' },
 ];
 const CUSTOMER: NavLink[] = [
+  { href: '/places', label: 'My places' },
   { href: '/stuff', label: 'My stuff' },
   { href: '/pickups', label: 'Pickups' },
   { href: '/deliveries', label: 'Deliveries' },
   { href: '/money', label: 'Money' },
-  { href: '/places', label: 'My places' },
   SHOP,
 ];
 
