@@ -84,6 +84,13 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Garage').click();
   await button(page, 'Add the place').click();
   await expect(heading(page, 'Garage')).toBeVisible();
+
+  // The free plan is full, so another place cannot be added.
+  await button(page, 'Back').click();
+  await expect(button(page, 'Add a place')).toBeDisabled();
+  expect(await axe(page)).toEqual([]);
+  await goTo(page, /^Garage/, 'Garage');
+
   await button(page, 'Add a room').click();
   await page.getByLabel('Name of the room').fill('Back room');
   await button(page, 'Add the room').click();
