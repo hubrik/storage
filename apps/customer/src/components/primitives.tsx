@@ -53,12 +53,15 @@ export function Button({
   label,
   onPress,
   busy,
+  disabled,
   variant = 'primary',
   expanded,
 }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
+  /** Greyed out: it is there, but cannot be pressed now. */
+  disabled?: boolean;
   variant?: 'primary' | 'secondary';
   /** It opens a menu right under it, with an arrow that says so, and this is whether it is open. */
   expanded?: boolean;
@@ -69,13 +72,14 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ busy: !!busy, disabled: !!busy }}
+      accessibilityState={{ busy: !!busy, disabled: !!busy || !!disabled }}
       aria-expanded={expanded}
-      disabled={busy}
+      disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         primary ? styles.buttonPrimary : styles.buttonSecondary,
+        disabled && styles.buttonDisabled,
         pressed && { opacity: 0.85 },
       ]}
     >
@@ -83,7 +87,11 @@ export function Button({
         <ActivityIndicator color={primary ? colors.white : colors.ink} />
       ) : (
         <View style={styles.buttonRow}>
-          <Text style={[styles.buttonText, !primary && { color: colors.ink }]}>{label}</Text>
+          <Text
+            style={[styles.buttonText, !primary && { color: colors.ink }, disabled && styles.muted]}
+          >
+            {label}
+          </Text>
           {expanded !== undefined && (
             <LineIcon name={expanded ? 'up' : 'down'} color={primary ? colors.white : colors.ink} />
           )}
@@ -158,6 +166,7 @@ const useStyles = themedStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
+  buttonDisabled: { backgroundColor: colors.border, borderWidth: 0 },
   buttonText: {
     flexShrink: 1,
     fontSize: 16,
