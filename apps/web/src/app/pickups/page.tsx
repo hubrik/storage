@@ -11,9 +11,17 @@ import {
   pickupDaysToOffer,
   pickupPriceLine,
   siteLabel,
+  thingsToCollect,
   type Pickup,
 } from '@storage/api';
-import { dayName, firstName, formatCents, SIZE_LABELS } from '@storage/core';
+import {
+  count,
+  dayName,
+  firstName,
+  formatCents,
+  MAX_PICKUP_THINGS,
+  SIZE_LABELS,
+} from '@storage/core';
 import { AddPhoto } from '@/components/add-photo';
 import { CardButton } from '@/components/card-button';
 import { RefreshSoon } from '@/components/refresh-soon';
@@ -76,10 +84,14 @@ export default async function PickupsPage({
 
 async function OpenPickup({ db, pickup, whose }: { db: Db; pickup: Pickup; whose: Whose }) {
   const { team, canManage } = whose;
-  const urls = await photoUrls(
-    db,
-    pickup.pickup_items.flatMap(({ item }) => item.photos[0]?.storage_path ?? []),
-  ).catch((): Record<string, string> => ({}));
+  const [urls, items] = await Promise.all([
+    photoUrls(
+      db,
+      pickup.pickup_items.flatMap(({ item }) => item.photos[0]?.storage_path ?? []),
+    ).catch((): Record<string, string> => ({})),
+    listMyItems(db, whose.ownerId),
+  ]);
+  const later = items.filter((i) => i.to_storage_at).length;
   return (
     <>
       <p className="mt-4 text-lg">
@@ -123,6 +135,12 @@ async function OpenPickup({ db, pickup, whose }: { db: Db; pickup: Pickup; whose
           );
         })}
       </ul>
+      {later > 0 && (
+        <p className="mt-3 text-muted">
+          {count(later, 'more thing')} on your pickup list {later === 1 ? 'goes' : 'go'} with the
+          next pickup, because this one is booked already.
+        </p>
+      )}
       {canManage && (
         <CancelForm id={pickup.id} day={dayName(pickup.pickup_date)} of={team?.owner_id} />
       )}
@@ -140,6 +158,7 @@ async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardS
     team ? false : needsCard(db, ownerId),
     team ? null : agreementToAccept(db, ownerId),
   ]);
+  const toCollect = thingsToCollect(items);
   const offered = all.filter((s) => s.pickup_weekdays.length > 0);
   const sites = await Promise.all(
     offered.map(async (s) => {
@@ -191,14 +210,8 @@ async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardS
           key={ownerId}
           sites={sites}
           address={address ?? ''}
-          // Things from a cancelled pickup are still ours to collect: offer them again.
-          kept={items
-            .filter((i) => i.status === 'expected' && i.title)
-            .map((i) => ({
-              id: i.id,
-              title: i.title ?? '',
-              size: i.size_category ?? undefined,
-            }))}
+          kept={toCollect.slice(0, MAX_PICKUP_THINGS)}
+          later={Math.max(0, toCollect.length - MAX_PICKUP_THINGS)}
           agreement={agreement?.version}
           ownerId={team?.owner_id}
         />

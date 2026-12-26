@@ -5,11 +5,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   acceptAgreement,
+  addOwnPlace,
+  addOwnThings,
   answerTeamInvitation,
   createStorageClient,
   getLegalDocument,
   inviteToTeam,
   listTeamsIAmOn,
+  pickupOwnPlace,
   sendQueueOp,
   updateMyItem,
 } from '@storage/api';
@@ -139,6 +142,36 @@ test('book a pickup, add a photo, cancel it, and find the list kept', async ({ p
   await expect(page.getByLabel('Address')).toHaveValue('12 Baker St, Nelson');
   // Accepted once is enough.
   await expect(page.getByRole('checkbox', { name: /storage agreement/ })).toHaveCount(0);
+});
+
+test('what is listed at home is on the pickup form, and can stay home', async ({ page }) => {
+  test.setTimeout(90_000);
+  const kim = await newCustomer('Kim');
+  await acceptAgreement(kim.db, (await getLegalDocument(kim.db, 'agreement')).version);
+  const place = randomUUID();
+  await addOwnPlace(kim.db, { id: place, kind: 'site', name: 'Garage', parentId: null });
+  await addOwnThings(kim.db, place, [
+    { id: randomUUID(), title: 'Skis', size: 'medium' },
+    { id: randomUUID(), title: 'Camp stove', size: 'small' },
+  ]);
+  expect(await pickupOwnPlace(kim.db, place, true)).toBe(2);
+
+  await signIn(page, kim.email, '/pickups');
+  await expect(page.getByText(/What you listed at home is here too/)).toBeVisible(FIRST_VISIT);
+  await expectAccessible(page, 'Pickups');
+  await page.getByRole('button', { name: 'Remove Camp stove' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Camp stove' })).toHaveCount(0);
+  await page.getByRole('group', { name: 'Day' }).locator('label').first().click();
+  await page.getByLabel('Address').fill('12 Baker St, Nelson');
+  await page.getByRole('button', { name: 'Book pickup of 1 thing' }).click();
+  await expect(page.getByRole('heading', { name: 'Your pickup' })).toBeVisible();
+  await expect(page.getByText('Skis', { exact: true })).toBeVisible();
+
+  // Cancelled: the skis are back home and still listed, the stove is not.
+  await page.getByRole('button', { name: 'Cancel this pickup' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Skis' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove Camp stove' })).toHaveCount(0);
 });
 
 test('change the details, sell, change the price, and bring it home', async ({ page }) => {
