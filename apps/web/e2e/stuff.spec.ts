@@ -137,6 +137,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await photo.click();
   const viewer = page.getByRole('dialog', { name: 'Photos of Step ladder' });
   await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
+  await expect(viewer.getByRole('button', { name: 'Close' })).toBeFocused();
   const second = viewer.getByRole('img', {
     name: 'Step ladder, photo 2 of 2',
     includeHidden: true,

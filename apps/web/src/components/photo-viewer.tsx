@@ -31,6 +31,7 @@ export function PhotoViewer({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(start);
   const [zoomed, setZoomed] = useState(false);
@@ -46,7 +47,11 @@ export function PhotoViewer({
     back.current = at;
   }, [at]);
   useLayoutEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
+    if (!dialog.current?.open) {
+      dialog.current?.showModal();
+      // Not with autoFocus: React does that before the dialog is open.
+      closer.current?.focus();
+    }
     if (!zoomed) show(back.current, 'instant');
   }, [zoomed]);
 
@@ -98,8 +103,8 @@ export function PhotoViewer({
             </button>
           )}
           <button
+            ref={closer}
             type="button"
-            autoFocus
             onClick={() => dialog.current?.close()}
             className={control}
           >
