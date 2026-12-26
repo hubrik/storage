@@ -58,7 +58,7 @@ export default function Feedback() {
               maxLength={2000}
               value={message}
               onChangeText={setMessage}
-              style={{ minHeight: 140, textAlignVertical: 'top' }}
+              style={{ minHeight: 140, paddingVertical: 12, textAlignVertical: 'top' }}
             />
             {error && <ErrorText>{error}</ErrorText>}
             <Button label="Send" busy={busy} onPress={send} />
