@@ -177,7 +177,7 @@ test('money: this month, card, money from sales and past bills', async ({ page }
 });
 
 test('money: what was paid for the Unlimited plan', async ({ page }) => {
-  const paid = { amount_cents: 1500, refunded_cents: 0, dispute: null };
+  const paid = { amount_cents: 1500, currency: 'CAD', refunded_cents: 0, dispute: null };
   await page.route('**/rest/v1/home_plan_payments*', (route) =>
     route.fulfill({
       status: 200,
