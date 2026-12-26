@@ -76,7 +76,7 @@ function Free({ plan }: { plan: HomePlan }) {
         <h2 id="unlimited" className={title}>
           Unlimited, {price} a month
         </h2>
-        <p>As many rooms and things as you like. Cancel any time.</p>
+        <p>As many areas and things as you like. Cancel any time.</p>
         <StartPlanButton price={price} />
       </section>
     </>
@@ -101,7 +101,7 @@ function Unlimited({
       </h2>
       {started && (
         <p role="status" className="text-green">
-          Thank you. Add as many rooms and things as you like.
+          Thank you. Add as many areas and things as you like.
         </p>
       )}
       <p>You have {usedLine(plan)}.</p>

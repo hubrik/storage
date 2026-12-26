@@ -1,4 +1,4 @@
-// Add a place, room, shelf or bin. A bin gets its label in the same go.
+// Add a place, floor, area, shelf or bin. A bin gets its label in the same go.
 import { addOwnPlace } from '@storage/api';
 import { nextName, PLACE_IDEAS, PLACE_KIND, type MapKind, type OwnPlace } from '@storage/core';
 import { radii } from '@storage/ui';

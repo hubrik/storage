@@ -28,7 +28,7 @@ export async function settlePurchase(
   }
   await finish();
   // The App Store also hands over old ones.
-  return live ? { ok: true, text: 'Thank you. Add as many rooms and things as you like.' } : null;
+  return live ? { ok: true, text: 'Thank you. Add as many areas and things as you like.' } : null;
 }
 
 /** Brings back what they bought before: on a new phone, or after they made a new account. */

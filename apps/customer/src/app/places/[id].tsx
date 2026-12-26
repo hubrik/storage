@@ -1,6 +1,7 @@
 // One place of their own: what is in it, and adding to it.
 import {
   itemName,
+  moveOwnFloor,
   moveOwnPlace,
   pickupOwnPlace,
   placeNameSchema,
@@ -8,20 +9,25 @@ import {
   renameOwnPlace,
 } from '@storage/api';
 import {
+  aPlace,
   CAN_ADD,
   canAddRoom,
   choicesForPlace,
   count,
+  levelOf,
   onMap,
   ownPlacesIn,
+  ownShelfGrid,
   PLACE_KIND,
   placeLine,
   placeNeedsLabel,
   thingNeedsLabel,
   withInside,
   type MapKind,
+  type OwnPlace,
 } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
@@ -33,11 +39,18 @@ import { PlaceChoices } from '@/components/place-choices';
 import { PlaceDetails } from '@/components/place-details';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
-import { labelKind, placeDetail, useOwnPlaces } from '@/lib/own-places';
+import { ShelfFront } from '@/components/shelf-front';
+import { labelKind, placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 
 type Open = { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move' | 'remove' };
+
+/** "Bin, level 2" */
+const kindAndLevel = (places: OwnPlace[], place: OwnPlace) => {
+  const level = levelOf(places, place);
+  return level ? `${PLACE_KIND[place.kind]}, level ${level}` : PLACE_KIND[place.kind];
+};
 
 export default function PlaceScreen() {
   return (
@@ -78,7 +91,15 @@ function Place() {
   const needsLabel = placeNeedsLabel(place);
   const above = placeLine(places, place.parent_id);
   const spot = onMap(places, place.id);
-  const holds = placeDetail(places, place);
+  const level = levelOf(places, place);
+  const holds = [level && `Level ${level}`, placeDetail(places, place)].filter(Boolean).join(' · ');
+  const grid = place.kind === 'shelf' ? ownShelfGrid(places, place) : null;
+  // From the top down.
+  const floors =
+    place.kind === 'floor'
+      ? ownPlacesIn(places, place.parent_id).filter((p) => p.kind === 'floor')
+      : [];
+  const openPlace = (to: string) => router.push({ pathname: '/places/[id]', params: { id: to } });
 
   // Only the iPhone app may sell more. Elsewhere it is shown as what the free plan has.
   const noRoom = CAN_ADD[place.kind].includes('locker') && !!plan && !canAddRoom(plan);
@@ -185,6 +206,23 @@ function Place() {
           {place.kind !== 'site' && (
             <Button label="Move it" variant="secondary" onPress={() => start({ what: 'move' })} />
           )}
+          {floors.length > 1 &&
+            [true, false]
+              .filter((up) => place.id !== floors.at(up ? 0 : -1)?.id)
+              .map((up) => (
+                <Button
+                  key={String(up)}
+                  label={up ? 'Move it up a floor' : 'Move it down a floor'}
+                  variant="secondary"
+                  busy={busy}
+                  onPress={() =>
+                    void run(
+                      () => moveOwnFloor(supabase, place.id, up),
+                      `${place.name} is one floor ${up ? 'higher' : 'lower'} now.`,
+                    )
+                  }
+                />
+              ))}
           {kind && !needsLabel && (
             <Button
               label={place.label ? 'Give it another label' : 'Put a label on it'}
@@ -262,14 +300,24 @@ function Place() {
         />
       )}
 
+      {grid && inside.length > 0 && (
+        <ShelfFront shelf={place} grid={grid} places={inside} onOpen={openPlace} />
+      )}
+      {place.kind === 'shelf' && inside.length > 0 && canPlaces && !own.owner && (
+        <Button
+          label={grid ? 'Arrange it on the website' : 'Set its levels on the website'}
+          variant="secondary"
+          onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/map/${place.id}`)}
+        />
+      )}
       {inside.map((p) => (
         <LinkRow
           key={p.id}
           photo={own.placePhoto(p)}
           label={p.name}
-          detail={placeDetail(places, p, PLACE_KIND[p.kind])}
+          detail={placeDetail(places, p, kindAndLevel(places, p))}
           mark={placeNeedsLabel(p) ? 'Needs a label' : undefined}
-          onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}
+          onPress={() => openPlace(p.id)}
         />
       ))}
       {canPlaces &&
@@ -288,7 +336,7 @@ function Place() {
             .map((k) => (
               <Button
                 key={k}
-                label={`Add a ${PLACE_KIND[k].toLowerCase()}`}
+                label={`Add ${aPlace(k)}`}
                 variant="secondary"
                 onPress={() => start({ what: 'add', kind: k })}
               />
@@ -297,7 +345,7 @@ function Place() {
 
       {canPlaces && noRoom && plan && (
         <>
-          <Body muted>The free plan has {count(plan.free_rooms, 'room')}.</Body>
+          <Body muted>The free plan has {count(plan.free_rooms, 'area')}.</Body>
           <GetUnlimited owner={own.owner} />
         </>
       )}

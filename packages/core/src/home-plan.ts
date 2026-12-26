@@ -49,5 +49,5 @@ export const canAddRoom = (p: HomePlan): boolean => p.unlimited || p.rooms < p.f
 /** "1 of 1 room and 12 of 50 things", or without the limits when there are none. */
 export const usedLine = (p: HomePlan): string =>
   p.unlimited
-    ? `${count(p.rooms, 'room')} and ${count(p.things, 'thing')}`
-    : `${p.rooms} of ${count(p.free_rooms, 'room')} and ${p.things} of ${count(p.free_things, 'thing')}`;
+    ? `${count(p.rooms, 'area')} and ${count(p.things, 'thing')}`
+    : `${p.rooms} of ${count(p.free_rooms, 'area')} and ${p.things} of ${count(p.free_things, 'thing')}`;

@@ -22,7 +22,7 @@ describe('the plan for home', () => {
     expect(canAddRoom({ ...free, rooms: 0 })).toBe(true);
     expect(canAddPlace(free, 0)).toBe(true);
     expect(canAddPlace(free, 1)).toBe(false);
-    expect(usedLine(free)).toBe('1 of 1 room and 12 of 50 things');
+    expect(usedLine(free)).toBe('1 of 1 area and 12 of 50 things');
   });
 
   it('has nothing left, never less, for someone over the limit', () => {
@@ -34,6 +34,6 @@ describe('the plan for home', () => {
     expect(thingsLeft(paid)).toBeNull();
     expect(canAddRoom(paid)).toBe(true);
     expect(canAddPlace(paid, 9)).toBe(true);
-    expect(usedLine(paid)).toBe('3 rooms and 1 thing');
+    expect(usedLine(paid)).toBe('3 areas and 1 thing');
   });
 });

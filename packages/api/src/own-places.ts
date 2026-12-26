@@ -26,6 +26,11 @@ const ownPlaceSchema = z.object({
   depth: z.number().int().nullable(),
   height: z.number().int().nullable(),
   photo_path: z.string().nullable(),
+  floor: z.number().int().nullable(),
+  levels: z.number().int().nullable(),
+  slots: z.number().int().nullable(),
+  level: z.number().int().nullable(),
+  slot: z.number().int().nullable(),
 });
 
 /** All places of one customer that the signed-in one may see: their own, or those of a team's owner. */
@@ -77,6 +82,12 @@ export async function renameOwnPlace(db: StorageClient, id: string, name: string
 /** With everything in it. */
 export async function moveOwnPlace(db: StorageClient, id: string, toId: string) {
   const { error } = await db.rpc('move_own_place', { p_id: id, p_to_id: toId });
+  check(error);
+}
+
+/** A floor, above or below the one next to it. At the top or bottom it stays. */
+export async function moveOwnFloor(db: StorageClient, id: string, up: boolean) {
+  const { error } = await db.rpc('move_own_floor', { p_id: id, p_up: up });
   check(error);
 }
 

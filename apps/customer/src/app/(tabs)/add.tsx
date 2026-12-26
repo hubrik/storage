@@ -92,7 +92,7 @@ export default function AddTab() {
           <LinkRow
             icon="home"
             label={owner ? `At ${firstName(owner)}’s own place` : 'At your own place'}
-            detail="Pick the room, shelf or bin, then take a photo of each thing."
+            detail="Pick the area, shelf or bin, then take a photo of each thing."
             onPress={() => router.push('/places/add')}
           />
           {canPickup && (

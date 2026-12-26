@@ -6,6 +6,7 @@ import {
   listOwnPlaces,
   makeOwnLabels,
   mapPlanSchema,
+  moveOwnFloor,
   moveOwnPlace,
   placeNameSchema,
   removeOwnPlace,
@@ -82,6 +83,15 @@ export async function savePlaceSize(_prev: ActionResult, form: FormData): Promis
   const result = await saveTypedSize(supabase, form);
   if (result?.ok) revalidatePath('/places', 'layout');
   return result;
+}
+
+export async function moveFloor(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return done(
+    await change(aPlace.extend({ up: z.enum(['yes', 'no']) }), Object.fromEntries(form), (db, p) =>
+      moveOwnFloor(db, p.id, p.up === 'yes'),
+    ),
+    'Moved.',
+  );
 }
 
 export async function movePlace(_prev: ActionResult, form: FormData): Promise<ActionResult> {
