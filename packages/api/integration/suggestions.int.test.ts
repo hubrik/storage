@@ -10,7 +10,7 @@ import {
 } from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, addPhoto, listedThing, newCustomer } from './customers';
-import { serviceClient, signedIn } from './setup';
+import { lastAiUses, serviceClient, signedIn } from './setup';
 
 const claude = new AnthropicStandIn();
 const LAMP = {
@@ -145,6 +145,54 @@ describe('suggestions from photos', () => {
     }
   });
 
+  it('writes down who asked, whose thing it was and what it cost, also without an answer', async () => {
+    const id = await thing([{ kind: 'intake', bytes: 'lamp' }]);
+    const last = async () => (await lastAiUses(1))[0];
+    const mine = { kind: 'suggestion', asked_by: me.id, owner_id: me.id, model: 'claude-opus-5-6' };
+    try {
+      claude.answer = LAMP;
+      claude.usage = { input_tokens: 5000, output_tokens: 500 };
+      await suggestDetails(me.db, id);
+      expect(await last()).toEqual({
+        ...mine,
+        input_tokens: 5000,
+        output_tokens: 500,
+        cost_usd_micros: 30_000,
+      });
+
+      // An answer that cannot be read is paid for too.
+      claude.answer = 'not a suggestion';
+      claude.usage = { input_tokens: 5000, output_tokens: 400 };
+      await expect(suggestDetails(me.db, id)).rejects.toThrow('No suggestion this time');
+      expect(await last()).toMatchObject({ ...mine, cost_usd_micros: 28_000 });
+
+      // Declined halfway by one model, and answered by another at its own price.
+      claude.answer = LAMP;
+      claude.usage = {
+        input_tokens: 1000,
+        output_tokens: 100,
+        iterations: [
+          { type: 'message', model: 'claude-opus-5-6', input_tokens: 1000, output_tokens: 10 },
+          {
+            type: 'fallback_message',
+            model: 'claude-opus-4-8',
+            input_tokens: 1000,
+            output_tokens: 100,
+          },
+        ],
+      };
+      await suggestDetails(me.db, id);
+      expect(await last()).toMatchObject({ ...mine, cost_usd_micros: 4200 + 7500 });
+
+      // A price we do not know is left out rather than guessed, and the answer still comes.
+      claude.usage = { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 5 };
+      expect(await suggestDetails(me.db, id)).toMatchObject({ title: LAMP.name });
+      expect(await last()).toMatchObject({ ...mine, cost_usd_micros: null });
+    } finally {
+      claude.usage = { input_tokens: 1, output_tokens: 1 };
+    }
+  });
+
   it('works for someone who manages the things, not for someone who may only look', async () => {
     const id = await thing([{ kind: 'intake', bytes: 'lamp' }]);
     claude.answer = LAMP;
@@ -157,5 +205,6 @@ describe('suggestions from photos', () => {
     const [member] = await listMyTeam(me.db);
     await changeTeamMember(me.db, member!.id, { role: 'manage', spaceIds: null });
     expect(await suggestDetails(helper.db, id)).toMatchObject({ title: LAMP.name });
+    expect(await lastAiUses(1)).toMatchObject([{ asked_by: helper.id, owner_id: me.id }]);
   });
 });

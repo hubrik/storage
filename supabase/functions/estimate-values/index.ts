@@ -3,8 +3,8 @@
 // waiting; only callers holding the service key may run it. What leaves: names, brands, models, sizes
 // and condition. Never who owns them, and no photos.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { z } from 'npm:zod@4';
+import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, hasServiceKey } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
@@ -63,6 +63,17 @@ serve('estimate-values', async (req) => {
   const things = taken.data as Waiting[];
   if (things.length === 0) return json({ priced: 0 });
 
+  const owners = await db
+    .from('items')
+    .select('owner_id')
+    .in(
+      'id',
+      things.map((t) => t.item_id),
+    );
+  if (owners.error) throw new Error(owners.error.message);
+  const everyone = new Set(owners.data.map((o) => o.owner_id as string));
+  const ownerId = everyone.size === 1 ? [...everyone][0] : null;
+
   const client = new Anthropic({
     apiKey: requireEnv('ANTHROPIC_API_KEY'),
     // Locally and in tests, calls go to a stand-in server.
@@ -71,16 +82,13 @@ serve('estimate-values', async (req) => {
     maxRetries: 0,
   });
   try {
-    const answer = await client.beta.messages.parse({
-      model: 'claude-opus-5-6',
+    const use = { kind: 'price' as const, askedBy: null, ownerId };
+    const found = await askClaude(db, client, use, answerSchema, {
       max_tokens: 8000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       system: SYSTEM,
       messages: [{ role: 'user', content: things.map(line).join('\n') }],
-      output_config: { effort: 'low', format: betaZodOutputFormat(answerSchema) },
+      effort: 'low',
     });
-    const found = answer.stop_reason === 'end_turn' ? answer.parsed_output : null;
     if (!found) return errorResponse('No estimates this time', 502);
     const values = found.things.flatMap((f) => {
       const thing = things[f.number - 1];

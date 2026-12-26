@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bookPickup, getPickupDates, listPickupPhoto, lookupLabel, sendQueueOp } from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, newCustomer } from './customers';
-import { serviceClient, signedIn } from './setup';
+import { lastAiUses, serviceClient, signedIn } from './setup';
 
 const claude = new AnthropicStandIn();
 const SITE_ID = '10000000-0000-4000-a000-000000000002';
@@ -91,6 +91,9 @@ describe('a pickup listed from one photo', () => {
     await svc.from('profiles').update({ own_places: true }).eq('id', customer.id);
     claude.answer = { things: [seen('Hammer drill', null)] };
     expect((await own(null)).things.map((t) => t.title)).toEqual(['Hammer drill']);
+    expect(await lastAiUses(1)).toMatchObject([
+      { kind: 'photo_of_one', asked_by: customer.id, owner_id: customer.id },
+    ]);
     await expect(own(pickupId)).rejects.toThrow('for drivers');
     await svc.from('profiles').update({ own_places: false }).eq('id', customer.id);
     claude.asked.length = 0;
@@ -155,6 +158,9 @@ describe('a pickup listed from one photo', () => {
     expect(sent).toContain('- White helmet');
     expect(sent).not.toContain('Secret Lane');
     expect(sent).not.toContain('Lee');
+    expect(await lastAiUses(1)).toMatchObject([
+      { kind: 'photo_list', asked_by: DRIVER_ID, owner_id: customer.id },
+    ]);
   });
 
   it('gives back one thing for a photo of one thing', async () => {
@@ -186,6 +192,7 @@ describe('a pickup listed from one photo', () => {
     await expect(listPickupPhoto(customer.db, one)).rejects.toThrow('for drivers');
     const { things } = await listPickupPhoto(staff, one);
     expect(things).toMatchObject([{ title: 'Blue helmet', brand: 'Petzl', booked_id: null }]);
+    expect(await lastAiUses(1)).toMatchObject([{ kind: 'photo_of_one', owner_id: null }]);
 
     const { data: site } = await svc.from('locations').select('id').eq('name', 'B1').single();
     const { data: bin } = await svc
