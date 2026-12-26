@@ -43,7 +43,6 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await latestCode(email));
-  await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 /** Someone who has accepted the agreement, signed in outside the browser. */

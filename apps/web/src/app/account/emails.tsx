@@ -203,7 +203,7 @@ function AddEmail({ onStart, onAdded }: { onStart: () => void; onAdded: (email: 
       ) : (
         <>
           <p>We sent a 6-digit code to {email.trim()}. It can take a minute.</p>
-          <CodeInput value={code} onChange={setCode} />
+          <CodeInput value={code} onChange={setCode} autoSubmit />
         </>
       )}
       {error && <FormMessage state={{ ok: false, message: error }} />}

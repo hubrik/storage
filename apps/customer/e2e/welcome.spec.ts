@@ -57,7 +57,6 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(email));
-  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toBeVisible({
     timeout: 20_000,

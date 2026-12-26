@@ -22,5 +22,4 @@ export async function signIn(page: Page, email: string, next = '/admin') {
   }
   await expect(page.getByLabel('6-digit code')).toBeVisible();
   await page.getByLabel('6-digit code').fill(await latestCode(email));
-  await page.getByRole('button', { name: 'Sign in' }).click();
 }

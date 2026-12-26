@@ -41,10 +41,8 @@ test('someone on the team turns on a second step, is asked for it, and an admin 
   const secret = (await page.locator('details span').innerText()).trim();
   const wrong = totp(secret) === '000000' ? '111111' : '000000';
   await page.getByLabel('6-digit code').fill(wrong);
-  await page.getByRole('button', { name: 'Turn it on' }).click();
   await expect(page.getByText('That code did not work.', { exact: false })).toBeVisible();
   await page.getByLabel('6-digit code').fill(totp(secret));
-  await page.getByRole('button', { name: 'Turn it on' }).click();
   await expect(page.getByText('It is on.', { exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Go to the back office' }).click();
   await expect(page).toHaveURL(/\/admin$/);
@@ -57,7 +55,6 @@ test('someone on the team turns on a second step, is asked for it, and an admin 
   await next.goto('/admin/inventory');
   await expect(next).toHaveURL(/\/sign-in\/second-step$/);
   await next.getByLabel('6-digit code').fill(totp(secret, Date.now() + 30_000));
-  await next.getByRole('button', { name: 'Continue' }).click();
   await expect(next).toHaveURL(/\/admin$/);
 
   const boss = await browser.newContext({ baseURL: 'http://localhost:3100' });

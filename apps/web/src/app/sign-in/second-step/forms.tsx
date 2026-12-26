@@ -17,7 +17,7 @@ export function EnterForm() {
   const [code, setCode] = useState('');
   return (
     <form action={action} className="flex flex-col gap-4">
-      <CodeInput value={code} onChange={setCode} />
+      <CodeInput value={code} onChange={setCode} autoSubmit />
       <ErrorLine text={state.error} />
       <button type="submit" disabled={pending} className={primary}>
         {pending ? 'Checking…' : 'Continue'}
@@ -53,7 +53,7 @@ export function SetUpForm({ start }: { start: string }) {
               <span className="font-mono break-all select-all">{state.adding.secret}</span>
             </p>
           </details>
-          <CodeInput value={code} onChange={setCode} />
+          <CodeInput value={code} onChange={setCode} autoSubmit />
         </>
       )}
       <ErrorLine text={state.error} />

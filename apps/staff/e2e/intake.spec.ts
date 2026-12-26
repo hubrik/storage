@@ -35,7 +35,6 @@ async function signIn(page: Page) {
     await expect(code).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await page.getByLabel('6-digit code').fill(await latestCode());
-  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('button', { name: 'Start intake' })).toBeVisible({ timeout: 20_000 });
 }
 
