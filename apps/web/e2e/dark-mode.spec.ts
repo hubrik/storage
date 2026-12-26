@@ -69,6 +69,17 @@ test.describe('on a device that is dark', () => {
     await expect(body).toHaveCSS('background-color', LIGHT);
   });
 
+  test('so is a page that is not there', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (m.text().includes('script tag')) warnings.push(m.text());
+    });
+    await page.goto('/items/00000000-0000-4000-a000-0000000000ff');
+    await expect(page.locator('body')).toHaveCSS('background-color', DARK);
+    await expect(page.getByRole('switch', { name: 'Dark mode' })).toBeChecked();
+    expect(warnings).toEqual([]);
+  });
+
   test('on a phone the switch is in the menu, and paper stays light', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/');

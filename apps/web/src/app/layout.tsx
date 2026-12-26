@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
+import { ThemeScript } from '@/components/theme-script';
 import { env } from '@/lib/env';
 import { THEME_SCRIPT } from '@/lib/theme';
 import './globals.css';
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeScript code={THEME_SCRIPT} />
       </head>
       <body className="min-h-screen font-sans antialiased">{children}</body>
     </html>
