@@ -29,12 +29,20 @@ async function expectMenu(page: Page, names: string[]) {
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(names);
 }
 
-const VISITOR = ['Shop', 'How it works', 'Contact'];
+const VISITOR = ['Shop', 'How it works', 'About us', 'Contact'];
 const CUSTOMER = ['My places', 'My stuff', 'Pickups', 'Deliveries', 'Money', 'Shop'];
 
 test('a visitor gets one menu everywhere, and the home page leads to the app', async ({ page }) => {
   test.setTimeout(120_000);
-  for (const path of ['/', '/shop', '/search', '/about', '/terms', '/sign-in?next=/stuff']) {
+  for (const path of [
+    '/',
+    '/shop',
+    '/search',
+    '/how-it-works',
+    '/about',
+    '/terms',
+    '/sign-in?next=/stuff',
+  ]) {
     await page.goto(path);
     await expectMenu(page, VISITOR);
     await expect(page.getByRole('link', { name: 'STOR.IST, home page' })).toHaveAttribute(

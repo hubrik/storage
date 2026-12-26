@@ -13,7 +13,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${env.NEXT_PUBLIC_SITE_URL}/`, changeFrequency: 'monthly', priority: 1 },
     { url: `${env.NEXT_PUBLIC_SITE_URL}/shop`, changeFrequency: 'daily', priority: 0.9 },
     ...[
+      'how-it-works',
       'about',
+      'sustainability',
+      'founder-letter',
+      'investors',
       'get-the-app',
       'create-account',
       'returns',

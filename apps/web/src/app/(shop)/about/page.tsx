@@ -1,97 +1,101 @@
-import { ITEM_CONDITIONS } from '@storage/core';
 import Link from 'next/link';
-import { InfoPage, Part } from '../info-page';
-import { returnPeriod } from '../returns';
+import skis from '../pictures/skis-portrait.webp';
+import { Heading, StoryPage, textLink } from '../story-page';
 
 export const metadata = {
-  title: 'How it works',
-  description: 'How storing your things works, and how buying from the shop works.',
+  title: 'About us',
+  description:
+    'Why Rik Logtenberg is building STOR.IST in Nelson, British Columbia, and what the art of keeping things means.',
 };
 
-const STORING = [
-  ['Pick a day', 'Book a pickup in the app or on this website.'],
-  ['We come to your door', 'We photograph and label each thing, then take it with us.'],
-  ['See it all on your phone', 'Every thing has its photo and its place. Search for it by name.'],
-  ['Bring it home, or sell it', 'Pick a time to collect it, or set a price and we sell it.'],
-] as const;
-
-const BUYING = [
-  ['Find something', 'Every photo shows the thing itself. There is one of each.'],
-  ['Pay by card', 'The price you see is what you pay. We put it aside for you at once.'],
-  ['Pick a time', 'Book a collection time on your order page. The address is there too.'],
-  ['Collect it', 'It is waiting at the front. Look it over before you take it home.'],
-] as const;
-
-function Steps({ steps }: { steps: readonly (readonly [name: string, text: string])[] }) {
+// Rik's own words. Change them only with Rik.
+export default function AboutPage() {
   return (
-    <ol className="space-y-3">
-      {steps.map(([name, text], i) => (
-        <li key={name} className="flex gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-green-tint font-bold text-green-dark"
-          >
-            {i + 1}
-          </span>
-          <span>
-            <strong>{name}.</strong> {text}
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export default async function AboutPage() {
-  const returns = await returnPeriod();
-  return (
-    <InfoPage title="How it works">
-      <p className="mt-3 text-lg">
-        Local households store their things with us. When they no longer need something, we sell it
-        for them in our shop.
+    <StoryPage
+      title="Why I’m building STOR.IST"
+      intro={<p>Rik Logtenberg, founder · Nelson, British Columbia</p>}
+      picture={skis}
+      alt="A pair of old wooden skis leaning against a dark green wall"
+    >
+      <p>
+        I spent eight years on Nelson City Council. One of the questions we had to wrestle with was
+        what to do with all the stuff we throw away.
       </p>
-      <Part title="Storing">
-        <Steps steps={STORING} />
-        <p>
-          <Link href="/#prices" className="font-semibold text-green underline">
-            See what it costs
-          </Link>
-        </p>
-      </Part>
-      <Part title="Buying">
-        <Steps steps={BUYING} />
-        {returns && (
-          <p>
-            Changed your mind? Return it within {returns} of collecting it.{' '}
-            <Link href="/returns" className="font-semibold text-green underline">
-              How returns work
-            </Link>
-          </p>
-        )}
-      </Part>
-      <Part title="What the condition means">
-        <p>We look at each thing ourselves before it goes in the shop, and give it one of these.</p>
-        <dl className="divide-y divide-line rounded-xl border border-line bg-white px-4">
-          {ITEM_CONDITIONS.map((c) => (
-            <div key={c.key} className="py-3">
-              <dt className="font-semibold">{c.label}</dt>
-              <dd>{c.meaning}</dd>
-            </div>
-          ))}
-        </dl>
-      </Part>
-      <Part title="Asking about a thing">
-        <p>
-          Ask on its page. We have it here, so we can go and look. You never have to deal with the
-          person who owns it, and they never see who you are.
-        </p>
-        <p>
-          <Link href="/contact" className="font-semibold text-green underline">
-            Contact us
-          </Link>{' '}
-          about anything else.
-        </p>
-      </Part>
-    </InfoPage>
+      <p>
+        The question that’s stayed with me is how much of it we were still happy to own the day we
+        put it away.
+      </p>
+      <p>
+        Think of a pair of snowshoes. You lend them to a friend, get them back in April and tuck
+        them behind the camping gear. A couple of winters go by. Somewhere across town, someone is
+        looking up what it costs to try snowshoeing.
+      </p>
+      <p>
+        I’m interested in what it would take for those two people to find each other. I’m equally
+        interested in what it would take for you to remember those snowshoes on the first good snow
+        day of the year.
+      </p>
+
+      <Heading>What we lose sight of</Heading>
+      <p>
+        I’m an environmentalist, and I worry about how much we consume. I also know the pleasure of
+        buying something new. What fascinates me is how quickly that feeling can fade once we put
+        the thing away.
+      </p>
+      <p>
+        I think it’s possible to have a house full of things and still feel like we’re missing
+        something. And I wonder how much of that feeling comes from losing sight of what we already
+        have.
+      </p>
+      <p>
+        That’s the idea I want to test with STOR.IST. If we could see our belongings at a glance,
+        know where they are and easily put them to use, would we feel a little richer? Would we buy
+        less? Could finding a good home for something give us just as much pleasure as buying it
+        did?
+      </p>
+
+      <Heading>From city hall to the crawl space</Heading>
+      <p>
+        In 2019, I founded Climate Caucus to bring local elected leaders together to tackle climate
+        change. We were working on big questions about how communities could cut emissions. A lot of
+        the work came down to something very practical. Who’s already figured this out, and how do
+        we connect them with someone who needs their help?
+      </p>
+      <p>
+        In 2025, the Recycling Council of British Columbia honoured me with the{' '}
+        <a href="https://rcbc.ca/past-winners/" className={textLink}>
+          Brock Macdonald Award
+        </a>
+        , which recognizes excellence in education, communication and outreach. That meant a great
+        deal to me. I’ve spent years trying to help people see what they can do together. As a
+        software developer, I also get to build tools that make it easier to act on those
+        possibilities.
+      </p>
+      <p>I’m starting close to home, with the things in my own crawl space here in Nelson.</p>
+      <p>
+        With STOR.IST, I want you to be able to open your phone, find those snowshoes and see
+        exactly which bin they’re in. If you’re done with them, I want it to be just as easy to sell
+        them or pass them along.
+      </p>
+      <p>
+        There’s a kind of economic resilience in that simple exchange. One neighbour gets a little
+        money back. Another gets out on the snow for a price they can afford. And we get another
+        winter out of something our community already owns.
+      </p>
+      <p>
+        That’s what I mean by <em>the art of keeping things</em>. Sometimes you keep the snowshoes.
+        Sometimes you keep them in use.
+      </p>
+      <p>
+        <strong>Rik Logtenberg</strong>
+        <br />
+        Founder, STOR.IST
+      </p>
+      <p className="border-t border-line-strong pt-6">
+        <Link href="/how-it-works" className={textLink}>
+          See how it works
+        </Link>
+      </p>
+    </StoryPage>
   );
 }

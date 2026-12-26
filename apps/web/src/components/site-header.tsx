@@ -16,7 +16,8 @@ const PLAN_NOTICE = 'plan-notice';
 const SHOP: NavLink = { href: '/shop', label: 'Shop', also: ['/search', '/items'] };
 const VISITOR: NavLink[] = [
   SHOP,
-  { href: '/about', label: 'How it works' },
+  { href: '/how-it-works', label: 'How it works' },
+  { href: '/about', label: 'About us', also: ['/sustainability', '/founder-letter', '/investors'] },
   { href: '/contact', label: 'Contact' },
 ];
 const CUSTOMER: NavLink[] = [
