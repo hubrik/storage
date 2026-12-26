@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "storage-staff",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -42,6 +42,10 @@
           "backgroundColor": "#FAEDD2",
           "image": "./assets/images/loading.png",
           "imageWidth": 240,
+          "dark": {
+            "backgroundColor": "#012416",
+            "image": "./assets/images/loading-dark.png"
+          },
           "android": {
             "backgroundColor": "#FAEDD2",
             "image": "./assets/images/splash-icon.png",

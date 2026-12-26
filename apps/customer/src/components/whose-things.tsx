@@ -1,17 +1,19 @@
 // For people on someone's team: whose things to show, and invitations to answer.
 import type { Team } from '@storage/api';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Button, Outcome } from '@/components/primitives';
 import { Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
+import { themedStyles } from '@/lib/theme';
 
 /** Nothing for the many who are on no team. */
 export function WhoseThings() {
+  const styles = useStyles();
   const { teams, current, choose } = useTeams();
   if (teams.length === 0) return null;
   return (
@@ -52,6 +54,7 @@ export function Invitations() {
 }
 
 function Invitation({ invitation }: { invitation: Team }) {
+  const styles = useStyles();
   const { answer } = useTeams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -86,7 +89,7 @@ function Invitation({ invitation }: { invitation: Team }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   bleed: { marginHorizontal: -20, marginTop: 10, flexGrow: 0 },
   bleedInside: { paddingHorizontal: 20 },
   row: { flexDirection: 'row', gap: 8 },
@@ -100,4 +103,4 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: type.semibold, fontSize: 17, lineHeight: 23, color: colors.ink },
   text: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.ink },
-});
+}));

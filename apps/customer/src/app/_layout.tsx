@@ -1,17 +1,18 @@
 import { Sentry } from '@/lib/sentry';
 import { serverConfigured } from '@/lib/supabase';
-import { colors } from '@storage/ui';
+
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { fontAssets } from '@/lib/fonts';
 import { LoadingScreen } from '@/components/loading-screen';
 import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 import { TeamsProvider } from '@/lib/teams';
+import { ThemeProvider, useColors } from '@/lib/theme';
 
 function RootStack() {
+  const colors = useColors();
   const { loading, session, profile, agreement } = useSession();
   const needsWelcome = !!session && !!profile && !profile.onboarded_at;
   const needsAgreement = !!session && !needsWelcome && !!agreement;
@@ -63,6 +64,7 @@ function RootStack() {
 }
 
 function NotConfigured() {
+  const colors = useColors();
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: colors.paper }}>
       <Text
@@ -85,13 +87,19 @@ function Loading({ fontsLoaded }: { fontsLoaded: boolean }) {
 
 function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
-  if (!serverConfigured) return <NotConfigured />;
+  if (!serverConfigured)
+    return (
+      <ThemeProvider>
+        <NotConfigured />
+      </ThemeProvider>
+    );
   return (
-    <SessionProvider>
-      <StatusBar style="dark" />
-      <TeamsProvider>{fontsLoaded && <RootStack />}</TeamsProvider>
-      <Loading fontsLoaded={fontsLoaded} />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <TeamsProvider>{fontsLoaded && <RootStack />}</TeamsProvider>
+        <Loading fontsLoaded={fontsLoaded} />
+      </SessionProvider>
+    </ThemeProvider>
   );
 }
 

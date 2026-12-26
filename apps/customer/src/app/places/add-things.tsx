@@ -1,6 +1,6 @@
 // Add things to a place of their own: a photo of each, one after another, and the names fill in.
 import { count as counted, sharesLabel, thingsLeft } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -14,6 +14,7 @@ import { type } from '@/lib/fonts';
 import { useOwnPlaces } from '@/lib/own-places';
 import { useSnaps, type Row, type Shot } from '@/lib/snaps';
 import { tapped } from '@/lib/tap';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export default function AddThingsScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
@@ -109,6 +110,7 @@ export default function AddThingsScreen() {
 
 /** Stays open between photos. */
 function SnapCamera({ onSnap }: { onSnap: (shot: Shot) => void }) {
+  const styles = useStyles();
   const [permission, ask] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
@@ -162,6 +164,8 @@ function ThingLine({
   onName: (title: string) => void;
   onRemove: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       {row.picture && (
@@ -196,7 +200,7 @@ function ThingLine({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   camera: {
     height: 320,
     borderRadius: radii.lg,
@@ -219,4 +223,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   remove: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
-});
+}));

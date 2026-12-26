@@ -1,11 +1,13 @@
 // This month's bill: what storage costs, what sales took off, what is left to pay.
 import { billMonth, describeBill, type BillPreview } from '@storage/api';
 import { formatCents } from '@storage/core';
-import { colors, radii } from '@storage/ui';
-import { StyleSheet, Text, View } from 'react-native';
+import { radii } from '@storage/ui';
+import { Text, View } from 'react-native';
 import { type } from '@/lib/fonts';
+import { themedStyles } from '@/lib/theme';
 
 export function BillCard({ bill }: { bill: BillPreview }) {
+  const styles = useStyles();
   const { parts, covered, coverLine } = describeBill(bill);
   return (
     <View
@@ -39,27 +41,33 @@ export function BillCard({ bill }: { bill: BillPreview }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.ink, borderRadius: radii.lg, padding: 18 },
+const useStyles = themedStyles((colors) => ({
+  card: { backgroundColor: colors.panel, borderRadius: radii.lg, padding: 18 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  small: { fontFamily: type.body, fontSize: 13, color: colors.mutedOnInk, flexShrink: 1 },
-  due: { fontFamily: type.heading, fontSize: 34, color: colors.white },
-  sub: { fontFamily: type.body, fontSize: 14, color: colors.mutedOnInk },
+  small: { fontFamily: type.body, fontSize: 13, color: colors.mutedOnPanel, flexShrink: 1 },
+  due: { fontFamily: type.heading, fontSize: 34, color: colors.onPanel },
+  sub: { fontFamily: type.body, fontSize: 14, color: colors.mutedOnPanel },
   track: {
     marginTop: 12,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.inkSoft,
+    backgroundColor: colors.trackOnPanel,
     overflow: 'hidden',
   },
-  fill: { height: 10, borderRadius: 5, backgroundColor: colors.greenLight },
-  credit: { fontFamily: type.semibold, fontSize: 13, color: colors.greenLight },
-  cover: { marginTop: 8, fontFamily: type.body, fontSize: 13, lineHeight: 18, color: '#E4E7E4' },
+  fill: { height: 10, borderRadius: 5, backgroundColor: colors.greenOnPanel },
+  credit: { fontFamily: type.semibold, fontSize: 13, color: colors.greenOnPanel },
+  cover: {
+    marginTop: 8,
+    fontFamily: type.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.mutedOnPanel,
+  },
   note: {
     marginTop: 6,
     fontFamily: type.body,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.mutedOnInk,
+    color: colors.mutedOnPanel,
   },
-});
+}));

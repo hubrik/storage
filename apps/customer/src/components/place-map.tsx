@@ -1,11 +1,12 @@
 // A room drawn from above. Tapping a shelf, bin or room opens it.
 import type { SiteMapPlace } from '@storage/api';
 import { doorWall, roomLayout, roomWalls, type PlacedPlace, type Wall } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { Body } from '@/components/primitives';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 /** Around the room, for the thickness of its walls. */
 const PAD = 8;
@@ -21,6 +22,8 @@ export function PlaceMap({
   room: SiteMapPlace;
   onOpen: (placeId: string) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { width: screen } = useWindowDimensions();
   const { room: size, placed, unplaced } = roomLayout(map, room);
   if (placed.length === 0) return <Body muted>There is nothing to draw in it yet.</Body>;
@@ -97,6 +100,7 @@ function Piece({
   scale: number;
   onOpen: (placeId: string) => void;
 }) {
+  const styles = useStyles();
   const { place } = at;
   const bins = map.filter((p) => p.parent_id === place.id && p.kind === 'bin').length;
   const detail =
@@ -134,7 +138,7 @@ function Piece({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   sheet: {
     overflow: 'hidden',
     borderRadius: radii.md,
@@ -156,4 +160,4 @@ const styles = StyleSheet.create({
   room: { borderWidth: 2, borderRadius: 0, borderColor: colors.ink, backgroundColor: colors.white },
   name: { fontFamily: type.semibold, fontSize: 13, lineHeight: 16, color: colors.ink },
   bins: { fontFamily: type.body, fontSize: 12, lineHeight: 15, color: colors.muted },
-});
+}));

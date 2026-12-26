@@ -1,7 +1,8 @@
 // Small line icons for buttons.
-import { colors } from '@storage/ui';
+
 import type { ColorValue } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useColors } from '@/lib/theme';
 
 const PATHS = {
   filters: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4',
@@ -33,7 +34,7 @@ const PATHS = {
 export function LineIcon({
   name,
   size = 20,
-  color = colors.ink,
+  color,
   width = 2,
 }: {
   name: keyof typeof PATHS;
@@ -41,13 +42,14 @@ export function LineIcon({
   color?: ColorValue;
   width?: number;
 }) {
+  const colors = useColors();
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke={color ?? colors.ink}
       strokeWidth={width}
       strokeLinecap="round"
       strokeLinejoin="round"

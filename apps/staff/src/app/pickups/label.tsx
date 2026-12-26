@@ -1,6 +1,6 @@
 // At the door, one thing at a time: (name it, if it was not listed), scan its new label, take a photo.
 import { SIZE_LABELS, type SizeCategory } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -13,10 +13,12 @@ import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
 import { useQueue } from '@/lib/queue';
 import { rememberDoorScan } from '@/lib/stops';
+import { useColors } from '@/lib/theme';
 
 const SIZES: SizeCategory[] = ['small', 'medium', 'large', 'oversized'];
 
 export default function LabelThing() {
+  const colors = useColors();
   const params = useLocalSearchParams<{
     pickupId: string;
     itemId?: string;

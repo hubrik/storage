@@ -1,7 +1,8 @@
 // One thing at a stop: tap it to label it, or tap Change to rename, move or remove it.
-import { colors, radii, touch } from '@storage/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { radii, touch } from '@storage/ui';
+import { Pressable, Text, View } from 'react-native';
 import type { StopThing } from '@/lib/stops';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function StopRow({
   thing,
@@ -15,6 +16,8 @@ export function StopRow({
   onPress: () => void;
   onChange: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const next = thing.scanned ? ', scanned' : thing.problem ? ', not saved' : ', label and scan';
   return (
     <View style={[styles.row, thing.scanned && styles.scanned, !!thing.problem && styles.problem]}>
@@ -54,7 +57,7 @@ export function StopRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   row: {
     flexDirection: 'row',
     borderRadius: radii.md,
@@ -91,4 +94,4 @@ const styles = StyleSheet.create({
     color: colors.ink,
     textDecorationLine: 'underline',
   },
-});
+}));

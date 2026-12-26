@@ -1,10 +1,11 @@
 // Pick one of the places, shown as they are inside each other, or scan the label of one.
 import { PLACE_KIND, type OwnPlace, type PlaceChoice } from '@storage/core';
-import { colors } from '@storage/ui';
-import { StyleSheet, Text, View } from 'react-native';
+
+import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
 import { Body } from '@/components/primitives';
 import { type } from '@/lib/fonts';
+import { themedStyles } from '@/lib/theme';
 
 export function PlaceChoices({
   choices,
@@ -13,6 +14,7 @@ export function PlaceChoices({
   choices: PlaceChoice[];
   onPick: (place: OwnPlace) => void;
 }) {
+  const styles = useStyles();
   if (!choices.some((c) => c.allowed))
     return <Body muted>There is no other place it can go yet. Add one first.</Body>;
   return (
@@ -36,6 +38,6 @@ export function PlaceChoices({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   above: { paddingVertical: 4, fontFamily: type.semibold, fontSize: 15, color: colors.muted },
-});
+}));

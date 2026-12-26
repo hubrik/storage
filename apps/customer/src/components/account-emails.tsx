@@ -9,15 +9,16 @@ import {
   requestEmailCode,
   type Profile,
 } from '@storage/api';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { CodeField } from '@/components/code-field';
 import { Confirm } from '@/components/confirm';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Result = { text: string; ok?: boolean };
 type Asking = { email: string; what: 'main' | 'remove' };
@@ -29,6 +30,8 @@ export function AccountEmails({
   profile: Profile;
   onMainChanged: () => Promise<void>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [extras, setExtras] = useState<string[]>();
   const [loadError, setLoadError] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -152,6 +155,7 @@ function AddEmail({
   onStart: () => void;
   onAdded: (email: string) => Promise<void>;
 }) {
+  const styles = useStyles();
   const [step, setStep] = useState<'closed' | 'email' | 'code'>('closed');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -251,7 +255,7 @@ function AddEmail({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   section: { gap: 12, marginTop: 12 },
   title: { fontFamily: type.semibold, fontSize: 20, color: colors.ink },
   card: {
@@ -264,4 +268,4 @@ const styles = StyleSheet.create({
   },
   email: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   tag: { fontFamily: type.body, fontSize: 14, color: colors.muted },
-});
+}));

@@ -8,7 +8,7 @@ import {
   thingPhoto,
 } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS, formatCents, makeText, type ItemStatus } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -23,6 +23,7 @@ import { useFeedback } from '@/lib/feedback';
 import { useLoad } from '@/lib/load';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 type Step = 'look' | 'where' | 'move' | 'label' | 'home' | 'mistake';
 
@@ -37,6 +38,7 @@ const ELSEWHERE: Partial<Record<ItemStatus, string>> = {
 };
 
 export default function Thing() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, reload } = useLoad(
     useCallback(async () => {

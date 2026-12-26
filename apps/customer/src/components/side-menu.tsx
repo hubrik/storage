@@ -1,7 +1,7 @@
 // The menu that slides in from the right, with everything there is to open. The button for it is next
 // to the title of each tab. It is a layer over the tabs and not a Modal: iOS does not open a screen
 // while a Modal is still closing.
-import { APP_NAME, colors, radii, touch } from '@storage/ui';
+import { APP_NAME, radii, touch } from '@storage/ui';
 import { router, usePathname, type Href } from 'expo-router';
 import {
   createContext,
@@ -16,10 +16,12 @@ import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } 
 import Animated, { FadeIn, FadeOut, SlideInRight, SlideOutRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineIcon } from '@/components/line-icon';
+import { ThemeChoices } from '@/components/theme-choices';
 import { type } from '@/lib/fonts';
 import { useHasOwnPlaces } from '@/lib/own-places';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Icon = ComponentProps<typeof LineIcon>['name'];
 const MS = 220;
@@ -42,6 +44,7 @@ export function SideMenu({ children }: { children: ReactNode }) {
 }
 
 export function MenuButton() {
+  const styles = useStyles();
   const open = useContext(OpenMenu);
   if (!open) return null;
   return (
@@ -57,6 +60,8 @@ export function MenuButton() {
 }
 
 function Panel({ onClose }: { onClose: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { profile, session } = useSession();
   const path = usePathname();
   const ownPlaces = useHasOwnPlaces();
@@ -143,6 +148,8 @@ function Panel({ onClose }: { onClose: () => void }) {
               router.push({ pathname: '/feedback', params: { from: 'Menu' } }),
             )}
             {line('leave', 'Sign out', () => void supabase.auth.signOut())}
+            <View style={styles.rule} />
+            <ThemeChoices />
           </ScrollView>
         </SafeAreaView>
       </Animated.View>
@@ -150,14 +157,14 @@ function Panel({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   button: {
     width: touch.min,
     height: touch.min,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shade: { backgroundColor: 'rgba(27, 31, 29, 0.45)' },
+  shade: { backgroundColor: colors.shade },
   panel: {
     position: 'absolute',
     top: 0,
@@ -192,4 +199,4 @@ const styles = StyleSheet.create({
   here: { backgroundColor: colors.greenTint },
   label: { flex: 1, fontFamily: type.semibold, fontSize: 17, color: colors.ink },
   rule: { height: 1, marginVertical: 8, marginHorizontal: 12, backgroundColor: colors.border },
-});
+}));
