@@ -83,6 +83,58 @@ export type Database = {
           },
         ];
       };
+      ai_uses: {
+        Row: {
+          asked_by: string | null;
+          cost_usd_micros: number | null;
+          created_at: string;
+          id: number;
+          input_tokens: number;
+          kind: Database['public']['Enums']['ai_use_kind'];
+          model: string;
+          output_tokens: number;
+          owner_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          asked_by?: string | null;
+          cost_usd_micros?: number | null;
+          created_at?: string;
+          id?: never;
+          input_tokens: number;
+          kind: Database['public']['Enums']['ai_use_kind'];
+          model: string;
+          output_tokens: number;
+          owner_id?: string | null;
+        };
+        Update: {
+          asked_by?: string | null;
+          cost_usd_micros?: number | null;
+          created_at?: string;
+          id?: never;
+          input_tokens?: number;
+          kind?: Database['public']['Enums']['ai_use_kind'];
+          model?: string;
+          output_tokens?: number;
+          owner_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ai_uses_asked_by_fkey';
+            columns: ['asked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ai_uses_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categories: {
         Row: {
           name: string;
@@ -2853,6 +2905,7 @@ export type Database = {
         Returns: undefined;
       };
       add_own_things: { Args: { p_location_id: string; p_things: Json }; Returns: undefined };
+      ai_use_totals: { Args: { p_month: string }; Returns: Json };
       answer_question: {
         Args: { p_answer: string; p_id: string; p_question: string };
         Returns: undefined;
@@ -3865,6 +3918,7 @@ export type Database = {
           things: number;
         }[];
       };
+      own_places_owner: { Args: { p_person_id: string }; Returns: string };
       payout_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       photo_thumb_work: {
         Args: { p_limit?: number };
@@ -4798,6 +4852,7 @@ export type Database = {
     };
     Enums: {
       access_action: 'customer_opened' | 'customer_found' | 'sites_changed' | 'second_step_reset';
+      ai_use_kind: 'suggestion' | 'photo_list' | 'photo_of_one' | 'price' | 'sorting';
       booking_status: 'booked' | 'completed' | 'cancelled';
       item_condition: 'like_new' | 'very_good' | 'good' | 'worn';
       item_status:
@@ -4967,6 +5022,7 @@ export const Constants = {
   public: {
     Enums: {
       access_action: ['customer_opened', 'customer_found', 'sites_changed', 'second_step_reset'],
+      ai_use_kind: ['suggestion', 'photo_list', 'photo_of_one', 'price', 'sorting'],
       booking_status: ['booked', 'completed', 'cancelled'],
       item_condition: ['like_new', 'very_good', 'good', 'worn'],
       item_status: [

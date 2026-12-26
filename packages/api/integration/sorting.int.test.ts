@@ -12,7 +12,7 @@ import {
 } from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, listedThing, newCustomer } from './customers';
-import { API_URL, PUBLISHABLE_KEY, SECRET_KEY, serviceClient } from './setup';
+import { API_URL, lastAiUses, PUBLISHABLE_KEY, SECRET_KEY, serviceClient } from './setup';
 
 const claude = new AnthropicStandIn();
 const svc = serviceClient();
@@ -116,6 +116,8 @@ describe('sorting things into categories', () => {
     expect(JSON.stringify(claude.asked[0])).not.toContain('"image"');
     expect(JSON.stringify(claude.asked[1])).toContain('"image"');
     expect(JSON.stringify(claude.asked)).not.toContain('Sorina');
+    const use = { kind: 'sorting', asked_by: null, owner_id: me.id };
+    expect(await lastAiUses(2)).toMatchObject([use, use]);
   });
 
   it('is taken back in one go, except what a person chose', async () => {

@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-type NavLink = { href: string; label: string };
+type NavLink = { href: string; label: string; adminOnly?: boolean };
 
 /** Links in `sub` are shown under their parent, set in a little. */
-const LINKS: (NavLink & { adminOnly?: boolean; sub?: NavLink[] })[] = [
+const LINKS: (NavLink & { sub?: NavLink[] })[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/customers', label: 'Customers' },
   { href: '/admin/inventory', label: 'Inventory' },
@@ -22,7 +22,11 @@ const LINKS: (NavLink & { adminOnly?: boolean; sub?: NavLink[] })[] = [
   { href: '/admin/questions', label: 'Questions' },
   { href: '/admin/listings', label: 'Listings' },
   { href: '/admin/feedback', label: 'Feedback' },
-  { href: '/admin/billing', label: 'Billing' },
+  {
+    href: '/admin/billing',
+    label: 'Billing',
+    sub: [{ href: '/admin/ai-use', label: 'AI use', adminOnly: true }],
+  },
   {
     href: '/admin/staff',
     label: 'Staff',
@@ -52,18 +56,19 @@ function Item({ link, under = false }: { link: NavLink; under?: boolean }) {
 }
 
 export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
+  const shown = (l: NavLink) => isAdmin || !l.adminOnly;
   return (
     <nav
       aria-label="Back office"
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2"
     >
       <ul className="space-y-0.5">
-        {LINKS.filter((l) => isAdmin || !l.adminOnly).map((l) => (
+        {LINKS.filter(shown).map((l) => (
           <li key={l.href}>
             <Item link={l} />
             {l.sub && (
               <ul className="mt-0.5 space-y-0.5">
-                {l.sub.map((s) => (
+                {l.sub.filter(shown).map((s) => (
                   <li key={s.href}>
                     <Item link={s} under />
                   </li>
