@@ -7,10 +7,10 @@ import {
   type StorefrontItem,
 } from '@storage/api';
 import { conditionInfo, conditionText, formatCents, sizeText } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Image } from 'expo-image';
@@ -22,8 +22,11 @@ import { plainError } from '@/lib/plain-error';
 import { shopPhotos } from '@/lib/shop-photos';
 import { openStripe } from '@/lib/stripe';
 import { serverUrl, supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export default function ShopItem() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<StorefrontItem | null>();
   const [returnDays, setReturnDays] = useState(0);
@@ -186,7 +189,7 @@ export default function ShopItem() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   top: { flexDirection: 'row', justifyContent: 'flex-end', padding: 20, paddingBottom: 12 },
   close: {
     width: touch.min,
@@ -210,4 +213,4 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.greenDark,
   },
-});
+}));

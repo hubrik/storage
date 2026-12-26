@@ -7,18 +7,10 @@ import {
   formatCents,
   type ShopFilters,
 } from '@storage/core';
-import { colors, statusColors } from '@storage/ui';
+import { statusColorsOf } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShowPhotos } from '@/components/photo-viewer';
 import { ScreenTitle } from '@/components/screen-title';
@@ -29,6 +21,7 @@ import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { shopPhotos } from '@/lib/shop-photos';
 import { serverUrl, supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const PAGE = 24;
 const open = (id: string) => router.push({ pathname: '/shop/[id]', params: { id } });
@@ -36,6 +29,8 @@ const open = (id: string) => router.push({ pathname: '/shop/[id]', params: { id 
 const MOST = 96;
 
 export default function Shop() {
+  const colors = useColors();
+  const styles = useStyles();
   const userId = useSession().session?.user.id;
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(EVERYTHING);
@@ -240,8 +235,8 @@ export default function Shop() {
                 ? { url: listingPhotoUrl(serverUrl, item.small_photos[0]) }
                 : undefined
             }
-            fg={statusColors.for_sale.fg}
-            bg={statusColors.for_sale.bg}
+            fg={statusColorsOf(colors).for_sale.fg}
+            bg={statusColorsOf(colors).for_sale.bg}
             photoCount={item.photos.length}
             onOpen={open}
             onPhotos={look}
@@ -263,7 +258,7 @@ export default function Shop() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   lede: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   // Runs to the edges of the screen, to show that there is more.
   bleed: { marginHorizontal: -20 },
@@ -271,4 +266,4 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
   empty: { textAlign: 'center', fontFamily: type.body, fontSize: 14, color: colors.muted },
-});
+}));

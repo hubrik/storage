@@ -17,8 +17,10 @@ import { Body, Button, Card, ErrorText, Heading, Screen } from '@/components/pri
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 export default function SecondStep() {
+  const colors = useColors();
   const { secondStep, refreshSecondStep } = useSession();
   const [adding, setAdding] = useState<NewAuthenticator>();
   const [code, setCode] = useState('');
@@ -99,7 +101,7 @@ export default function SecondStep() {
               <Button label="Add it to my authenticator app" onPress={() => void openApp()} />
               <Card>
                 <Body muted>Or type this key into the app yourself. Hold it to copy it.</Body>
-                <Text selectable style={{ fontSize: 19, letterSpacing: 1 }}>
+                <Text selectable style={{ fontSize: 19, letterSpacing: 1, color: colors.ink }}>
                   {adding.secret}
                 </Text>
               </Card>

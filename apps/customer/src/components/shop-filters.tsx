@@ -9,7 +9,7 @@ import {
   SIZE_LABELS,
   type ShopFilters,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -17,13 +17,13 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, ErrorText, Field } from '@/components/primitives';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 /** One choice as a pill. Pressing it again takes it off, where that makes sense. */
 export function Pill({
@@ -37,6 +37,8 @@ export function Pill({
   on: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,6 +68,8 @@ export function ShopFilterSheet({
   onApply: (filters: ShopFilters) => void;
   onClose: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [draft, setDraft] = useState(filters);
   const [min, setMin] = useState(dollars(filters.min));
   const [max, setMax] = useState(dollars(filters.max));
@@ -187,6 +191,7 @@ export function ShopFilterSheet({
 
 /** Choices under a heading. */
 export function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <View role="group" aria-label={title} style={{ gap: 10 }}>
       <Text style={styles.title}>{title}</Text>
@@ -195,7 +200,7 @@ export function Group({ title, children }: { title: string; children: React.Reac
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   h1: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
   close: { minHeight: touch.min, minWidth: touch.min, justifyContent: 'center' },
@@ -213,4 +218,4 @@ const styles = StyleSheet.create({
   },
   pillOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   pillText: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
-});
+}));

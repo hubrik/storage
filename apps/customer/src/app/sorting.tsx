@@ -13,10 +13,10 @@ import {
   type MyItem,
 } from '@storage/api';
 import { firstName } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { CategoryField } from '@/components/category-field';
 import { Confirm } from '@/components/confirm';
@@ -29,12 +29,14 @@ import { useStuff } from '@/lib/stuff';
 import { supabase } from '@/lib/supabase';
 import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const LOOK_AGAIN_MS = 15_000;
 const count = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
 export default function SortingScreen() {
+  const styles = useStyles();
   const { ownerId, name: owner, canManage } = useTeams().current;
   const { items, photos, categories, sorting, loading, error, reload } = useStuff();
   // Gone at once when a button is pressed: the list itself comes a moment later.
@@ -201,6 +203,8 @@ function Check({
   categories: Category[];
   onFile: (category: string, kind: string | null) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const guesses = guessChoices(item.sort_guesses, categories);
   const [other, setOther] = useState(guesses.length === 0);
   const [pick, setPick] = useState<{ category: string | null; kind: string | null }>({
@@ -251,7 +255,7 @@ function Check({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   busy: {
     padding: 14,
     borderRadius: radii.md,
@@ -305,4 +309,4 @@ const styles = StyleSheet.create({
   line: { minHeight: touch.min, justifyContent: 'center', paddingVertical: 8 },
   lineName: { fontFamily: type.semibold, fontSize: 15, lineHeight: 20, color: colors.ink },
   small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-});
+}));

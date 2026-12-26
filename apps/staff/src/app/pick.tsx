@@ -1,7 +1,7 @@
 // Retrieval day: what to pull, in walking order by locker and shelf.
 import { getPickList, groupPickList, pickPlace, siteLabel, type PickRow } from '@storage/api';
 import { dateIn } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { useSite } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`);
@@ -27,6 +28,7 @@ function Toggle({
   onPress: () => void;
   grow?: boolean;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,6 +54,7 @@ function Toggle({
 }
 
 export default function PickList() {
+  const colors = useColors();
   const { sites, site, choose, failed, reload: reloadSites } = useSite();
   const [ahead, setAhead] = useState(0);
   const siteId = site?.id;

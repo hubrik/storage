@@ -13,10 +13,10 @@ import {
   type TeamChange,
   type TeamMember,
 } from '@storage/api';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
 import { Body, Button, Field, Heading, Outcome } from '@/components/primitives';
@@ -25,6 +25,7 @@ import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Loaded = { members: TeamMember[]; spaces: Space[]; changes: TeamChange[] };
 const LOOK: TeamAccess = { role: 'view', spaceIds: null };
@@ -59,6 +60,8 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 
 export default function TeamScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { teams, reload: reloadTeams } = useTeams();
   const [loaded, setLoaded] = useState<Loaded>();
   const [loadError, setLoadError] = useState(false);
@@ -161,6 +164,7 @@ export default function TeamScreen() {
 }
 
 function SectionTitle({ children }: { children: string }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="header" style={styles.title}>
       {children}
@@ -180,6 +184,7 @@ function Invite({
   onDone: (text: string) => Promise<void>;
   onCancel: () => void;
 }) {
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [access, setAccess] = useState(LOOK);
   const [busy, setBusy] = useState(false);
@@ -243,6 +248,7 @@ function Member({
   onStart: () => void;
   onDone: (text: string) => Promise<void>;
 }) {
+  const styles = useStyles();
   const [open, setOpen] = useState<'change' | 'remove'>();
   const [access, setAccess] = useState(LOOK);
   const [busy, setBusy] = useState(false);
@@ -342,6 +348,7 @@ function Member({
 }
 
 function OtherTeam({ team, onLeft }: { team: Team; onLeft: () => Promise<void> }) {
+  const styles = useStyles();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -387,7 +394,7 @@ function OtherTeam({ team, onLeft }: { team: Team; onLeft: () => Promise<void> }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   title: { marginTop: 12, fontFamily: type.semibold, fontSize: 20, color: colors.ink },
   card: {
     padding: 16,
@@ -401,4 +408,4 @@ const styles = StyleSheet.create({
   line: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   waiting: { fontFamily: type.semibold, fontSize: 14, lineHeight: 20, color: colors.saleOrange },
-});
+}));

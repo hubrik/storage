@@ -1,6 +1,6 @@
 // Put a blank label on a bin, shelf or floor spot: pick the place, then scan its new label.
 import { bindLabel, listLabelPlaces, type LabelPlace } from '@storage/api';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives
 import { Scanner } from '@/components/scanner';
 import { useFeedback } from '@/lib/feedback';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 const KIND = { bin: 'Bin', shelf: 'Shelf', spot: 'Spot' } as const;
 
@@ -19,6 +20,7 @@ function refusal(e: unknown): string {
 }
 
 export default function LabelPlaceScreen() {
+  const colors = useColors();
   const [places, setPlaces] = useState<LabelPlace[]>();
   const [search, setSearch] = useState('');
   const [place, setPlace] = useState<LabelPlace>();

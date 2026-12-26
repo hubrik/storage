@@ -1,10 +1,11 @@
 // How worn a thing is, in the four grades buyers see. The words under it say what the chosen one means.
 import { conditionInfo, ITEM_CONDITIONS, type ItemCondition } from '@storage/core';
-import { colors } from '@storage/ui';
-import { StyleSheet, Text, View } from 'react-native';
+
+import { Text, View } from 'react-native';
 import { Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
 import { tapped } from '@/lib/tap';
+import { themedStyles } from '@/lib/theme';
 
 export function ConditionField({
   value,
@@ -13,6 +14,7 @@ export function ConditionField({
   value: ItemCondition | null;
   onChange: (condition: ItemCondition | null) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.label}>Condition</Text>
@@ -34,8 +36,8 @@ export function ConditionField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   meaning: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-});
+}));

@@ -1,9 +1,10 @@
 // A price: type it, or step it by $5. Null while what is typed is not a price.
 import { formatCents, parsePrice, priceText } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const STEP = 500;
 const MIN_PRICE = 100;
@@ -27,6 +28,8 @@ export function PriceField({
   /** It may be left empty. */
   optional?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   // Kept only while typing, so "45." is not rewritten under the person's fingers.
   const [typed, setTyped] = useState<string>();
 
@@ -87,7 +90,7 @@ export function PriceField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   label: { marginBottom: 6, fontFamily: type.semibold, fontSize: 14, color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   field: {
@@ -125,4 +128,4 @@ const styles = StyleSheet.create({
   },
   roundText: { fontSize: 22, color: colors.ink },
   error: { marginTop: 6, fontFamily: type.body, fontSize: 14, color: colors.danger },
-});
+}));

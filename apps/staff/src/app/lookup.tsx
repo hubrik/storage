@@ -1,7 +1,7 @@
 // Scan any label to see what it is, where it is and whose it is. A bin also lists what is in it.
 import { placePath, type LabelLookup } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -12,6 +12,7 @@ import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
+import { useColors } from '@/lib/theme';
 
 type Result = { code: string; label: LabelLookup | null };
 
@@ -69,6 +70,7 @@ export default function Lookup() {
 }
 
 function ResultCard({ result }: { result: Result }) {
+  const colors = useColors();
   const { code, label } = result;
   let title: string;
   const lines: string[] = [];

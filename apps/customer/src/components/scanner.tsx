@@ -1,12 +1,13 @@
 // Reads the QR code on a label, or takes the code that is printed under it.
 import { parseLabelCode } from '@storage/api';
-import { colors, radii } from '@storage/ui';
+import { photoColors, radii } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Body, Button, ErrorText, Field } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { tapped } from '@/lib/tap';
+import { themedStyles } from '@/lib/theme';
 
 export function Scanner({
   prompt,
@@ -17,6 +18,7 @@ export function Scanner({
   busy?: boolean;
   onScan: (code: string) => void;
 }) {
+  const styles = useStyles();
   const [permission, ask] = useCameraPermissions();
   const last = useRef<{ data: string; at: number }>(undefined);
   const [typing, setTyping] = useState(false);
@@ -94,12 +96,12 @@ export function Scanner({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   frame: {
     height: 340,
     borderRadius: radii.lg,
     overflow: 'hidden',
-    backgroundColor: colors.ink,
+    backgroundColor: photoColors.back,
   },
   over: {
     position: 'absolute',
@@ -115,17 +117,17 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderWidth: 3,
-    borderColor: colors.white,
+    borderColor: photoColors.text,
     borderRadius: radii.lg,
   },
   prompt: {
     fontFamily: type.semibold,
     fontSize: 16,
-    color: colors.white,
+    color: photoColors.text,
     backgroundColor: 'rgba(0,0,0,0.6)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radii.md,
     overflow: 'hidden',
   },
-});
+}));
