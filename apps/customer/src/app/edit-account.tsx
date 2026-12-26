@@ -1,5 +1,5 @@
 import { myDetailsSchema, updateMyDetails } from '@storage/api';
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
@@ -9,8 +9,10 @@ import { Button, Field, Heading, Outcome } from '@/components/primitives';
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 export default function EditAccount() {
+  const colors = useColors();
   const { profile, refreshProfile } = useSession();
   const [name, setName] = useState(profile?.full_name ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');

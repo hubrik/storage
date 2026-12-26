@@ -18,11 +18,11 @@ import {
   type Statement,
 } from '@storage/api';
 import { formatCents } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BillCard } from '@/components/bill-card';
 import { Body, Button, ErrorText, Outcome, Screen } from '@/components/primitives';
@@ -32,10 +32,13 @@ import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Result = { of: 'card' | 'payout'; text: string; ok?: boolean };
 
 export default function Money() {
+  const colors = useColors();
+  const styles = useStyles();
   const userId = useSession().session?.user.id;
   const [bill, setBill] = useState<BillPreview | null>(null);
   const [card, setCard] = useState<Card>(null);
@@ -239,7 +242,7 @@ export default function Money() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   section: {
     gap: 10,
     padding: 16,
@@ -254,4 +257,4 @@ const styles = StyleSheet.create({
   amount: { fontFamily: type.bold, fontSize: 17, color: colors.ink },
   small: { fontFamily: type.body, fontSize: 14, color: colors.muted },
   bill: { gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border },
-});
+}));

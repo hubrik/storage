@@ -1,20 +1,22 @@
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   type TextInputProps,
   View,
 } from 'react-native';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function Screen({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return <View style={styles.screen}>{children}</View>;
 }
 
 export function Heading({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="header" style={styles.heading}>
       {children}
@@ -23,10 +25,12 @@ export function Heading({ children }: { children: ReactNode }) {
 }
 
 export function Body({ children, muted }: { children: ReactNode; muted?: boolean }) {
+  const styles = useStyles();
   return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="alert" style={styles.error}>
       {children}
@@ -36,6 +40,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 /** What came of pressing a button, in a box right under it. */
 export function Outcome({ text, ok }: { text: string; ok?: boolean }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="alert" style={[styles.outcome, ok && styles.outcomeOk]}>
       {text}
@@ -54,6 +59,8 @@ export function Button({
   busy?: boolean;
   variant?: 'primary' | 'secondary';
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const primary = variant === 'primary';
   return (
     <Pressable
@@ -77,6 +84,8 @@ export function Button({
 }
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
@@ -90,7 +99,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.paper, padding: 20, gap: 16 },
   heading: { fontSize: 24, fontWeight: '700', color: colors.ink },
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
@@ -139,4 +148,4 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center', color: colors.white },
-});
+}));

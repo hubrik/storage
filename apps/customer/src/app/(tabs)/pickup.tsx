@@ -27,7 +27,7 @@ import {
   type PickupChoice,
   type PickupThing,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -36,7 +36,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -52,6 +51,7 @@ import { plainError } from '@/lib/plain-error';
 import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
+import { themedStyles, useColors } from '@/lib/theme';
 
 /** What went wrong, shown next to the part it is about. */
 type Problem = {
@@ -63,6 +63,8 @@ const onlyOne = (sites: Site[]) => (sites.length === 1 ? sites[0] : undefined);
 
 /** One for each person, so that nothing filled in for one is booked for another. */
 export default function PickupTab() {
+  const colors = useColors();
+  const styles = useStyles();
   const { ownerId, name, everything } = useTeams().current;
   if (name && !everything) {
     return (
@@ -81,6 +83,8 @@ export default function PickupTab() {
 }
 
 function BookPickup() {
+  const colors = useColors();
+  const styles = useStyles();
   const { ownerId, name: owner, canManage } = useTeams().current;
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Pickup | null>(null);
@@ -612,7 +616,7 @@ function BookPickup() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   center: {
     flex: 1,
     alignItems: 'center',
@@ -718,4 +722,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   secondaryText: { fontFamily: type.semibold, fontSize: 15, color: colors.ink },
-});
+}));

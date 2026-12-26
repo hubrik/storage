@@ -10,7 +10,7 @@ import {
   type StuffFilters,
   type StuffSort,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { Button } from '@/components/primitives';
 import { Group, Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
 import { tapped } from '@/lib/tap';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function StuffFilterSheet({
   things,
@@ -34,6 +35,8 @@ export function StuffFilterSheet({
   onApply: (filters: StuffFilters) => void;
   onClose: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [draft, setDraft] = useState(filters);
   const counts = useMemo(() => countStuff(things, draft), [things, draft]);
   const left = useMemo(() => filterStuff(things, draft).length, [things, draft]);
@@ -102,6 +105,8 @@ export function SortSheet({
   onChange: (sort: StuffSort) => void;
   onClose: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -144,6 +149,7 @@ export function SortSheet({
 }
 
 function CloseButton({ onPress }: { onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -156,7 +162,7 @@ function CloseButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   h1: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
   h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
@@ -176,7 +182,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  shade: { backgroundColor: colors.ink, opacity: 0.4 },
+  shade: { backgroundColor: colors.shade },
   sheet: {
     padding: 20,
     gap: 8,
@@ -191,4 +197,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   optionText: { fontFamily: type.body, fontSize: 17, color: colors.ink },
-});
+}));

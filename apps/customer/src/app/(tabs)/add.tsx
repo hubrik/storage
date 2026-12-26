@@ -2,10 +2,10 @@
 // take the photos themselves, and what comes to us is picked up.
 import { getMyOpenPickup, mayChangeOwnPlaces } from '@storage/api';
 import { dayName, firstName } from '@storage/core';
-import { colors } from '@storage/ui';
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
@@ -15,6 +15,7 @@ import { WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Ways = {
   for: string;
@@ -31,6 +32,8 @@ const PICKUP_STEPS = [
 ];
 
 export default function AddTab() {
+  const colors = useColors();
+  const styles = useStyles();
   const { ownerId, name: owner, canManage, everything } = useTeams().current;
   const [loaded, setLoaded] = useState<Ways>();
   const [failed, setFailed] = useState(false);
@@ -135,7 +138,7 @@ export default function AddTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   content: { padding: 20, paddingTop: 12, paddingBottom: 40, gap: 12 },
   question: {
     marginTop: 8,
@@ -164,4 +167,4 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: colors.ink,
   },
-});
+}));

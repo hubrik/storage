@@ -8,7 +8,7 @@ import {
   type ContainerKind,
   type SizeCategory,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { CameraView } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -26,11 +26,14 @@ import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
 import { keepPhoto } from '@/lib/photos';
 import { useQueue } from '@/lib/queue';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Photo = { id: string; uri: string };
 type NewItem = { size: SizeCategory; title: string; photo: Photo };
 
 export default function IntakeSession() {
+  const colors = useColors();
+  const styles = useStyles();
   const { customerId, name, intoCode, intoName, intoKind } = useLocalSearchParams<{
     customerId: string;
     name?: string;
@@ -300,6 +303,8 @@ function ItemStep({
   doneLabel?: string;
   onDone: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const camera = useRef<CameraView>(null);
   const [photo, setPhoto] = useState<Photo>();
   const [size, setSize] = useState<SizeCategory>();
@@ -418,7 +423,7 @@ function ItemStep({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   page: { flex: 1, padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   customer: { fontSize: 22, fontWeight: '700', color: colors.ink },
@@ -454,4 +459,4 @@ const styles = StyleSheet.create({
   },
   sizeOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   sizeText: { fontSize: 18, fontWeight: '700', color: colors.ink },
-});
+}));

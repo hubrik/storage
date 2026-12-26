@@ -1,10 +1,10 @@
 // Where a thing is in their own places, with moving it, its label, and taking it off the list.
 import { moveOwnThing, removeOwnThing, type MyItem } from '@storage/api';
 import { choicesForThing, placeLine, thingNeedsLabel } from '@storage/core';
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { goBack } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
 import { LinkRow } from '@/components/link-row';
@@ -14,6 +14,7 @@ import { type } from '@/lib/fonts';
 import { useOwnPlaces } from '@/lib/own-places';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
+import { themedStyles } from '@/lib/theme';
 
 export function OwnThing({
   item,
@@ -29,6 +30,7 @@ export function OwnThing({
   beforeLeaving: () => Promise<void>;
   onChanged: () => Promise<void>;
 }) {
+  const styles = useStyles();
   const { places, canThings } = useOwnPlaces(item.owner_id);
   const [open, setOpen] = useState<'move' | 'remove'>();
   const [busy, setBusy] = useState(false);
@@ -121,6 +123,6 @@ export function OwnThing({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   section: { marginTop: 22, fontFamily: type.semibold, fontSize: 18, color: colors.ink },
-});
+}));

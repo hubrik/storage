@@ -1,13 +1,15 @@
 // The driver's day: each stop, and how far along it is.
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { SyncBanner } from '@/components/sync-banner';
 import { useStops } from '@/lib/stops';
+import { useColors } from '@/lib/theme';
 
 export default function TodaysPickups() {
+  const colors = useColors();
   const { stops, loading, offline, reload } = useStops();
   return (
     <SafeAreaView style={{ flex: 1 }}>

@@ -21,7 +21,7 @@ import {
   timeIn,
   wallTimeToIso,
 } from '@storage/core';
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
@@ -39,6 +39,7 @@ import {
 import { useLoad } from '@/lib/load';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 const shortDay = (iso: string) =>
   new Date(iso).toLocaleDateString('en-CA', {
@@ -49,6 +50,7 @@ const shortDay = (iso: string) =>
   });
 
 export default function MyPay() {
+  const colors = useColors();
   const { profile } = useSession();
   const id = profile?.id;
   const { data, error, reload } = useLoad(

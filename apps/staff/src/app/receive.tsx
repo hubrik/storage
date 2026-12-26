@@ -2,7 +2,7 @@
 // A bin packed at the door goes on a shelf in one scan, with everything in it.
 // Only this stores a thing. The photo is the one the customer and the shop see: door photos stay
 // private, because they can show the inside of someone's home.
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -15,10 +15,12 @@ import { SyncBanner } from '@/components/sync-banner';
 import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
 import { useQueue } from '@/lib/queue';
+import { useColors } from '@/lib/theme';
 
 type Arriving = { itemId: string; code: string; title: string; stored: boolean };
 
 export default function Receive() {
+  const colors = useColors();
   const [container, setContainer] = useState<{ code: string; name: string }>();
   const [count, setCount] = useState(0);
   const [last, setLast] = useState<string>();

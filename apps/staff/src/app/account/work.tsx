@@ -1,15 +1,16 @@
 // What I got done, counted from my own scans, next to the same number of days before.
 import { getActivity, type Activity } from '@storage/api';
 import { addDays, dateIn, formatMinutes, OFFICE_TZ } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, Heading, Outcome, Screen } from '@/components/primitives';
 import { useLoad } from '@/lib/load';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const RANGES = [
   { days: 1, label: 'Today', before: 'yesterday' },
@@ -33,6 +34,8 @@ function change(now: number, before: number, show: (n: number) => string, name: 
 }
 
 export default function MyWork() {
+  const colors = useColors();
+  const styles = useStyles();
   const { profile } = useSession();
   const id = profile?.id;
   const [range, setRange] = useState<(typeof RANGES)[number]>(RANGES[1]);
@@ -99,7 +102,7 @@ export default function MyWork() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   ranges: { flexDirection: 'row', gap: 10 },
   range: {
     flex: 1,
@@ -125,4 +128,4 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 14, lineHeight: 19, color: colors.muted },
   value: { fontSize: 24, fontWeight: '700', color: colors.ink },
-});
+}));

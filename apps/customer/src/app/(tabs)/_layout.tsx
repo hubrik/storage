@@ -1,12 +1,12 @@
-import { colors } from '@storage/ui';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View, type ColorValue } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineIcon } from '@/components/line-icon';
 import { PhotoLayer } from '@/components/photo-viewer';
 import { SideMenu } from '@/components/side-menu';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const ICON = 30;
 const PLUS = 56;
@@ -19,6 +19,8 @@ const icon = (name: ComponentProps<typeof LineIcon>['name']) =>
 
 /** Stands out above the bar, in the middle. */
 function PlusIcon() {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.plus}>
       <LineIcon name="plus" size={30} color={colors.white} width={2.4} />
@@ -27,6 +29,7 @@ function PlusIcon() {
 }
 
 export default function TabsLayout() {
+  const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   return (
     <PhotoLayer>
@@ -62,7 +65,7 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   plus: {
     position: 'absolute',
     bottom: 0,
@@ -75,4 +78,4 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
     backgroundColor: colors.green,
   },
-});
+}));

@@ -1,10 +1,11 @@
 // What someone on the team may do, and with which of the things.
 import { placeName, type Space, type TeamAccess } from '@storage/api';
-import { colors, radii, touch } from '@storage/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { radii, touch } from '@storage/ui';
+import { Pressable, Text, View } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { type } from '@/lib/fonts';
 import { tapped } from '@/lib/tap';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export const spaceName = (space: Space) => placeName({ location: space }) ?? space.name;
 
@@ -17,6 +18,7 @@ export function TeamAccessFields({
   spaces: Space[];
   onChange: (access: TeamAccess) => void;
 }) {
+  const styles = useStyles();
   const { role, spaceIds } = value;
   return (
     <View style={{ gap: 14 }}>
@@ -99,6 +101,8 @@ function Choice({
   detail: string;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole={kind}
@@ -120,7 +124,7 @@ function Choice({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   group: { gap: 8 },
   label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
   choice: {
@@ -149,4 +153,4 @@ const styles = StyleSheet.create({
   markOn: { borderColor: colors.green, backgroundColor: colors.green },
   choiceLabel: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   detail: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-});
+}));

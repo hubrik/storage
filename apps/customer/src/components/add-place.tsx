@@ -1,15 +1,16 @@
 // Add a place, room, shelf or bin. A bin gets its label in the same go.
 import { addOwnPlace } from '@storage/api';
 import { nextName, PLACE_IDEAS, PLACE_KIND, type MapKind, type OwnPlace } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { Pill } from '@/components/shop-filters';
 import { labelError } from '@/lib/own-places';
 import { supabase } from '@/lib/supabase';
+import { themedStyles } from '@/lib/theme';
 
 export function AddPlace({
   kind,
@@ -27,6 +28,7 @@ export function AddPlace({
   onAdded: (id: string, name: string) => void;
   onCancel: () => void;
 }) {
+  const styles = useStyles();
   const [id] = useState(() => Crypto.randomUUID());
   const [name, setName] = useState(kind === 'site' ? '' : nextName(places, kind));
   const [scanning, setScanning] = useState(false);
@@ -93,7 +95,7 @@ export function AddPlace({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   card: {
     padding: 16,
     gap: 12,
@@ -103,4 +105,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-});
+}));

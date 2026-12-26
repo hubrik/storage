@@ -5,8 +5,9 @@ import { APP_NAME } from '@storage/ui';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Appearance, Image, StyleSheet, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
+import pictureOnPine from '@/assets/images/loading-dark.png';
 import picture from '@/assets/images/loading.png';
 
 /** Long enough to read the line. */
@@ -20,6 +21,8 @@ const hidePhonePicture = () => void SplashScreen.hideAsync().catch(() => undefin
 export function LoadingScreen({ ready }: { ready: boolean }) {
   const [read, setRead] = useState(false);
   const [done, setDone] = useState(false);
+  // As the phone is set when the app starts, like the phone's own picture, whatever is picked in the app.
+  const [dark] = useState(() => Appearance.getColorScheme() === 'dark');
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -32,10 +35,14 @@ export function LoadingScreen({ ready }: { ready: boolean }) {
   if (read && ready && !done) setDone(true);
   if (done) return null;
   return (
-    <Animated.View exiting={FadeOut.duration(300)} style={styles.screen} accessibilityViewIsModal>
-      <StatusBar style="dark" />
+    <Animated.View
+      exiting={FadeOut.duration(300)}
+      style={[styles.screen, dark && styles.pine]}
+      accessibilityViewIsModal
+    >
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Image
-        source={picture}
+        source={dark ? pictureOnPine : picture}
         style={styles.picture}
         accessible
         accessibilityLabel={`${APP_NAME}. The art of keeping things.`}
@@ -43,7 +50,7 @@ export function LoadingScreen({ ready }: { ready: boolean }) {
       />
       {read && (
         <View style={styles.wait}>
-          <ActivityIndicator color="#012416" accessibilityLabel="Loading" />
+          <ActivityIndicator color={dark ? '#FAEDD2' : '#012416'} accessibilityLabel="Loading" />
         </View>
       )}
     </Animated.View>
@@ -57,6 +64,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FAEDD2',
   },
+  pine: { backgroundColor: '#012416' },
   picture: { width: 240, height: 100 },
   wait: { position: 'absolute', bottom: 96 },
 });

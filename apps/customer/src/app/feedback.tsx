@@ -1,5 +1,5 @@
 import { sendFeedback } from '@storage/api';
-import { colors } from '@storage/ui';
+
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -8,8 +8,10 @@ import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 export default function Feedback() {
+  const colors = useColors();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const [message, setMessage] = useState('');
   const [id] = useState(() => Crypto.randomUUID());
