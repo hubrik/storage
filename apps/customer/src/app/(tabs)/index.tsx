@@ -1,4 +1,4 @@
-// "Your stuff": everything they own, to search, filter and sort, as photos or as a list.
+// "My stuff": everything they own, to search, filter and sort, as photos or as a list.
 import {
   factsOf,
   galleryPhotos,
@@ -250,13 +250,13 @@ function StuffOf() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={styles.head}>
         {!!hello && !owner && <Text style={styles.small}>Hi {hello},</Text>}
-        <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'Your stuff'}</ScreenTitle>
+        <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'My stuff'}</ScreenTitle>
         <WhoseThings />
         {things.length > 0 && (
           <View style={styles.searchRow}>
             <View style={{ flex: 1 }}>
               <SearchField
-                label={owner ? 'Search these things' : 'Search your stuff'}
+                label={owner ? 'Search these things' : 'Search my stuff'}
                 value={query}
                 onChange={setQuery}
               />
@@ -264,7 +264,7 @@ function StuffOf() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                filterCount > 0 ? `Filter your stuff, ${filterCount} on` : 'Filter your stuff'
+                filterCount > 0 ? `Filter my stuff, ${filterCount} on` : 'Filter my stuff'
               }
               onPress={() => setSheet('filters')}
               style={[styles.filterButton, filterCount > 0 && styles.on]}
@@ -307,7 +307,7 @@ function StuffOf() {
             {ownPlaces && (
               <LinkRow
                 icon="home"
-                label={owner ? 'Their own places' : 'Your own places'}
+                label={owner ? 'Their places' : 'My places'}
                 detail="Garage, basement or anywhere else"
                 onPress={() => router.push('/places')}
               />

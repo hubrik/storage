@@ -25,7 +25,7 @@ export async function latestCode(email = EMAIL): Promise<string> {
 /** Tests start signed in (see auth.setup.ts); this opens the app and waits for the gallery. */
 export async function openApp(page: Page) {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
 }
 
 /** Clicks the one that can be touched: tabs opened before stay in the page, under the open one. */
@@ -58,7 +58,7 @@ export async function signInWithCode(page: Page, email = EMAIL) {
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await latestCode(email));
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
 }
 
 /** Every visible control is at least 44 by 44 px (WCAG 2.5.5 target size). */

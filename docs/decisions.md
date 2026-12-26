@@ -631,3 +631,13 @@ Rik, Dec 25 2026, approved step 1 of the plan for charging for AI use: write dow
 - **If a line cannot be saved, the person still gets their answer,** and the error is reported.
 - **Whose thing it was is not always known.** One question can price things of several customers, and staff at the unit photograph things before saying whose they are. A photo for a place of one's own counts for the person's own places, or else for the one owner whose things they manage.
 - **Lines are never changed or removed,** and only admins read them. They hold no photo, name or text.
+
+## Loading screen (December 2026)
+
+Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle of the screen each time either app starts.
+
+- **The phone's launch screen and ours show one picture,** `assets/images/loading.png`, at the same size and place. The phone shows it before our code runs (`expo-splash-screen` in `app.json`); `loading-screen.tsx` keeps it up while the app loads, for at least a second and a half.
+- **It shows when the app starts, not each time someone switches back to it,** so staff do not wait between scans.
+- **Pine for customers, ivory for staff,** as on the icons. The line is part of the picture, because Helvetica Neue is not on every phone.
+- **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
+- **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").
