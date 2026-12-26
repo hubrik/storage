@@ -1,4 +1,9 @@
-import { itemConditionSchema, type ShopFilters } from '@storage/core';
+import {
+  itemConditionSchema,
+  publicPricesSchema,
+  type PublicPrices,
+  type ShopFilters,
+} from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { invoke } from './billing';
@@ -163,6 +168,18 @@ export async function getReturnWindowDays(db: StorageClient): Promise<number> {
     .single();
   if (error) throw error;
   return z.number().int().min(0).parse(data.return_window_days);
+}
+
+/** What keeping things costs, from Settings, for people who are not signed in. */
+export async function getPublicPrices(db: StorageClient): Promise<PublicPrices> {
+  const { data, error } = await db
+    .from('storefront_settings')
+    .select(
+      'bin_price_cents, shelf_price_cents, oversized_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps',
+    )
+    .single();
+  if (error) throw error;
+  return publicPricesSchema.parse(data);
 }
 
 /** A listing photo's public address. */

@@ -655,3 +655,15 @@ Rik, Dec 26 2026: "Create a dark mode for the website".
 - **The shades** are the dark ones from the brand kit: pine, ivory and orange, with lighter greens, blues and reds for text.
 - **A small script in the head** picks light or dark before the page is drawn, so it does not flash. Pages can still be made ahead of time, which a cookie would prevent.
 - **Printed pages are always light.**
+
+## The home page's story and prices (December 2026)
+
+Rik, Dec 25 2026: people organize at home first, then move things out to us as needed. Organizing at home is free for one room and 50 things, and $15 a month for as many as they like. The storage prices may be shown publicly. Nelson, BC is the pilot community.
+
+- **Storage prices come from Settings,** through the public view `storefront_settings`. When they cannot be read, the page leaves that part out.
+- **The home plans say "Coming soon" and have no button,** because organizing at home is switched on per customer and nobody can subscribe yet. `plans.tsx` says what to change when both open.
+- **The pickup is left out of the sum, and the page says so,** until there is a price for it.
+- **Nothing on the page says how things are guarded or what we pay for damage.** That waits for the owner, the insurer and the lawyer.
+- **The main button is "Create an Account"** until the app is in the App Store. Then it is "Get the App".
+- **Public pages use Helvetica Neue where the device has it,** and Arial otherwise, because the font is licensed. The back office keeps Inter and Space Grotesk.
+- **The photos of rooms, things and the lake are made with AI,** as samples until there are real ones.

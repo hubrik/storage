@@ -29,8 +29,9 @@
   --color-pine: #012416;
   --color-ivory: #faedd2;
   --color-orange: #ff5a00;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  /* The brand's font, where the device has it. It is licensed, so it is not sent along. */
+  --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-display: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 /* Used from code (status-colors.ts, logo.tsx), where Tailwind does not see them. */
@@ -72,6 +73,13 @@
     --color-sold-tint: #1f4a38;
     --color-logo: #faedd2;
   }
+}
+
+/* The back office keeps fonts of its own, which its layout loads. */
+[data-light-only] {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 body {

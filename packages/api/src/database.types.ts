@@ -2771,17 +2771,35 @@ export type Database = {
       };
       storefront_settings: {
         Row: {
+          bin_intake_fee_cents: number;
+          bin_price_cents: number;
+          commission_rate_bps: number;
+          intake_fee_cents: number;
+          oversized_price_cents: number;
           privacy_email: string | null;
           return_window_days: number;
+          shelf_price_cents: number;
         };
         ComputedFields: never;
         Insert: {
+          bin_intake_fee_cents?: number | null;
+          bin_price_cents?: number | null;
+          commission_rate_bps?: number | null;
+          intake_fee_cents?: number | null;
+          oversized_price_cents?: number | null;
           privacy_email?: string | null;
           return_window_days?: number | null;
+          shelf_price_cents?: number | null;
         };
         Update: {
+          bin_intake_fee_cents?: number | null;
+          bin_price_cents?: number | null;
+          commission_rate_bps?: number | null;
+          intake_fee_cents?: number | null;
+          oversized_price_cents?: number | null;
           privacy_email?: string | null;
           return_window_days?: number | null;
+          shelf_price_cents?: number | null;
         };
         Relationships: [];
       };
