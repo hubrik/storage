@@ -30,6 +30,8 @@ type Loaded = {
   for: string;
   places: OwnPlace[];
   things: MyItem[];
+  /** Booked for a pickup or on its way to us, and gone from its place. */
+  leaving: MyItem[];
   /** It is switched on for the owner. */
   on: boolean;
   plan: HomePlan;
@@ -54,7 +56,8 @@ export function useOwnPlaces(of?: string) {
         getHomePlan(supabase, ownerId),
       ]);
       const things = items.filter((i) => i.in_own_place && i.location);
-      setLoaded({ for: ownerId, places, things, on, plan });
+      const leaving = items.filter((i) => i.home_location_id);
+      setLoaded({ for: ownerId, places, things, leaving, on, plan });
       setProblem(undefined);
       setPhotos(await linksTo(things.flatMap((i) => listPhoto(i) ?? [])));
     } catch {
@@ -78,6 +81,7 @@ export function useOwnPlaces(of?: string) {
     owner: name,
     places,
     things,
+    leaving: mine?.leaving ?? [],
     photoOf: (item: MyItem) => {
       const path = listPhoto(item);
       const url = path && photos[path];

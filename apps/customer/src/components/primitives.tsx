@@ -8,6 +8,7 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { LineIcon } from '@/components/line-icon';
 import { themedStyles, useColors } from '@/lib/theme';
 
 export function Screen({ children }: { children: ReactNode }) {
@@ -53,11 +54,14 @@ export function Button({
   onPress,
   busy,
   variant = 'primary',
+  expanded,
 }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
   variant?: 'primary' | 'secondary';
+  /** It opens a menu right under it, with an arrow that says so, and this is whether it is open. */
+  expanded?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -66,6 +70,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ busy: !!busy, disabled: !!busy }}
+      aria-expanded={expanded}
       disabled={busy}
       onPress={onPress}
       style={({ pressed }) => [
@@ -77,7 +82,12 @@ export function Button({
       {busy ? (
         <ActivityIndicator color={primary ? colors.white : colors.ink} />
       ) : (
-        <Text style={[styles.buttonText, !primary && { color: colors.ink }]}>{label}</Text>
+        <View style={styles.buttonRow}>
+          <Text style={[styles.buttonText, !primary && { color: colors.ink }]}>{label}</Text>
+          {expanded !== undefined && (
+            <LineIcon name={expanded ? 'up' : 'down'} color={primary ? colors.white : colors.ink} />
+          )}
+        </View>
       )}
     </Pressable>
   );
@@ -141,11 +151,18 @@ const useStyles = themedStyles((colors) => ({
     paddingHorizontal: 18,
     paddingVertical: 10,
   },
+  buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   buttonPrimary: { backgroundColor: colors.ink },
   buttonSecondary: {
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center', color: colors.white },
+  buttonText: {
+    flexShrink: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    color: colors.white,
+  },
 }));
