@@ -1,10 +1,18 @@
 import { ROLE_LABELS } from '@storage/core';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { requireTeam } from '@/lib/auth';
 import { signOutAction } from '../sign-in/actions';
 import { MenuDrawer } from './menu-drawer';
 import { AdminNav } from './nav';
+
+const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
+const spaceGrotesk = Space_Grotesk({
+  variable: '--font-space-grotesk',
+  subsets: ['latin'],
+  weight: ['500', '700'],
+});
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { profile, role } = await requireTeam();
@@ -40,7 +48,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </>
   );
   return (
-    <div data-light-only className="min-h-screen lg:flex">
+    <div
+      data-light-only
+      className={`${inter.variable} ${spaceGrotesk.variable} min-h-screen lg:flex`}
+    >
       <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-white lg:flex">
         <div className="border-b border-line px-4 py-3">{home}</div>
         {menu}

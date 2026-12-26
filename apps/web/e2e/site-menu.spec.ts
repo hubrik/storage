@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
+import { formatCents } from '@storage/core';
 import { signIn } from './auth';
 import { latestCode } from './mail';
 
@@ -69,6 +70,57 @@ test('a visitor gets one menu everywhere, and the home page leads to the app', a
     'aria-current',
     'true',
   );
+});
+
+test('the home page shows the room, what keeping things costs, and answers', async ({ page }) => {
+  await page.goto('/');
+  const room = page.getByRole('slider', { name: /full room and the clear room/ });
+  await room.focus();
+  await page.keyboard.press('End');
+  await expect(room).toHaveValue('100');
+
+  // The prices are the ones in Settings, whatever they are now.
+  const { data, error } = await createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  })
+    .from('settings')
+    .select('shelf_price_cents, oversized_price_cents, intake_fee_cents, home_plan_price_cents')
+    .single();
+  expect(error).toBeNull();
+  if (!data) return;
+  const prices = page.getByRole('region', { name: 'What would you like out of the house?' });
+  for (const name of ['Box of books', 'Tent', 'Skis'])
+    await prices.getByRole('button', { name }).click();
+  await expect(prices.getByText('About $0 a month')).toBeVisible();
+  await prices.getByRole('button', { name: 'Armchair' }).click();
+  await expect(
+    prices.getByText(`About ${formatCents(data.oversized_price_cents)} a month`),
+  ).toBeVisible();
+  await prices.getByRole('button', { name: 'Guitar' }).click();
+  await expect(
+    prices.getByText(
+      `About ${formatCents(data.oversized_price_cents + data.shelf_price_cents)} a month`,
+    ),
+  ).toBeVisible();
+  await expect(prices.getByText(formatCents(2 * data.intake_fee_cents))).toBeVisible();
+
+  await expect(prices.getByText('One pickup in Nelson')).toBeVisible();
+
+  const plans = page.getByRole('region', { name: 'Organize your own home' });
+  await expect(plans.getByText(`${formatCents(data.home_plan_price_cents)} a month`)).toBeVisible();
+  await expect(plans.getByRole('link', { name: 'Start for free' })).toHaveAttribute(
+    'href',
+    '/create-account',
+  );
+  await expect(plans.getByRole('link', { name: 'Get Unlimited' })).toHaveAttribute(
+    'href',
+    '/places/plan',
+  );
+
+  const questions = page.getByRole('region', { name: 'Good questions' });
+  await questions.getByText('Can I stop at any time?').click();
+  await expect(questions.getByText(/Book a time to collect your things/)).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('on a phone the menu opens from a button, and closes after a choice', async ({ page }) => {

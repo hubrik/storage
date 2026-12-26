@@ -667,6 +667,18 @@ Rik, Dec 26 2026: "Create a dark mode for the website".
 - **A small script in the head** picks light or dark before the page is drawn, so it does not flash. Pages can still be made ahead of time, which a cookie would prevent.
 - **Printed pages are always light.**
 
+## The home page's story and prices (December 2026)
+
+Rik, Dec 25 2026: people organize at home first, then move things out to us as needed. Organizing at home is free for one room and 50 things, and $15 a month for as many as they like. The storage prices may be shown publicly. Nelson, BC is the pilot community.
+
+- **Storage prices come from Settings,** through the public view `storefront_settings`. When they cannot be read, the page leaves that part out.
+- **The home plans have buttons since they opened to everyone.** Their price and what is free come from Settings the same way.
+- **A pickup is $20 in Nelson,** one price per trip however many bins (Rik). The page states it; it moves to Settings when the app charges it.
+- **Nothing on the page says how things are guarded or what we pay for damage.** That waits for the owner, the insurer and the lawyer.
+- **The main button is "Create an Account"** until the app is in the App Store. Then it is "Get the App".
+- **Public pages use Helvetica Neue where the device has it,** and Arial otherwise, because the font is licensed. The back office keeps Inter and Space Grotesk.
+- **The photos of rooms, things and the lake are made with AI,** as samples until there are real ones.
+
 ## Plan for home (December 2026)
 
 Rik, Dec 26 2026: people organize their home first, then move things out to our storage as needed. Free is one space and 50 items, and one space is one room. A subscription of $15 a month has no limit.

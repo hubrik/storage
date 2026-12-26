@@ -20,6 +20,22 @@ comment on column public.settings.home_plan_price_cents is
 update public.settings set free_rooms = 1, free_things = 50;
 grant update (home_plan_price_cents) on public.settings to authenticated;
 
+-- The home page shows the plan and what is free to people who are not signed in.
+create or replace view public.storefront_settings as
+select
+  return_window_days,
+  privacy_email,
+  bin_price_cents,
+  shelf_price_cents,
+  oversized_price_cents,
+  intake_fee_cents,
+  bin_intake_fee_cents,
+  commission_rate_bps,
+  home_plan_price_cents,
+  free_rooms,
+  free_things
+from public.settings;
+
 -- ---------------------------------------------------------------------------
 -- Who has it
 -- ---------------------------------------------------------------------------
