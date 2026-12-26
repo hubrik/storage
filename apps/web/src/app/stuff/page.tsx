@@ -17,8 +17,8 @@ import Link from 'next/link';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
 import { loadWhose } from '@/lib/whose';
-import { StartInTheApp } from './start-in-the-app';
 import { StuffList, type ListedThing } from './stuff-list';
+import { WaysToStart } from './ways-to-start';
 
 /** Everything a customer owns that we know of: with us, and in their own places. */
 export default async function StuffPage({
@@ -96,7 +96,7 @@ export default async function StuffPage({
           Nothing to show here yet.
         </p>
       ) : (
-        <StartInTheApp />
+        <WaysToStart db={supabase} />
       )}
     </>
   );

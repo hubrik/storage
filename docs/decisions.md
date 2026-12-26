@@ -635,7 +635,7 @@ Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own p
 - **The home page, second round (Rik, Dec 26 2026):** the title is "The art of keeping things"; the buttons are "Get the App" and "Create an Account"; the app is shown in an iPhone; cards for Organize, Move, Sell and Buy. The screen in the iPhone is a picture of the real app with sample things in it, and the photos of those things are AI-made. Take a new one when My stuff changes its look: `apps/web/src/app/(shop)/pictures`.
 - **Accounts can be made on the website** (`/create-account`), with a name and an emailed code, as in the app.
 - **"Get the app" leads to an invitation to test** until `NEXT_PUBLIC_APP_STORE_URL` is set. Then the button opens the App Store.
-- **A new account starts at an empty My stuff, which leads to the app** (Rik, Dec 26 2026): a QR code on a computer, a button on a phone. Both open `/app`, which sends an iPhone to the App Store and an Android phone to Google Play once `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL` are set. Until then they go to `/get-the-app`, which tells Android phones to use the website.
+- **A new account starts at an empty My stuff, with two equal ways to start, as tabs** (Rik, Dec 26 2026): get the app, or book a pickup. The app is a QR code on a computer and a button on a phone. Both open `/app`, which sends an iPhone to the App Store and an Android phone to Google Play once `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL` are set. Until then they go to `/get-the-app`, which tells Android phones to use the website.
 - **The words** come from the brand messaging guide. The logo's colours are used on the home page only.
 
 ## What the AI costs (December 2026)
