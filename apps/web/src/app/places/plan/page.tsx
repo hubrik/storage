@@ -1,0 +1,118 @@
+import { getHomePlan, moneyDay } from '@storage/api';
+import { formatCents, usedLine, type HomePlan } from '@storage/core';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { CardButton } from '@/components/card-button';
+import { RefreshSoon } from '@/components/refresh-soon';
+import { requireSignedIn } from '@/lib/auth';
+import { CancelPlanForm, KeepPlanForm, StartPlanButton } from '../plan-buttons';
+
+export const metadata: Metadata = { title: 'Your plan' };
+
+const box = 'rounded-xl border border-line bg-white p-5';
+const title = 'font-display text-xl font-bold';
+
+/** What they have at home, what is free and the monthly plan. Stripe sends people back here. */
+export default async function PlanPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { supabase, profile, customer } = await requireSignedIn('/places/plan');
+  if (!customer) return null;
+  const [{ plan: came }, plan] = await Promise.all([
+    searchParams,
+    getHomePlan(supabase, profile.id),
+  ]);
+  const waiting = came === 'started' && !plan.unlimited;
+  return (
+    <div className="max-w-2xl">
+      <nav aria-label="Where this is" className="text-sm">
+        <Link href="/places" className="underline">
+          My places
+        </Link>
+      </nav>
+      <h1 className="mt-2 font-display text-3xl font-bold">Your plan</h1>
+      <p className="mt-2 text-muted">
+        For what you keep at home. What you store with us is on your bill, and does not count here.
+      </p>
+      <div className="mt-6 flex flex-col gap-6">
+        {waiting ? (
+          <p role="status" className={box}>
+            <RefreshSoon />
+            Waiting for Stripe to confirm your payment. Your plan shows here by itself.
+          </p>
+        ) : plan.unlimited ? (
+          <Unlimited plan={plan} started={came === 'started'} />
+        ) : (
+          <Free plan={plan} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Free({ plan }: { plan: HomePlan }) {
+  const price = formatCents(plan.price_cents);
+  return (
+    <>
+      <section aria-labelledby="free" className={box}>
+        <h2 id="free" className={title}>
+          Free
+        </h2>
+        <p className="mt-2">
+          You use {usedLine(plan)}. When that is full, you can still move, change and remove
+          everything.
+        </p>
+      </section>
+      <section aria-labelledby="unlimited" className={`${box} flex flex-col gap-3`}>
+        <h2 id="unlimited" className={title}>
+          Unlimited, {price} a month
+        </h2>
+        <p>As many rooms and things as you like. Cancel any time.</p>
+        <StartPlanButton price={price} />
+      </section>
+    </>
+  );
+}
+
+function Unlimited({ plan, started }: { plan: HomePlan; started: boolean }) {
+  const until = plan.paid_until && moneyDay(plan.paid_until);
+  return (
+    <section aria-labelledby="unlimited" className={`${box} flex flex-col gap-3`}>
+      <h2 id="unlimited" className={title}>
+        Unlimited
+      </h2>
+      {started && (
+        <p role="status" className="text-green">
+          Thank you. Add as many rooms and things as you like.
+        </p>
+      )}
+      <p>You have {usedLine(plan)}.</p>
+      {!plan.status ? (
+        <p>It is free for you.</p>
+      ) : plan.status === 'past_due' ? (
+        <>
+          <p className="text-danger">
+            Your card payment of {formatCents(plan.price_cents)} did not go through. We will try
+            again in a few days, or right away with another card.
+          </p>
+          <CardButton from="places/plan" change />
+          <CancelPlanForm ends="It stops today, and the open payment is dropped." />
+        </>
+      ) : plan.cancels ? (
+        <>
+          <p>It ends on {until}, and nothing more is charged.</p>
+          <KeepPlanForm />
+        </>
+      ) : (
+        <>
+          <p>
+            {formatCents(plan.price_cents)} a month. The next payment is on {until}.
+          </p>
+          <CancelPlanForm ends={`You keep it until ${until}.`} />
+        </>
+      )}
+    </section>
+  );
+}

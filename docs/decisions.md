@@ -570,7 +570,7 @@ Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are r
 
 - **The same tables as our own sites.** A place of a customer's is a `locations` row with an `owner_id`, down to its bins, so the map, labels and search work without a second copy. `items.in_own_place` marks the things in them.
 - **Private from the team, admins too.** Restrictive policies hide the places, things and labels, and `private.refuse_team` stops a change from inside a function with more rights. Looking in to help someone, with their permission, is not built.
-- **Switched on for one customer at a time** by an admin, on the customer's page. There is no paid plan yet, so it is free. Switched off, they can look but not change anything.
+- **Every customer has it** (since the plan for home, below). An admin can switch it off on the customer's page: then they can look but not change anything.
 - **What needs a label:** each bin and floor spot, and each thing that is not in one. Things in a bin share its label. A bin takes nothing until it has one. A thing outside a bin can be listed first and waits under "Needs a label", so taking photos is not held up.
 - **Customers print their own labels** on the website: 100 at a time, 500 a month. The codes are from the same series as ours, so one scan works everywhere.
 - **Words for customers:** Place, Floor, Room, Shelf, Bin. In the database they stay site, floor, locker, shelf and bin.
@@ -682,7 +682,7 @@ Rik, Dec 26 2026: "Create a dark mode for the website".
 Rik, Dec 25 2026: people organize at home first, then move things out to us as needed. Organizing at home is free for one room and 50 things, and $15 a month for as many as they like. The storage prices may be shown publicly. Nelson, BC is the pilot community.
 
 - **Storage prices come from Settings,** through the public view `storefront_settings`. When they cannot be read, the page leaves that part out.
-- **The home plans say "Coming soon" and have no button,** because organizing at home is switched on per customer and nobody can subscribe yet. `plans.tsx` says what to change when both open.
+- **The home plans have buttons since they opened to everyone.** Their price and what is free come from Settings the same way.
 - **A pickup is $20 in Nelson,** one price per trip however many bins (Rik). The page states it; it moves to Settings when the app charges it.
 - **Nothing on the page says how things are guarded or what we pay for damage.** That waits for the owner, the insurer and the lawyer.
 - **The main button is "Create an Account"** until the app is in the App Store. Then it is "Get the App".
@@ -698,3 +698,17 @@ Rik, Dec 26 2026: scrolling down slides the top of the screen up and the tab bar
 - **They come back by themselves** on opening a tab, and when a search or filter leaves too little to scroll.
 - **They stay put while a screen reader is on,** which cannot point at what is off the screen.
 - **Screens with a Back button are unchanged:** they have no tab bar, and their title already scrolls.
+
+## Plan for home (December 2026)
+
+Rik, Dec 26 2026: people organize their home first, then move things out to our storage as needed. Free is one space and 50 items, and one space is one room. A subscription of $15 a month has no limit.
+
+- **What counts:** rooms and things in places of their own. Shelves, bins and labels are free, and what we store never counts. A place such as "Cabin" is not a room, so as many places as rooms are free; otherwise places without rooms would get around the limit.
+- **Over the limit, nothing is lost.** They see, move, rename and remove everything. Only adding stops.
+- **Price and limits are in Settings** (`home_plan_price_cents`, `free_rooms`, `free_things`). A new price is for new subscribers; those who pay keep theirs.
+- **Stripe subscription, not a line on the monthly bill,** because it is paid in advance and the bill is paid afterwards. `home-plan` starts, cancels and keeps it. `home_plans` holds what Stripe last said: every message makes the webhook ask Stripe again, so late or repeated messages do no harm.
+- **One card for everything.** The card that pays for the plan becomes the card for storage bills, and a new card moves the plan along and tries a failed payment again.
+- **A failed payment does not stop the plan** while Stripe tries again. When Stripe gives up, it ends.
+- **The iPhone app sells nothing and does not say where to buy.** It shows what the free plan has and how much is used. Apple (3.1.1, 3.1.3) wants plans for app features sold as in-app purchases, and outside the US no pointers to a website. Selling it in the app comes before the App Store release; `home_plans.source` is ready for it.
+- **Those who had places of their own before keep them without a limit** (`profiles.home_unlimited`), which an admin can also give on a customer's page.
+- **No tax is added** until an accountant says so.

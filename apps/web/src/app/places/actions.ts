@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   addOwnPlace,
+  cancelHomePlan,
   makeOwnLabels,
   mapPlanSchema,
   moveOwnPlace,
@@ -129,4 +130,12 @@ export async function makeLabels(_prev: ActionResult, form: FormData): Promise<A
     ),
     'Your new labels are at the top of the list below.',
   );
+}
+
+export async function cancelPlan(): Promise<ActionResult> {
+  return change(z.null(), null, (db) => cancelHomePlan(db, true));
+}
+
+export async function keepPlan(): Promise<ActionResult> {
+  return change(z.null(), null, (db) => cancelHomePlan(db, false));
 }

@@ -84,7 +84,7 @@ test('the home page shows the room, what keeping things costs, and answers', asy
     auth: { persistSession: false },
   })
     .from('settings')
-    .select('shelf_price_cents, oversized_price_cents, intake_fee_cents')
+    .select('shelf_price_cents, oversized_price_cents, intake_fee_cents, home_plan_price_cents')
     .single();
   expect(error).toBeNull();
   if (!data) return;
@@ -106,11 +106,16 @@ test('the home page shows the room, what keeping things costs, and answers', asy
 
   await expect(prices.getByText('One pickup in Nelson')).toBeVisible();
 
-  // Nobody can choose a plan for their own home yet, so the page must not offer to.
   const plans = page.getByRole('region', { name: 'Organize your own home' });
-  await expect(plans.getByText('Coming soon')).toHaveCount(2);
-  await expect(plans.getByRole('link')).toHaveCount(0);
-  await expect(plans.getByRole('button')).toHaveCount(0);
+  await expect(plans.getByText(`${formatCents(data.home_plan_price_cents)} a month`)).toBeVisible();
+  await expect(plans.getByRole('link', { name: 'Start for free' })).toHaveAttribute(
+    'href',
+    '/create-account',
+  );
+  await expect(plans.getByRole('link', { name: 'Get Unlimited' })).toHaveAttribute(
+    'href',
+    '/places/plan',
+  );
 
   const questions = page.getByRole('region', { name: 'Good questions' });
   await questions.getByText('Can I stop at any time?').click();

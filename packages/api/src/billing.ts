@@ -117,7 +117,7 @@ export async function needsCard(db: StorageClient, userId: string): Promise<bool
 }
 
 /** The page of the website that Stripe sends someone back to. Left out: they are in the app. */
-export type StripeReturn = 'money' | 'pickups';
+export type StripeReturn = 'money' | 'pickups' | 'places/plan';
 
 /** Opens Stripe's card page: returns its URL. The card is saved when Stripe confirms. */
 export async function startCardSetup(db: StorageClient, from?: StripeReturn): Promise<string> {
@@ -327,6 +327,9 @@ export const settingsSchema = z.object({
   ai_suggestions_per_day: z.number().int().min(1).max(10000),
   pickup_photo_lists: z.boolean(),
   second_step_required: z.boolean(),
+  home_plan_price_cents: z.number().int().min(100),
+  free_rooms: z.number().int().min(0),
+  free_things: z.number().int().min(0),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -334,7 +337,7 @@ export async function getSettings(db: StorageClient): Promise<Settings> {
   const { data, error } = await db
     .from('settings')
     .select(
-      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required',
+      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required, home_plan_price_cents, free_rooms, free_things',
     )
     .single();
   if (error) fail(error);

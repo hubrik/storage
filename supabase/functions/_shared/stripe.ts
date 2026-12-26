@@ -31,13 +31,17 @@ export function stripeClient(): Stripe {
 export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
 /** Pages of the website that send people to Stripe, and get them back. */
-const WEB_PAGES = ['money', 'pickups'];
+const WEB_PAGES = ['money', 'pickups', 'places/plan'];
 
 /**
  * Where Stripe-hosted pages send the customer back: the page of the website they came from, or,
  * from the app, a page that says to go back to it.
  */
-export function returnUrl(what: 'card' | 'payouts', outcome = 'done', from?: unknown): string {
+export function returnUrl(
+  what: 'card' | 'payouts' | 'plan',
+  outcome = 'done',
+  from?: unknown,
+): string {
   const site = requireEnv('SITE_URL').replace(/\/$/, '');
   if (typeof from === 'string' && WEB_PAGES.includes(from))
     return `${site}/${from}?${what}=${outcome}`;

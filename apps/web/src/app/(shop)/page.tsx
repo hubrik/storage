@@ -1,5 +1,5 @@
-import { getPublicPrices, listShopContacts } from '@storage/api';
-import { shopSearchPath } from '@storage/core';
+import { getPublicHomePlan, getPublicPrices, listShopContacts } from '@storage/api';
+import { count, shopSearchPath } from '@storage/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -17,7 +17,7 @@ import { IPhone } from './iphone';
 import canoe from './pictures/canoe.webp';
 import knoll from './pictures/knoll.webp';
 import calm from './pictures/room-calm.webp';
-import { ComingSoon, Plans } from './plans';
+import { Plans } from './plans';
 import { PricePicker } from './price-picker';
 import { Questions } from './questions';
 import { RoomSlider } from './room-slider';
@@ -29,11 +29,10 @@ export const metadata = {
   alternates: { canonical: '/' },
 };
 
-const STEPS: { name: string; text: string; soon?: boolean }[] = [
+const STEPS: { name: string; text: string }[] = [
   {
     name: 'Organize at home',
     text: 'Add your rooms, label your bins and take a photo of what is in them.',
-    soon: true,
   },
   {
     name: 'Choose what can go',
@@ -89,9 +88,10 @@ export default async function Home({
   const city = [(await searchParams).city].flat()[0];
   if (city) redirect(shopSearchPath({ city }));
   const db = publicClient();
-  const [user, prices, places] = await Promise.all([
+  const [user, prices, plan, places] = await Promise.all([
     currentUser(),
     orNull('prices', getPublicPrices(db)),
+    orNull('plan', getPublicHomePlan(db)),
     orNull('places', listShopContacts(db)),
   ]);
   const role = user?.role;
@@ -180,7 +180,7 @@ export default async function Home({
             />
           </div>
           <ol className="border-b border-line-strong">
-            {STEPS.map(({ name, text, soon }, i) => (
+            {STEPS.map(({ name, text }, i) => (
               <li
                 key={name}
                 className="grid grid-cols-[4.5rem_1fr] items-start border-t border-line-strong py-7"
@@ -192,9 +192,7 @@ export default async function Home({
                   {i + 1}
                 </span>
                 <div>
-                  <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-2xl font-medium tracking-tight">
-                    {name} {soon && <ComingSoon />}
-                  </h3>
+                  <h3 className="font-display text-2xl font-medium tracking-tight">{name}</h3>
                   <p className="mt-2 text-lg text-ink-soft">{text}</p>
                 </div>
               </li>
@@ -203,15 +201,30 @@ export default async function Home({
         </div>
       </section>
 
-      <section aria-labelledby="plans" className="mx-auto max-w-5xl px-5 py-20 lg:py-28">
-        <h2 id="plans" className={heading}>
-          Organize your own home
-        </h2>
-        <p className="mb-10 mt-5 max-w-2xl text-xl text-ink-soft">
-          Begin with one room for free. Add the rest of the house when you want to.
-        </p>
-        <Plans />
-      </section>
+      {plan && (
+        <section aria-labelledby="plans" className="mx-auto max-w-5xl px-5 py-20 lg:py-28">
+          <h2 id="plans" className={heading}>
+            Organize your own home
+          </h2>
+          <p className="mb-10 mt-5 max-w-2xl text-xl text-ink-soft">
+            Begin with {count(plan.free_rooms, 'room')} for free. Add the rest of the house when you
+            want to.
+          </p>
+          <Plans
+            plan={plan}
+            buttons={
+              role && role !== 'customer'
+                ? null
+                : {
+                    free: role
+                      ? { href: '/places', label: 'Go to My places' }
+                      : { href: '/create-account', label: 'Start for free' },
+                    unlimited: { href: '/places/plan', label: 'Get Unlimited' },
+                  }
+            }
+          />
+        </section>
+      )}
 
       {prices && (
         <section aria-labelledby="prices" className={ivory}>

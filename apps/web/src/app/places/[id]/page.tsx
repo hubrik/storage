@@ -1,7 +1,9 @@
 import { getSiteMap, listThingsIn } from '@storage/api';
 import {
   CAN_ADD,
+  canAddRoom,
   choicesForPlace,
+  count,
   ownPlacesIn,
   PLACE_KIND,
   placeLine,
@@ -26,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const box = 'rounded-xl border border-line bg-white p-4';
 
 export default async function PlacePage({ params }: Props) {
-  const { supabase, places, place, canChange } = await loadPlace((await params).id);
+  const { supabase, places, place, canChange, plan } = await loadPlace((await params).id);
   const way = wayTo(places, place.id);
   const [map, things] = await Promise.all([
     getSiteMap(supabase, way[0]!.id),
@@ -39,6 +41,8 @@ export default async function PlacePage({ params }: Props) {
   const grid = drawn && place.kind === 'shelf' ? gridOf(map, drawn) : null;
   const total = thingsInside(places, place.id);
   const word = PLACE_KIND[place.kind].toLowerCase();
+  const canAdd = CAN_ADD[place.kind];
+  const kinds = canAdd.filter((k) => k !== 'locker' || canAddRoom(plan));
   const moves = choicesForPlace(places, place).filter((c) => c.allowed);
 
   return (
@@ -152,17 +156,20 @@ export default async function PlacePage({ params }: Props) {
 
         {canChange && (
           <div className="flex flex-col gap-6">
-            {CAN_ADD[place.kind].length > 0 && (
+            {kinds.length > 0 && (
               <section aria-labelledby="add" className={box}>
                 <h2 id="add" className="mb-3 font-display text-xl font-bold">
                   Add to {place.name}
                 </h2>
-                <AddInsideForm
-                  key={place.id}
-                  parentId={place.id}
-                  kinds={CAN_ADD[place.kind]}
-                  places={places}
-                />
+                <AddInsideForm key={place.id} parentId={place.id} kinds={kinds} places={places} />
+                {kinds.length < canAdd.length && (
+                  <p className="mt-3 text-sm text-muted">
+                    The free plan has {count(plan.free_rooms, 'room')}.{' '}
+                    <Link href="/places/plan" className="underline">
+                      Get more rooms
+                    </Link>
+                  </p>
+                )}
               </section>
             )}
             <section aria-labelledby="change" className={`${box} flex flex-col gap-5`}>

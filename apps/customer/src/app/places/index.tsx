@@ -1,5 +1,5 @@
 // Places of their own: home, garage, cabin. What is in them is private.
-import { firstName, ownPlacesIn } from '@storage/core';
+import { canAddPlace, firstName, ownPlacesIn, usedLine } from '@storage/core';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -11,8 +11,10 @@ import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
 
 export default function PlacesScreen() {
   const own = useOwnPlaces();
-  const { places, owner, canPlaces, unlabelled } = own;
+  const { places, owner, canPlaces, unlabelled, plan } = own;
   const [adding, setAdding] = useState(false);
+  const whole = ownPlacesIn(places, null);
+  const canAdd = canPlaces && !!plan && canAddPlace(plan, whole.length);
   const waiting = unlabelled.places.length + unlabelled.things.length;
 
   return (
@@ -46,7 +48,7 @@ export default function PlacesScreen() {
           onPress={() => router.push('/places/needs-label')}
         />
       )}
-      {ownPlacesIn(places, null).map((p) => (
+      {whole.map((p) => (
         <LinkRow
           key={p.id}
           icon="home"
@@ -61,7 +63,8 @@ export default function PlacesScreen() {
           of each thing.
         </Body>
       )}
-      {canPlaces &&
+      {plan && !plan.unlimited && <Body muted>Free plan: {usedLine(plan)}.</Body>}
+      {canAdd &&
         (adding ? (
           <AddPlace
             kind="site"

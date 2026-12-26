@@ -1,6 +1,7 @@
 // The places of whoever is chosen, and the things in them, loaded again when the screen comes into view.
 import {
   ActionError,
+  getHomePlan,
   listMyItems,
   listOwnPlaces,
   listPhoto,
@@ -11,6 +12,7 @@ import {
   placeNeedsLabel,
   thingNeedsLabel,
   thingsInside,
+  type HomePlan,
   type MapKind,
   type OwnPlace,
 } from '@storage/core';
@@ -30,6 +32,7 @@ type Loaded = {
   things: MyItem[];
   /** It is switched on for the owner. */
   on: boolean;
+  plan: HomePlan;
 };
 
 /** Of whoever is chosen, or of the one a thing belongs to. */
@@ -43,14 +46,15 @@ export function useOwnPlaces(of?: string) {
   const reload = useCallback(async () => {
     if (!ownerId) return;
     try {
-      const [places, items, on] = await Promise.all([
+      const [places, items, on, plan] = await Promise.all([
         listOwnPlaces(supabase, ownerId),
         listMyItems(supabase, ownerId),
         // Of someone else's account only what is in it can be read.
         name === null ? mayChangeOwnPlaces(supabase, ownerId) : true,
+        getHomePlan(supabase, ownerId),
       ]);
       const things = items.filter((i) => i.in_own_place && i.location);
-      setLoaded({ for: ownerId, places, things, on });
+      setLoaded({ for: ownerId, places, things, on, plan });
       setProblem(undefined);
       setPhotos(await linksTo(things.flatMap((i) => listPhoto(i) ?? [])));
     } catch {
@@ -83,6 +87,8 @@ export function useOwnPlaces(of?: string) {
     canThings,
     /** Add, rename, move and remove places too. */
     canPlaces: canThings && everything,
+    /** What is free and how much of it is used. Unknown until it is loaded. */
+    plan: mine?.plan,
     unlabelled: {
       places: places.filter(placeNeedsLabel),
       things: things.filter(thingNeedsLabel),

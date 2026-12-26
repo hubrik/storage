@@ -8,7 +8,7 @@ const QUESTIONS: { question: string; answer: React.ReactNode }[] = [
   {
     question: 'Do I have to store things with you?',
     answer:
-      'No. The home plans, coming soon, are for organizing what you have at home. Our storage is there for when you want something out of the house.',
+      'No. The home plans are for organizing what you have at home. Our storage is there for when you want something out of the house.',
   },
   {
     question: 'How do I get something back?',

@@ -36,7 +36,9 @@ export function AddInsideForm({
   kinds: MapKind[];
   places: OwnPlace[];
 }) {
-  const [kind, setKind] = useState(kinds[0]!);
+  const [chosen, setKind] = useState(kinds[0]!);
+  // Adding the last free room takes "Room" off the list.
+  const kind = kinds.includes(chosen) ? chosen : kinds[0]!;
   const [typed, setTyped] = useState<string>();
   return (
     <ActionForm action={addPlace} submit={`Add the ${PLACE_KIND[kind].toLowerCase()}`}>

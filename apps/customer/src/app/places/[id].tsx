@@ -8,7 +8,9 @@ import {
 } from '@storage/api';
 import {
   CAN_ADD,
+  canAddRoom,
   choicesForPlace,
+  count,
   ownPlacesIn,
   PLACE_KIND,
   placeLine,
@@ -33,7 +35,7 @@ type Open = { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move
 export default function PlaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const own = useOwnPlaces();
-  const { places, things, canPlaces, canThings } = own;
+  const { places, things, canPlaces, canThings, plan } = own;
   const [open, setOpen] = useState<Open>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,9 @@ export default function PlaceScreen() {
   const kind = labelKind(place.kind);
   const needsLabel = placeNeedsLabel(place);
   const above = placeLine(places, place.parent_id);
+
+  // Only shown as what the free plan has: the app may not sell more, or say where to buy it.
+  const noRoom = CAN_ADD[place.kind].includes('locker') && !!plan && !canAddRoom(plan);
 
   function start(next: Open | undefined) {
     setResult(undefined);
@@ -136,15 +141,21 @@ export default function PlaceScreen() {
             onAdded={(_, added) => void run(async () => undefined, `${added} is added.`)}
           />
         ) : (
-          CAN_ADD[place.kind].map((k) => (
-            <Button
-              key={k}
-              label={`Add a ${PLACE_KIND[k].toLowerCase()}`}
-              variant="secondary"
-              onPress={() => start({ what: 'add', kind: k })}
-            />
-          ))
+          CAN_ADD[place.kind]
+            .filter((k) => k !== 'locker' || !noRoom)
+            .map((k) => (
+              <Button
+                key={k}
+                label={`Add a ${PLACE_KIND[k].toLowerCase()}`}
+                variant="secondary"
+                onPress={() => start({ what: 'add', kind: k })}
+              />
+            ))
         ))}
+
+      {canPlaces && noRoom && plan && (
+        <Body muted>The free plan has {count(plan.free_rooms, 'room')}.</Body>
+      )}
 
       {here.length > 0 && (
         <>

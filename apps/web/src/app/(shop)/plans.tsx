@@ -1,39 +1,41 @@
-import { formatCents } from '@storage/core';
+import { count, formatCents, type PublicHomePlan } from '@storage/core';
+import Link from 'next/link';
+import { mainButton, secondButton } from '@/components/get-app-button';
 
-// Organizing at home is switched on for a few customers only, and nobody can subscribe yet. When both
-// open to everyone, take "Coming soon" off here and off the first step on the home page, give each
-// plan its button, and read the price and limits from Settings.
-const PLANS = [
-  {
-    name: 'Free',
-    cents: 0,
-    points: ['One room', 'Up to 50 things', 'A photo and a place for each one'],
-  },
-  {
-    name: 'Unlimited',
-    cents: 1500,
-    points: ['As many rooms as you like', 'As many things as you like', 'All that Free has'],
-  },
-];
+type Button = { href: string; label: string };
 
-export function ComingSoon() {
-  return (
-    <span className="inline-flex items-center rounded-full bg-green-tint px-3 py-1 text-sm font-medium tracking-normal text-green-dark">
-      Coming soon
-    </span>
-  );
-}
-
-/** What organizing your own home will cost. Our storage is priced by itself. */
-export function Plans() {
+/** What organizing your own home costs. Our storage is priced by itself. */
+export function Plans({
+  plan,
+  buttons,
+}: {
+  plan: PublicHomePlan;
+  /** Null for the team, who have nothing to choose here. */
+  buttons: { free: Button; unlimited: Button } | null;
+}) {
+  const plans = [
+    {
+      name: 'Free',
+      cents: 0,
+      points: [
+        count(plan.free_rooms, 'room'),
+        `Up to ${count(plan.free_things, 'thing')}`,
+        'A photo and a place for each one',
+      ],
+      button: buttons && { ...buttons.free, look: secondButton },
+    },
+    {
+      name: 'Unlimited',
+      cents: plan.home_plan_price_cents,
+      points: ['As many rooms as you like', 'As many things as you like', 'All that Free has'],
+      button: buttons && { ...buttons.unlimited, look: mainButton },
+    },
+  ];
   return (
     <ul className="grid gap-5 sm:grid-cols-2">
-      {PLANS.map(({ name, cents, points }) => (
-        <li key={name} className="rounded-xl border border-line-strong bg-white p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-display text-2xl font-medium tracking-tight">{name}</h3>
-            <ComingSoon />
-          </div>
+      {plans.map(({ name, cents, points, button }) => (
+        <li key={name} className="flex flex-col rounded-xl border border-line-strong bg-white p-8">
+          <h3 className="font-display text-2xl font-medium tracking-tight">{name}</h3>
           <p className="mt-5 text-lg">
             <strong className="font-display text-6xl font-medium tracking-[-0.045em]">
               {formatCents(cents)}
@@ -57,6 +59,13 @@ export function Plans() {
               </li>
             ))}
           </ul>
+          {button && (
+            <div className="mt-auto pt-8">
+              <Link href={button.href} className={button.look}>
+                {button.label}
+              </Link>
+            </div>
+          )}
         </li>
       ))}
     </ul>

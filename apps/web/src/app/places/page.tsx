@@ -1,5 +1,5 @@
-import { listOwnPlaces, mayChangeOwnPlaces } from '@storage/api';
-import { ownPlacesIn, thingsInside } from '@storage/core';
+import { getHomePlan, listOwnPlaces, mayChangeOwnPlaces } from '@storage/api';
+import { canAddPlace, ownPlacesIn, thingsInside, usedLine } from '@storage/core';
 import Link from 'next/link';
 import { requireSignedIn } from '@/lib/auth';
 import { NewPlaceForm } from './forms';
@@ -7,9 +7,10 @@ import { NewPlaceForm } from './forms';
 export default async function PlacesPage() {
   const { supabase, profile, customer } = await requireSignedIn('/places');
   if (!customer) return null;
-  const [places, on] = await Promise.all([
+  const [places, on, plan] = await Promise.all([
     listOwnPlaces(supabase, profile.id),
     mayChangeOwnPlaces(supabase, profile.id),
+    getHomePlan(supabase, profile.id),
   ]);
   const whole = ownPlacesIn(places, null);
   return (
@@ -33,13 +34,19 @@ export default async function PlacesPage() {
         <p className="mt-6">
           {whole.length > 0
             ? 'You can look at everything here, but not change it now.'
-            : 'This is not switched on for your account yet.'}{' '}
+            : 'This is switched off for your account.'}{' '}
           <Link href="/contact" className="underline">
             Ask us about it
           </Link>
           .
         </p>
       )}
+      <p className="mt-6">
+        {plan.unlimited ? 'Unlimited plan' : 'Free plan'}: {usedLine(plan)}.{' '}
+        <Link href="/places/plan" className="underline">
+          {plan.unlimited ? 'Your plan' : 'Get more room'}
+        </Link>
+      </p>
       {whole.length > 0 && (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {whole.map((p) => {
@@ -60,7 +67,7 @@ export default async function PlacesPage() {
           })}
         </ul>
       )}
-      {on && (
+      {on && canAddPlace(plan, whole.length) && (
         <section
           aria-labelledby="add"
           className="mt-8 max-w-md rounded-xl border border-line bg-white p-4"
