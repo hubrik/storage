@@ -6,11 +6,13 @@ import {
   getLastPickupAddress,
   getMyOpenPickup,
   getPickupDates,
+  getPickupPrice,
   listMyItems,
   listSites,
   needsCard,
   photoUrls,
   pickupDaysToOffer,
+  pickupPriceLine,
   siteLabel,
   startCardSetup,
   type Pickup,
@@ -20,6 +22,7 @@ import {
   addOne,
   dayName,
   firstName,
+  formatCents,
   lastOf,
   MAX_PICKUP_THINGS,
   namedThings,
@@ -61,6 +64,15 @@ type Problem = {
 
 const onlyOne = (sites: Site[]) => (sites.length === 1 ? sites[0] : undefined);
 
+/** The days to choose from at a site, and what a pickup costs there. */
+const offerAt = async (site: Site | undefined): Promise<[string[], number]> =>
+  site
+    ? Promise.all([
+        getPickupDates(supabase, site.id, pickupDaysToOffer(site)),
+        getPickupPrice(supabase, site.id),
+      ])
+    : [[], 0];
+
 /** One for each person, so that nothing filled in for one is booked for another. */
 export default function PickupTab() {
   const { ownerId, name, everything } = useTeams().current;
@@ -88,6 +100,7 @@ function BookPickup() {
   const [sites, setSites] = useState<Site[]>([]);
   const [siteId, setSiteId] = useState<string>();
   const [dates, setDates] = useState<string[]>([]);
+  const [price, setPrice] = useState(0);
   const [date, setDate] = useState<string>();
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
@@ -119,13 +132,14 @@ function BookPickup() {
       // One place needs no choosing; with several, keep what was chosen.
       const at = offered.find((s) => s.id === asked.current) ?? onlyOne(offered);
       asked.current = at?.id;
-      const days = at ? await getPickupDates(supabase, at.id, pickupDaysToOffer(at)) : [];
+      const [days, cost] = await offerAt(at);
       setOpen(pickup);
       setSites(offered);
       // Another place may have been tapped while these loaded.
       if (asked.current === at?.id) {
         setSiteId(at?.id);
         setDates(days);
+        setPrice(cost);
       }
       if (pickup) {
         const paths = pickup.pickup_items.flatMap(({ item }) =>
@@ -185,11 +199,14 @@ function BookPickup() {
     setSiteId(id);
     setDate(undefined);
     setDates([]);
+    setPrice(0);
     setProblem((was) => (was?.where === 'site' || was?.where === 'day' ? undefined : was));
     try {
-      const at = sites.find((s) => s.id === id);
-      const days = at ? await getPickupDates(supabase, id, pickupDaysToOffer(at)) : [];
-      if (asked.current === id) setDates(days);
+      const [days, cost] = await offerAt(sites.find((s) => s.id === id));
+      if (asked.current === id) {
+        setDates(days);
+        setPrice(cost);
+      }
     } catch {
       if (asked.current === id)
         setProblem({ where: 'site', text: 'Could not load the pickup days. Tap it again.' });
@@ -299,6 +316,7 @@ function BookPickup() {
   }
 
   const named = namedThings(things);
+  const priceLine = pickupPriceLine(price, owner);
   const problemAt = (where: Problem['where']) =>
     problem?.where === where && (
       <Text accessibilityRole="alert" style={styles.error}>
@@ -356,6 +374,12 @@ function BookPickup() {
               A driver labels and photographs each thing at the door.{' '}
               {owner ? `${owner} confirms` : 'You confirm'} the count.
             </Text>
+            {open.price_cents > 0 && (
+              <Text style={styles.small}>
+                {formatCents(open.price_cents)} for the pickup, on {owner ? 'their' : 'your'}{' '}
+                monthly bill.
+              </Text>
+            )}
             <Text style={styles.section}>{owner ? 'Their things' : 'Your things'}</Text>
             {open.pickup_items.map(({ item }) => {
               const photo = item.photos[0] ? photos[item.photos[0].storage_path] : undefined;
@@ -582,6 +606,7 @@ function BookPickup() {
               </>
             )}
 
+            {priceLine && <Text style={[styles.small, { marginTop: 20 }]}>{priceLine}</Text>}
             {problemAt('book')}
             <Pressable
               accessibilityRole="button"

@@ -103,6 +103,7 @@ test('book a pickup, add a photo, cancel it, and find the list kept', async ({ p
   await page.getByRole('button', { name: 'One fewer: Boxes' }).click();
   await page.getByRole('button', { name: 'One more: Bikes' }).click();
   const book = page.getByRole('button', { name: 'Book pickup of 3 things' });
+  await expect(page.getByText('The pickup is $20, however much you send.')).toBeVisible();
 
   // Each thing that is missing is asked for where it goes.
   await book.click();
@@ -121,6 +122,7 @@ test('book a pickup, add a photo, cancel it, and find the list kept', async ({ p
 
   await expect(page.getByRole('heading', { name: 'Your pickup' })).toBeVisible();
   await expect(page.getByText(/^Booked for /)).toBeVisible();
+  await expect(page.getByText('$20 for the pickup, on your monthly bill.')).toBeVisible();
   await expect(page.getByText('12 Baker St, Nelson')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add photo of Box' })).toHaveCount(2);
   await page.getByLabel('Photo of Bike').setInputFiles(photo());

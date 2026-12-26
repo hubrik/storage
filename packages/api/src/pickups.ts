@@ -1,3 +1,4 @@
+import { formatCents } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 
@@ -32,6 +33,19 @@ export async function getPickupDates(
   if (error) fail(error);
   return z.array(z.string()).parse(data);
 }
+
+/** What one pickup from a site costs, however much is sent. */
+export async function getPickupPrice(db: StorageClient, siteId: string): Promise<number> {
+  const { data, error } = await db.rpc('pickup_price', { p_site_id: siteId });
+  if (error) fail(error);
+  return z.number().int().parse(data);
+}
+
+/** Before booking. Nothing to say where pickups are free. */
+export const pickupPriceLine = (cents: number, owner?: string | null): string | null =>
+  cents > 0
+    ? `The pickup is ${formatCents(cents)}, however much you send. It goes on ${owner ? `${owner}’s` : 'your'} monthly bill, next to the fee for each bin or thing we take in. Cancelling is free.`
+    : null;
 
 export const pickupThingSchema = z.object({
   id: z.uuid(),
@@ -93,6 +107,8 @@ export const pickupSchema = z.object({
   driver_id: z.uuid().nullable(),
   signed_off_name: z.string().nullable(),
   collected_count: z.number().int().nullable(),
+  // Missing in a list a phone kept from before.
+  price_cents: z.number().int().default(0),
   customer: z.object({ full_name: z.string().nullable(), phone: z.string().nullable() }).nullable(),
   driver: z.object({ full_name: z.string().nullable() }).nullable().optional(),
   pickup_items: z.array(
@@ -106,7 +122,7 @@ export const pickupSchema = z.object({
 export type Pickup = z.infer<typeof pickupSchema>;
 
 const PICKUP_SELECT =
-  'id, site_id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(load:pickup_loads(bin_name), item:items(id, title, brand, model, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
+  'id, site_id, customer_id, pickup_date, address, notes, status, driver_id, signed_off_name, collected_count, price_cents, customer:profiles!pickups_customer_id_fkey(full_name, phone), pickup_items(load:pickup_loads(bin_name), item:items(id, title, brand, model, status, size_category, label:labels!items_label_id_fkey(code), photos:item_photos(storage_path, kind)))';
 const ADMIN_PICKUP_SELECT = `${PICKUP_SELECT}, driver:profiles!pickups_driver_id_fkey(full_name)`;
 
 /** The customer's booked pickup, if any. */

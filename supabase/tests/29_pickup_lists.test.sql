@@ -114,8 +114,8 @@ select is((select status::text from public.items where id = :couch), 'in_transit
 select is((select count(*)::int from public.rentals r join public.labels lb on lb.target_id = r.location_id
   where lb.code = 'PMA22222' and r.customer_id = :maya and r.ended_at is null), 1, 'Maya rents the bin once');
 select tests.reset_role();
-select is((select count(*)::int from public.ledger_entries where customer_id = :maya and type = 'intake') - (select c from fees), 1,
-  'and pays one intake fee for it');
+select is((select count(*)::int from public.ledger_entries where customer_id = :maya and type = 'intake') - (select c from fees), 2,
+  'and pays one intake fee for it, and one for the pickup');
 select is((select amount from public.ledger_entries where customer_id = :maya and idempotency_key like 'intake:' || :p1 || ':%'),
   1000, 'which is the fee for a packed bin');
 select tests.act_as(:staff);

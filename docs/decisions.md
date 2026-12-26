@@ -641,3 +641,12 @@ Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle o
 - **Pine for customers, ivory for staff,** as on the icons. The line is part of the picture, because Helvetica Neue is not on every phone.
 - **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
 - **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").
+
+## The price of a pickup (December 2026)
+
+Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fee for each bin ($10) or other thing ($3).
+
+- **Each site has its own price** (`locations.pickup_price_cents`), because other cities will differ. Only admins change it.
+- **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
+- **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
+- **On the bill it is part of "intake and pickups",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).

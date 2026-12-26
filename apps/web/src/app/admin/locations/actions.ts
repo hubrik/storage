@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { setFloor } from '@storage/api';
-import { CANADIAN_TIME_ZONES } from '@storage/core';
+import { CANADIAN_TIME_ZONES, parseDollars } from '@storage/core';
 import type { ActionResult } from '@/components/form-message';
 import { requireTeam } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
@@ -84,6 +84,20 @@ const editSchema = z.object({
     .min(0)
     .max(30, 'At most 30 days ahead.')
     .optional(),
+  // Only admins get this field.
+  pickup_price_cents: z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === '') return null;
+      const cents = parseDollars(v);
+      if (cents === null || cents < 0) {
+        ctx.addIssue({ code: 'custom', message: 'Type the price of a pickup, such as 20.' });
+        return z.NEVER;
+      }
+      return cents;
+    })
+    .optional(),
   ebay_location_key: z
     .string()
     .trim()
@@ -106,6 +120,8 @@ export async function editLocation(_prev: ActionResult, form: FormData): Promise
   const { id, ...changes } = parsed.data;
   if (changes.pickup_weekdays?.length && !changes.timezone)
     return { ok: false, message: 'Pick a time zone before a pickup day.' };
+  if (changes.pickup_weekdays?.length && changes.pickup_price_cents === null)
+    return { ok: false, message: 'Say what a pickup costs. Type 0 when it is free.' };
   const { error } = await supabase.from('locations').update(changes).eq('id', id);
   if (error)
     return {

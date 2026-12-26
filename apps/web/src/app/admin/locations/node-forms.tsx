@@ -1,6 +1,6 @@
 'use client';
 import { useActionState } from 'react';
-import { CANADIAN_TIME_ZONES } from '@storage/core';
+import { CANADIAN_TIME_ZONES, priceText } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { addLocation, chooseFloor, deleteLocation, editLocation } from './actions';
 
@@ -12,6 +12,7 @@ type SiteDetails = {
   timezone: string | null;
   pickup_weekdays: number[];
   pickup_notice_days: number | null;
+  pickup_price_cents: number | null;
   ebay_location_key: string | null;
 };
 
@@ -241,6 +242,20 @@ export function NodeForms({
                   className={`${input} w-24`}
                 />
               </label>
+              {isAdmin && (
+                <label className="flex flex-col gap-1 font-semibold">
+                  Price of a pickup ($)
+                  <input
+                    name="pickup_price_cents"
+                    defaultValue={
+                      site.pickup_price_cents === null ? '' : priceText(site.pickup_price_cents)
+                    }
+                    inputMode="decimal"
+                    autoComplete="off"
+                    className={`${input} w-24`}
+                  />
+                </label>
+              )}
               <label className="flex flex-col gap-1 font-semibold">
                 eBay location key
                 <input
