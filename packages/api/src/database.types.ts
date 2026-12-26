@@ -713,6 +713,64 @@ export type Database = {
           },
         ];
       };
+      home_plan_payments: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          customer_id: string;
+          dispute: string | null;
+          external_id: string;
+          id: string;
+          paid_at: string;
+          plan_id: string;
+          refunded_cents: number;
+          stripe_payment_intent_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          customer_id: string;
+          dispute?: string | null;
+          external_id: string;
+          id?: string;
+          paid_at: string;
+          plan_id: string;
+          refunded_cents?: number;
+          stripe_payment_intent_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          customer_id?: string;
+          dispute?: string | null;
+          external_id?: string;
+          id?: string;
+          paid_at?: string;
+          plan_id?: string;
+          refunded_cents?: number;
+          stripe_payment_intent_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'home_plan_payments_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_plan_payments_plan_id_fkey';
+            columns: ['plan_id'];
+            isOneToOne: false;
+            referencedRelation: 'home_plans';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       home_plans: {
         Row: {
           cancels: boolean;
@@ -2855,17 +2913,20 @@ export type Database = {
       };
       stripe_events: {
         Row: {
+          handled_at: string | null;
           id: string;
           received_at: string;
           type: string;
         };
         ComputedFields: never;
         Insert: {
+          handled_at?: string | null;
           id: string;
           received_at?: string;
           type: string;
         };
         Update: {
+          handled_at?: string | null;
           id?: string;
           received_at?: string;
           type?: string;
@@ -4668,6 +4729,20 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_home_plan_money_back: {
+        Args: { p_dispute?: string; p_payment_intent_id: string; p_refunded: number };
+        Returns: boolean;
+      };
+      record_home_plan_payment: {
+        Args: {
+          p_amount: number;
+          p_invoice_id: string;
+          p_paid_at: string;
+          p_payment_intent_id: string;
+          p_subscription_id: string;
+        };
+        Returns: undefined;
+      };
       record_order_dispute: {
         Args: {
           p_amount: number;
@@ -5236,6 +5311,7 @@ export type Database = {
       staff_pay_period: { Args: { p_on?: string; p_profile_id: string }; Returns: Json };
       statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
       stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
+      stripe_event_handled: { Args: { p_event_id: string }; Returns: undefined };
       take_estimates: {
         Args: { p_max: number };
         Returns: {

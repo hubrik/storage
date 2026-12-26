@@ -6,12 +6,13 @@ import {
   getCustomerHomePlan,
   getHomePlan,
   getMyCard,
+  listPlanPayments,
   setHomeUnlimited,
   startCardSetup,
   startHomePlan,
 } from '../src';
 import { newCustomer } from './customers';
-import { serviceClient, signedIn } from './setup';
+import { API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 import { sendWebhook } from './stripe-webhook';
 
@@ -25,6 +26,15 @@ const send = async (type: string, object: unknown) =>
   );
 const idIn = (url: string) => url.split('/').at(-1)!;
 const planCalls = (id: string) => stripe.callsTo('POST', `/v1/subscriptions/${id}`);
+
+/** What the scheduler does every day. */
+async function checkPlans() {
+  const res = await fetch(`${API_URL}/functions/v1/check-plans`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${SECRET_KEY}` },
+  });
+  expect(res.status).toBe(200);
+}
 
 /** They pay on Stripe's page, and Stripe tells us. */
 async function pay(url: string): Promise<string> {
@@ -131,6 +141,80 @@ it('tries a failed payment again with a new card, and stops at once if they canc
   await cancelHomePlan(ola.db, true);
   expect(stripe.callsTo('DELETE', `/v1/subscriptions/${plan}`)).toHaveLength(1);
   expect(await getHomePlan(ola.db, ola.id)).toMatchObject({ unlimited: false, status: null });
+});
+
+it('keeps what was paid, what went back, and disputes', async () => {
+  const ivo = await newCustomer('Ivo');
+  const plan = await pay(await startHomePlan(ivo.db));
+  const paid = () => listPlanPayments(ivo.db, ivo.id);
+  expect(await paid()).toMatchObject([{ amount_cents: 1500, refunded_cents: 0, dispute: null }]);
+
+  // The next month, and a refund of it that we hear about before the payment itself.
+  const second = stripe.payPlan(plan);
+  stripe.refunded(second, 500);
+  const refund = { object: 'refund', payment_intent: second, amount: 500, metadata: {} };
+  await send('refund.created', { id: `re_${randomUUID()}`, ...refund });
+  await send('invoice.paid', stripe.invoiceOf(second));
+  expect(await paid()).toMatchObject([
+    { amount_cents: 1500, refunded_cents: 500 },
+    { amount_cents: 1500, refunded_cents: 0 },
+  ]);
+
+  const dispute = { id: `dp_${randomUUID()}`, object: 'dispute', payment_intent: second };
+  await send('charge.dispute.created', { ...dispute, status: 'needs_response', amount: 1000 });
+  expect(await paid()).toMatchObject([{ dispute: 'open' }, { dispute: null }]);
+  await send('charge.dispute.closed', { ...dispute, status: 'lost', amount: 1000 });
+  expect(await paid()).toMatchObject([{ dispute: 'lost' }, { dispute: null }]);
+  // None of it touches the bill for storage.
+  const { count } = await serviceClient()
+    .from('ledger_entries')
+    .select('id', { count: 'exact', head: true })
+    .eq('customer_id', ivo.id);
+  expect(count).toBe(0);
+});
+
+it('finds out every day what no message told us', async () => {
+  const lea = await newCustomer('Lea');
+  const session = stripe.payForPlan(idIn(await startHomePlan(lea.db)));
+  const plan = session.subscription!;
+  expect((await getHomePlan(lea.db, lea.id)).unlimited).toBe(false);
+
+  await checkPlans();
+  expect(await getHomePlan(lea.db, lea.id)).toMatchObject({ unlimited: true, status: 'active' });
+  expect(await listPlanPayments(lea.db, lea.id)).toHaveLength(1);
+
+  stripe.payPlan(plan);
+  stripe.changePlan(plan, { status: 'canceled', ended_at: 1_800_000_000 });
+  await checkPlans();
+  expect(await getHomePlan(lea.db, lea.id)).toMatchObject({ unlimited: false, status: null });
+  expect(await listPlanPayments(lea.db, lea.id)).toHaveLength(2);
+
+  await expect(lea.db.functions.invoke('check-plans')).resolves.toMatchObject({
+    error: { context: { status: 403 } },
+  });
+});
+
+it('handles a message again when the first try stopped halfway', async () => {
+  const kim = await newCustomer('Kim');
+  const session = stripe.payForPlan(idIn(await startHomePlan(kim.db)));
+  const event = {
+    id: `evt_${randomUUID()}`,
+    type: 'checkout.session.completed',
+    data: { object: session },
+  };
+  const svc = serviceClient();
+  const stopped = async (minutesAgo: number) => {
+    const received_at = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+    const row = { id: event.id, type: event.type, received_at };
+    expect((await svc.from('stripe_events').upsert(row)).error).toBeNull();
+  };
+  await stopped(1);
+  expect((await sendWebhook(event)).status).toBe(500);
+  expect((await getHomePlan(kim.db, kim.id)).unlimited).toBe(false);
+  await stopped(11);
+  expect((await sendWebhook(event)).status).toBe(200);
+  expect((await getHomePlan(kim.db, kim.id)).unlimited).toBe(true);
+  expect((await sendWebhook(event)).body.duplicate).toBe(true);
 });
 
 it('is only for customers, and an admin can give it for free', async () => {

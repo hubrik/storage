@@ -759,3 +759,13 @@ Rik, Dec 26 2026: add dimensions and a picture to bins, areas, shelves and so on
 - **Who sees the pictures:** those of our places, the staff of that site. Those of places at home, the owner and their team, never us. They are in the private bucket `place-photos`.
 - **At home, the owner and those who manage everything change them.** Others on a team only look.
 - **Removing a place at home removes its picture,** and so does deleting the account.
+
+## Billing gaps (December 2026)
+
+Rik, Dec 26 2026: fix two gaps found while reviewing a billing plan.
+
+- **A message from Stripe counts once it is done, not once it comes in** (`stripe_events.handled_at`). If the function stops halfway, Stripe's retry is handled after ten minutes, longer than a function can run. Until then the retry gets an error, so that Stripe comes back.
+- **`check-plans` asks Stripe about every plan once a day,** and records plans, endings and payments that no message told us about. Storage bills and shop orders have no such check: a stuck bill is claimed again by `charge-statements`.
+- **Payments for the Unlimited plan are in `home_plan_payments`,** not in the ledger: the plan is paid in advance and is no part of what someone owes for storage. They show under Money (only to those who have any) and on the customer's page for admins.
+- **A refund or a lost dispute does not stop the plan.** Whoever refunds decides that in Stripe. Money that went back is read from the charge, so repeated messages do no harm.
+- **The Stripe webhook needs one more event:** `invoice.paid`. Without it a renewal shows after the daily check instead of at once.

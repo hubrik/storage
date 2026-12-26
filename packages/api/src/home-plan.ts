@@ -40,6 +40,31 @@ export async function cancelHomePlan(db: StorageClient, cancel: boolean): Promis
   await invoke(db, 'home-plan', { action: cancel ? 'cancel' : 'keep' });
 }
 
+const planPaymentSchema = z.object({
+  id: z.uuid(),
+  amount_cents: z.number().int(),
+  refunded_cents: z.number().int(),
+  dispute: z.enum(['open', 'won', 'lost']).nullable(),
+  paid_at: z.string(),
+});
+export type PlanPayment = z.infer<typeof planPaymentSchema>;
+
+/** What a customer paid for the plan, the last first. For the customer and for admins. */
+export async function listPlanPayments(
+  db: StorageClient,
+  customerId: string,
+  limit = 12,
+): Promise<PlanPayment[]> {
+  const { data, error } = await db
+    .from('home_plan_payments')
+    .select('id, amount_cents, refunded_cents, dispute, paid_at')
+    .eq('customer_id', customerId)
+    .order('paid_at', { ascending: false })
+    .limit(limit);
+  check(error);
+  return z.array(planPaymentSchema).parse(data);
+}
+
 // ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------

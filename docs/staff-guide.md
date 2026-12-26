@@ -222,6 +222,7 @@ Something about as big as a bin that does not fit in one, such as a trunk or an 
 - **Cancel and refund** (with a reason) is for orders not yet collected. It refunds the buyer, takes the sale back off the owner's credit and puts the thing back up for sale.
 - **Take back and refund** (with a reason) is for a thing the buyer collected and brings back within the return window. The window starts when they collect it, not when they pay. It shows on a collected order until the window ends.
 - **A disputed payment** means the buyer asked their bank for the money back. Admins get an email, and the order shows the date to answer by. Answer in the Stripe dashboard with the photos, the sign-off and any messages. Until the bank decides, the thing cannot be handed over and the owner cannot be paid out for it. If we lose, the sale comes off the owner's credit by itself. If we win, everything carries on.
+- **The Unlimited plan:** refund a payment in the Stripe dashboard. It then shows on the customer's page here and under Money for them. A refund does not stop the plan: cancel the subscription in Stripe too if it should end. Stripe itself emails about a disputed plan payment.
 - **Refund from the Orders page, not from Stripe.** A full refund made in Stripe still undoes the sale here. A part refund only shows on the order: add an adjustment if the owner should share it.
 
 ## A buyer returns something after handover

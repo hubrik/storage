@@ -2,12 +2,15 @@
 import {
   ActionError,
   cardLine,
+  describePlanPayment,
   describeStatement,
   getMyBill,
   getMyCard,
   getPayoutSummary,
   listMyStatements,
+  listPlanPayments,
   moneyDay,
+  paymentDay,
   requestPayout,
   startCardSetup,
   startPayoutOnboarding,
@@ -15,6 +18,7 @@ import {
   type BillPreview,
   type Card,
   type PayoutSummary,
+  type PlanPayment,
   type Statement,
 } from '@storage/api';
 import { formatCents } from '@storage/core';
@@ -45,6 +49,7 @@ export default function Money() {
   const [card, setCard] = useState<Card>(null);
   const [payouts, setPayouts] = useState<PayoutSummary | null>(null);
   const [bills, setBills] = useState<Statement[]>([]);
+  const [plan, setPlan] = useState<PlanPayment[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<'card' | 'payout' | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -54,16 +59,18 @@ export default function Money() {
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      const [now, c, p, b] = await Promise.all([
+      const [now, c, p, b, paid] = await Promise.all([
         getMyBill(supabase),
         getMyCard(supabase, userId),
         getPayoutSummary(supabase),
         listMyStatements(supabase, userId),
+        listPlanPayments(supabase, userId),
       ]);
       setBill(now);
       setCard(c);
       setPayouts(p);
       setBills(b);
+      setPlan(paid);
       setLoadError(null);
     } catch {
       setLoadError('Could not load your bill. Pull down to try again.');
@@ -244,6 +251,23 @@ export default function Money() {
               </View>
             ))}
           </View>
+
+          {plan.length > 0 && (
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Unlimited plan
+              </Text>
+              {plan.map((p) => (
+                <View key={p.id} style={styles.bill}>
+                  <View style={styles.row}>
+                    <Text style={styles.label}>{paymentDay(p.paid_at)}</Text>
+                    <Text style={styles.amount}>{formatCents(p.amount_cents)}</Text>
+                  </View>
+                  <Text style={styles.small}>{describePlanPayment(p)}</Text>
+                </View>
+              ))}
+            </View>
+          )}
         </Animated.ScrollView>
       )}
     </SlidingScreen>

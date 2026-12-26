@@ -2,6 +2,7 @@
 import { formatCents, OFFICE_TZ } from '@storage/core';
 import type { Card, Statement, StatementStatus } from './billing';
 import type { BillPreview } from './customer';
+import type { PlanPayment } from './home-plan';
 
 /** "December", for the month a moment is in. */
 export const billMonth = (iso: string) =>
@@ -71,6 +72,23 @@ export function describeStatement(s: Statement): { status: string; line: string 
       ? `. We try again on ${moneyDay(s.next_attempt_at)}.`
       : '';
   return { status: `${STATEMENT_STATUS[s.status]}${again}`, line: parts.join(', ') };
+}
+
+/** "December 26, 2026", for a payment of any year. */
+export const paymentDay = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-CA', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: OFFICE_TZ,
+  });
+
+/** How a payment for the Unlimited plan stands. */
+export function describePlanPayment(p: PlanPayment): string {
+  if (p.dispute === 'open') return 'Your bank is looking into it';
+  if (p.dispute === 'lost' || p.refunded_cents >= p.amount_cents) return 'Paid back to you';
+  if (p.refunded_cents > 0) return `Paid. ${formatCents(p.refunded_cents)} paid back to you.`;
+  return 'Paid';
 }
 
 /** Which card the bill goes to, or what happens without one. */

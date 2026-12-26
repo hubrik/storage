@@ -3,8 +3,11 @@ import {
   hasUnlimitedAi,
   listCustomerTeam,
   listExtraEmails,
+  listPlanPayments,
   mayChangeOwnPlaces,
   moneyDay,
+  paymentDay,
+  type PlanPayment,
 } from '@storage/api';
 import { formatCents } from '@storage/core';
 import {
@@ -21,12 +24,13 @@ export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const [extras, team, ownPlaces, unlimitedAi, plan] = await Promise.all([
+  const [extras, team, ownPlaces, unlimitedAi, plan, planPayments] = await Promise.all([
     listExtraEmails(supabase, customer.id),
     listCustomerTeam(supabase, customer.id),
     mayChangeOwnPlaces(supabase, customer.id),
     hasUnlimitedAi(supabase, customer.id),
     getCustomerHomePlan(supabase, customer.id),
+    listPlanPayments(supabase, customer.id),
   ]);
   const canEdit = role === 'admin';
 
@@ -95,6 +99,16 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <p>{ownPlaces ? 'On.' : 'Off.'}</p>
         {canEdit && <OwnPlacesForm customerId={customer.id} on={ownPlaces} />}
         <p className="border-t border-line pt-4">Plan: {planLine(plan)}</p>
+        {planPayments.length > 0 && (
+          <div>
+            <h3 className="font-semibold">Payments for the plan</h3>
+            <ul>
+              {planPayments.map((p) => (
+                <li key={p.id}>{paymentLine(p)}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {canEdit && <HomeUnlimitedForm customerId={customer.id} on={plan.free} />}
       </Section>
 
@@ -115,6 +129,17 @@ const PAID: Record<string, string> = {
   active: 'pays',
   past_due: 'payment failed, being tried again,',
 };
+
+const DISPUTE = {
+  open: ', disputed: answer it in Stripe',
+  won: ', dispute won',
+  lost: ', dispute lost',
+};
+
+const paymentLine = (p: PlanPayment) =>
+  `${paymentDay(p.paid_at)}: ${formatCents(p.amount_cents)}` +
+  (p.refunded_cents ? `, ${formatCents(p.refunded_cents)} refunded` : '') +
+  (p.dispute ? DISPUTE[p.dispute] : '');
 
 /** In words, with what they pay next to what we gave them. */
 function planLine({ free, paid }: Awaited<ReturnType<typeof getCustomerHomePlan>>): string {

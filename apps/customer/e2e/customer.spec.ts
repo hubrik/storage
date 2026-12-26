@@ -176,6 +176,31 @@ test('money: this month, card, money from sales and past bills', async ({ page }
   expect(await smallTargets(page)).toEqual([]);
 });
 
+test('money: what was paid for the Unlimited plan', async ({ page }) => {
+  const paid = { amount_cents: 1500, refunded_cents: 0, dispute: null };
+  await page.route('**/rest/v1/home_plan_payments*', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cors,
+      json: [
+        { ...paid, id: '7d1f7c1e-3f0a-4d0e-9a53-0f1b1a2c3d4e', paid_at: '2027-01-01T20:00:00Z' },
+        {
+          ...paid,
+          id: '7d1f7c1e-3f0a-4d0e-9a53-0f1b1a2c3d4f',
+          paid_at: '2026-12-01T20:00:00Z',
+          refunded_cents: 1500,
+        },
+      ],
+    }),
+  );
+  await signIn(page);
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(page.getByRole('heading', { name: 'Unlimited plan' })).toBeVisible();
+  await expect(page.getByText('January 1, 2027')).toBeVisible();
+  await expect(page.getByText('Paid back to you')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+});
+
 test('money: a payout that fails says so right under its button', async ({ page }) => {
   await page.route('**/rest/v1/rpc/payout_summary*', (route) =>
     route.fulfill({
