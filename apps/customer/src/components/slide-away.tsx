@@ -1,7 +1,7 @@
 // The top of a screen, and the tab bar on a tab, slide out of the way while someone scrolls down, and
 // come back as soon as they scroll up. They follow the finger, and finish on their own when it lets go.
 import { BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { useIsFocused } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import {
   createContext,
   useCallback,
@@ -15,6 +15,7 @@ import {
   AccessibilityInfo,
   Platform,
   View,
+  Text,
   type ColorValue,
   type LayoutChangeEvent,
   type ScrollViewProps,
@@ -113,8 +114,31 @@ export function SlidingScreen({
       bottom={useTabBarHeight()}
       edges={['top']}
     >
-      {children}
+      {(room) => (
+        <>
+          <Probe />
+          {children(room)}
+        </>
+      )}
     </Sliding>
+  );
+}
+
+function Probe() {
+  const [old, setOld] = useState('never told');
+  useFocusEffect(
+    useCallback(() => {
+      setOld('told');
+      return () => setOld('untold');
+    }, []),
+  );
+  return (
+    <Text
+      testID="probe"
+      style={{ position: 'absolute', zIndex: 9, bottom: 330, right: 8, backgroundColor: 'yellow', fontSize: 18 }}
+    >
+      old way: {old}
+    </Text>
   );
 }
 

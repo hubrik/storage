@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import Constants from 'expo-constants';
 
 // Crash and error reports. Without EXPO_PUBLIC_SENTRY_DSN (local development, tests) nothing is sent.
-const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+const dsn = undefined as string | undefined;
 
 Sentry.init({
   dsn,
