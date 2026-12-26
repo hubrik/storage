@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBuyerOrder } from '@storage/api';
-import { formatCents, OFFICE_TZ, windowLabel } from '@storage/core';
+import { firstName, formatCents, OFFICE_TZ, windowLabel } from '@storage/core';
 import { publicClient } from '@/lib/supabase/public';
 import { BookForm } from './book-form';
 import { SiteAddress, SiteContact } from './pickup-site';
@@ -103,7 +103,7 @@ export default async function OrderPage({
       <h1 className="font-display text-3xl font-bold">
         {order.state === 'handed_over'
           ? 'Collected. Enjoy it!'
-          : `Thanks${order.buyer_name ? `, ${order.buyer_name.split(' ')[0]}` : ''}!`}
+          : `Thanks${order.buyer_name ? `, ${firstName(order.buyer_name)}` : ''}!`}
       </h1>
       <p className="mt-2">
         You paid {formatCents(order.amount)} for <strong>{order.title ?? 'your item'}</strong>. We

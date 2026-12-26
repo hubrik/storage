@@ -29,6 +29,7 @@ import {
 import * as Crypto from 'expo-crypto';
 import {
   conditionInfo,
+  firstName,
   formatCents,
   mainPhoto,
   makeText,
@@ -63,7 +64,7 @@ import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { present } from '@/lib/present';
 import { supabase } from '@/lib/supabase';
-import { firstName, useTeams } from '@/lib/teams';
+import { useTeams } from '@/lib/teams';
 
 type Choice = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */

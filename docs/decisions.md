@@ -574,3 +574,12 @@ Rik, Dec 25 2026: all stored things show on the customer website as well as in t
 - **What is typed and picked is in the address,** so going back from a thing keeps it.
 - **Someone on a team** picks whose things to see. Row security decides what that is; the address cannot ask for more.
 - **The label of a thing** opens its page for the owner and their team, instead of a short note.
+
+## Plus button and menu in the customer app (December 2026)
+
+Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in the middle of the tabs that guides them through adding something.
+
+- **Account moved from the tab bar to the menu.** Five tabs keep the plus in the middle with labels that fit: Stuff, Pickup, Add, Money, Shop. The menu has all of these, and places of their own, Account, team, feedback and sign out.
+- **The menu is a layer over the tabs,** opened with the button next to each title. It needs no new native code, so it reaches phones as an update.
+- **Add stuff asks first where it is kept.** At a place of their own: pick it (or make the first one), then photos. In our storage: the pickup form. Someone without places of their own sees only the pickup.
+- **A first name leaves out a comma after it,** since some names are typed as "Rik, Jansen". The name itself stays as typed.

@@ -16,6 +16,7 @@ import {
   countStuff,
   filterStuff,
   findThings,
+  firstName,
   formatCents,
   searchable,
   sortStuff,
@@ -52,7 +53,7 @@ import { useSession } from '@/lib/session';
 import { useStuff } from '@/lib/stuff';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
 import { tapped } from '@/lib/tap';
-import { firstName as firstOf, useTeams } from '@/lib/teams';
+import { useTeams } from '@/lib/teams';
 
 type Thing = StuffFacts & { item: MyItem; find: Searchable };
 
@@ -124,7 +125,7 @@ function StuffOf() {
       ),
     [categories, filters],
   );
-  const firstName = profile?.full_name?.split(' ')[0];
+  const hello = firstName(profile?.full_name ?? '');
   const list = view === 'list';
 
   async function refresh() {
@@ -159,8 +160,8 @@ function StuffOf() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={styles.head}>
-        {firstName && !owner && <Text style={styles.small}>Hi {firstName},</Text>}
-        <ScreenTitle>{owner ? `${firstOf(owner)}’s stuff` : 'Your stuff'}</ScreenTitle>
+        {!!hello && !owner && <Text style={styles.small}>Hi {hello},</Text>}
+        <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'Your stuff'}</ScreenTitle>
         <WhoseThings />
         {things.length > 0 && (
           <View style={styles.searchRow}>

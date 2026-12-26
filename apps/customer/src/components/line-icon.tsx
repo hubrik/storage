@@ -1,5 +1,6 @@
 // Small line icons for buttons.
 import { colors } from '@storage/ui';
+import type { ColorValue } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 const PATHS = {
@@ -15,6 +16,17 @@ const PATHS = {
   back: 'M15 6l-6 6 6 6',
   home: 'M3 11l9-7 9 7 M5 10v10h14V10',
   scan: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 12h8',
+  menu: 'M4 7h16 M4 12h16 M4 17h16',
+  truck:
+    'M3 7h11v9H3z M14 10h4l3 3v3h-7z M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  money:
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15 9c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2.2 0 3.2 6 1.4 6 4.6 0 1.4-1.3 2.2-3 2.2-1.4 0-2.5-.5-3-1.5 M12 6v12',
+  shop: 'M5 8h14l1 13H4z M8.5 11V7a3.5 3.5 0 0 1 7 0v4',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c1-4 4-6 8-6s7 2 8 6',
+  people:
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c.8-3.6 3-5.5 6.5-5.5s5.7 1.9 6.5 5.5 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 15c1.9.8 3 2.4 3.5 5',
+  message: 'M4 5h16v11H9l-5 4z',
+  leave: 'M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9',
   map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14 M15 6v14',
 } as const;
 
@@ -22,10 +34,12 @@ export function LineIcon({
   name,
   size = 20,
   color = colors.ink,
+  width = 2,
 }: {
   name: keyof typeof PATHS;
   size?: number;
-  color?: string;
+  color?: ColorValue;
+  width?: number;
 }) {
   return (
     <Svg
@@ -34,7 +48,7 @@ export function LineIcon({
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={2}
+      strokeWidth={width}
       strokeLinecap="round"
       strokeLinejoin="round"
     >

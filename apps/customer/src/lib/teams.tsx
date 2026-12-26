@@ -38,8 +38,6 @@ type TeamsState = {
 const TeamsContext = createContext<TeamsState | null>(null);
 const KEY = 'whose-things';
 
-export const firstName = (name: string) => name.split(' ')[0] ?? name;
-
 export function TeamsProvider({ children }: { children: ReactNode }) {
   const userId = useSession().session?.user.id;
   // With whose they are, so that nothing of the last person stays after signing in as another.

@@ -1,5 +1,5 @@
 // Places of their own: home, garage, cabin. What is in them is private.
-import { ownPlacesIn } from '@storage/core';
+import { firstName, ownPlacesIn } from '@storage/core';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -8,7 +8,6 @@ import { BackScreen } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button } from '@/components/primitives';
 import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
-import { firstName } from '@/lib/teams';
 
 export default function PlacesScreen() {
   const own = useOwnPlaces();
