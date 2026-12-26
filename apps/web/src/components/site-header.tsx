@@ -125,16 +125,16 @@ function UserMenu({
         </li>
         {!team && (
           <li>
-            <Link href="/places/plan" prefetch={false} className={`${item} justify-between gap-3`}>
-              Your plan
-              {plan && <span className="font-normal text-muted">{plan}</span>}
+            <Link href="/account/team" prefetch={false} className={item}>
+              My team
             </Link>
           </li>
         )}
         {!team && (
           <li>
-            <Link href="/account/team" prefetch={false} className={item}>
-              My team
+            <Link href="/places/plan" prefetch={false} className={`${item} justify-between gap-3`}>
+              Your plan
+              {plan && <span className="font-normal text-muted">{plan}</span>}
             </Link>
           </li>
         )}
