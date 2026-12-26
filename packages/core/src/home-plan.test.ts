@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  canAddPlace,
-  canAddRoom,
-  freeLine,
-  thingsLeft,
-  usedLine,
-  type HomePlan,
-} from './home-plan';
+import { canAddPlace, canAddRoom, thingsLeft, usedLine, type HomePlan } from './home-plan';
 
 const free: HomePlan = {
   unlimited: false,
@@ -27,7 +20,6 @@ describe('the plan for home', () => {
     expect(canAddRoom({ ...free, rooms: 0 })).toBe(true);
     expect(canAddPlace(free, 0)).toBe(true);
     expect(canAddPlace(free, 1)).toBe(false);
-    expect(freeLine(free)).toBe('1 room and 50 things');
     expect(usedLine(free)).toBe('1 of 1 room and 12 of 50 things');
   });
 

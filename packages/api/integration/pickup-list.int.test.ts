@@ -77,7 +77,7 @@ describe('a pickup listed from one photo', () => {
     expect(claude.asked).toHaveLength(0);
   });
 
-  it('names a thing for a customer with places of their own, but not at a pickup', async () => {
+  it('names a thing for a customer, unless their own places are switched off, but not at a pickup', async () => {
     const own = (pickup: string | null) =>
       listPickupPhoto(customer.db, {
         pickupId: pickup,
@@ -87,6 +87,7 @@ describe('a pickup listed from one photo', () => {
         listed: [],
         one: true,
       });
+    await svc.from('profiles').update({ own_places: false }).eq('id', customer.id);
     await expect(own(null)).rejects.toThrow('for drivers');
     await svc.from('profiles').update({ own_places: true }).eq('id', customer.id);
     claude.answer = { things: [seen('Hammer drill', null)] };

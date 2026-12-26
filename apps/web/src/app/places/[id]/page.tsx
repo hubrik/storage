@@ -151,12 +151,7 @@ export default async function PlacePage({ params }: Props) {
                 <h2 id="add" className="mb-3 font-display text-xl font-bold">
                   Add to {place.name}
                 </h2>
-                <AddInsideForm
-                  key={`${place.id} ${kinds.join()}`}
-                  parentId={place.id}
-                  kinds={kinds}
-                  places={places}
-                />
+                <AddInsideForm key={place.id} parentId={place.id} kinds={kinds} places={places} />
                 {kinds.length < canAdd.length && (
                   <p className="mt-3 text-sm text-muted">
                     The free plan has {count(plan.free_rooms, 'room')}.{' '}

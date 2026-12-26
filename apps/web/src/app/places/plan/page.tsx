@@ -1,5 +1,5 @@
 import { getHomePlan, moneyDay } from '@storage/api';
-import { formatCents, freeLine, usedLine, type HomePlan } from '@storage/core';
+import { formatCents, usedLine, type HomePlan } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CardButton } from '@/components/card-button';
@@ -61,7 +61,8 @@ function Free({ plan }: { plan: HomePlan }) {
           Free
         </h2>
         <p className="mt-2">
-          {freeLine(plan)}. You have {usedLine(plan)}.
+          You use {usedLine(plan)}. When that is full, you can still move, change and remove
+          everything.
         </p>
       </section>
       <section aria-labelledby="unlimited" className={`${box} flex flex-col gap-3`}>

@@ -193,10 +193,8 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
   await signIn(page, email, '/places');
   await page.getByRole('link', { name: 'Get more room' }).click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible(FIRST_VISIT);
-  await expect(page.getByText('1 room and 50 things. You have')).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Get Unlimited for $15.00 a month' }),
-  ).toBeVisible();
+  await expect(page.getByText('You use 0 of 1 room and 0 of 50 things.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get Unlimited for $15 a month' })).toBeVisible();
   await expectAccessible(page, 'Your plan');
 
   // Back from Stripe, the page waits for the confirmation by itself.
@@ -204,7 +202,7 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
   await expect(page.getByText('Waiting for Stripe')).toBeVisible();
   await stripeSays('active');
   await expect(page.getByText('Thank you.')).toBeVisible(FIRST_VISIT);
-  await expect(page.getByText('$15.00 a month. The next payment is on')).toBeVisible();
+  await expect(page.getByText('$15 a month. The next payment is on')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel the plan' }).click();
   await expect(page.getByText('Everything on your list stays')).toBeVisible();
   await expectAccessible(page, 'Your plan');
@@ -220,9 +218,7 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
   const office = await (await browser.newContext()).newPage();
   await signIn(office, 'admin@storage.test', `/admin/customers/${customerId}`);
   const section = office.getByRole('region', { name: 'Their own places' });
-  await expect(
-    section.getByText('payment failed, being tried again, $15.00 a month'),
-  ).toBeVisible();
+  await expect(section.getByText('payment failed, being tried again, $15 a month')).toBeVisible();
   await stripeSays('canceled');
   await section.getByRole('button', { name: 'Give Unlimited for free' }).click();
   await expect(section.getByText('Plan: Unlimited, for free.')).toBeVisible();

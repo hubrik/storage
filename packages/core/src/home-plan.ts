@@ -28,9 +28,6 @@ export const canAddPlace = (p: HomePlan, places: number): boolean =>
 
 export const canAddRoom = (p: HomePlan): boolean => p.unlimited || p.rooms < p.free_rooms;
 
-export const freeLine = (p: HomePlan): string =>
-  `${count(p.free_rooms, 'room')} and ${count(p.free_things, 'thing')}`;
-
 /** "1 of 1 room and 12 of 50 things", or without the limits when there are none. */
 export const usedLine = (p: HomePlan): string =>
   p.unlimited
