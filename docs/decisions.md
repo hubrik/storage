@@ -642,6 +642,16 @@ Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle o
 - **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
 - **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").
 
+## Dark mode in the phone apps (December 2026)
+
+Rik, Dec 26 2026: dark mode in both apps, in the website's pine and ivory.
+
+- **It follows the phone** until someone picks Light or Dark: in the customer app's menu, and under My account in the staff app. The choice is kept on that phone.
+- **The colours keep their names and change shade,** as on the website: `darkColors` in `packages/ui`. Screens take them from `useColors()` and `themedStyles()` in `lib/theme.tsx`, never straight from `packages/ui`, or they stay light.
+- **What lies on a photo or the camera is the same in both** (`photoColors`).
+- **The launch screen follows the phone, not the choice,** because the phone shows it before our code runs. The staff app's is pine in dark; the customer app's always was.
+- **It needs a new build of each app:** following the phone is a setting inside the app itself (`userInterfaceStyle`).
+
 ## Title and tab bar slide away in the customer app
 
 Rik, Dec 26 2026: scrolling down slides the top of the screen up and the tab bar down, and scrolling up brings both back. The cube beside the title is bigger (36, was 22).
