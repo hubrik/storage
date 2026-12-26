@@ -9,6 +9,7 @@ import {
   SIZE_LABELS,
   worthOf,
   type CustomerGroup,
+  type PickupThing,
   type SizeCategory,
   type StuffFacts,
   type StuffFilters,
@@ -40,6 +41,30 @@ export function galleryPhotos(item: Pick<MyItem, 'photos'>): MyItem['photos'] {
 /** What the button on a photo in a list is called. */
 export const photosLabel = (name: string, count: number) =>
   count > 1 ? `Look at ${count} photos of ${name}` : `Look at the photo of ${name}`;
+
+/**
+ * What a pickup can come for: things we did not get to yet, such as from a cancelled pickup, and
+ * those at home that they put on the list. The one longest on the list is first.
+ */
+export function thingsToCollect(
+  items: readonly Pick<
+    MyItem,
+    'id' | 'title' | 'status' | 'size_category' | 'to_storage_at' | 'home_location_id'
+  >[],
+): PickupThing[] {
+  const thing = (i: (typeof items)[number]): PickupThing => ({
+    id: i.id,
+    title: itemName(i),
+    size: i.size_category ?? undefined,
+    fromHome: i.to_storage_at !== null || i.home_location_id !== null,
+  });
+  return [
+    ...items.filter((i) => i.status === 'expected' && i.title),
+    ...items
+      .filter((i) => i.to_storage_at !== null)
+      .sort((a, b) => (a.to_storage_at ?? '').localeCompare(b.to_storage_at ?? '')),
+  ].map(thing);
+}
 
 export function placeName(item: {
   location: { name: string; kind: string } | null;

@@ -574,7 +574,7 @@ Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are r
 - **What needs a label:** each bin and floor spot, and each thing that is not in one. Things in a bin share its label. A bin takes nothing until it has one. A thing outside a bin can be listed first and waits under "Needs a label", so taking photos is not held up.
 - **Customers print their own labels** on the website: 100 at a time, 500 a month. The codes are from the same series as ours, so one scan works everywhere.
 - **Words for customers:** Place, Floor, Room, Shelf, Bin. In the database they stay site, floor, locker, shelf and bin.
-- **Nothing is charged and nothing is for sale.** Things there open no rental, post no intake fee and cannot be sold or brought home. Sending something from home to our storage is a later step.
+- **Nothing is charged and nothing is for sale.** Things there open no rental, post no intake fee and cannot be sold or brought home. Sending something to our storage is below, under From home to our storage.
 - **Names from photos** use the same function as pickups (`list-pickup-photo`), for customers with this on: 200 photos of one thing a day. It follows the same switch in Settings.
 - **The map is drawn on the website** and only shown in the app, because dragging shelves needs a bigger screen.
 - **A room of ours can be handed over** with `private.give_locker(locker, owner, name)`: its shelves, bins, labels and things become the owner's, and the rentals end. It is run by hand in the database, on purpose, and refuses while anything in it is on its way or for sale.
@@ -726,9 +726,9 @@ Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fe
 
 ## Having a bin delivered (December 2026)
 
-Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, for a fee. The rest here is how it was built, not yet confirmed by Rik.
+Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, for a fee, $20 a trip. The rest here is how it was built, not yet confirmed by Rik.
 
-- **$20 a trip in Nelson, however many bins,** is a placeholder equal to the pickup price. Each site has its own (`locations.delivery_price_cents`), and a site without a price does not deliver. What they see when booking is what they pay.
+- **$20 a trip in Nelson, however many bins,** the same as a pickup. Each site has its own (`locations.delivery_price_cents`), and a site without a price does not deliver. What they see when booking is what they pay.
 - **Whole bins from our storage only.** Things straight on a shelf or floor spot still go home through a collection time, and places of their own are not ours to deliver from.
 - **The driver takes the empty bin back,** so its rent ends that day. The customer keeps the things.
 - **It goes out on the site's pickup days,** with the same notice, one open delivery for each customer.
@@ -736,3 +736,15 @@ Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, fo
 - **Things for sale come off sale when it is booked.** Something already sold stays with us, and something with a collection time has to have that cancelled first.
 - **A card and the agreement come first,** as with a pickup. On a team it takes "everything" and "manage", because of the address.
 - **The driver's steps need a signal.** They do not wait in the queue, because the handover makes the bill.
+
+## From home to our storage (December 2026)
+
+Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon that shows it opens a menu. Moving something at home also offers a list for a pickup.
+
+- **A list first, a pickup later.** `items.to_storage_at` marks what is on the list. It stays private and at home until a pickup is booked, and the pickup form starts with it. Taking it off the form takes it off the list.
+- **Only the things go.** A bin or room of theirs stays at home; choosing it lists everything in it. The driver packs in our bins, and a label from home works at the door until then.
+- **Booking is what shows it to the team.** From then on it is an expected thing like any other (`private.leave_home`). `items.home_location_id` remembers where it was, without a foreign key: a second one to `locations` would make the installed apps' queries ambiguous.
+- **It goes back home by itself** when the pickup is cancelled (still on the list), when the driver takes it off, or when it was left behind (off the list).
+- **A pickup holds 100 things.** The rest stay on the list for the next one, and so does what is listed after a pickup is booked.
+- **Prices are as for any pickup.** Being on the list costs nothing.
+- **Not built:** bringing something from our storage back to a place at home. It ends as returned, as before.

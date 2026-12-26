@@ -40,6 +40,10 @@ export const myItemSchema = z.object({
   label_id: z.uuid().nullable(),
   /** In a place of their own, not with us. */
   in_own_place: z.boolean(),
+  /** At home, and on the list for the next pickup since then. */
+  to_storage_at: z.string().nullable(),
+  /** Booked or on its way to us: the place of their own it leaves. */
+  home_location_id: z.uuid().nullable(),
   location: z.object({ id: z.uuid(), name: z.string(), kind: z.string() }).nullable(),
   photos: z.array(
     z.object({
@@ -67,7 +71,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, location:locations(id, name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
+  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
 
 /** One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides. */
 export async function listMyItems(db: StorageClient, ownerId: string): Promise<MyItem[]> {

@@ -1,5 +1,5 @@
 // Where a thing is in their own places, with moving it, its label, and taking it off the list.
-import { moveOwnThing, removeOwnThing, type MyItem } from '@storage/api';
+import { moveOwnThing, pickupOwnThing, removeOwnThing, type MyItem } from '@storage/api';
 import { choicesForThing, placeLine, thingNeedsLabel } from '@storage/core';
 
 import { router } from 'expo-router';
@@ -9,6 +9,7 @@ import { goBack } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
 import { LinkRow } from '@/components/link-row';
 import { PlaceChoices } from '@/components/place-choices';
+import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { useOwnPlaces } from '@/lib/own-places';
@@ -68,6 +69,12 @@ export function OwnThing({
         />
       )}
       {result && <Outcome text={result.text} ok={result.ok} />}
+      {item.to_storage_at && !open && (
+        <>
+          {!result && <Body muted>It is on your pickup list, to go to our storage.</Body>}
+          <BookPickup />
+        </>
+      )}
       {canChange && !open && (
         <>
           {thingNeedsLabel(item) && (
@@ -96,6 +103,17 @@ export function OwnThing({
       {open === 'move' && (
         <>
           <Text style={styles.section}>Where does it go?</Text>
+          <ToStorage
+            detail="Puts it on your pickup list."
+            on={!!item.to_storage_at}
+            busy={busy}
+            onChange={(on) =>
+              void run(
+                () => pickupOwnThing(supabase, item.id, on),
+                on ? 'It is on your pickup list.' : 'It is off your pickup list.',
+              )
+            }
+          />
           <PlaceChoices
             choices={choicesForThing(places, {
               location_id: at?.id ?? null,
