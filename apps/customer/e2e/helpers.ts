@@ -42,6 +42,16 @@ export async function onTop(buttons: Locator) {
   }).toPass({ timeout: 20_000 });
 }
 
+/** Closes a thing's screen. Its close button slides away on the way down, so scroll back up first. */
+export async function closeThing(page: Page) {
+  const close = page.getByRole('button', { name: 'Close', exact: true });
+  await expect(async () => {
+    await page.mouse.move(195, 500);
+    await page.mouse.wheel(0, -5_000);
+    await close.click({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 /** Opens something from the menu that slides in from the right. */
 export async function openFromMenu(page: Page, name: string) {
   await onTop(page.getByRole('button', { name: 'Menu', exact: true }));

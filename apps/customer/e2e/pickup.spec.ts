@@ -56,6 +56,8 @@ test('book a time to drop things off, see it, and cancel it', async ({ page }) =
   await button(page, /^Drop off/).click();
   await expect(heading(page, 'Book a drop-off')).toBeVisible();
   await expect(page.getByLabel('Street address')).toHaveCount(0);
+  // The title is there before the list is, which may hold things kept from an earlier test.
+  await expect(button(page, /^(Add |One more: )Boxes$/)).toBeVisible();
   const remove = button(page, /^(Remove |One fewer: )/);
   while (await remove.count()) await remove.first().click();
   await button(page, 'Add Boxes').click();
