@@ -1,5 +1,7 @@
 // Your team: who may see or manage your things, and the teams of others you are on.
 import {
+  accessLine,
+  changeLine,
   changeTeamMember,
   emailSchema,
   inviteToTeam,
@@ -20,7 +22,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
 import { Body, Button, Field, Heading, Outcome } from '@/components/primitives';
-import { spaceName, TeamAccessFields } from '@/components/team-access';
+import { TeamAccessFields } from '@/components/team-access';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
@@ -31,30 +33,6 @@ type Loaded = { members: TeamMember[]; spaces: Space[]; changes: TeamChange[] };
 const LOOK: TeamAccess = { role: 'view', spaceIds: null };
 
 const nameOf = (m: TeamMember) => m.name?.trim() || m.email;
-
-/** "Can manage everything", "Can see Bin B-14 and Bin B-21" */
-function accessLine(m: TeamMember, spaces: Space[]): string {
-  const can = m.role === 'manage' ? 'Can manage' : 'Can see';
-  if (m.everything) return `${can} everything`;
-  const names = spaces.filter((s) => m.space_ids.includes(s.id)).map(spaceName);
-  if (names.length === 0) return `${can} places that are empty now`;
-  return `${can} ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}`;
-}
-
-function changeLine({ who, what, thing }: TeamChange): string {
-  switch (what) {
-    case 'for_sale':
-      return `${who} put ${thing} up for sale`;
-    case 'stored':
-      return `${who} kept ${thing} in storage`;
-    case 'return_requested':
-      return `${who} is bringing ${thing} home`;
-    case 'pickup':
-      return `${who} booked a pickup for ${thing}`;
-    default:
-      return `${who} changed ${thing}`;
-  }
-}
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { emailSchema } from './auth';
 import type { StorageClient } from './client';
 import type { Enums } from './database.types';
+import { placeName } from './my-stuff';
 import { ActionError } from './pickups';
 
 function fail(error: { message: string; code?: string; hint?: string | null }): never {
@@ -20,6 +21,10 @@ const spaceSchema = z.object({
   things: z.number().int(),
 });
 export type Space = z.infer<typeof spaceSchema>;
+
+/** "Bin B-21". Places of their own are often named "Bin 3" already. */
+export const spaceName = (space: Space): string =>
+  /^(bin|shelf)\b/i.test(space.name) ? space.name : (placeName({ location: space }) ?? space.name);
 
 export async function listMySpaces(db: StorageClient): Promise<Space[]> {
   const { data, error } = await db.rpc('my_spaces');
@@ -44,6 +49,15 @@ export async function listMyTeam(db: StorageClient): Promise<TeamMember[]> {
   const { data, error } = await db.rpc('my_team');
   if (error) fail(error);
   return z.array(teamMemberSchema).parse(data);
+}
+
+/** "Can manage everything", "Can see Bin B-14 and Bin B-21" */
+export function accessLine(m: TeamMember, spaces: Space[]): string {
+  const can = m.role === 'manage' ? 'Can manage' : 'Can see';
+  if (m.everything) return `${can} everything`;
+  const names = spaces.filter((s) => m.space_ids.includes(s.id)).map(spaceName);
+  if (names.length === 0) return `${can} places that are empty now`;
+  return `${can} ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}`;
 }
 
 /** What someone on a team may do, and where. No spaces: everything, also what is stored later. */
@@ -82,6 +96,22 @@ const teamChangeSchema = z.object({
   thing: z.string(),
 });
 export type TeamChange = z.infer<typeof teamChangeSchema>;
+
+/** "Sam put Skis up for sale" */
+export function changeLine({ who, what, thing }: TeamChange): string {
+  switch (what) {
+    case 'for_sale':
+      return `${who} put ${thing} up for sale`;
+    case 'stored':
+      return `${who} kept ${thing} in storage`;
+    case 'return_requested':
+      return `${who} is bringing ${thing} home`;
+    case 'pickup':
+      return `${who} booked a pickup for ${thing}`;
+    default:
+      return `${who} changed ${thing}`;
+  }
+}
 
 /** What others did with the customer's things, newest first. */
 export async function listTeamChanges(db: StorageClient): Promise<TeamChange[]> {
