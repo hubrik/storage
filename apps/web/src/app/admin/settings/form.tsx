@@ -214,6 +214,19 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             </span>
           </span>
         </label>
+        <div className="sm:col-span-3">
+          <Field
+            label="Suggestions a day for each person"
+            hint="Lift it for one customer on their page, under Customers."
+          >
+            <input
+              name="suggestions_per_day"
+              defaultValue={s.ai_suggestions_per_day}
+              inputMode="numeric"
+              className={input}
+            />
+          </Field>
+        </div>
         <label className="flex items-start gap-2 text-sm font-semibold sm:col-span-3">
           <input
             type="checkbox"

@@ -2,6 +2,7 @@ import { itemConditionSchema, photoBoxSchema } from '@storage/core';
 import { z } from 'zod';
 import { invoke } from './billing';
 import type { StorageClient } from './client';
+import { ActionError } from './pickups';
 
 /** Read on the thing: filled in. Recognised only: a guess, for a person to confirm. */
 const makeSchema = {
@@ -84,4 +85,21 @@ export function suggestedPrices(
 ): { listPrice: number; floorPrice: number } | null {
   if (!price || price.ask < minimum) return null;
   return { listPrice: price.ask, floorPrice: Math.max(price.low, minimum) };
+}
+
+/** Whether this customer has no daily limit on suggestions and lists from photos. */
+export async function hasUnlimitedAi(db: StorageClient, customerId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from('profiles')
+    .select('ai_unlimited')
+    .eq('id', customerId)
+    .maybeSingle();
+  if (error) throw new ActionError(error.message, error.code);
+  return data?.ai_unlimited ?? false;
+}
+
+/** For admins: lifts the daily limit for this customer, or puts it back. */
+export async function setUnlimitedAi(db: StorageClient, customerId: string, on: boolean) {
+  const { error } = await db.rpc('set_ai_unlimited', { p_customer_id: customerId, p_on: on });
+  if (error) throw new ActionError(error.message, error.code);
 }

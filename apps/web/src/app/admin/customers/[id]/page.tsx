@@ -1,15 +1,21 @@
-import { listCustomerTeam, listExtraEmails, mayChangeOwnPlaces } from '@storage/api';
-import { DetailsForm, EmailForm, OwnPlacesForm, RemoveEmailForm } from '../forms';
+import {
+  hasUnlimitedAi,
+  listCustomerTeam,
+  listExtraEmails,
+  mayChangeOwnPlaces,
+} from '@storage/api';
+import { DetailsForm, EmailForm, OwnPlacesForm, RemoveEmailForm, UnlimitedAiForm } from '../forms';
 import { loadCustomer } from './customer';
 
 export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const [extras, team, ownPlaces] = await Promise.all([
+  const [extras, team, ownPlaces, unlimitedAi] = await Promise.all([
     listExtraEmails(supabase, customer.id),
     listCustomerTeam(supabase, customer.id),
     mayChangeOwnPlaces(supabase, customer.id),
+    hasUnlimitedAi(supabase, customer.id),
   ]);
   const canEdit = role === 'admin';
 
@@ -78,6 +84,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </p>
         <p>{ownPlaces ? 'On.' : 'Off.'}</p>
         {canEdit && <OwnPlacesForm customerId={customer.id} on={ownPlaces} />}
+      </Section>
+
+      <Section id="ai-limit" title="AI help">
+        <p className="text-sm text-muted">
+          How often they can ask for suggestions and lists from photos. Each one costs us a few
+          cents. The daily limit for everyone is in Settings.
+        </p>
+        <p>{unlimitedAi ? 'No limit.' : 'The usual daily limit.'}</p>
+        {canEdit && <UnlimitedAiForm customerId={customer.id} on={unlimitedAi} />}
       </Section>
     </div>
   );

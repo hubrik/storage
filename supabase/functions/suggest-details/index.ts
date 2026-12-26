@@ -5,13 +5,13 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
+import { overAiLimit } from '../_shared/ai-limit.ts';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
 
 const MAX_PHOTOS = 3;
-const PER_DAY = 30;
 
 const bodySchema = z.object({ item_id: z.uuid() });
 const CONDITIONS = ['like_new', 'very_good', 'good', 'worn'] as const;
@@ -74,7 +74,10 @@ serve('suggest-details', async (req) => {
   const body = bodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return errorResponse('Say which thing this is for', 400);
 
-  const settings = await db.from('settings').select('photo_suggestions').single();
+  const settings = await db
+    .from('settings')
+    .select('photo_suggestions, ai_suggestions_per_day')
+    .single();
   if (settings.error) throw new Error(settings.error.message);
   if (!settings.data.photo_suggestions) return errorResponse('Suggestions are switched off', 403);
 
@@ -97,14 +100,7 @@ serve('suggest-details', async (req) => {
   if (sent.length === 0)
     return errorResponse('Add a photo first. Then we can fill this in from it.', 409);
 
-  // Each suggestion costs money. If the count fails, stop rather than spend without a limit.
-  const limited = await db.rpc('hit_rate_limit', {
-    p_key: `suggest-details:${caller.id}`,
-    p_max: PER_DAY,
-    p_seconds: 86_400,
-  });
-  if (limited.error) throw new Error(limited.error.message);
-  if (limited.data === true)
+  if (await overAiLimit(db, caller.id, 'suggest-details', settings.data.ai_suggestions_per_day))
     return errorResponse('That is all the suggestions for today. Try again tomorrow.', 429);
 
   const categories = await db.from('categories').select('slug, name').order('position');

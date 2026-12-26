@@ -5,6 +5,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { z } from 'npm:zod@4';
+import { overAiLimit } from '../_shared/ai-limit.ts';
 import { adminClient, getCaller, type Caller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
@@ -132,14 +133,8 @@ serve('list-pickup-photo', async (req) => {
   if (pickup instanceof Response) return pickup;
 
   const { photo, width, height, listed, one } = body.data;
-  // Each list costs money. If the count fails, stop rather than spend without a limit.
-  const limited = await db.rpc('hit_rate_limit', {
-    p_key: `list-pickup-photo${one ? '-one' : ''}:${caller.id}`,
-    p_max: own ? (one ? PER_DAY_EACH_OWN : PER_DAY_OWN) : one ? PER_DAY_EACH : PER_DAY,
-    p_seconds: 86_400,
-  });
-  if (limited.error) throw new Error(limited.error.message);
-  if (limited.data === true)
+  const perDay = own ? (one ? PER_DAY_EACH_OWN : PER_DAY_OWN) : one ? PER_DAY_EACH : PER_DAY;
+  if (await overAiLimit(db, caller.id, `list-pickup-photo${one ? '-one' : ''}`, perDay))
     return errorResponse('That is all the photo lists for today. Type the list instead.', 429);
 
   const booked = pickup ?? [];

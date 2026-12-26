@@ -54,6 +54,10 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   await section.getByRole('button', { name: 'Switch it on' }).click();
   await expect(section.getByText('On. They see it in the app now.')).toBeVisible();
   await expect(section.getByRole('button', { name: 'Switch it off' })).toBeVisible();
+  const ai = office.getByRole('region', { name: 'AI help' });
+  await ai.getByRole('button', { name: 'Take the limit off' }).click();
+  await expect(ai.getByText('They have no daily limit now.')).toBeVisible();
+  await expect(ai.getByRole('button', { name: 'Put the limit back' })).toBeVisible();
   // The team has no places of their own here.
   await office.goto('/places');
   await expect(office.getByRole('heading', { name: 'This is for customers' })).toBeVisible(
