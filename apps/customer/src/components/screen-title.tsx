@@ -6,7 +6,7 @@ import { MenuButton } from '@/components/side-menu';
 import { type } from '@/lib/fonts';
 import { themedStyles } from '@/lib/theme';
 
-const CUBE_HEIGHT = 22;
+const CUBE_HEIGHT = 36;
 
 export function ScreenTitle({ children }: { children: string }) {
   const styles = useStyles();

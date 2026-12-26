@@ -1,25 +1,32 @@
 // Account: who they are, feedback, the agreement, and leaving.
 
 import { router } from 'expo-router';
-import { ScrollView, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { LegalButton } from '@/components/legal-button';
-import { Body, Button, Screen } from '@/components/primitives';
+import { Body, Button } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { themedStyles, useColors } from '@/lib/theme';
+import { themedStyles } from '@/lib/theme';
 
 export default function Account() {
-  const colors = useColors();
   const styles = useStyles();
   const { profile, session } = useSession();
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView>
-        <Screen>
-          <ScreenTitle>Account</ScreenTitle>
+    <SlidingScreen header={<ScreenTitle>Account</ScreenTitle>}>
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          contentContainerStyle={{
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 20,
+            gap: 16,
+          }}
+        >
           <Text style={styles.name}>{profile?.full_name ?? 'You'}</Text>
           <Body muted>{profile?.email ?? session?.user.email}</Body>
           {profile?.phone && <Body muted>{profile.phone}</Body>}
@@ -50,9 +57,9 @@ export default function Account() {
             variant="secondary"
             onPress={() => router.push('/delete-account')}
           />
-        </Screen>
-      </ScrollView>
-    </SafeAreaView>
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
   );
 }
 

@@ -689,6 +689,16 @@ Rik, Dec 25 2026: people organize at home first, then move things out to us as n
 - **Public pages use Helvetica Neue where the device has it,** and Arial otherwise, because the font is licensed. The back office keeps Inter and Space Grotesk.
 - **The photos of rooms, things and the lake are made with AI,** as samples until there are real ones.
 
+## Title and tab bar slide away in the customer app
+
+Rik, Dec 26 2026: scrolling down slides the top of the screen up and the tab bar down, and scrolling up brings both back. The cube beside the title is bigger (36, was 22).
+
+- **They follow the finger** and finish on their own when it lets go. `slide-away.tsx` does it for all six tabs; a new tab uses `SlidingScreen`.
+- **What slides is the title row and what was fixed with it:** on My stuff also the search, and whose things are shown.
+- **They come back by themselves** on opening a tab, and when a search or filter leaves too little to scroll.
+- **They stay put while a screen reader is on,** which cannot point at what is off the screen.
+- **Screens with a Back button are unchanged:** they have no tab bar, and their title already scrolls.
+
 ## Plan for home (December 2026)
 
 Rik, Dec 26 2026: people organize their home first, then move things out to our storage as needed. Free is one space and 50 items, and one space is one room. A subscription of $15 a month has no limit.
