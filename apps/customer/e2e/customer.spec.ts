@@ -19,7 +19,7 @@ test('Maya sees her own things, finds them by typing; the screens pass contrast 
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toHaveCount(0);
   await page.getByRole('button', { name: /^All · / }).click();
 
-  const search = page.getByLabel('Search your stuff');
+  const search = page.getByLabel('Search my stuff');
   await search.fill('KAYAK');
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Winter tires/ })).toHaveCount(0);
@@ -72,7 +72,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: `Sell it for $${price}` }).click();
 
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible();
   const tent = page.getByRole('button', { name: /4-person tent/ });
   await expect(tent).toContainText(`$${price} · we are checking it`);
 
@@ -145,7 +145,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: 'Book this time' }).click();
   await page.getByRole('button', { name: 'Yes, book it' }).click();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible();
   await page.getByRole('button', { name: /^Coming home · / }).click();
   await page.getByRole('button', { name }).click(); // A name can hold brackets.
 

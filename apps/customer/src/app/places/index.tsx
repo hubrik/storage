@@ -17,7 +17,7 @@ export default function PlacesScreen() {
 
   return (
     <BackScreen
-      title={owner ? `${firstName(owner)}’s own places` : 'Your own places'}
+      title={owner ? `${firstName(owner)}’s places` : 'My places'}
       detail={
         owner
           ? undefined

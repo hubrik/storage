@@ -127,7 +127,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await labelOwn(robin, label!.code, { kind: 'item', id: ladderId });
 
   await signIn(page, email, '/stuff');
-  await expect(page.getByText('1 thing in your own places')).toBeVisible(FIRST_VISIT);
+  await expect(page.getByText('1 thing in My places')).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('$60', { exact: true })).toBeVisible();
   // A tap on the photo opens both; the rest of the card opens the thing.
   const photo = page.getByRole('button', { name: 'Look at 2 photos of Step ladder' });

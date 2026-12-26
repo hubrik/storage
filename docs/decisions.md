@@ -634,3 +634,13 @@ Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own p
 - **Accounts can be made on the website** (`/create-account`), with a name and an emailed code, as in the app.
 - **"Get the app" leads to an invitation to test** until `NEXT_PUBLIC_APP_STORE_URL` is set. Then the button opens the App Store.
 - **The words** come from the brand messaging guide. The logo's colours are used on the home page only.
+
+## Loading screen (December 2026)
+
+Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle of the screen each time either app starts.
+
+- **The phone's launch screen and ours show one picture,** `assets/images/loading.png`, at the same size and place. The phone shows it before our code runs (`expo-splash-screen` in `app.json`); `loading-screen.tsx` keeps it up while the app loads, for at least a second and a half.
+- **It shows when the app starts, not each time someone switches back to it,** so staff do not wait between scans.
+- **Pine for customers, ivory for staff,** as on the icons. The line is part of the picture, because Helvetica Neue is not on every phone.
+- **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
+- **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").

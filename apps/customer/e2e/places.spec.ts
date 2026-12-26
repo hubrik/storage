@@ -60,7 +60,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   const codes = (await listLabels(db, { batchId: await makeOwnLabels(db, 4) })).map((l) => l.code);
 
   await signInWithCode(page, email);
-  await button(page, /^Your own places/).click();
+  await button(page, /^My places/).click();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
@@ -149,8 +149,8 @@ test('someone lists what is in their garage, and everything gets a label', async
 
   // All of it is in the list of their things, found by name.
   await page.goto('/');
-  await expect(page.getByText('3 things in your own places')).toBeVisible();
-  await page.getByLabel('Search your stuff').fill('ladder');
+  await expect(page.getByText('3 things in My places')).toBeVisible();
+  await page.getByLabel('Search my stuff').fill('ladder');
   await expect(button(page, /Ladder/)).toBeVisible();
 
   // The map shows the room, and a full bin cannot be removed.

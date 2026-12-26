@@ -8,7 +8,7 @@ const thing = (page: Page, name: RegExp) => page.getByRole('button', { name });
 test('search, filters and order work together, and the view is remembered', async ({ page }) => {
   await openApp(page);
   await expect(page.getByText(/^\d+ things in \d+ bins/)).toBeVisible();
-  const search = page.getByLabel('Search your stuff');
+  const search = page.getByLabel('Search my stuff');
 
   // The shop's words for the same thing, a bin by its name, and a slip of the finger.
   await search.fill('bicycle');
@@ -21,7 +21,7 @@ test('search, filters and order work together, and the view is remembered', asyn
   await expect(page.getByText(/^No exact match. Close: 1 of/)).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
 
-  await page.getByRole('button', { name: 'Filter your stuff', exact: true }).click();
+  await page.getByRole('button', { name: 'Filter my stuff', exact: true }).click();
   await page.getByRole('button', { name: /^In an oversized spot \(1\)/ }).click();
   await page.getByRole('button', { name: /^Oversized \(1\)/ }).click();
   expect(await axe(page)).toEqual([]);
@@ -29,14 +29,14 @@ test('search, filters and order work together, and the view is remembered', asyn
   await page.getByRole('button', { name: 'Show 1 thing' }).click();
   await expect(thing(page, /Sea kayak/)).toBeVisible();
   await expect(thing(page, /Winter tires/)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Filter your stuff, 2 on' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filter my stuff, 2 on' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await search.fill('tires');
   await expect(page.getByText('Nothing here matches “tires” with these filters.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
   await page.getByRole('button', { name: 'Remove filter: Oversized', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Filter your stuff, 1 on' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filter my stuff, 1 on' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   await expect(thing(page, /Winter tires/)).toBeVisible();
 
@@ -71,10 +71,10 @@ test('the owner says what kind of thing it is, and finds it by that', async ({ p
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
 
-  await page.getByLabel('Search your stuff').fill('twinkly decor');
+  await page.getByLabel('Search my stuff').fill('twinkly decor');
   await expect(thing(page, /Holiday decorations/)).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
-  await page.getByRole('button', { name: 'Filter your stuff', exact: true }).click();
+  await page.getByRole('button', { name: 'Filter my stuff', exact: true }).click();
   await page.getByRole('button', { name: /^Home and decor \(1\)/ }).click();
   await page.getByRole('button', { name: 'Show 1 thing' }).click();
   await thing(page, /Holiday decorations/).click();
@@ -147,7 +147,7 @@ test('three hundred things stay quick to search', async ({ page }) => {
   });
   await openApp(page);
   await expect(page.getByText('300 things in 40 bins')).toBeVisible();
-  const search = page.getByLabel('Search your stuff');
+  const search = page.getByLabel('Search my stuff');
   const start = Date.now();
   await search.pressSequentially('blue chair 300');
   await expect(page.getByText('1 of 300 things')).toBeVisible();
