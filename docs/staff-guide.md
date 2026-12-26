@@ -116,10 +116,10 @@ A customer can have whole bins brought to their door. They book it in the app or
 
 1. **Back office → Pickups** shows deliveries between the pickups, marked **delivery**. Give each one a driver.
 2. Before leaving, **Staff app → Deliveries**, tap the stop, and scan each bin as it goes into the van. The app says so if it is not one of theirs.
-3. At the door, hand over the things, type the name of the person who takes them, and confirm. The price goes on their bill. Take the empty bins back with you: they are free for someone else.
-4. Nobody home? Tap **Nobody home, bring it back**. They pay nothing and get a message. Put the bins back on a shelf and scan them there, as in **Moving things**.
+3. At the door, hand over the things, type the name of the person who takes them, and tap **Handed over**. The price goes on their bill. Take the empty bins back with you: they are free for someone else.
+4. Nobody home? Tap **Nobody home, bring it back**. They pay nothing and get a message. Put the bins back where they were, or scan them onto another shelf as in **Moving things**.
 
-The customer can cancel until the first bin is in the van. After that, only the team can. Something in the bin that is already sold stays with us: take it out before you leave. These steps need a signal.
+The customer can cancel until the first bin is in the van. After that, only the team can. Something in the bin that is already sold stays with us: take it out and scan it to another place first. The app names it. These steps need a signal.
 
 ## Intake at the unit
 
