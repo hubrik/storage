@@ -620,3 +620,13 @@ Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens al
 - **Links to private photos are made when someone looks,** not for the whole list at once. Until then the small copy from the list shows.
 - **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
 - **Choosing the main photo in the app** is now a button under the photo, since a tap opens it.
+
+## Loading screen (December 2026)
+
+Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle of the screen each time either app starts.
+
+- **The phone's launch screen and ours show one picture,** `assets/images/loading.png`, at the same size and place. The phone shows it before our code runs (`expo-splash-screen` in `app.json`); `loading-screen.tsx` keeps it up while the app loads, for at least a second and a half.
+- **It shows when the app starts, not each time someone switches back to it,** so staff do not wait between scans.
+- **Pine for customers, ivory for staff,** as on the icons. The line is part of the picture, because Helvetica Neue is not on every phone.
+- **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
+- **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").

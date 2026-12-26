@@ -92,7 +92,7 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   const menu = page.getByRole('dialog', { name: 'Menu' });
   await button(page, 'Menu').click();
   await expect(menu.getByText('Noor Menu')).toBeVisible();
-  await expect(menu.getByRole('button', { name: 'Your own places' })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'My places' })).toBeVisible();
   await expect(menu.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
   // Once it has finished sliding in.
   await page.waitForTimeout(400);
@@ -105,8 +105,8 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   await expect(heading(page, 'Money')).toBeVisible();
   await openFromMenu(page, 'Account');
   await expect(heading(page, 'Account')).toBeVisible();
-  await openFromMenu(page, 'Your own places');
-  await expect(heading(page, 'Your own places')).toBeVisible();
+  await openFromMenu(page, 'My places');
+  await expect(heading(page, 'My places')).toBeVisible();
   await button(page, 'Back').click();
   await openFromMenu(page, 'Sign out');
   await expect(button(page, 'Send me a code')).toBeVisible();

@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { fontAssets } from '@/lib/fonts';
+import { LoadingScreen } from '@/components/loading-screen';
 import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 import { TeamsProvider } from '@/lib/teams';
@@ -77,16 +78,19 @@ function NotConfigured() {
   );
 }
 
+function Loading({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const { loading } = useSession();
+  return <LoadingScreen ready={fontsLoaded && !loading} />;
+}
+
 function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
   if (!serverConfigured) return <NotConfigured />;
-  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
   return (
     <SessionProvider>
       <StatusBar style="dark" />
-      <TeamsProvider>
-        <RootStack />
-      </TeamsProvider>
+      <TeamsProvider>{fontsLoaded && <RootStack />}</TeamsProvider>
+      <Loading fontsLoaded={fontsLoaded} />
     </SessionProvider>
   );
 }
