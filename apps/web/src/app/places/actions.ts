@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   addOwnPlace,
   cancelHomePlan,
+  listOwnPlaces,
   makeOwnLabels,
   mapPlanSchema,
   moveOwnPlace,
@@ -21,6 +22,7 @@ import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
 import { requireCustomer } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
+import { saveTypedSize } from '@/lib/place-size';
 import { mapHref } from '@/lib/site-map';
 
 type Db = Awaited<ReturnType<typeof requireCustomer>>['supabase'];
@@ -29,14 +31,14 @@ type Db = Awaited<ReturnType<typeof requireCustomer>>['supabase'];
 async function change<T extends z.ZodType>(
   schema: T,
   given: unknown,
-  run: (db: Db, value: z.infer<T>) => Promise<void>,
+  run: (db: Db, value: z.infer<T>, customerId: string) => Promise<void>,
 ): Promise<ActionResult> {
-  const { supabase } = await requireCustomer();
+  const { supabase, profile } = await requireCustomer();
   const parsed = schema.safeParse(given);
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check what you typed.' };
   try {
-    await run(supabase, parsed.data);
+    await run(supabase, parsed.data, profile.id);
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }
@@ -75,6 +77,13 @@ export async function renamePlace(_prev: ActionResult, form: FormData): Promise<
   );
 }
 
+export async function savePlaceSize(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireCustomer();
+  const result = await saveTypedSize(supabase, form);
+  if (result?.ok) revalidatePath('/places', 'layout');
+  return result;
+}
+
 export async function movePlace(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   return done(
     await change(
@@ -87,8 +96,8 @@ export async function movePlace(_prev: ActionResult, form: FormData): Promise<Ac
 }
 
 export async function removePlace(_prev: ActionResult, form: FormData): Promise<ActionResult> {
-  const result = await change(aPlace, Object.fromEntries(form), (db, p) =>
-    removeOwnPlace(db, p.id),
+  const result = await change(aPlace, Object.fromEntries(form), async (db, p, customerId) =>
+    removeOwnPlace(db, await listOwnPlaces(db, customerId), p.id),
   );
   const parent = z.uuid().safeParse(form.get('parent_id'));
   if (result?.ok) redirect(parent.success ? `/places/${parent.data}` : '/places');

@@ -1,9 +1,18 @@
-import { getPlace, thingPhoto, type PlaceWithContents, type StoredThing } from '@storage/api';
+import {
+  getPlace,
+  locationSize,
+  placePhotoUrls,
+  thingPhoto,
+  type PlaceWithContents,
+  type StoredThing,
+} from '@storage/api';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
+import { PlaceDetails, PlaceThumb } from '@/components/place-details';
 import { StatusBadge } from '@/components/status-badge';
 import { requireTeam } from '@/lib/auth';
+import { saveLocationSize } from '../actions';
 import { ScanForm } from '../scan-form';
 
 export const metadata = { title: 'Location' };
@@ -55,9 +64,14 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
     const photo = thingPhoto(t);
     return photo ? [photo.thumb_path ?? photo.storage_path] : [];
   });
-  const signed = paths.length
-    ? await supabase.storage.from('item-photos').createSignedUrls(paths, 600)
-    : { data: [] };
+  const [signed, placePhotos] = await Promise.all([
+    paths.length ? supabase.storage.from('item-photos').createSignedUrls(paths, 600) : { data: [] },
+    placePhotoUrls(
+      supabase,
+      [place, ...childrenOf(place.id)].flatMap((p) => p.photo_path ?? []),
+      600,
+    ).catch((): Record<string, string> => ({})),
+  ]);
   const urls = new Map((signed.data ?? []).map((s) => [s.path, s.signedUrl]));
 
   const table = (list: typeof rows) => (
@@ -118,6 +132,20 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
+      {place.kind !== 'region' && (
+        <PlaceDetails
+          key={place.id}
+          id={place.id}
+          kind={place.kind}
+          name={place.name}
+          size={locationSize(place)}
+          hasPhoto={!!place.photo_path}
+          photo={placePhotos[place.photo_path ?? '']}
+          canChange
+          saveSize={saveLocationSize}
+        />
+      )}
+
       {!holds(place) && (
         <section aria-labelledby="inside" className="mt-6">
           <h2 id="inside" className="font-display text-xl font-bold">
@@ -136,7 +164,8 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
             <ul className="mt-3 flex flex-col divide-y divide-line rounded-xl border border-line bg-white px-4 text-sm">
               {childrenOf(place.id).map((p) => (
                 <li key={p.id} className="py-3">
-                  <div className="flex flex-wrap items-baseline gap-x-3">
+                  <div className="flex flex-wrap items-center gap-x-3">
+                    <PlaceThumb src={placePhotos[p.photo_path ?? '']} />
                     <Link href={href(p.id)} className="font-semibold underline">
                       {p.name}
                     </Link>

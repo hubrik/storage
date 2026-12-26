@@ -33,6 +33,20 @@ async function goTo(page: Page, name: RegExp, title: string) {
   await expect(page.getByRole('heading').filter({ visible: true }).first()).toHaveText(title);
 }
 
+/** A photo to choose from the phone. */
+async function picture(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 600;
+    const draw = canvas.getContext('2d')!;
+    draw.fillStyle = '#2f6f57';
+    draw.fillRect(0, 0, 800, 600);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  return Buffer.from(base64, 'base64');
+}
+
 /** The camera is not there in this browser, so the code is typed, as with a scratched label. */
 async function useLabel(page: Page, code: string) {
   await button(page, 'Type the code instead').click();
@@ -102,8 +116,32 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Back').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
 
-  // Two things in the bin share its label.
+  // What the bin looks like, and how big it is.
   await goTo(page, /^Bin 1/, 'Bin 1');
+  await button(page, 'Add the size').click();
+  await page.getByLabel('Width').fill('24');
+  await button(page, 'Save the size').click();
+  await expect(page.getByText('Type both the width and the depth.')).toBeVisible();
+  await page.getByLabel('Depth').fill('18');
+  await page.getByLabel('Height').fill('12');
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Save the size').click();
+  await expect(page.getByText('24 × 18 × 12 in')).toBeVisible();
+  await button(page, 'Add a photo').click();
+  const picking = page.waitForEvent('filechooser');
+  await button(page, 'Choose a photo').click();
+  await (
+    await picking
+  ).setFiles({ name: 'bin.png', mimeType: 'image/png', buffer: await picture(page) });
+  await expect(button(page, 'Photo of Bin 1')).toBeVisible({ timeout: 20_000 });
+  await expect(button(page, 'Change photo')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Photo of Bin 1').click();
+  await button(page, 'Close the photos').click();
+
+  // Two things in the bin share its label.
   await button(page, 'Add things').click();
   for (const name of ['Extension cord', 'Paint rollers']) {
     await button(page, 'Type one without a photo').click();

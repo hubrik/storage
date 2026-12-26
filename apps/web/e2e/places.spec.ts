@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
 import { addOwnPlace, addOwnThings, createStorageClient, listLabels } from '@storage/api';
 import { signIn } from './auth';
 
@@ -141,6 +142,34 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await page.goto(`/l/${label!.code}`);
   await expect(page.getByRole('heading', { name: 'Tools', level: 1 })).toBeVisible();
   await expect(page.getByText('Hammer drill')).toBeVisible();
+
+  // What it looks like and how big it is. Its own page has both, the list of places its picture.
+  const details = page.getByRole('region', { name: 'Photo and size' });
+  await expect(details.getByText('Not measured yet.')).toBeVisible();
+  await details.getByLabel('Photo of Tools').setInputFiles({
+    name: 'bin.png',
+    mimeType: 'image/png',
+    buffer: PNG.sync.write(new PNG({ width: 80, height: 60 })),
+  });
+  await expect(details.getByText('Photo saved.')).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Change the photo' })).toBeVisible();
+  await details.getByLabel('Width').fill('24');
+  await details.getByRole('button', { name: 'Save the size' }).click();
+  await expect(details.getByText('Type both the width and the depth.')).toBeVisible();
+  await details.getByLabel('Width').fill('24');
+  await details.getByLabel('Depth').fill('18');
+  await details.getByLabel('Height').fill('12');
+  await details.getByRole('button', { name: 'Save the size' }).click();
+  await expect(details.getByText('24 × 18 × 12 in')).toBeVisible();
+  await expectAccessible(page, 'Tools');
+  const file = await db.from('locations').select('photo_path').eq('id', binId).single();
+  expect(file.data!.photo_path).toContain(binId);
+  // The team cannot open the picture.
+  const team = client(status.PUBLISHABLE_KEY);
+  await team.auth.signInWithPassword({ email: 'admin@storage.test', password: 'password123' });
+  const peek = await team.storage.from('place-photos').download(file.data!.photo_path!);
+  expect(peek.error).not.toBeNull();
+
   await office.goto(`/l/${label!.code}`);
   await expect(office.getByText('Tools')).toHaveCount(0);
   await office.goto(`/places/${binId}`);

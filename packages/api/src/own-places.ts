@@ -1,8 +1,15 @@
 // A customer's own places: their garage or basement, with rooms, shelves and bins.
-import type { MapKind, OwnPlace, SizeCategory, Sorted } from '@storage/core';
+import {
+  withInside,
+  type MapKind,
+  type OwnPlace,
+  type SizeCategory,
+  type Sorted,
+} from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { ActionError } from './pickups';
+import { removePlaceFiles } from './place-details';
 
 function check(error: { message: string; code?: string; hint?: string | null } | null) {
   if (error) throw new ActionError(error.message, error.code, error.hint ?? undefined);
@@ -15,6 +22,10 @@ const ownPlaceSchema = z.object({
   name: z.string(),
   label: z.string().nullable(),
   things: z.number().int(),
+  width: z.number().int().nullable(),
+  depth: z.number().int().nullable(),
+  height: z.number().int().nullable(),
+  photo_path: z.string().nullable(),
 });
 
 /** All places of one customer that the signed-in one may see: their own, or those of a team's owner. */
@@ -69,10 +80,14 @@ export async function moveOwnPlace(db: StorageClient, id: string, toId: string) 
   check(error);
 }
 
-/** Refused while there are things in it. */
-export async function removeOwnPlace(db: StorageClient, id: string) {
+/** With the empty places in it, and their pictures. Refused while there are things in it. */
+export async function removeOwnPlace(db: StorageClient, places: readonly OwnPlace[], id: string) {
   const { error } = await db.rpc('remove_own_place', { p_id: id });
   check(error);
+  await removePlaceFiles(
+    db,
+    withInside(places, id).flatMap((p) => p.photo_path ?? []),
+  );
 }
 
 export type NewThing = {

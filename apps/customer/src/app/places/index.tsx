@@ -51,7 +51,8 @@ export default function PlacesScreen() {
       {whole.map((p) => (
         <LinkRow
           key={p.id}
-          icon="home"
+          icon={own.placePhoto(p) ? undefined : 'home'}
+          photo={own.placePhoto(p)}
           label={p.name}
           detail={placeDetail(places, p)}
           onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}

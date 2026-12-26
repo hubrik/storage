@@ -723,3 +723,14 @@ Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fe
 - **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
 - **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
 - **On the bill it is part of "intake and pickups",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).
+
+## Photos and sizes of places (December 2026)
+
+Rik, Dec 26 2026: add dimensions and a picture to bins, areas, shelves and so on. It is there for every place, ours and those people have at home: in the back office, on My places in the app and on the website, and in the staff app after a scan.
+
+- **One picture for each place.** A new one replaces the old one. It is there to recognize the place, not to keep a history.
+- **Bins, shelves and floor spots are in inches, rooms and sites in feet,** as people measure them. The database keeps inches.
+- **The size and the map agree.** For a room, the width and depth are the ones the map already has; only the height is new. A shelf, bin or spot that gets a size is drawn that big, turned the way it was, and moved if needed to stay inside its room. If it is bigger than its room, the map stays as it was.
+- **Who sees the pictures:** those of our places, the staff of that site. Those of places at home, the owner and their team, never us. They are in the private bucket `place-photos`.
+- **At home, the owner and those who manage everything change them.** Others on a team only look.
+- **Removing a place at home removes its picture,** and so does deleting the account.

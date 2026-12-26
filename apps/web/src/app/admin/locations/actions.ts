@@ -7,6 +7,7 @@ import type { ActionResult } from '@/components/form-message';
 import { requireTeam } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { numberedNames } from '@/lib/locations';
+import { saveTypedSize } from '@/lib/place-size';
 
 const kind = z.enum(['region', 'site', 'floor', 'locker', 'shelf', 'bin', 'spot']);
 const zone = z.enum(['front', 'back', '']).transform((z) => z || null);
@@ -130,6 +131,13 @@ export async function editLocation(_prev: ActionResult, form: FormData): Promise
     };
   revalidatePath('/admin/locations');
   return { ok: true, message: 'Saved.' };
+}
+
+export async function saveLocationSize(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireTeam();
+  const result = await saveTypedSize(supabase, form);
+  if (result?.ok) revalidatePath('/admin/locations', 'layout');
+  return result;
 }
 
 /** Say which floor of its site a locker or floor spot is on. */

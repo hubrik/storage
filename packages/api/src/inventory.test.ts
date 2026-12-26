@@ -36,6 +36,10 @@ const loc = (id: string, parent_id: string | null, name: string): Location => ({
   shelf_slots: null,
   bin_level: null,
   bin_slot: null,
+  size_width: null,
+  size_depth: null,
+  size_height: null,
+  photo_path: null,
   created_at: '',
   updated_at: '',
 });

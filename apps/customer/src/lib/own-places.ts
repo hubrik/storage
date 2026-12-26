@@ -6,6 +6,7 @@ import {
   listOwnPlaces,
   listPhoto,
   mayChangeOwnPlaces,
+  placePhotoUrls,
   type MyItem,
 } from '@storage/api';
 import {
@@ -56,7 +57,14 @@ export function useOwnPlaces(of?: string) {
       const things = items.filter((i) => i.in_own_place && i.location);
       setLoaded({ for: ownerId, places, things, on, plan });
       setProblem(undefined);
-      setPhotos(await linksTo(things.flatMap((i) => listPhoto(i) ?? [])));
+      const [ofThings, ofPlaces] = await Promise.all([
+        linksTo(things.flatMap((i) => listPhoto(i) ?? [])),
+        linksTo(
+          places.flatMap((p) => p.photo_path ?? []),
+          placePhotoUrls,
+        ),
+      ]);
+      setPhotos({ ...ofThings, ...ofPlaces });
     } catch {
       setProblem('Could not load the places. Check your connection.');
     }
@@ -82,6 +90,12 @@ export function useOwnPlaces(of?: string) {
       const path = listPhoto(item);
       const url = path && photos[path];
       return url ? { url, path } : null;
+    },
+    /** Of a room, shelf or bin. Undefined when it has none. */
+    placePhoto: (place: OwnPlace) => {
+      const path = place.photo_path;
+      const url = path && photos[path];
+      return url ? { url, path } : undefined;
     },
     /** Add, move and take off things. */
     canThings,
