@@ -34,18 +34,17 @@ const NOTES: Record<KeptIn, string> = {
   spot: 'A place on the floor',
 };
 
-// One price for a trip, however many bins. Rik, Dec 25 2026. The app does not charge it yet: once it
-// is in Settings, read it from there like the others.
-const PICKUP_CENTS = 2000;
-
 const some = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
 /** Tap a few things to see about what keeping them costs. */
 export function PricePicker({
   prices,
+  pickup,
   action,
 }: {
   prices: PublicPrices;
+  /** One price for a trip, however many bins. Null when no place has one. */
+  pickup: { city: string; cents: number } | null;
   /** The button under the sum, with its look. */
   action: { href: string; label: string; look: string };
 }) {
@@ -62,7 +61,11 @@ export function PricePicker({
     },
     { n: count.spot, name: some(count.spot, 'large thing', 'large things'), cost: cost.spot },
     { n: picked.length, name: 'Packing and labels, once', cost: cost.once },
-    { n: picked.length, name: 'One pickup in Nelson', cost: PICKUP_CENTS },
+    {
+      n: pickup ? picked.length : 0,
+      name: `One pickup in ${pickup?.city}`,
+      cost: pickup?.cents ?? 0,
+    },
   ].filter((line) => line.n > 0);
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-[2fr_1fr]">

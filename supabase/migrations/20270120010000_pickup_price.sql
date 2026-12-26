@@ -60,6 +60,15 @@ $$;
 revoke execute on function public.pickup_price(uuid) from public, anon;
 grant execute on function public.pickup_price(uuid) to authenticated;
 
+-- The home page shows it to people who are not signed in.
+create or replace view public.storefront_sites as
+select l.id, l.name, nullif(trim(l.city), '') as city, nullif(trim(l.phone), '') as phone,
+  nullif(trim(l.email), '') as email, l.pickup_price_cents
+from public.locations l
+where l.kind = 'site' and l.timezone is not null;
+comment on view public.storefront_sites is
+  'Public: the city, phone, email and price of a pickup of each open site.';
+
 -- On the bill once, when the first thing of the pickup is in storage, like the intake fees. By then
 -- the list can no longer be reopened. A pickup that brings nothing in costs nothing.
 create function private.post_pickup_price()

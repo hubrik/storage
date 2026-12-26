@@ -100,6 +100,10 @@ export default async function Home({
     : role === 'customer'
       ? { href: '/stuff', label: 'Go to My stuff' }
       : { href: '/admin', label: 'Go to the back office' };
+  // Each place has its own price. With more places, this shows the first one.
+  const [pickup = null] = (places ?? []).flatMap((p) =>
+    p.city && p.pickup_price_cents !== null ? { city: p.city, cents: p.pickup_price_cents } : [],
+  );
   const cities = [...new Set((places ?? []).flatMap((p) => p.city ?? []))];
   return (
     <main>
@@ -238,6 +242,7 @@ export default async function Home({
             </p>
             <PricePicker
               prices={prices}
+              pickup={pickup}
               action={
                 role && role !== 'customer'
                   ? { ...account, look: mainButton }

@@ -1,7 +1,7 @@
 -- Phase 4 checks: an item stays in_transit until scanned into a bin; the pick list matches
 -- booked items exactly; an unbooked handover is blocked. Plus who can see and do what.
 begin;
-select plan(51);
+select plan(52);
 
 \set admin  '''00000000-0000-4000-a000-000000000001'''
 \set staff  '''00000000-0000-4000-a000-000000000002'''
@@ -62,6 +62,7 @@ select throws_ok(format($$ select public.book_pickup(gen_random_uuid(), '1000000
 
 -- What it costs.
 select is(public.pickup_price(:site), 2000, 'she sees what a pickup costs');
+select is((select pickup_price_cents from public.storefront_sites where id = :site), 2000, 'and so does the home page');
 select is((select price_cents from public.pickups where id = :p1), 2000, 'her pickup has that price');
 
 select tests.act_as(:jordan);

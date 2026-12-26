@@ -673,7 +673,7 @@ Rik, Dec 25 2026: people organize at home first, then move things out to us as n
 
 - **Storage prices come from Settings,** through the public view `storefront_settings`. When they cannot be read, the page leaves that part out.
 - **The home plans have buttons since they opened to everyone.** Their price and what is free come from Settings the same way.
-- **A pickup is $20 in Nelson,** one price per trip however many bins (Rik). The page states it; it moves to Settings when the app charges it.
+- **A pickup is $20 in Nelson,** one price per trip however many bins (Rik). The page reads it from the place, under Locations in the back office.
 - **Nothing on the page says how things are guarded or what we pay for damage.** That waits for the owner, the insurer and the lawyer.
 - **The main button is "Create an Account"** until the app is in the App Store. Then it is "Get the App".
 - **Public pages use Helvetica Neue where the device has it,** and Arial otherwise, because the font is licensed. The back office keeps Inter and Space Grotesk.

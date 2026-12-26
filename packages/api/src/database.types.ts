@@ -2934,6 +2934,7 @@ export type Database = {
           id: string;
           name: string;
           phone: string | null;
+          pickup_price_cents: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2942,6 +2943,7 @@ export type Database = {
           id?: string | null;
           name?: string | null;
           phone?: never;
+          pickup_price_cents?: number | null;
         };
         Update: {
           city?: never;
@@ -2949,6 +2951,7 @@ export type Database = {
           id?: string | null;
           name?: string | null;
           phone?: never;
+          pickup_price_cents?: number | null;
         };
         Relationships: [];
       };
