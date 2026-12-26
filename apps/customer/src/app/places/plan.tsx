@@ -1,0 +1,129 @@
+// What they have at home, what is free, and the monthly plan. On an iPhone it is sold here.
+import { getHomePlan, moneyDay } from '@storage/api';
+import { APPLE_SUBSCRIPTIONS_URL, formatPrice, usedLine, type HomePlan } from '@storage/core';
+import { useFocusEffect } from 'expo-router';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useState } from 'react';
+import { BackScreen } from '@/components/back-screen';
+import { LegalButton } from '@/components/legal-button';
+import { Body, Button, ErrorText, Outcome } from '@/components/primitives';
+import { SELLS_PLAN, usePlanStore } from '@/lib/plan-store';
+import { useSession } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
+
+/** Apple's own terms for apps, which cover what is bought in the App Store. */
+const APPLE_TERMS = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+
+export default function PlanScreen() {
+  const me = useSession().profile?.id;
+  const [plan, setPlan] = useState<HomePlan>();
+  const [problem, setProblem] = useState<string>();
+
+  const reload = useCallback(async () => {
+    if (!me) return;
+    try {
+      setPlan(await getHomePlan(supabase, me));
+      setProblem(undefined);
+    } catch {
+      setProblem('Could not load your plan. Check your connection.');
+    }
+  }, [me]);
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+  const store = usePlanStore(me, () => void reload());
+
+  return (
+    <BackScreen
+      title="Your plan"
+      detail="For what you keep at home. What you store with us is on your bill, and does not count here."
+      loading={!plan}
+      problem={plan ? undefined : problem}
+      onReload={reload}
+    >
+      {plan &&
+        (plan.unlimited ? (
+          <Unlimited plan={plan} />
+        ) : (
+          <Body>
+            Free. You use {usedLine(plan)}. When that is full, you can still move, change and remove
+            everything.
+          </Body>
+        ))}
+      {plan && !plan.unlimited && SELLS_PLAN && (
+        <>
+          {store.price ? (
+            <>
+              <Body>
+                Unlimited: as many rooms and things as you like, for {store.price} a month. Apple
+                charges it to your Apple Account every month until you cancel. You can cancel any
+                time in the settings of your iPhone, at least a day before the next payment.
+              </Body>
+              <Button
+                label={`Get Unlimited for ${store.price} a month`}
+                onPress={store.buy}
+                busy={!!store.busy}
+              />
+            </>
+          ) : (
+            !store.loading && (
+              <ErrorText>
+                The App Store cannot be reached now. Try again later to get Unlimited.
+              </ErrorText>
+            )
+          )}
+          <Button
+            label="Restore what I bought"
+            variant="secondary"
+            onPress={store.restore}
+            busy={!!store.busy}
+          />
+          <Button
+            label="Terms of use"
+            variant="secondary"
+            onPress={() => void WebBrowser.openBrowserAsync(APPLE_TERMS)}
+          />
+          <LegalButton kind="privacy" label="Privacy policy" />
+        </>
+      )}
+      {store.result && <Outcome {...store.result} />}
+    </BackScreen>
+  );
+}
+
+function Unlimited({ plan }: { plan: HomePlan }) {
+  const until = plan.paid_until && moneyDay(plan.paid_until);
+  return (
+    <>
+      <Body>Unlimited. You have {usedLine(plan)}.</Body>
+      {!plan.status ? (
+        <Body>It is free for you.</Body>
+      ) : plan.status === 'past_due' ? (
+        <ErrorText>
+          {plan.source === 'apple'
+            ? 'Apple could not take your last payment, and will try again. Check how you pay Apple.'
+            : 'Your last card payment did not go through. We will try again in a few days.'}
+        </ErrorText>
+      ) : plan.cancels ? (
+        <Body>It ends on {until}, and nothing more is charged.</Body>
+      ) : (
+        <Body>
+          {formatPrice(plan.price_cents, plan.currency)} a month. The next payment is on {until}.
+        </Body>
+      )}
+      {plan.source === 'apple' && (
+        <>
+          <Body muted>You pay through Apple. Change or cancel it with your Apple Account.</Body>
+          <Button
+            label="Open my Apple subscriptions"
+            variant="secondary"
+            onPress={() => void Linking.openURL(APPLE_SUBSCRIPTIONS_URL)}
+          />
+        </>
+      )}
+    </>
+  );
+}

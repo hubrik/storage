@@ -98,7 +98,7 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
         <legend className="px-1 font-display text-lg font-bold">Organizing at home</legend>
         <Field
           label="Unlimited plan, per month ($)"
-          hint="Those who pay already keep the price they started with."
+          hint="On the website. Those who pay already keep the price they started with. In the iPhone app Apple sets it: change it in App Store Connect too."
         >
           <input
             name="home_plan_price"

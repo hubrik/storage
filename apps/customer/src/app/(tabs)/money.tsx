@@ -21,7 +21,7 @@ import {
   type PlanPayment,
   type Statement,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatCents, formatPrice } from '@storage/core';
 import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
@@ -261,7 +261,7 @@ export default function Money() {
                 <View key={p.id} style={styles.bill}>
                   <View style={styles.row}>
                     <Text style={styles.label}>{paymentDay(p.paid_at)}</Text>
-                    <Text style={styles.amount}>{formatCents(p.amount_cents)}</Text>
+                    <Text style={styles.amount}>{formatPrice(p.amount_cents, p.currency)}</Text>
                   </View>
                   <Text style={styles.small}>{describePlanPayment(p)}</Text>
                 </View>

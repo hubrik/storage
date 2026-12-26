@@ -47,6 +47,7 @@ Type these in Supabase (**Edge Functions → Secrets**). Never put them in the r
 | `PUBLIC_SUPABASE_URL`                                             | the production project's address                             |
 | `EMAIL_API_URL`                                                   | `https://api.resend.com/emails`                              |
 | `RESEND_API_KEY`, `EMAIL_FROM`                                    | from Resend, for a domain it has verified                    |
+| `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY`        | see step 3                                                   |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_ALLOW_LIVE` | see step 3                                                   |
 | `SENTRY_DSN`                                                      | from Sentry                                                  |
 | `ANTHROPIC_API_KEY`                                               | for suggestions and pickup lists                             |
@@ -75,6 +76,15 @@ Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point 
   - `invoice.paid`
 - [ ] In Stripe, under Billing, Subscriptions and emails: when all retries of a failed payment fail, **cancel the subscription**. Then the Unlimited plan ends, and the customer can start it again.
 - [ ] Ask your accountant about tax. **Tax on storage** is a setting. **Tax on sales** is saved but not charged yet. No tax is added to the **Unlimited plan** either.
+
+The plan in the iPhone app, in [App Store Connect](https://appstoreconnect.apple.com). Real purchases and those from TestFlight go to different servers of Apple; the functions ask both.
+
+- [ ] **You:** the Paid Apps Agreement is active, and you are in the Small Business Program.
+- [ ] **You:** under Subscriptions, a group `Unlimited` with a monthly plan. Product ID: `ist.stor.customer.unlimited.monthly`. Set its price, and the countries it is sold in. Send it for review together with a new version of the app.
+- [ ] **You:** a Billing Grace Period of 16 days, for all renewals.
+- [ ] **You:** under Users and Access, Integrations, In-App Purchase: a key. Put `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID` and `APPLE_IAP_KEY` (all of the .p8 file) in the secrets of the Supabase project.
+- [ ] Under App Information, App Store Server Notifications: `https://<production-ref>.supabase.co/functions/v1/apple-webhook`, **version 2**. The Sandbox URL is the same address on staging.
+- [ ] The app's description in the App Store links to the privacy policy and to [Apple's terms of use](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). Apple asks for both when an app sells a subscription.
 
 ## 4. Website
 

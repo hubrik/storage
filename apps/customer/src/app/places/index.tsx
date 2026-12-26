@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen } from '@/components/back-screen';
+import { GetUnlimited } from '@/components/get-unlimited';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button } from '@/components/primitives';
 import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
@@ -65,6 +66,15 @@ export default function PlacesScreen() {
         </Body>
       )}
       {plan && !plan.unlimited && <Body muted>Free plan: {usedLine(plan)}.</Body>}
+      {plan && !plan.unlimited && !adding && <GetUnlimited owner={owner} />}
+      {plan?.status && (
+        <LinkRow
+          icon="money"
+          label="Your plan"
+          detail="Unlimited"
+          onPress={() => router.push('/places/plan')}
+        />
+      )}
       {canAdd &&
         (adding ? (
           <AddPlace

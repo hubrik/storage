@@ -34,7 +34,7 @@ jobs:
     steps:
       # The local stack's ports sit in the range Linux uses for outgoing connections, so a download
       # could be holding one when the stack starts. Keep them free, before anything is downloaded.
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329,55396-55398
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329,55395-55398
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

@@ -36,6 +36,7 @@ Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes, and order ema
 Staging: Supabase project `storage-staging` (`klsgitfddgurpihydyke`, ca-central-1) in the "rik's projects" organization; see `docs/decisions.md`.
 Stripe: test mode only. Locally the edge functions call a stand-in for the Stripe API on port 55398 (run by the API integration tests); keys and the stand-in URL are in `supabase/config.jsonc`. Never put a live key anywhere.
 eBay: sandbox only. Locally `sync-listings` calls a stand-in for eBay's Sell APIs on port 55397 (run by the API integration tests); setup steps for the real sandbox are in `docs/decisions.md` (Phase 7). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
+Apple: the iPhone app sells the Unlimited plan (`expo-iap`, `plan-store.ios.ts`). Locally `apple-plan` and `apple-webhook` call a stand-in for Apple's server API on port 55395 (run by the API integration tests). Never commit a real In-App Purchase key.
 Sentry: off unless `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN` or the `SENTRY_DSN` edge secret is set. Edge functions start with `serve(name, handler)` from `_shared/sentry.ts`, not `Deno.serve`.
 Production: not set up yet; steps and backups are in `docs/production.md`.
 App store builds: `eas.json` in each Expo app (development, preview, testflight, production profiles). Once set up, a merge to `main` reaches the website and testers' iPhones by itself (`docs/phone-apps.md`), so apply its migrations to staging first. Staff guide: `docs/staff-guide.md`.
