@@ -34,12 +34,13 @@ import {
 import { radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { useShowPhotos } from '@/components/photo-viewer';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { SearchField } from '@/components/search-field';
 import { NothingFound, NothingStored, StuffLoading } from '@/components/stuff-empty';
 import { SortSheet, StuffFilterSheet } from '@/components/stuff-sheets';
@@ -244,230 +245,244 @@ function StuffOf() {
 
   const nothingYet = !loading && !error && things.length === 0;
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <View style={styles.head}>
-        {!!hello && !owner && <Text style={styles.small}>Hi {hello},</Text>}
-        <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'My stuff'}</ScreenTitle>
-        <WhoseThings />
-        {things.length > 0 && (
-          <View style={styles.searchRow}>
-            <View style={{ flex: 1 }}>
-              <SearchField
-                label={owner ? 'Search these things' : 'Search my stuff'}
-                value={query}
-                onChange={setQuery}
-              />
+    <SlidingScreen
+      header={
+        <>
+          {' '}
+          {!!hello && !owner && <Text style={styles.small}>Hi {hello},</Text>}
+          <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'My stuff'}</ScreenTitle>
+          <WhoseThings />
+          {things.length > 0 && (
+            <View style={styles.searchRow}>
+              <View style={{ flex: 1 }}>
+                <SearchField
+                  label={owner ? 'Search these things' : 'Search my stuff'}
+                  value={query}
+                  onChange={setQuery}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  filterCount > 0 ? `Filter my stuff, ${filterCount} on` : 'Filter my stuff'
+                }
+                onPress={() => setSheet('filters')}
+                style={[styles.filterButton, filterCount > 0 && styles.on]}
+              >
+                <LineIcon name="filters" color={filterCount > 0 ? colors.white : colors.ink} />
+                {filterCount > 0 && <Text style={styles.filterCount}>{filterCount}</Text>}
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                filterCount > 0 ? `Filter my stuff, ${filterCount} on` : 'Filter my stuff'
-              }
-              onPress={() => setSheet('filters')}
-              style={[styles.filterButton, filterCount > 0 && styles.on]}
-            >
-              <LineIcon name="filters" color={filterCount > 0 ? colors.white : colors.ink} />
-              {filterCount > 0 && <Text style={styles.filterCount}>{filterCount}</Text>}
-            </Pressable>
-          </View>
-        )}
-      </View>
-      <FlatList
-        // Starts at the top again when it looks different.
-        key={view}
-        data={rows}
-        keyExtractor={(r) => r.key}
-        renderItem={renderItem}
-        initialNumToRender={10}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ padding: 20, paddingTop: 4, gap: list ? 8 : 12 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={pulling}
-            onRefresh={() => void refresh()}
-            tintColor={colors.green}
-          />
-        }
-        ListHeaderComponent={
-          <View style={{ gap: 10, marginBottom: 2 }}>
-            <Invitations />
-            {line && (
-              <LinkRow
-                icon="list"
-                label={line.label}
-                detail={line.toDo ? undefined : line.detail}
-                mark={line.toDo ? line.detail : undefined}
-                onPress={() => router.push('/sorting')}
+          )}
+        </>
+      }
+    >
+      {({ top, bottom, scroll }) => (
+        <>
+          <Animated.FlatList
+            {...scroll}
+            // Starts at the top again when it looks different.
+            key={view}
+            data={rows}
+            keyExtractor={(r) => r.key}
+            renderItem={renderItem}
+            initialNumToRender={10}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={{
+              paddingTop: top + 4,
+              paddingHorizontal: 20,
+              paddingBottom: bottom + 20,
+              gap: list ? 8 : 12,
+            }}
+            refreshControl={
+              <RefreshControl
+                refreshing={pulling}
+                progressViewOffset={top}
+                onRefresh={() => void refresh()}
+                tintColor={colors.green}
               />
-            )}
-            {ownPlaces && (
-              <LinkRow
-                icon="home"
-                label={owner ? 'Their places' : 'My places'}
-                detail="Garage, basement or anywhere else"
-                onPress={() => router.push('/places')}
-              />
-            )}
-            {error && (
-              <Text style={styles.error} accessibilityRole="alert">
-                {error}
-              </Text>
-            )}
-            {things.length > 0 && (
-              <>
-                <Worth things={things} mine={!owner} />
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                  style={styles.bleed}
-                  contentContainerStyle={styles.bleedInside}
-                >
-                  {STUFF_GROUPS.map((g) => {
-                    const on = filters.group === g.key;
-                    const n = (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0;
-                    // Most of the time nothing is on its way.
-                    if (g.key === 'other' && n === 0 && !on) return null;
-                    return (
-                      <Pressable
-                        key={g.key}
-                        accessibilityRole="button"
-                        aria-pressed={on}
-                        onPress={() => {
-                          tapped();
-                          setFilters((f) => ({ ...f, group: g.key }));
-                        }}
-                        style={[styles.tab, on && styles.on]}
-                      >
-                        <Text style={[styles.tabText, on && { color: colors.white }]}>
-                          {g.label} · {n}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-                {applied.length > 0 && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    keyboardShouldPersistTaps="handled"
-                    style={styles.bleed}
-                    contentContainerStyle={styles.bleedInside}
-                  >
-                    {applied.map((c) => (
-                      <Pressable
-                        key={`${c.part} ${c.key}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Remove filter: ${c.label}`}
-                        onPress={() => {
-                          tapped();
-                          setFilters((f) => toggleStuff(f, c.part, c.key, categories));
-                        }}
-                        style={styles.applied}
-                      >
-                        <Text style={styles.appliedText}>{c.label}</Text>
-                        <LineIcon name="close" size={14} color={colors.greenDark} />
-                      </Pressable>
-                    ))}
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setFilters((f) => ({ ...ALL_STUFF, group: f.group }))}
-                      style={styles.clear}
-                    >
-                      <Text style={styles.clearText}>Clear all</Text>
-                    </Pressable>
-                  </ScrollView>
+            }
+            ListHeaderComponent={
+              <View style={{ gap: 10, marginBottom: 2 }}>
+                <Invitations />
+                {line && (
+                  <LinkRow
+                    icon="list"
+                    label={line.label}
+                    detail={line.toDo ? undefined : line.detail}
+                    mark={line.toDo ? line.detail : undefined}
+                    onPress={() => router.push('/sorting')}
+                  />
                 )}
-                <View style={styles.bar}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Sort: ${STUFF_SORTS.find((s) => s.key === sort)!.label}`}
-                    onPress={() => setSheet('sort')}
-                    style={styles.sort}
-                  >
-                    <Text style={styles.tabText}>
-                      {STUFF_SORTS.find((s) => s.key === sort)!.label}
-                    </Text>
-                    <LineIcon name="down" size={16} />
-                  </Pressable>
-                  <View role="group" aria-label="View" style={styles.views}>
-                    {VIEWS.map((v) => (
-                      <Pressable
-                        key={v.key}
-                        accessibilityRole="button"
-                        accessibilityLabel={v.label}
-                        aria-pressed={view === v.key}
-                        onPress={() => {
-                          tapped();
-                          change({ view: v.key });
-                        }}
-                        style={[styles.view, view === v.key && styles.viewOn]}
+                {ownPlaces && (
+                  <LinkRow
+                    icon="home"
+                    label={owner ? 'Their places' : 'My places'}
+                    detail="Garage, basement or anywhere else"
+                    onPress={() => router.push('/places')}
+                  />
+                )}
+                {error && (
+                  <Text style={styles.error} accessibilityRole="alert">
+                    {error}
+                  </Text>
+                )}
+                {things.length > 0 && (
+                  <>
+                    <Worth things={things} mine={!owner} />
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      keyboardShouldPersistTaps="handled"
+                      style={styles.bleed}
+                      contentContainerStyle={styles.bleedInside}
+                    >
+                      {STUFF_GROUPS.map((g) => {
+                        const on = filters.group === g.key;
+                        const n = (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0;
+                        // Most of the time nothing is on its way.
+                        if (g.key === 'other' && n === 0 && !on) return null;
+                        return (
+                          <Pressable
+                            key={g.key}
+                            accessibilityRole="button"
+                            aria-pressed={on}
+                            onPress={() => {
+                              tapped();
+                              setFilters((f) => ({ ...f, group: g.key }));
+                            }}
+                            style={[styles.tab, on && styles.on]}
+                          >
+                            <Text style={[styles.tabText, on && { color: colors.white }]}>
+                              {g.label} · {n}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                    {applied.length > 0 && (
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled"
+                        style={styles.bleed}
+                        contentContainerStyle={styles.bleedInside}
                       >
-                        <LineIcon
-                          name={v.key}
-                          color={view === v.key ? colors.green : colors.muted}
-                        />
+                        {applied.map((c) => (
+                          <Pressable
+                            key={`${c.part} ${c.key}`}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove filter: ${c.label}`}
+                            onPress={() => {
+                              tapped();
+                              setFilters((f) => toggleStuff(f, c.part, c.key, categories));
+                            }}
+                            style={styles.applied}
+                          >
+                            <Text style={styles.appliedText}>{c.label}</Text>
+                            <LineIcon name="close" size={14} color={colors.greenDark} />
+                          </Pressable>
+                        ))}
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setFilters((f) => ({ ...ALL_STUFF, group: f.group }))}
+                          style={styles.clear}
+                        >
+                          <Text style={styles.clearText}>Clear all</Text>
+                        </Pressable>
+                      </ScrollView>
+                    )}
+                    <View style={styles.bar}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Sort: ${STUFF_SORTS.find((s) => s.key === sort)!.label}`}
+                        onPress={() => setSheet('sort')}
+                        style={styles.sort}
+                      >
+                        <Text style={styles.tabText}>
+                          {STUFF_SORTS.find((s) => s.key === sort)!.label}
+                        </Text>
+                        <LineIcon name="down" size={16} />
                       </Pressable>
-                    ))}
-                  </View>
-                </View>
-                <Text role="status" style={styles.small}>
-                  {!narrowed
-                    ? stuffSummary(things)
-                    : visible.length > 0
-                      ? `${search.close ? 'No exact match. Close: ' : ''}${visible.length} of ${things.length} things`
-                      : ''}
-                </Text>
-              </>
-            )}
-          </View>
-        }
-        ListEmptyComponent={
-          loading ? (
-            <StuffLoading list={list} />
-          ) : nothingYet && owner ? (
-            <Text style={styles.small}>Nothing to show here yet.</Text>
-          ) : nothingYet ? (
-            <NothingStored onBook={() => router.navigate('/pickup')} />
-          ) : things.length > 0 ? (
-            <NothingFound
-              query={words}
-              filtered={filterCount > 0 || filters.group !== 'all'}
-              onClearSearch={() => setQuery('')}
-              onClearFilters={() => setFilters(ALL_STUFF)}
+                      <View role="group" aria-label="View" style={styles.views}>
+                        {VIEWS.map((v) => (
+                          <Pressable
+                            key={v.key}
+                            accessibilityRole="button"
+                            accessibilityLabel={v.label}
+                            aria-pressed={view === v.key}
+                            onPress={() => {
+                              tapped();
+                              change({ view: v.key });
+                            }}
+                            style={[styles.view, view === v.key && styles.viewOn]}
+                          >
+                            <LineIcon
+                              name={v.key}
+                              color={view === v.key ? colors.green : colors.muted}
+                            />
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                    <Text role="status" style={styles.small}>
+                      {!narrowed
+                        ? stuffSummary(things)
+                        : visible.length > 0
+                          ? `${search.close ? 'No exact match. Close: ' : ''}${visible.length} of ${things.length} things`
+                          : ''}
+                    </Text>
+                  </>
+                )}
+              </View>
+            }
+            ListEmptyComponent={
+              loading ? (
+                <StuffLoading list={list} />
+              ) : nothingYet && owner ? (
+                <Text style={styles.small}>Nothing to show here yet.</Text>
+              ) : nothingYet ? (
+                <NothingStored onBook={() => router.navigate('/pickup')} />
+              ) : things.length > 0 ? (
+                <NothingFound
+                  query={words}
+                  filtered={filterCount > 0 || filters.group !== 'all'}
+                  onClearSearch={() => setQuery('')}
+                  onClearFilters={() => setFilters(ALL_STUFF)}
+                />
+              ) : undefined
+            }
+          />
+          {sheet === 'filters' && (
+            <StuffFilterSheet
+              things={search.found}
+              filters={filters}
+              categories={categories}
+              onClose={() => setSheet(undefined)}
+              onApply={(next) => {
+                setSheet(undefined);
+                setFilters(next);
+              }}
             />
-          ) : undefined
-        }
-      />
-      {sheet === 'filters' && (
-        <StuffFilterSheet
-          things={search.found}
-          filters={filters}
-          categories={categories}
-          onClose={() => setSheet(undefined)}
-          onApply={(next) => {
-            setSheet(undefined);
-            setFilters(next);
-          }}
-        />
+          )}
+          {sheet === 'sort' && (
+            <SortSheet
+              value={sort}
+              onClose={() => setSheet(undefined)}
+              onChange={(next) => {
+                setSheet(undefined);
+                change({ sort: next });
+              }}
+            />
+          )}
+        </>
       )}
-      {sheet === 'sort' && (
-        <SortSheet
-          value={sort}
-          onClose={() => setSheet(undefined)}
-          onChange={(next) => {
-            setSheet(undefined);
-            change({ sort: next });
-          }}
-        />
-      )}
-    </SafeAreaView>
+    </SlidingScreen>
   );
 }
 
 const useStyles = themedStyles((colors) => ({
-  head: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
   small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   category: {
     marginTop: 14,

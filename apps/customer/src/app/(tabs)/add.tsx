@@ -5,11 +5,12 @@ import { dayName, firstName } from '@storage/core';
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { WhoseThings } from '@/components/whose-things';
 
 import { type } from '@/lib/fonts';
@@ -126,20 +127,32 @@ export default function AddTab() {
   }
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View>
+    <SlidingScreen
+      header={
+        <>
           <ScreenTitle>Add stuff</ScreenTitle>
           <WhoseThings />
-        </View>
-        {content()}
-      </ScrollView>
-    </SafeAreaView>
+        </>
+      }
+    >
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          contentContainerStyle={{
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 40,
+            gap: 12,
+          }}
+        >
+          {content()}
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
   );
 }
 
 const useStyles = themedStyles((colors) => ({
-  content: { padding: 20, paddingTop: 12, paddingBottom: 40, gap: 12 },
   question: {
     marginTop: 8,
     fontFamily: type.semibold,

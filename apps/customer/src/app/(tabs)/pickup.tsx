@@ -40,10 +40,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Confirm } from '@/components/confirm';
 import { PickupChoices } from '@/components/pickup-choices';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
@@ -69,7 +71,7 @@ export default function PickupTab() {
   if (name && !everything) {
     return (
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-        <View style={{ padding: 20 }}>
+        <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
           <ScreenTitle>Pickups</ScreenTitle>
           <WhoseThings />
           <Text style={styles.lede}>
@@ -104,7 +106,8 @@ function BookPickup() {
   // Taken off the list by the customer: not offered again, unless they want one more after all.
   const takenOff = useRef(new Map<string, PickupThing>());
   const addressOffered = useRef(false);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** How far to scroll for each to be right under the title. */
   const tops = useRef({ site: 0, day: 0, address: 0 });
   const asked = useRef<string>(undefined);
   const [notice, setNotice] = useState<string>();
@@ -202,7 +205,7 @@ function BookPickup() {
 
   function show(where: 'site' | 'day' | 'address', text: string) {
     setProblem({ where, text });
-    scroll.current?.scrollTo({ y: Math.max(0, tops.current[where] - 12), animated: true });
+    list.current?.scrollTo({ y: Math.max(0, tops.current[where] - 12), animated: true });
   }
 
   async function book() {
@@ -226,7 +229,7 @@ function BookPickup() {
       takenOff.current.clear();
       setNotice(`Booked for ${dayName(date)}. Add photos below if you like.`);
       await load();
-      scroll.current?.scrollTo({ y: 0, animated: true });
+      list.current?.scrollTo({ y: 0, animated: true });
     } catch (e) {
       const hint = e instanceof ActionError ? e.hint : undefined;
       if (hint === 'no_card' && !owner) setCardFirst(true);
@@ -278,7 +281,7 @@ function BookPickup() {
       setAddress((now) => now || pickup.address);
       setNotice('Pickup cancelled. Your list is kept below for next time.');
       await load();
-      scroll.current?.scrollTo({ y: 0, animated: true });
+      list.current?.scrollTo({ y: 0, animated: true });
     } catch (e) {
       setProblem({
         where: 'cancel',
@@ -319,300 +322,313 @@ function BookPickup() {
   }
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView
-        ref={scroll}
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
-      >
-        <ScreenTitle>
-          {open || !canManage
-            ? `${owner ? `${firstName(owner)}’s` : 'Your'} pickup`
-            : 'Book a pickup'}
-        </ScreenTitle>
-        <WhoseThings />
-        {notice && (
-          <Text accessibilityRole="alert" style={styles.notice}>
-            {notice}
-          </Text>
-        )}
-        {problem?.where === 'load' && (
-          <>
-            {problemAt('load')}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => void load()}
-              style={[styles.secondary, { marginTop: 10 }]}
-            >
-              <Text style={styles.secondaryText}>Try again</Text>
-            </Pressable>
-          </>
-        )}
+    <SlidingScreen
+      header={
+        <>
+          {' '}
+          <ScreenTitle>
+            {open || !canManage
+              ? `${owner ? `${firstName(owner)}’s` : 'Your'} pickup`
+              : 'Book a pickup'}
+          </ScreenTitle>
+          <WhoseThings />
+        </>
+      }
+    >
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          ref={list}
+          contentContainerStyle={{
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 40,
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+        >
+          {notice && (
+            <Text accessibilityRole="alert" style={styles.notice}>
+              {notice}
+            </Text>
+          )}
+          {problem?.where === 'load' && (
+            <>
+              {problemAt('load')}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void load()}
+                style={[styles.secondary, { marginTop: 10 }]}
+              >
+                <Text style={styles.secondaryText}>Try again</Text>
+              </Pressable>
+            </>
+          )}
 
-        {open ? (
-          <>
-            <Text style={styles.lede}>
-              {dayName(open.pickup_date)} · {open.address}
-            </Text>
-            <Text style={styles.small}>
-              A driver labels and photographs each thing at the door.{' '}
-              {owner ? `${owner} confirms` : 'You confirm'} the count.
-            </Text>
-            <Text style={styles.section}>{owner ? 'Their things' : 'Your things'}</Text>
-            {open.pickup_items.map(({ item }) => {
-              const photo = item.photos[0] ? photos[item.photos[0].storage_path] : undefined;
-              return (
-                <View key={item.id} style={styles.thing}>
-                  {photo ? (
-                    <Image
-                      source={{ uri: photo }}
-                      style={styles.thumb}
-                      accessibilityLabel={`Photo of ${item.title ?? 'thing'}`}
-                    />
-                  ) : (
-                    <View style={[styles.thumb, { backgroundColor: colors.storedTint }]} />
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.thingName}>{item.title}</Text>
-                    {item.size_category && (
-                      <Text style={styles.small}>{SIZE_LABELS[item.size_category]}</Text>
+          {open ? (
+            <>
+              <Text style={styles.lede}>
+                {dayName(open.pickup_date)} · {open.address}
+              </Text>
+              <Text style={styles.small}>
+                A driver labels and photographs each thing at the door.{' '}
+                {owner ? `${owner} confirms` : 'You confirm'} the count.
+              </Text>
+              <Text style={styles.section}>{owner ? 'Their things' : 'Your things'}</Text>
+              {open.pickup_items.map(({ item }) => {
+                const photo = item.photos[0] ? photos[item.photos[0].storage_path] : undefined;
+                return (
+                  <View key={item.id} style={styles.thing}>
+                    {photo ? (
+                      <Image
+                        source={{ uri: photo }}
+                        style={styles.thumb}
+                        accessibilityLabel={`Photo of ${item.title ?? 'thing'}`}
+                      />
+                    ) : (
+                      <View style={[styles.thumb, { backgroundColor: colors.storedTint }]} />
                     )}
-                    {typeof problem?.where === 'object' && problem.where.photoOf === item.id && (
-                      <Text accessibilityRole="alert" style={[styles.error, { marginTop: 4 }]}>
-                        {problem.text}
-                      </Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.thingName}>{item.title}</Text>
+                      {item.size_category && (
+                        <Text style={styles.small}>{SIZE_LABELS[item.size_category]}</Text>
+                      )}
+                      {typeof problem?.where === 'object' && problem.where.photoOf === item.id && (
+                        <Text accessibilityRole="alert" style={[styles.error, { marginTop: 4 }]}>
+                          {problem.text}
+                        </Text>
+                      )}
+                    </View>
+                    {!photo && canManage && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Add photo of ${item.title ?? 'this thing'}`}
+                        onPress={() => void addPhoto(item.id)}
+                        style={styles.smallButton}
+                      >
+                        <Text style={styles.smallButtonText}>Add photo</Text>
+                      </Pressable>
                     )}
                   </View>
-                  {!photo && canManage && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Add photo of ${item.title ?? 'this thing'}`}
-                      onPress={() => void addPhoto(item.id)}
-                      style={styles.smallButton}
-                    >
-                      <Text style={styles.smallButtonText}>Add photo</Text>
-                    </Pressable>
-                  )}
-                </View>
-              );
-            })}
-            {problemAt('cancel')}
-            {asking ? (
-              <Confirm
-                question={`Cancel your pickup on ${dayName(open.pickup_date)}?`}
-                detail="We keep your list, so you can book another day."
-                yes="Yes, cancel it"
-                no="Keep it"
-                busy={busy}
-                onYes={() => void cancel(open)}
-                onNo={() => setAsking(false)}
-              />
-            ) : (
-              canManage && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setAsking(true)}
-                  style={[styles.secondary, { marginTop: 20 }]}
-                >
-                  <Text style={styles.secondaryText}>Cancel this pickup</Text>
-                </Pressable>
-              )
-            )}
-          </>
-        ) : !canManage ? (
-          <Text style={styles.lede}>No pickup is booked. {owner} can book one.</Text>
-        ) : (
-          <>
-            <Text style={styles.lede}>
-              We come to {owner ? 'the' : 'your'} door on pickup day, label everything and take it
-              to our storage.
-            </Text>
-            {owner && (
-              <Text style={[styles.small, { marginTop: 6 }]}>
-                {owner} pays for what you send. The things are theirs.
-              </Text>
-            )}
-
-            {sites.length > 1 && (
-              <>
-                <Text
-                  style={styles.section}
-                  onLayout={(e) => {
-                    tops.current.site = e.nativeEvent.layout.y;
-                  }}
-                >
-                  Where are you?
-                </Text>
-                <View style={styles.wrap} accessibilityRole="radiogroup">
-                  {sites.map((s) => (
-                    <Pressable
-                      key={s.id}
-                      accessibilityRole="radio"
-                      aria-checked={siteId === s.id}
-                      onPress={() => void chooseSite(s.id)}
-                      style={[styles.chip, siteId === s.id && styles.chipOn]}
-                    >
-                      <Text style={[styles.chipText, siteId === s.id && { color: colors.white }]}>
-                        {siteLabel(s, sites)}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </>
-            )}
-            {problemAt('site')}
-
-            <Text
-              style={styles.section}
-              onLayout={(e) => {
-                tops.current.day = e.nativeEvent.layout.y;
-              }}
-            >
-              Day
-            </Text>
-            {dates.length === 0 && (
-              <Text style={styles.small}>
-                {sites.length === 0
-                  ? 'We are not booking pickups right now.'
-                  : siteId
-                    ? 'Loading the pickup days…'
-                    : 'Pick a place first.'}
-              </Text>
-            )}
-            <View style={styles.wrap}>
-              {dates.map((d) => (
-                <Pressable
-                  key={d}
-                  accessibilityRole="radio"
-                  aria-checked={date === d}
-                  onPress={() => {
-                    setDate(d);
-                    setProblem((was) => (was?.where === 'day' ? undefined : was));
-                  }}
-                  style={[styles.chip, date === d && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, date === d && { color: colors.white }]}>
-                    {dayName(d)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-
-            {problemAt('day')}
-
-            <Text
-              style={styles.section}
-              onLayout={(e) => {
-                tops.current.address = e.nativeEvent.layout.y;
-              }}
-            >
-              Address
-            </Text>
-            <TextInput
-              accessibilityLabel="Street address"
-              value={address}
-              onChangeText={(text) => {
-                setAddress(text);
-                setProblem((was) => (was?.where === 'address' ? undefined : was));
-              }}
-              placeholder="Street address and city"
-              placeholderTextColor={colors.muted}
-              style={styles.input}
-              autoComplete="street-address"
-            />
-            {problemAt('address')}
-
-            <Text style={styles.section}>What are we picking up?</Text>
-            <Text style={[styles.small, { marginBottom: 10 }]}>
-              Tap what you have. A rough count is fine: the driver counts everything with you at
-              your door.
-            </Text>
-            {things.some((t) => kept.includes(t.id)) && (
-              <Text style={[styles.small, { marginBottom: 10 }]}>
-                Kept from last time. Take off anything we should leave this time.
-              </Text>
-            )}
-            {named.map((t) => (
-              <View key={t.id} style={styles.thing}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.thingName}>{t.title}</Text>
-                  {t.size && <Text style={styles.small}>{SIZE_LABELS[t.size]}</Text>}
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove ${t.title}`}
-                  onPress={() => takeOff(t)}
-                  style={styles.smallButton}
-                >
-                  <Text style={styles.smallButtonText}>Remove</Text>
-                </Pressable>
-              </View>
-            ))}
-            <PickupChoices
-              things={things}
-              full={things.length >= MAX_PICKUP_THINGS}
-              onMore={more}
-              onFewer={(choice) => takeOff(lastOf(things, choice))}
-            />
-
-            <Text style={styles.section}>Anything the driver should know?</Text>
-            <TextInput
-              accessibilityLabel="Notes for the driver"
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Optional, e.g. stairs, or a heavy dresser"
-              placeholderTextColor={colors.muted}
-              style={styles.input}
-            />
-
-            {cardFirst && (
-              <>
-                <Text style={styles.section}>Card for your bill</Text>
-                <Text style={styles.small}>
-                  Save a card before your first pickup. Nothing is charged now. On the first of each
-                  month we charge what your sales do not cover.
-                </Text>
-                {problemAt('card')}
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={() => void addCard()}
-                  style={[styles.secondary, { marginTop: 10 }]}
-                >
-                  <Text style={styles.secondaryText}>Add a card</Text>
-                </Pressable>
-              </>
-            )}
-
-            {problemAt('book')}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || cardFirst || things.length === 0 }}
-              disabled={busy || cardFirst || things.length === 0}
-              onPress={() => void book()}
-              style={[
-                styles.primary,
-                (busy || cardFirst || things.length === 0) && { opacity: 0.6 },
-              ]}
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.white} />
+                );
+              })}
+              {problemAt('cancel')}
+              {asking ? (
+                <Confirm
+                  question={`Cancel your pickup on ${dayName(open.pickup_date)}?`}
+                  detail="We keep your list, so you can book another day."
+                  yes="Yes, cancel it"
+                  no="Keep it"
+                  busy={busy}
+                  onYes={() => void cancel(open)}
+                  onNo={() => setAsking(false)}
+                />
               ) : (
-                <Text style={styles.primaryText}>
-                  {things.length === 0
-                    ? 'Tap what you have first'
-                    : cardFirst
-                      ? 'Add a card first'
-                      : `Book pickup of ${things.length} ${things.length === 1 ? 'thing' : 'things'}`}
+                canManage && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setAsking(true)}
+                    style={[styles.secondary, { marginTop: 20 }]}
+                  >
+                    <Text style={styles.secondaryText}>Cancel this pickup</Text>
+                  </Pressable>
+                )
+              )}
+            </>
+          ) : !canManage ? (
+            <Text style={styles.lede}>No pickup is booked. {owner} can book one.</Text>
+          ) : (
+            <>
+              <Text style={styles.lede}>
+                We come to {owner ? 'the' : 'your'} door on pickup day, label everything and take it
+                to our storage.
+              </Text>
+              {owner && (
+                <Text style={[styles.small, { marginTop: 6 }]}>
+                  {owner} pays for what you send. The things are theirs.
                 </Text>
               )}
-            </Pressable>
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+
+              {sites.length > 1 && (
+                <>
+                  <Text
+                    style={styles.section}
+                    onLayout={(e) => {
+                      tops.current.site = e.nativeEvent.layout.y - top;
+                    }}
+                  >
+                    Where are you?
+                  </Text>
+                  <View style={styles.wrap} accessibilityRole="radiogroup">
+                    {sites.map((s) => (
+                      <Pressable
+                        key={s.id}
+                        accessibilityRole="radio"
+                        aria-checked={siteId === s.id}
+                        onPress={() => void chooseSite(s.id)}
+                        style={[styles.chip, siteId === s.id && styles.chipOn]}
+                      >
+                        <Text style={[styles.chipText, siteId === s.id && { color: colors.white }]}>
+                          {siteLabel(s, sites)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              )}
+              {problemAt('site')}
+
+              <Text
+                style={styles.section}
+                onLayout={(e) => {
+                  tops.current.day = e.nativeEvent.layout.y - top;
+                }}
+              >
+                Day
+              </Text>
+              {dates.length === 0 && (
+                <Text style={styles.small}>
+                  {sites.length === 0
+                    ? 'We are not booking pickups right now.'
+                    : siteId
+                      ? 'Loading the pickup days…'
+                      : 'Pick a place first.'}
+                </Text>
+              )}
+              <View style={styles.wrap}>
+                {dates.map((d) => (
+                  <Pressable
+                    key={d}
+                    accessibilityRole="radio"
+                    aria-checked={date === d}
+                    onPress={() => {
+                      setDate(d);
+                      setProblem((was) => (was?.where === 'day' ? undefined : was));
+                    }}
+                    style={[styles.chip, date === d && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, date === d && { color: colors.white }]}>
+                      {dayName(d)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {problemAt('day')}
+
+              <Text
+                style={styles.section}
+                onLayout={(e) => {
+                  tops.current.address = e.nativeEvent.layout.y - top;
+                }}
+              >
+                Address
+              </Text>
+              <TextInput
+                accessibilityLabel="Street address"
+                value={address}
+                onChangeText={(text) => {
+                  setAddress(text);
+                  setProblem((was) => (was?.where === 'address' ? undefined : was));
+                }}
+                placeholder="Street address and city"
+                placeholderTextColor={colors.muted}
+                style={styles.input}
+                autoComplete="street-address"
+              />
+              {problemAt('address')}
+
+              <Text style={styles.section}>What are we picking up?</Text>
+              <Text style={[styles.small, { marginBottom: 10 }]}>
+                Tap what you have. A rough count is fine: the driver counts everything with you at
+                your door.
+              </Text>
+              {things.some((t) => kept.includes(t.id)) && (
+                <Text style={[styles.small, { marginBottom: 10 }]}>
+                  Kept from last time. Take off anything we should leave this time.
+                </Text>
+              )}
+              {named.map((t) => (
+                <View key={t.id} style={styles.thing}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.thingName}>{t.title}</Text>
+                    {t.size && <Text style={styles.small}>{SIZE_LABELS[t.size]}</Text>}
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${t.title}`}
+                    onPress={() => takeOff(t)}
+                    style={styles.smallButton}
+                  >
+                    <Text style={styles.smallButtonText}>Remove</Text>
+                  </Pressable>
+                </View>
+              ))}
+              <PickupChoices
+                things={things}
+                full={things.length >= MAX_PICKUP_THINGS}
+                onMore={more}
+                onFewer={(choice) => takeOff(lastOf(things, choice))}
+              />
+
+              <Text style={styles.section}>Anything the driver should know?</Text>
+              <TextInput
+                accessibilityLabel="Notes for the driver"
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="Optional, e.g. stairs, or a heavy dresser"
+                placeholderTextColor={colors.muted}
+                style={styles.input}
+              />
+
+              {cardFirst && (
+                <>
+                  <Text style={styles.section}>Card for your bill</Text>
+                  <Text style={styles.small}>
+                    Save a card before your first pickup. Nothing is charged now. On the first of
+                    each month we charge what your sales do not cover.
+                  </Text>
+                  {problemAt('card')}
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => void addCard()}
+                    style={[styles.secondary, { marginTop: 10 }]}
+                  >
+                    <Text style={styles.secondaryText}>Add a card</Text>
+                  </Pressable>
+                </>
+              )}
+
+              {problemAt('book')}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: busy || cardFirst || things.length === 0 }}
+                disabled={busy || cardFirst || things.length === 0}
+                onPress={() => void book()}
+                style={[
+                  styles.primary,
+                  (busy || cardFirst || things.length === 0) && { opacity: 0.6 },
+                ]}
+              >
+                {busy ? (
+                  <ActivityIndicator color={colors.white} />
+                ) : (
+                  <Text style={styles.primaryText}>
+                    {things.length === 0
+                      ? 'Tap what you have first'
+                      : cardFirst
+                        ? 'Add a card first'
+                        : `Book pickup of ${things.length} ${things.length === 1 ? 'thing' : 'things'}`}
+                  </Text>
+                )}
+              </Pressable>
+            </>
+          )}
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
   );
 }
 

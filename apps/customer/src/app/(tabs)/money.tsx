@@ -22,11 +22,12 @@ import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { RefreshControl, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { BillCard } from '@/components/bill-card';
-import { Body, Button, ErrorText, Outcome, Screen } from '@/components/primitives';
+import { Body, Button, ErrorText, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
@@ -144,18 +145,25 @@ export default function Money() {
     !!payouts && !payouts.open_request && payouts.payable >= payouts.minimum && payouts.payable > 0;
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void refresh()}
-            tintColor={colors.green}
-          />
-        }
-      >
-        <Screen>
-          <ScreenTitle>Money</ScreenTitle>
+    <SlidingScreen header={<ScreenTitle>Money</ScreenTitle>}>
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          contentContainerStyle={{
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 20,
+            gap: 16,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading}
+              progressViewOffset={top}
+              onRefresh={() => void refresh()}
+              tintColor={colors.green}
+            />
+          }
+        >
           {bill && <BillCard bill={bill} />}
           {loadError && <ErrorText>{loadError}</ErrorText>}
 
@@ -236,9 +244,9 @@ export default function Money() {
               </View>
             ))}
           </View>
-        </Screen>
-      </ScrollView>
-    </SafeAreaView>
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
   );
 }
 
