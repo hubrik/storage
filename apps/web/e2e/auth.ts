@@ -8,18 +8,12 @@ export async function signIn(page: Page, email: string, next = '/admin') {
   await clearInbox(email);
   await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
   await page.getByLabel('Email').fill(email);
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await page.getByRole('button', { name: 'Send me a code' }).click();
-    const sent = await page
-      .getByLabel('6-digit code')
-      .waitFor({ timeout: 4000 })
-      .then(
-        () => true,
-        () => false,
-      );
-    if (sent) break;
-    await page.waitForTimeout(2000);
-  }
-  await expect(page.getByLabel('6-digit code')).toBeVisible();
-  await page.getByLabel('6-digit code').fill(await latestCode(email));
+  const code = page.getByLabel('6-digit code');
+  await expect(async () => {
+    // A slow first answer may have arrived since the last try, and then the button is gone.
+    if (await code.isVisible()) return;
+    await page.getByRole('button', { name: 'Send me a code' }).click({ timeout: 1000 });
+    await code.waitFor({ timeout: 4000 });
+  }).toPass({ intervals: [2000], timeout: 25_000 });
+  await code.fill(await latestCode(email));
 }
