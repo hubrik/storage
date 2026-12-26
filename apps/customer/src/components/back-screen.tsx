@@ -13,6 +13,7 @@ export const goBack = () => (router.canGoBack() ? router.back() : router.replace
 
 export function BackScreen({
   title,
+  where,
   detail,
   loading,
   problem,
@@ -20,6 +21,8 @@ export function BackScreen({
   children,
 }: {
   title: string;
+  /** What it is in, before the detail. A tap shows it on the map. */
+  where?: { text: string; onPress: () => void };
   detail?: string;
   /** Nothing to show yet. */
   loading?: boolean;
@@ -54,7 +57,22 @@ export function BackScreen({
           <Text accessibilityRole="header" style={styles.title}>
             {title}
           </Text>
-          {!!detail && <Text style={styles.detail}>{detail}</Text>}
+          {where ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Shows it on the map"
+              onPress={where.onPress}
+              style={({ pressed }) => [styles.where, pressed && { opacity: 0.6 }]}
+            >
+              <LineIcon name="map" size={20} color={colors.green} />
+              <Text style={[styles.detail, { flexShrink: 1 }]}>
+                <Text style={styles.whereText}>{where.text}</Text>
+                {!!detail && ` · ${detail}`}
+              </Text>
+            </Pressable>
+          ) : (
+            !!detail && <Text style={styles.detail}>{detail}</Text>
+          )}
         </View>
         {problem ? (
           <>
@@ -95,5 +113,13 @@ const useStyles = themedStyles((colors) => ({
   backText: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   title: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
   detail: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.muted },
+  where: {
+    alignSelf: 'flex-start',
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  whereText: { color: colors.green, textDecorationLine: 'underline' },
   section: { marginTop: 10, fontFamily: type.semibold, fontSize: 18, color: colors.ink },
 }));
