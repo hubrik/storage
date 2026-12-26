@@ -96,7 +96,7 @@ test.describe('on a device that is dark', () => {
     test.setTimeout(90_000);
     await signIn(page, 'maya@storage.test', '/stuff');
     await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible();
-    for (const path of ['/stuff', '/pickups', '/money', '/places', '/account']) {
+    for (const path of ['/stuff', '/pickups', '/money', '/places', '/account', '/account/team']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expectReadable(page);

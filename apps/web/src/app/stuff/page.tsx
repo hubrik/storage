@@ -66,7 +66,10 @@ export default async function StuffPage({
       <WhoseThings href="/stuff" whose={whose} />
       {invitations.map((i) => (
         <p key={i.id} className="mt-4 rounded-xl bg-green-tint p-4">
-          {i.owner_name} invited you to their team. Open the STOR.IST app to answer.
+          {i.owner_name} invited you to their team.{' '}
+          <Link href="/account/team" className="font-semibold underline">
+            Say yes or no
+          </Link>
         </p>
       ))}
       {line && (
