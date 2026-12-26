@@ -93,6 +93,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await sam.getByRole('tab', { name: /Pickup/ }).click();
   await sam.getByRole('button', { name: /^Pick up/ }).click();
   await expect(sam.getByText(/shared only some places with you/)).toBeVisible();
+  await sam.getByRole('button', { name: 'Back' }).click();
 
   // Maya sees what Sam did, and changes it to looking at everything.
   await page.reload();
@@ -127,8 +128,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await page.getByRole('button', { name: 'Take off the team' }).click();
   await page.getByRole('button', { name: 'Yes, take them off' }).click();
   await expect(page.getByText('Sam Helper is off your team.')).toBeVisible();
-  await sam.reload();
-  await sam.getByRole('tab', { name: /Stuff/ }).click();
+  await sam.goto('/');
   await expect(sam.getByText('Your shelves are ready')).toBeVisible();
   await expect(sam.getByRole('group', { name: 'Whose things' })).toHaveCount(0);
   await context.close();
