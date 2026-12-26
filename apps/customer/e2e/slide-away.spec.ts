@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { axe, openApp } from './helpers';
+import { axe, openApp, openFromMenu, signInWithCode } from './helpers';
 
 const SCREEN = { width: 390, height: 844 };
 const tabs = (page: Page) => page.getByRole('tablist');
@@ -62,4 +62,57 @@ test('they come back when there is nothing left to scroll, and on another tab', 
   await page.evaluate(() => window.dispatchEvent(new PopStateEvent('popstate')));
   await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();
   await expect.poll(() => top(tabs(page))).toBeCloseTo(before, 0);
+});
+
+test('they slide on the way down when a list was reloaded under them', async ({ page }) => {
+  await openStuff(page);
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await page.mouse.move(SCREEN.width / 2, SCREEN.height / 2);
+  await scroll(page, 500);
+  await expect.poll(() => top(tabs(page))).toBeGreaterThanOrEqual(SCREEN.height);
+});
+
+test('a screen with a Back button does the same with its title', async ({ page }) => {
+  await openStuff(page);
+  await openFromMenu(page, 'My places');
+  // Low, so that there is something to scroll.
+  await page.setViewportSize({ width: SCREEN.width, height: 320 });
+  const title = page.getByRole('heading', { name: 'My places' });
+  await expect(title).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Print labels' })).toBeVisible();
+  const before = await top(title);
+  await page.mouse.move(SCREEN.width / 2, 250);
+  await scroll(page, 400);
+  await expect.poll(() => bottom(title)).toBeLessThanOrEqual(0);
+  await scroll(page, -120);
+  await expect.poll(() => top(title)).toBeCloseTo(before, 0);
+  expect(await axe(page)).toEqual([]);
+});
+
+test('the close button of a thing comes back on the way up', async ({ page }) => {
+  await openStuff(page);
+  await page.getByRole('button', { name: /kayak/i }).first().click();
+  const close = page.getByRole('button', { name: 'Close', exact: true });
+  await expect(close).toBeVisible();
+  const before = await top(close);
+  await page.mouse.move(SCREEN.width / 2, 600);
+  await scroll(page, 600);
+  await expect.poll(() => bottom(close)).toBeLessThanOrEqual(0);
+  await scroll(page, -200);
+  await expect.poll(() => top(close)).toBeCloseTo(before, 0);
+  await close.click();
+  await expect(page.getByLabel('Search my stuff')).toBeVisible();
+});
+
+test.describe('right after signing in', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test('the bars slide on the first tab', async ({ page }) => {
+    await signInWithCode(page, 'jordan@storage.test');
+    await expect(page.getByLabel('Search my stuff')).toBeVisible();
+    await expect(page.getByLabel('STOR.IST. The art of keeping things.')).toHaveCount(0);
+    await page.setViewportSize({ width: SCREEN.width, height: 420 });
+    await page.mouse.move(SCREEN.width / 2, 250);
+    await scroll(page, 400);
+    await expect.poll(() => top(tabs(page))).toBeGreaterThanOrEqual(420);
+  });
 });

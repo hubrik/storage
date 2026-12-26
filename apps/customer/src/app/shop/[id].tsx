@@ -10,13 +10,13 @@ import { conditionInfo, conditionText, formatCents, sizeText } from '@storage/co
 import { radii, touch } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Image } from 'expo-image';
 import { BoxIcon } from '@/components/item-icon';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { Body, Button, ErrorText } from '@/components/primitives';
+import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { shopPhotos } from '@/lib/shop-photos';
@@ -73,28 +73,33 @@ export default function ShopItem() {
   }
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.white }}>
-      <View style={styles.top}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={() => router.back()}
-          style={styles.close}
-        >
-          <Svg
-            width={18}
-            height={18}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke={colors.ink}
-            strokeWidth={2}
-            strokeLinecap="round"
-          >
-            <Path d="M6 6l12 12 M18 6L6 18" />
-          </Svg>
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 0, gap: 14 }}>
+    <>
+      <SlidingPage
+        color={colors.white}
+        contentStyle={{ gap: 14 }}
+        header={
+          <View style={styles.top}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={() => router.back()}
+              style={styles.close}
+            >
+              <Svg
+                width={18}
+                height={18}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke={colors.ink}
+                strokeWidth={2}
+                strokeLinecap="round"
+              >
+                <Path d="M6 6l12 12 M18 6L6 18" />
+              </Svg>
+            </Pressable>
+          </View>
+        }
+      >
         {item === undefined && !error && <ActivityIndicator color={colors.green} />}
         {item === null && <Body>Sorry, that just sold.</Body>}
         {item && (
@@ -176,7 +181,7 @@ export default function ShopItem() {
               ` Return it within ${returnDays} ${returnDays === 1 ? 'day' : 'days'} of collecting it for a full refund.`}
           </Body>
         )}
-      </ScrollView>
+      </SlidingPage>
       {item && looking !== undefined && (
         <PhotoViewer
           title={item.title}
@@ -185,12 +190,12 @@ export default function ShopItem() {
           onClose={() => setLooking(undefined)}
         />
       )}
-    </SafeAreaView>
+    </>
   );
 }
 
 const useStyles = themedStyles((colors) => ({
-  top: { flexDirection: 'row', justifyContent: 'flex-end', padding: 20, paddingBottom: 12 },
+  top: { flexDirection: 'row', justifyContent: 'flex-end' },
   close: {
     width: touch.min,
     height: touch.min,

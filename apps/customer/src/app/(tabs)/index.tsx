@@ -264,7 +264,6 @@ function StuffOf() {
     <SlidingScreen
       header={
         <>
-          {' '}
           {!!hello && !owner && <Text style={styles.small}>Hi {hello},</Text>}
           <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'My stuff'}</ScreenTitle>
           <WhoseThings />

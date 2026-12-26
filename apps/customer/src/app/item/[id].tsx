@@ -59,6 +59,7 @@ import { OwnThing } from '@/components/own-thing';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { PriceField } from '@/components/price-field';
 import { ThingPhoto } from '@/components/thing-photo';
+import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { useItemDetails } from '@/lib/item-details';
 import { pickAndUpload } from '@/lib/photos';
@@ -381,66 +382,68 @@ export default function ItemScreen() {
     confirmLabel = item.status === 'for_sale' ? 'Take it off sale' : 'Keep it stored';
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.white }}>
-      <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
+    <>
+      <SlidingPage
+        color={colors.white}
         keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
-      >
-        <View style={styles.header}>
-          <View style={styles.heading}>
-            <Text accessibilityRole="header" style={styles.h2}>
-              {name}
-            </Text>
-            {owner && <Text style={styles.small}>{owner}’s</Text>}
-            {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
-            <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
-            {theirs && item.estimated_value != null && (
-              <Text style={styles.small}>
-                {item.estimated_value === 0
-                  ? 'We estimate it would not sell for much'
-                  : `Estimated value ${formatCents(item.estimated_value)}`}
-              </Text>
+        header={
+          <>
+            <View style={styles.header}>
+              <View style={styles.heading}>
+                <Text accessibilityRole="header" style={styles.h2}>
+                  {name}
+                </Text>
+                {owner && <Text style={styles.small}>{owner}’s</Text>}
+                {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
+                <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
+                {theirs && item.estimated_value != null && (
+                  <Text style={styles.small}>
+                    {item.estimated_value === 0
+                      ? 'We estimate it would not sell for much'
+                      : `Estimated value ${formatCents(item.estimated_value)}`}
+                  </Text>
+                )}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                onPress={() => void close()}
+                style={styles.close}
+              >
+                <Svg
+                  width={18}
+                  height={18}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={colors.ink}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                >
+                  <Path d="M6 6l12 12 M18 6L6 18" />
+                </Svg>
+              </Pressable>
+            </View>
+
+            {/* With the close button, so that it is seen from any place on the screen. */}
+            {unsaved && (
+              <Confirm
+                question="Your changes are not saved."
+                detail={details.error}
+                yes="Try again"
+                no="Close without saving"
+                onYes={() => {
+                  setUnsaved(false);
+                  void close();
+                }}
+                onNo={() => {
+                  details.discard();
+                  router.back();
+                }}
+              />
             )}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-            onPress={() => void close()}
-            style={styles.close}
-          >
-            <Svg
-              width={18}
-              height={18}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke={colors.ink}
-              strokeWidth={2}
-              strokeLinecap="round"
-            >
-              <Path d="M6 6l12 12 M18 6L6 18" />
-            </Svg>
-          </Pressable>
-        </View>
-
-        {unsaved && (
-          <Confirm
-            question="Your changes are not saved."
-            detail={details.error}
-            yes="Try again"
-            no="Close without saving"
-            onYes={() => {
-              setUnsaved(false);
-              void close();
-            }}
-            onNo={() => {
-              details.discard();
-              router.back();
-            }}
-          />
-        )}
-
+          </>
+        }
+      >
         {item.status === 'for_sale' && !item.listed_at && (
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
@@ -1016,7 +1019,7 @@ export default function ItemScreen() {
             )}
           </>
         )}
-      </ScrollView>
+      </SlidingPage>
       {looking !== undefined && (
         <PhotoViewer
           title={name}
@@ -1043,7 +1046,7 @@ export default function ItemScreen() {
           onClose={() => setLooking(undefined)}
         />
       )}
-    </SafeAreaView>
+    </>
   );
 }
 

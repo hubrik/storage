@@ -696,11 +696,12 @@ Rik, Dec 25 2026: people organize at home first, then move things out to us as n
 
 Rik, Dec 26 2026: scrolling down slides the top of the screen up and the tab bar down, and scrolling up brings both back. The cube beside the title is bigger (36, was 22).
 
-- **They follow the finger** and finish on their own when it lets go. `slide-away.tsx` does it for all six tabs; a new tab uses `SlidingScreen`.
+- **They follow the finger** and finish on their own when it lets go. `slide-away.tsx` does it: a tab uses `SlidingScreen`, any other screen that scrolls uses `SlidingPage` (or `BackScreen`, which has it).
 - **What slides is the title row and what was fixed with it:** on My stuff also the search, and whose things are shown.
 - **They come back by themselves** on opening a tab, and when a search or filter leaves too little to scroll.
 - **They stay put while a screen reader is on,** which cannot point at what is off the screen.
-- **Screens with a Back button are unchanged:** they have no tab bar, and their title already scrolls.
+- **Every other screen that scrolls does the same** (Rik, Dec 26 2026): the Back button and title, or the name and Close button of a thing, come back on the way up without going to the top. Only the welcome steps and the agreement scroll as before, since they have no buttons at the top.
+- **Whether a tab is open comes from `useIsFocused`,** not `useFocusEffect`: right after signing in, the first tab is not told that it has come into view, and the bars stayed put until another screen was opened.
 
 ## Plan for home (December 2026)
 
