@@ -3,7 +3,7 @@ import { AccountFrame } from '@/components/account-frame';
 import { requireSignedIn } from '@/lib/auth';
 
 export const metadata: Metadata = {
-  title: { default: 'Your stuff', template: '%s · STOR.IST' },
+  title: { default: 'My stuff', template: '%s · STOR.IST' },
   robots: { index: false },
 };
 

@@ -3,6 +3,7 @@ import { isStaffRole } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { SiteHeader } from '@/components/site-header';
 import { currentUser } from '@/lib/auth';
 
 export const metadata: Metadata = { title: 'STOR.IST label', robots: { index: false } };
@@ -78,5 +79,10 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-md px-5 py-16">{children}</main>;
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-md px-5 py-16">{children}</main>
+    </>
+  );
 }

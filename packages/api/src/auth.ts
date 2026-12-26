@@ -7,12 +7,17 @@ export const otpSchema = z
   .trim()
   .regex(/^\d{6}$/, 'Enter the 6-digit code');
 
-/** Customers sign in with an email one-time code. */
-export async function sendEmailCode(db: StorageClient, email: string, allowSignup = true) {
+/** Customers sign in with an email one-time code. `name` is kept only if this makes a new account. */
+export async function sendEmailCode(
+  db: StorageClient,
+  email: string,
+  allowSignup = true,
+  name?: string,
+) {
   const parsed = emailSchema.parse(email);
   const { error } = await db.auth.signInWithOtp({
     email: parsed,
-    options: { shouldCreateUser: allowSignup },
+    options: { shouldCreateUser: allowSignup, data: name ? { full_name: name } : undefined },
   });
   // The database refuses a new account for an email that is an extra one on another account
   // (private.check_auth_email); the auth server only passes on that the account was not saved.
