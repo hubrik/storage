@@ -55,7 +55,7 @@ export default async function StuffPage({
   return (
     <>
       <h1 className="font-display text-3xl font-bold">
-        {team ? `${team.owner_name}’s stuff` : 'Your stuff'}
+        {team ? `${team.owner_name}’s stuff` : 'My stuff'}
       </h1>
       <WhoseThings href="/stuff" whose={whose} />
       {invitations.map((i) => (

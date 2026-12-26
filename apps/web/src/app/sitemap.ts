@@ -10,12 +10,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const db = publicClient();
   const [items, shop] = await Promise.all([listShopPages(db), searchShop(db, {}, { pageSize: 1 })]);
   return [
-    { url: `${env.NEXT_PUBLIC_SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
-    ...['about', 'returns', 'contact', 'buyer-terms', 'terms', 'privacy'].map((page) => ({
-      url: `${env.NEXT_PUBLIC_SITE_URL}/${page}`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    })),
+    { url: `${env.NEXT_PUBLIC_SITE_URL}/`, changeFrequency: 'monthly', priority: 1 },
+    { url: `${env.NEXT_PUBLIC_SITE_URL}/shop`, changeFrequency: 'daily', priority: 0.9 },
+    ...['about', 'get-the-app', 'returns', 'contact', 'buyer-terms', 'terms', 'privacy'].map(
+      (page) => ({
+        url: `${env.NEXT_PUBLIC_SITE_URL}/${page}`,
+        changeFrequency: 'yearly' as const,
+        priority: 0.3,
+      }),
+    ),
     ...shop.categories.map((c) => ({
       url: `${env.NEXT_PUBLIC_SITE_URL}${shopSearchPath({ category: c.slug })}`,
       changeFrequency: 'daily' as const,

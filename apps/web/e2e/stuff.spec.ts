@@ -50,24 +50,22 @@ const thing = (page: Page, name: string) =>
 
 test('Maya finds her stored things on the website', async ({ page }) => {
   test.setTimeout(90_000);
-  // From the shop, by way of signing in.
+  // From the home page, by way of signing in.
   await page.goto('/');
-  await page.getByRole('link', { name: 'Your stuff' }).click();
+  await page.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible(
     FIRST_VISIT,
   );
   await signIn(page, 'maya@storage.test', '/stuff');
-  await expect(page.getByRole('heading', { name: 'Your stuff', level: 1 })).toBeVisible(
-    FIRST_VISIT,
-  );
+  await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(thing(page, 'Sea kayak')).toBeVisible();
   await expect(thing(page, 'Stand mixer')).toBeVisible();
   // Jordan's.
   await expect(page.getByText('Board games')).toHaveCount(0);
-  await expectAccessible(page, 'Your stuff');
+  await expectAccessible(page, 'My stuff');
 
   // By what it is, where it is, and with a typing mistake.
-  const search = page.getByLabel('Search your stuff');
+  const search = page.getByLabel('Search my stuff');
   await search.fill('kayk');
   await expect(page.getByText(/^No exact match\. Close: 1 of/)).toBeVisible();
   await search.fill('B-21');
@@ -83,7 +81,7 @@ test('Maya finds her stored things on the website', async ({ page }) => {
   await page.getByRole('button', { name: 'List', exact: true }).click();
   await expect(thing(page, 'Stand mixer')).toHaveCount(0);
   await expect(page).toHaveURL(/place=spot&view=list/);
-  await expectAccessible(page, 'Your stuff');
+  await expectAccessible(page, 'My stuff');
   await thing(page, 'Sea kayak').click();
   await expect(page.getByRole('heading', { name: 'Sea kayak', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('Oversized spot O-2', { exact: true })).toBeVisible();
@@ -93,8 +91,8 @@ test('Maya finds her stored things on the website', async ({ page }) => {
   await expect(thing(page, 'Stand mixer')).toHaveCount(0);
   // The menu starts again.
   await page
-    .getByRole('navigation', { name: 'Your account' })
-    .getByRole('link', { name: 'Your stuff' })
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'My stuff' })
     .click();
   await expect(thing(page, 'Stand mixer')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /^In an oversized spot/ })).not.toBeChecked();
@@ -147,7 +145,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await viewer.getByRole('img', { name: 'Step ladder, photo 1 of 2' }).last().hover();
   await page.mouse.wheel(page.viewportSize()!.width, 0);
   await expect(viewer.getByText('Photo 2 of 2')).toBeVisible();
-  await expectAccessible(page, 'Your stuff');
+  await expectAccessible(page, 'My stuff');
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
   await expect(photo).toBeFocused();
@@ -175,7 +173,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await expect(page.getByText('Sea kayak')).toHaveCount(0);
   await expect(page.getByText('This page could not be found.')).toBeVisible();
   await page.goto(`/stuff?of=${kayak.data!.owner_id}`);
-  await expect(page.getByRole('heading', { name: 'Your stuff', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible();
   await expect(thing(page, 'Sea kayak')).toHaveCount(0);
 
   await inviteToTeam(maya, email, { role: 'view', spaceIds: null });
@@ -191,7 +189,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
       .click();
     await expect(page.getByRole('heading', { name: 'Maya Customer’s stuff' })).toBeVisible();
     await expect(thing(page, 'Step ladder')).toHaveCount(0);
-    await expectAccessible(page, 'Your stuff');
+    await expectAccessible(page, 'My stuff');
     await page.getByLabel('Search these things').fill('kayak');
     await expect(page).toHaveURL(/of=.*&q=kayak/);
     await thing(page, 'Sea kayak').click();

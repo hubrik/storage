@@ -44,9 +44,9 @@ test('an admin switches it on, and the customer adds a garage, prints labels and
   // The customer finds it off.
   const page = await (await browser.newContext()).newPage();
   await signIn(page, email, '/places');
-  await expect(page.getByRole('heading', { name: 'Your own places' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My places' })).toBeVisible();
   await expect(page.getByText('This is not switched on for your account yet.')).toBeVisible();
-  await expectAccessible(page, 'Your own places');
+  await expectAccessible(page, 'My places');
 
   const office = await (await browser.newContext()).newPage();
   await signIn(office, 'admin@storage.test', `/admin/customers/${customerId}`);

@@ -21,7 +21,7 @@ Run from the repo root.
 | `pnpm env:local`                              | Write `apps/*/.env.local` from the running local stack                                                                          |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test`  | Across every workspace, through Turborepo                                                                                       |
 | `pnpm format`                                 | Prettier                                                                                                                        |
-| `pnpm --filter @storage/web dev`              | Back office at http://localhost:3000/admin, storefront at /                                                                     |
+| `pnpm --filter @storage/web dev`              | Back office at http://localhost:3000/admin, shop at /shop                                                                       |
 | `pnpm --filter @storage/web test:e2e`         | Playwright end-to-end tests (needs the local stack)                                                                             |
 | `pnpm --filter @storage/api test:integration` | Edge functions and the offline queue against the local stack                                                                    |
 | `pnpm --filter @storage/staff test:e2e`       | Staff app in a browser with a fake camera showing real labels: intake, and a driver's pickup (needs the local stack and ffmpeg) |
@@ -32,7 +32,7 @@ Run from the repo root.
 
 The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its config is `supabase/config.jsonc` (CLI 3 format).
 
-Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes, and order emails from `send-emails`) http://127.0.0.1:55324. The shop is at http://localhost:3000/.
+Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes, and order emails from `send-emails`) http://127.0.0.1:55324. The shop is at http://localhost:3000/shop.
 Staging: Supabase project `storage-staging` (`klsgitfddgurpihydyke`, ca-central-1) in the "rik's projects" organization; see `docs/decisions.md`.
 Stripe: test mode only. Locally the edge functions call a stand-in for the Stripe API on port 55398 (run by the API integration tests); keys and the stand-in URL are in `supabase/config.jsonc`. Never put a live key anywhere.
 eBay: sandbox only. Locally `sync-listings` calls a stand-in for eBay's Sell APIs on port 55397 (run by the API integration tests); setup steps for the real sandbox are in `docs/decisions.md` (Phase 7). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
@@ -44,7 +44,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 ## Layout
 
 - `apps/customer`, `apps/staff`: Expo + Expo Router. Routes in `src/app`, other code in `src/lib` and `src/components`.
-- `apps/web`: Next.js App Router. `/admin` is the back office, `/` the storefront. Session refresh is in `src/proxy.ts` (Next 16 renamed middleware to proxy).
+- `apps/web`: Next.js App Router. `/admin` is the back office, `/` the home page, `/shop` the shop. Session refresh is in `src/proxy.ts` (Next 16 renamed middleware to proxy).
 - `packages/core`: types, status rules, money and pricing maths, zod schemas. No framework code.
 - `packages/api`: typed Supabase client and query functions; generated `database.types.ts`.
 - `packages/ui`: design tokens from the customer mockup.

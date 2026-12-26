@@ -63,7 +63,7 @@ const loadThing = cache(async (param: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const thing = await loadThing((await params).id);
-  return { title: thing ? itemName(thing.item) : 'Your stuff' };
+  return { title: thing ? itemName(thing.item) : 'My stuff' };
 }
 
 const CHOICE_STATUS: Partial<Record<MyItem['status'], Sale['status']>> = {
@@ -196,7 +196,7 @@ export default async function ThingPage({ params }: Props) {
         href={mine ? '/stuff' : `/stuff?of=${item.owner_id}`}
         className="inline-flex min-h-11 items-center underline"
       >
-        {owner ? `All of ${owner}’s stuff` : 'All your stuff'}
+        {owner ? `All of ${owner}’s stuff` : 'All my stuff'}
       </Link>
       <div className="mt-2 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div>

@@ -1,0 +1,121 @@
+import { firstName, isStaffRole } from '@storage/core';
+import Link from 'next/link';
+import { signOutCustomerAction } from '@/app/sign-in/actions';
+import { Logo } from '@/components/logo';
+import { NavLinks, type NavLink } from '@/components/nav-links';
+import { Popup } from '@/components/popup';
+import { TestNotice } from '@/components/test-notice';
+import { currentUser } from '@/lib/auth';
+
+const SHOP: NavLink = { href: '/shop', label: 'Shop', also: ['/search', '/items'] };
+const VISITOR: NavLink[] = [
+  SHOP,
+  { href: '/about', label: 'How it works' },
+  { href: '/contact', label: 'Contact' },
+];
+const CUSTOMER: NavLink[] = [
+  { href: '/stuff', label: 'My stuff' },
+  { href: '/pickups', label: 'Pickups' },
+  { href: '/money', label: 'Money' },
+  { href: '/places', label: 'My places' },
+  SHOP,
+];
+
+/** The top of every page outside the back office. What it holds depends only on who is signed in. */
+export async function SiteHeader() {
+  const user = await currentUser();
+  const links = user?.role === 'customer' ? CUSTOMER : VISITOR;
+  return (
+    <>
+      <TestNotice />
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-5xl items-center gap-x-2 px-5 sm:gap-x-3 py-2">
+          <Link href="/" className="mr-auto flex min-h-11 shrink-0 items-center">
+            <Logo className="h-9 w-auto" label="STOR.IST, home page" />
+          </Link>
+          {/* One list: a panel under the menu button on phones, a row on wider screens. */}
+          <nav aria-label="Main" className="order-last md:order-none md:mr-3">
+            <Popup
+              id="site-menu"
+              label="Menu"
+              button={
+                <svg viewBox="0 0 20 20" className="size-6" aria-hidden="true">
+                  <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="2" />
+                </svg>
+              }
+              buttonClass="flex size-11 items-center justify-center rounded-lg border border-line-strong md:hidden"
+              className="md:static md:block md:w-auto md:border-0 md:p-0 md:shadow-none"
+            >
+              <NavLinks links={links} />
+            </Popup>
+          </nav>
+          {user ? (
+            <UserMenu
+              name={user.profile.full_name}
+              email={user.profile.email}
+              team={isStaffRole(user.role)}
+            />
+          ) : (
+            <Link
+              href="/sign-in?next=/stuff"
+              className="flex min-h-11 shrink-0 items-center rounded-xl bg-ink px-3 text-sm sm:px-4 font-semibold text-white"
+            >
+              Sign in
+            </Link>
+          )}
+        </div>
+      </header>
+    </>
+  );
+}
+
+function UserMenu({
+  name,
+  email,
+  team,
+}: {
+  name: string | null;
+  email: string | null;
+  team: boolean;
+}) {
+  const item = 'flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-paper';
+  return (
+    <Popup
+      id="user-menu"
+      label=", your account"
+      button={initials(name || email || '')}
+      buttonClass="flex size-11 shrink-0 items-center justify-center rounded-full bg-green text-sm font-bold text-white"
+    >
+      <div className="border-b border-line px-3 pb-3 pt-1 [overflow-wrap:anywhere]">
+        {name && <p className="font-semibold">{name}</p>}
+        <p className="text-sm text-muted">{email}</p>
+      </div>
+      <ul className="pt-2 text-sm font-semibold">
+        {team && (
+          <li>
+            <Link href="/admin" prefetch={false} className={item}>
+              Back office
+            </Link>
+          </li>
+        )}
+        <li>
+          <Link href="/account" prefetch={false} className={item}>
+            Account details
+          </Link>
+        </li>
+        <li>
+          <form action={signOutCustomerAction}>
+            <button className={item}>Sign out</button>
+          </form>
+        </li>
+      </ul>
+    </Popup>
+  );
+}
+
+/** "Maya Chen" is MC; an email or a single name gives one letter. */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const last = words.length > 1 ? words[words.length - 1]! : '';
+  return `${firstName(name).charAt(0)}${last.charAt(0)}`.toUpperCase();
+}

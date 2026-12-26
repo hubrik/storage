@@ -604,3 +604,15 @@ Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens al
 - **Links to private photos are made when someone looks,** not for the whole list at once. Until then the small copy from the list shows.
 - **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
 - **Choosing the main photo in the app** is now a button under the photo, since a tap opens it.
+
+## Home page and one menu on the website (December 2026)
+
+Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own page, one menu everywhere, and a user menu.
+
+- **The shop is at `/shop`.** `/search`, `/items/[id]` and `/orders/[token]` stay where they were, so links in emails and on shared things keep working. An old `/?city=` link goes to the search.
+- **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, Contact. Customers: My stuff, Pickups, Money, My places, Shop.
+- **The circle at the top right shows initials.** Its menu has Account details and Sign out, and Back office for the team. Signing out leads to the home page.
+- **Account details (`/account`)** is the app's "Edit your account": name, phone and emails. The team can change a name and phone there.
+- **"Print labels" moved** from the menu to the pages of My places.
+- **"Get the app" leads to an invitation to test** until `NEXT_PUBLIC_APP_STORE_URL` is set. Then the button opens the App Store.
+- **The words** come from the brand messaging guide. The logo's colours are used on the home page only.
