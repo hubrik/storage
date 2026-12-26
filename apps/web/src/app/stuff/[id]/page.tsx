@@ -30,7 +30,7 @@ import {
   SIZE_LABELS,
   windowLabel,
 } from '@storage/core';
-import { statusColors } from '@storage/ui';
+import { statusColors } from '@/lib/status-colors';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';

@@ -25,7 +25,7 @@ import {
   type SameWord,
   type StuffFacts,
 } from '@storage/core';
-import { statusColors } from '@storage/ui';
+import { statusColors } from '@/lib/status-colors';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useState } from 'react';
