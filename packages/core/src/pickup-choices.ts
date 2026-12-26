@@ -2,7 +2,13 @@
 // one thing on the pickup, because the driver puts one label on each.
 import type { SizeCategory } from './intake-session';
 
-export type PickupThing = { id: string; title: string; size?: SizeCategory };
+export type PickupThing = {
+  id: string;
+  title: string;
+  size?: SizeCategory;
+  /** Comes from a place of their own, where it has its own page: always shown by its name. */
+  fromHome?: boolean;
+};
 
 export type PickupChoice = {
   /** The name each thing gets until someone gives it a better one. */
@@ -31,12 +37,16 @@ export const PICKUP_CHOICES: readonly PickupChoice[] = [
 /** The most things one pickup can hold; the database refuses more. */
 export const MAX_PICKUP_THINGS = 100;
 
+/** A bike that is listed at home is that one bike, and not one of a number of bikes. */
+const isOne = (thing: PickupThing, choice: PickupChoice): boolean =>
+  !thing.fromHome && thing.title === choice.title;
+
 export const countOf = (things: readonly PickupThing[], choice: PickupChoice): number =>
-  things.filter((t) => t.title === choice.title).length;
+  things.filter((t) => isOne(t, choice)).length;
 
 /** Things with a name of their own, such as ones typed for an earlier pickup. */
 export const namedThings = (things: readonly PickupThing[]): PickupThing[] =>
-  things.filter((t) => !PICKUP_CHOICES.some((c) => c.title === t.title));
+  things.filter((t) => !PICKUP_CHOICES.some((c) => isOne(t, c)));
 
 /**
  * One more of a choice. One taken off earlier comes back first: it may already be on our records,
@@ -49,9 +59,7 @@ export function addOne(
   newId: () => string,
 ): PickupThing[] {
   if (things.length >= MAX_PICKUP_THINGS) return [...things];
-  const back = takenOff.find(
-    (t) => t.title === choice.title && !things.some((now) => now.id === t.id),
-  );
+  const back = takenOff.find((t) => isOne(t, choice) && !things.some((now) => now.id === t.id));
   return [...things, back ?? { id: newId(), title: choice.title, size: choice.size }];
 }
 
@@ -59,4 +67,4 @@ export function addOne(
 export const lastOf = (
   things: readonly PickupThing[],
   choice: PickupChoice,
-): PickupThing | undefined => things.filter((t) => t.title === choice.title).at(-1);
+): PickupThing | undefined => things.filter((t) => isOne(t, choice)).at(-1);

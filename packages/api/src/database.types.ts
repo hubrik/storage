@@ -727,6 +727,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -742,6 +743,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -760,6 +762,7 @@ export type Database = {
           estimated_value?: number | null;
           floor_price?: number | null;
           height_cm?: number | null;
+          home_location_id?: string | null;
           id?: string;
           in_own_place?: boolean;
           kind?: string | null;
@@ -775,6 +778,7 @@ export type Database = {
           sorted_in?: string | null;
           status: Database['public']['Enums']['item_status'];
           title?: string | null;
+          to_storage_at?: string | null;
           updated_at?: string;
           width_cm?: number | null;
         };
@@ -792,6 +796,7 @@ export type Database = {
           estimated_value?: number | null;
           floor_price?: number | null;
           height_cm?: number | null;
+          home_location_id?: string | null;
           id?: string;
           in_own_place?: boolean;
           kind?: string | null;
@@ -807,6 +812,7 @@ export type Database = {
           sorted_in?: string | null;
           status?: Database['public']['Enums']['item_status'];
           title?: string | null;
+          to_storage_at?: string | null;
           updated_at?: string;
           width_cm?: number | null;
         };
@@ -3156,6 +3162,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3171,6 +3178,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -3476,6 +3484,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3491,6 +3500,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -3523,6 +3533,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3538,6 +3549,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -3623,6 +3635,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3638,6 +3651,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -3712,6 +3726,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3727,6 +3742,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -3763,6 +3779,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3778,6 +3795,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -3812,6 +3830,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3827,6 +3846,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -3967,6 +3987,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -3982,6 +4003,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4056,6 +4078,8 @@ export type Database = {
         }[];
       };
       pickup_dates: { Args: { p_count?: number; p_site_id: string }; Returns: string[] };
+      pickup_own_place: { Args: { p_id: string; p_on: boolean }; Returns: number };
+      pickup_own_thing: { Args: { p_item_id: string; p_on: boolean }; Returns: undefined };
       pickup_price: { Args: { p_site_id: string }; Returns: number };
       post_adjustment: {
         Args: {
@@ -4091,6 +4115,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4106,6 +4131,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4132,6 +4158,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4147,6 +4174,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4174,6 +4202,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4189,6 +4218,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4534,6 +4564,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4549,6 +4580,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4601,6 +4633,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4616,6 +4649,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4658,6 +4692,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4673,6 +4708,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4909,6 +4945,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4924,6 +4961,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
@@ -4950,6 +4988,7 @@ export type Database = {
           estimated_value: number | null;
           floor_price: number | null;
           height_cm: number | null;
+          home_location_id: string | null;
           id: string;
           in_own_place: boolean;
           kind: string | null;
@@ -4965,6 +5004,7 @@ export type Database = {
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
+          to_storage_at: string | null;
           updated_at: string;
           width_cm: number | null;
         };
