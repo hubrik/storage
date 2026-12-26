@@ -39,6 +39,15 @@ type Subscription = {
   items: { data: { price: { unit_amount: number }; current_period_end: number }[] };
 };
 
+type Invoice = {
+  id: string;
+  object: 'invoice';
+  subscription: string;
+  amount_paid: number;
+  payment_intent: string;
+  paid_at: number;
+};
+
 export class StripeStandIn {
   private server?: Server;
   private n = 0;
@@ -60,6 +69,7 @@ export class StripeStandIn {
   /** Checkout sessions for the monthly plan. */
   readonly planSessions: PlanSession[] = [];
   private readonly subscriptions = new Map<string, Subscription>();
+  private readonly invoices: Invoice[] = [];
   private readonly byKey = new Map<string, { status: number; body: unknown }>();
 
   private id(prefix: string) {
@@ -110,7 +120,64 @@ export class StripeStandIn {
         ],
       },
     });
+    this.payPlan(id);
     return Object.assign(session, { status: 'complete' as const, subscription: id });
+  }
+
+  /** A month of a plan is paid. Returns the PaymentIntent. */
+  payPlan(id: string): string {
+    const plan = this.subscriptions.get(id)!;
+    const pi = this.id('pi');
+    const amount = plan.items.data[0]!.price.unit_amount;
+    this.paymentIntents.set(pi, {
+      id: pi,
+      object: 'payment_intent',
+      status: 'succeeded',
+      amount,
+      customer: plan.customer,
+      metadata: {},
+      latest_charge: { id: this.id('ch'), object: 'charge', amount_refunded: 0 },
+    });
+    this.invoices.push({
+      id: this.invoices.some((i) => i.id === plan.latest_invoice)
+        ? (plan.latest_invoice = this.id('in'))
+        : plan.latest_invoice,
+      object: 'invoice',
+      subscription: id,
+      amount_paid: amount,
+      payment_intent: pi,
+      paid_at: Math.floor(Date.now() / 1000) + this.invoices.length,
+    });
+    return pi;
+  }
+
+  /** So much of a payment went back, in all. */
+  refunded(pi: string, amount: number) {
+    Object.assign(this.paymentIntents.get(pi)!, {
+      latest_charge: { id: this.id('ch'), object: 'charge', amount_refunded: amount },
+    });
+  }
+
+  /** An invoice as Stripe gives it, with its payments. */
+  invoiceOf(pi: string) {
+    const invoice = this.invoices.find((i) => i.payment_intent === pi);
+    return (
+      invoice && {
+        id: invoice.id,
+        object: 'invoice',
+        status: 'paid',
+        amount_paid: invoice.amount_paid,
+        created: invoice.paid_at,
+        status_transitions: { paid_at: invoice.paid_at },
+        parent: {
+          type: 'subscription_details',
+          subscription_details: { subscription: invoice.subscription },
+        },
+        payments: list([
+          { status: 'paid', payment: { type: 'payment_intent', payment_intent: pi } },
+        ]),
+      }
+    );
   }
 
   /** Something that happens at Stripe by itself, such as a payment that fails. */
@@ -214,7 +281,7 @@ export class StripeStandIn {
       return ok(
         list(
           [...this.subscriptions.values()].filter(
-            (s) => s.customer === body.customer && s.status !== 'canceled',
+            (s) => (!body.customer || s.customer === body.customer) && s.status !== 'canceled',
           ),
         ),
       );
@@ -236,6 +303,19 @@ export class StripeStandIn {
               ? paymentMethod(plan.default_payment_method)
               : CARDS[plan.default_payment_method].id,
         });
+    }
+    if (method === 'GET' && path === '/v1/invoices')
+      return ok(
+        list(
+          this.invoices
+            .filter((i) => i.subscription === body.subscription)
+            .map((i) => this.invoiceOf(i.payment_intent))
+            .reverse(),
+        ),
+      );
+    if (method === 'GET' && path === '/v1/invoice_payments') {
+      const invoice = this.invoiceOf(body['payment[payment_intent]']!);
+      return ok(list(invoice ? [{ object: 'invoice_payment', invoice }] : []));
     }
     if (method === 'POST' && (m = path.match(/^\/v1\/invoices\/([^/]+)\/pay$/))) {
       const plan = [...this.subscriptions.values()].find((s) => s.latest_invoice === m![1]);

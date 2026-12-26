@@ -2,12 +2,15 @@ import {
   billMonth,
   cardLine,
   describeBill,
+  describePlanPayment,
   describeStatement,
   getMyBill,
   getMyCard,
   getPayoutSummary,
   listMyStatements,
+  listPlanPayments,
   moneyDay,
+  paymentDay,
   statementMonth,
   type BillPreview,
   type PayoutSummary,
@@ -29,13 +32,15 @@ export default async function MoneyPage({
 }) {
   const { supabase, profile, customer } = await requireSignedIn('/money');
   if (!customer) return null;
-  const [{ card: cardCame, payouts: bankCame }, bill, card, payouts, past] = await Promise.all([
-    searchParams,
-    getMyBill(supabase),
-    getMyCard(supabase, profile.id),
-    getPayoutSummary(supabase),
-    listMyStatements(supabase, profile.id),
-  ]);
+  const [{ card: cardCame, payouts: bankCame }, bill, card, payouts, past, plan] =
+    await Promise.all([
+      searchParams,
+      getMyBill(supabase),
+      getMyCard(supabase, profile.id),
+      getPayoutSummary(supabase),
+      listMyStatements(supabase, profile.id),
+      listPlanPayments(supabase, profile.id),
+    ]);
   const waiting = cardCame === 'saved' && !card;
 
   return (
@@ -89,6 +94,25 @@ export default async function MoneyPage({
             </ul>
           )}
         </section>
+
+        {plan.length > 0 && (
+          <section aria-labelledby="plan" className={box}>
+            <h2 id="plan" className={title}>
+              Unlimited plan
+            </h2>
+            <ul className="mt-2 divide-y divide-line">
+              {plan.map((p) => (
+                <li key={p.id} className="py-3">
+                  <p className="flex justify-between gap-4 font-semibold">
+                    <span>{paymentDay(p.paid_at)}</span>
+                    <span>{formatCents(p.amount_cents)}</span>
+                  </p>
+                  <p className="text-sm text-muted">{describePlanPayment(p)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,14 @@
 // The one endpoint Stripe sends events to. Verifies the signature, stores each event id and
-// ignores repeats; every handler is also safe to run twice.
+// ignores repeats of one that is done; every handler is also safe to run twice. Events can arrive
+// late or in another order, so for a plan what counts is what Stripe says now.
 import { adminClient } from '../_shared/auth.ts';
-import { isHomePlan, LIVE, recordPlan } from '../_shared/home-plan.ts';
+import {
+  isHomePlan,
+  LIVE,
+  planMoneyBack,
+  refreshPlan,
+  subscriptionOf,
+} from '../_shared/home-plan.ts';
 import { errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { STOREFRONT, storefrontPaid } from '../_shared/storefront.ts';
 import { cryptoProvider, isStripeError, Stripe, stripeClient } from '../_shared/stripe.ts';
@@ -77,23 +84,11 @@ async function cardForPlan(stripe: Stripe, db: Db, customerId: string, card: str
   }
 }
 
-/** Events can arrive late or in another order, so what counts is what Stripe says now. */
-async function planChanged(
-  stripe: Stripe,
-  db: Db,
-  id: string,
-): Promise<Stripe.Subscription | null> {
-  const plan = await stripe.subscriptions.retrieve(id, { expand: ['default_payment_method'] });
-  if (!isHomePlan(plan)) return null;
-  await recordPlan(db, plan);
-  return plan;
-}
-
 async function planStarted(stripe: Stripe, db: Db, session: Stripe.Checkout.Session) {
   const id = idOf(session.subscription);
   const customerId = idOf(session.customer);
   if (!id || !customerId) return;
-  const card = (await planChanged(stripe, db, id))?.default_payment_method;
+  const card = (await refreshPlan(stripe, db, id))?.default_payment_method;
   if (card && typeof card !== 'string') await useCard(stripe, db, customerId, card);
 }
 
@@ -159,6 +154,9 @@ async function disputed(stripe: Stripe, db: Db, dispute: Stripe.Dispute) {
     p_due_at: due ? new Date(due * 1000).toISOString() : null,
   });
   if (shop) return;
+  // An inquiry (warning_...) takes nothing, so on a plan's payment there is nothing to keep.
+  if (!status.startsWith('warning_') && (await planMoneyBack(stripe, db, paymentIntent, state)))
+    return;
 
   // A bill: Stripe takes the money when a dispute opens and gives it back if we win. An inquiry
   // (warning_...) takes nothing.
@@ -197,8 +195,13 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted':
-      if (isHomePlan(event.data.object)) await planChanged(stripe, db, event.data.object.id);
+      if (isHomePlan(event.data.object)) await refreshPlan(stripe, db, event.data.object.id);
       return;
+    case 'invoice.paid': {
+      const subscription = subscriptionOf(event.data.object);
+      if (subscription) await refreshPlan(stripe, db, subscription);
+      return;
+    }
     case 'payment_intent.succeeded': {
       const pi = event.data.object;
       const statementId = await statementFor(db, pi);
@@ -233,6 +236,7 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
         p_amount: refund.amount,
       });
       if (shop) return;
+      if (await planMoneyBack(stripe, db, paymentIntent)) return;
       return reversed(
         stripe,
         db,
@@ -278,6 +282,7 @@ serve('stripe-webhook', async (req) => {
     p_event_id: event.id,
     p_type: event.type,
   });
+  // Also while an earlier try may still be running. Stripe sends it again later.
   if (first.error) return errorResponse('Could not record the event', 500);
   if (first.data === false) return json({ received: true, duplicate: true });
 
@@ -289,5 +294,8 @@ serve('stripe-webhook', async (req) => {
     await db.rpc('forget_stripe_event', { p_event_id: event.id });
     return errorResponse('Handler failed', 500);
   }
+  const done = await db.rpc('stripe_event_handled', { p_event_id: event.id });
+  // Not marked as done, a repeat of it is handled once more, which does no harm.
+  if (done.error) console.error('stripe_event_handled', done.error);
   return json({ received: true });
 });

@@ -358,3 +358,47 @@ test('money: the bill, the card, a payout by way of Stripe, and past bills', asy
   await expect(page.getByText(/^You asked for \$80 on /)).toBeVisible();
   await expectAccessible(page, 'Money');
 });
+
+test('money: what was paid for the Unlimited plan', async ({ page }) => {
+  const una = await newCustomer('Una');
+  await signIn(page, una.email, '/money');
+  await expect(page.getByRole('heading', { name: 'Past bills' })).toBeVisible(FIRST_VISIT);
+  // Not for those who never had it.
+  await expect(page.getByRole('heading', { name: 'Unlimited plan' })).toBeHidden();
+
+  const plan = await svc
+    .from('home_plans')
+    .insert({
+      customer_id: una.id,
+      external_id: `sub_${una.id}`,
+      status: 'active',
+      price_cents: 1500,
+      period_end: '2027-02-01T20:00:00Z',
+    })
+    .select('id')
+    .single();
+  expect(plan.error).toBeNull();
+  const payment = { plan_id: plan.data!.id, customer_id: una.id, amount_cents: 1500 };
+  const { error } = await svc.from('home_plan_payments').insert([
+    {
+      ...payment,
+      external_id: `in_1_${una.id}`,
+      paid_at: '2026-12-01T20:00:00Z',
+      refunded_cents: 500,
+    },
+    {
+      ...payment,
+      external_id: `in_2_${una.id}`,
+      paid_at: '2027-01-01T20:00:00Z',
+      refunded_cents: 0,
+    },
+  ]);
+  expect(error).toBeNull();
+  await page.reload();
+  const paid = page.getByRole('region', { name: 'Unlimited plan' }).getByRole('listitem');
+  await expect(paid).toHaveText([
+    /January 1, 2027\s*\$15\s*Paid$/,
+    /December 1, 2026\s*\$15\s*Paid\. \$5 paid back to you\.$/,
+  ]);
+  await expectAccessible(page, 'Money');
+});

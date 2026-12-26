@@ -178,6 +178,7 @@ select is((public.record_statement_failure((select id from public.statements whe
 
 -- Webhook event ids.
 select ok(public.stripe_event_first_seen('evt_test_1', 'payment_intent.succeeded'), 'a new event is handled');
+select public.stripe_event_handled('evt_test_1');
 select ok(not public.stripe_event_first_seen('evt_test_1', 'payment_intent.succeeded'), 'the same event again is ignored');
 select tests.reset_role();
 

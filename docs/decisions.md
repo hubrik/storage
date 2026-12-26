@@ -735,3 +735,13 @@ Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon tha
 - **A pickup holds 100 things.** The rest stay on the list for the next one, and so does what is listed after a pickup is booked.
 - **Prices are as for any pickup.** Being on the list costs nothing.
 - **Not built:** bringing something from our storage back to a place at home. It ends as returned, as before.
+
+## Billing gaps (December 2026)
+
+Rik, Dec 26 2026: fix two gaps found while reviewing a billing plan.
+
+- **A message from Stripe counts once it is done, not once it comes in** (`stripe_events.handled_at`). If the function stops halfway, Stripe's retry is handled after ten minutes, longer than a function can run. Until then the retry gets an error, so that Stripe comes back.
+- **`check-plans` asks Stripe about every plan once a day,** and records plans, endings and payments that no message told us about. Storage bills and shop orders have no such check: a stuck bill is claimed again by `charge-statements`.
+- **Payments for the Unlimited plan are in `home_plan_payments`,** not in the ledger: the plan is paid in advance and is no part of what someone owes for storage. They show under Money (only to those who have any) and on the customer's page for admins.
+- **A refund or a lost dispute does not stop the plan.** Whoever refunds decides that in Stripe. Money that went back is read from the charge, so repeated messages do no harm.
+- **The Stripe webhook needs one more event:** `invoice.paid`. Without it a renewal shows after the daily check instead of at once.
