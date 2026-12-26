@@ -41,11 +41,11 @@ test('Maya has a bin delivered, staff give it to a driver, and she cancels it', 
 }) => {
   test.setTimeout(120_000);
   await signIn(page, 'maya@storage.test', '/stuff');
-  // From a thing in the bin.
-  await page.getByLabel(/^Search/).fill('4-person tent');
+  // From a thing in a bin with nothing for sale: other tests need what is for sale to stay so.
+  await page.getByLabel(/^Search/).fill('Winter tires (4)');
   await page
     .getByRole('region', { name: 'Things' })
-    .getByRole('link', { name: '4-person tent' })
+    .getByRole('link', { name: 'Winter tires (4)' })
     .click(FIRST_VISIT);
   await page.getByRole('radio', { name: /Bring it home/ }).check(FIRST_VISIT);
   const link = page.getByRole('link', { name: /^have all of Bin .* delivered$/ });
@@ -76,7 +76,7 @@ test('Maya has a bin delivered, staff give it to a driver, and she cancels it', 
     .getByRole('listitem')
     .filter({ hasText: 'delivery' })
     .filter({ hasText: 'Maya' });
-  await expect(stop).toContainText('4-person tent');
+  await expect(stop).toContainText('Winter tires (4)');
   await expect(stop).toContainText('$20 on their bill');
   await stop.getByLabel('Driver').selectOption({ label: 'Dee Driver' });
   await stop.getByRole('button', { name: 'Save' }).click();
