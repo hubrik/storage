@@ -49,7 +49,7 @@ describe('suggestions from photos', () => {
     await claude.stop();
   });
 
-  it('suggests a name, notes and price, and never sends a door photo', async () => {
+  it('suggests a name, notes and price, and leaves the door photo out when there is another', async () => {
     const id = await thing([
       { kind: 'intake', bytes: 'lamp' },
       { kind: 'door_verification', bytes: 'front door' },
@@ -90,6 +90,16 @@ describe('suggestions from photos', () => {
     // Nothing is saved until the customer uses it.
     const { data } = await serviceClient().from('items').select('title').eq('id', id).single();
     expect(data!.title).toBe('Lamp');
+  });
+
+  it('uses the photo from the door when it is the only one', async () => {
+    const id = await thing([{ kind: 'door_verification', bytes: 'lamp at the door' }]);
+    claude.answer = LAMP;
+    expect(await suggestDetails(me.db, id)).toMatchObject({ title: LAMP.name });
+    const images = claude.asked.at(-1)!.messages[0]!.content.filter((c) => c.type === 'image');
+    expect(images.map((i) => Buffer.from(i.source!.data, 'base64').toString())).toEqual([
+      'lamp at the door',
+    ]);
   });
 
   it('says so when it cannot tell, or the answer cannot be used', async () => {

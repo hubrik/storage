@@ -258,9 +258,7 @@ export default async function ThingPage({ params }: Props) {
                 checked={item.listed_at != null}
                 priced={item.status !== 'for_sale' && !item.in_own_place}
                 own={item.in_own_place}
-                canSuggest={
-                  rules.canSuggest && item.photos.some((p) => p.kind !== 'door_verification')
-                }
+                canSuggest={rules.canSuggest}
               >
                 {facts}
               </ThingDetails>

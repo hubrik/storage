@@ -150,7 +150,13 @@ function DetailsForm({
     >
       <h2 className="font-display text-xl font-bold">Change the details</h2>
       {canSuggest && (
-        <Suggest id={id} minPrice={minPrice} hasNotes={!!d.description.trim()} onUse={apply} />
+        <Suggest
+          id={id}
+          minPrice={minPrice}
+          own={own}
+          hasNotes={!!d.description.trim()}
+          onUse={apply}
+        />
       )}
       <Field label="Name" maxLength={120} required autoComplete="off" {...text('title')} />
       {!checked && (
@@ -243,11 +249,13 @@ function DetailsForm({
 function Suggest({
   id,
   minPrice,
+  own,
   hasNotes,
   onUse,
 }: {
   id: string;
   minPrice: number;
+  own: boolean;
   hasNotes: boolean;
   onUse: (s: Suggestion) => void;
 }) {
@@ -274,8 +282,8 @@ function Suggest({
           {busy ? 'Looking at the photo…' : 'Suggest from the photo'}
         </button>
         <p className="text-sm text-muted">
-          Fills in the price, condition and more for you to check. Sends the photos of this thing to
-          an AI service (Anthropic).
+          Fills in the {own ? 'brand, colour' : 'price'}, condition and more for you to check. Sends
+          the photos of this thing to an AI service (Anthropic).
         </p>
         <FormMessage state={error ? { ok: false, message: error } : null} />
       </div>
@@ -301,12 +309,13 @@ function Suggest({
       {s.price && (
         <p>
           Might sell for {formatCents(s.price.low)} to {formatCents(s.price.ask)}.
-          {s.price.ask < minPrice &&
+          {!own &&
+            s.price.ask < minPrice &&
             ` We sell things for ${formatCents(minPrice)} or more, so it may be better as part of a lot.`}
         </p>
       )}
       <p className="text-sm">
-        This is a guess from the photo. Check it before you sell.
+        This is a guess from the photo. Check it before you {own ? 'use it' : 'sell'}.
         {hasNotes && ' Your own notes stay as they are.'}
       </p>
       <div className="flex flex-wrap gap-3">

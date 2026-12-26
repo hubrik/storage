@@ -285,8 +285,9 @@ export default function ItemScreen() {
   }
 
   function applySuggestion(s: Suggestion) {
-    // A thing already for sale keeps its price until they change it.
-    const newPrices = item?.status === 'for_sale' ? null : suggestedPrices(s.price, minPrice);
+    // A thing already for sale keeps its price until they change it, and one at home has no price.
+    const newPrices =
+      item?.status === 'for_sale' || item?.in_own_place ? null : suggestedPrices(s.price, minPrice);
     details.change({
       title: s.title,
       // Notes they wrote themselves are never replaced.
@@ -645,7 +646,7 @@ export default function ItemScreen() {
         {editable && (
           <>
             <Text style={styles.section}>About it</Text>
-            {canSuggest && item.photos.some((ph) => ph.kind !== 'door_verification') && (
+            {canSuggest && (
               <View style={{ marginBottom: 12, gap: 8 }}>
                 {suggestion ? (
                   <View accessibilityLiveRegion="polite" style={styles.homeBox}>
@@ -664,12 +665,13 @@ export default function ItemScreen() {
                       <Text style={styles.homeText}>
                         Might sell for {formatCents(suggestion.price.low)} to{' '}
                         {formatCents(suggestion.price.ask)}.
-                        {suggestion.price.ask < minPrice &&
+                        {!own &&
+                          suggestion.price.ask < minPrice &&
                           ` We sell things for ${formatCents(minPrice)} or more, so it may be better as part of a lot.`}
                       </Text>
                     )}
                     <Text style={styles.choiceSub}>
-                      This is a guess from the photo. Check it before you sell.
+                      This is a guess from the photo. Check it before you {own ? 'use it' : 'sell'}.
                       {details.description.trim() ? ' Your own notes stay as they are.' : ''}
                     </Text>
                     <Pressable
@@ -701,8 +703,8 @@ export default function ItemScreen() {
                       </Text>
                     </Pressable>
                     <Text style={styles.choiceSub}>
-                      Fills in the price, condition and more for you to check. Sends the photos of
-                      this thing to an AI service (Anthropic).
+                      Fills in the {own ? 'brand, colour' : 'price'}, condition and more for you to
+                      check. Sends the photos of this thing to an AI service (Anthropic).
                     </Text>
                   </>
                 )}
