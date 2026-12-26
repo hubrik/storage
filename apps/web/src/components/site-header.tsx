@@ -17,6 +17,7 @@ const VISITOR: NavLink[] = [
 const CUSTOMER: NavLink[] = [
   { href: '/stuff', label: 'My stuff' },
   { href: '/pickups', label: 'Pickups' },
+  { href: '/deliveries', label: 'Deliveries' },
   { href: '/money', label: 'Money' },
   { href: '/places', label: 'My places' },
   SHOP,

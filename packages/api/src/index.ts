@@ -20,6 +20,7 @@ export * from './customer-history';
 export * from './customer';
 export * from './my-stuff';
 export * from './pickups';
+export * from './deliveries';
 export * from './billing';
 export * from './my-money';
 export * from './storefront';

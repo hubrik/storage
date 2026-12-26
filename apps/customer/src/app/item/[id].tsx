@@ -1,9 +1,12 @@
 // One item: photos, name and notes, and what should happen to it.
 import {
+  binTitle,
   categoryName,
   bookCollection,
   bringHome,
   collectAt,
+  deliveryOf,
+  getBinsToDeliver,
   getCollectionSlots,
   getItemSite,
   getMyBookings,
@@ -23,6 +26,7 @@ import {
   suggestDetails,
   suggestedPrices,
   withdrawItem,
+  type BinToDeliver,
   type Category,
   type CollectionBooking,
   type CollectionSlot,
@@ -33,6 +37,7 @@ import {
 import * as Crypto from 'expo-crypto';
 import {
   conditionInfo,
+  dayName,
   firstName,
   formatCents,
   makeText,
@@ -131,6 +136,8 @@ export default function ItemScreen() {
   const [changingTime, setChangingTime] = useState(false);
   const [booking, setBooking] = useState<CollectionBooking>();
   const [site, setSite] = useState<ItemSite | null>(null);
+  /** Its bin, when we can bring that to the door. */
+  const [bin, setBin] = useState<BinToDeliver>();
   const { accessTo } = useTeams();
 
   /** Show the item, without touching anything being typed or chosen. */
@@ -168,6 +175,9 @@ export default function ItemScreen() {
         const start = startingPrices(next);
         setAskedPrice(start.price);
         setAskedFloor(start.floor);
+        getBinsToDeliver(supabase, next.owner_id)
+          .then((bins) => setBin(bins.find((b) => b.id === next.location?.id)))
+          .catch(() => undefined);
       })
       .catch(() => setLoadError('Could not open this item.'));
     supabase
@@ -217,6 +227,16 @@ export default function ItemScreen() {
     }
   }
 
+  /** In place of this screen, so that coming back does not show the thing as it was. */
+  async function openDelivery(binId?: string) {
+    try {
+      await flush();
+      router.replace({ pathname: '/delivery', params: binId ? { bin: binId } : {} });
+    } catch {
+      setUnsaved(true);
+    }
+  }
+
   if (!item) {
     return (
       <SafeAreaView style={styles.center}>
@@ -244,6 +264,7 @@ export default function ItemScreen() {
   // In a place of their own: we do not have it, so we cannot sell it or bring it.
   const own = item.in_own_place;
   const changeable = canManage && !own && ['stored', 'for_sale'].includes(item.status);
+  const delivery = deliveryOf(item);
   const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
   const editable = canManage && theirs;
   const name = itemName({ title: details.title.trim() || item.title });
@@ -437,7 +458,23 @@ export default function ItemScreen() {
             comes off {owner ? 'their' : 'your'} bill.
           </Text>
         )}
-        {(item.status === 'return_requested' || item.status === 'ready') && (
+        {delivery && (
+          <View style={styles.homeBox}>
+            <Text style={styles.homeText}>
+              {item.status === 'ready'
+                ? `It is in the van, on its way to ${owner ? 'their' : 'your'} door.`
+                : `We bring it to ${owner ? 'their' : 'your'} door on ${dayName(delivery.delivery_date)}, with everything in ${placeName(item) ?? 'its bin'}.`}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void openDelivery()}
+              style={styles.secondary}
+            >
+              <Text style={styles.secondaryText}>See the delivery</Text>
+            </Pressable>
+          </View>
+        )}
+        {!delivery && (item.status === 'return_requested' || item.status === 'ready') && (
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
               {item.status === 'ready'
@@ -925,6 +962,21 @@ export default function ItemScreen() {
                   Pick a time to collect it{where}. We have it ready on the collection shelf.
                 </Text>
                 <SlotPicker slots={slots} timeZone={timeZone} value={slot} onChange={setSlot} />
+                {bin && (
+                  <>
+                    <Text style={styles.choiceSub}>
+                      Or we bring all of {binTitle(bin)} to {owner ? 'their' : 'your'} door
+                      {bin.price_cents > 0 ? ` for ${formatCents(bin.price_cents)}` : ''}.
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void openDelivery(bin.id)}
+                      style={styles.secondary}
+                    >
+                      <Text style={styles.secondaryText}>Have {binTitle(bin)} delivered</Text>
+                    </Pressable>
+                  </>
+                )}
               </View>
             )}
 

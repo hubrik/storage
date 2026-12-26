@@ -31,7 +31,7 @@ export function stripeClient(): Stripe {
 export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
 /** Pages of the website that send people to Stripe, and get them back. */
-const WEB_PAGES = ['money', 'pickups', 'places/plan'];
+const WEB_PAGES = ['money', 'pickups', 'deliveries', 'places/plan'];
 
 /**
  * Where Stripe-hosted pages send the customer back: the page of the website they came from, or,

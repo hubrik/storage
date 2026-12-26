@@ -29,7 +29,14 @@ export default function Home() {
           {canDrive && <SyncBanner />}
           {canDrive && profile && <ClockCard profileId={profile.id} />}
           {role === 'driver' && (
-            <Button label="Today's pickups" variant="go" onPress={() => router.push('/pickups')} />
+            <>
+              <Button
+                label="Today's pickups"
+                variant="go"
+                onPress={() => router.push('/pickups')}
+              />
+              <Button label="Deliveries" variant="go" onPress={() => router.push('/deliveries')} />
+            </>
           )}
           {canIntake && (
             <>
@@ -42,6 +49,11 @@ export default function Home() {
                 label="Today's pickups"
                 variant="secondary"
                 onPress={() => router.push('/pickups')}
+              />
+              <Button
+                label="Deliveries"
+                variant="secondary"
+                onPress={() => router.push('/deliveries')}
               />
               <Button
                 label="Label a bin or shelf"

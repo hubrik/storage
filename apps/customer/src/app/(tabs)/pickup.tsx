@@ -15,7 +15,6 @@ import {
   pickupDaysToOffer,
   pickupPriceLine,
   siteLabel,
-  startCardSetup,
   thingsToCollect,
   type Pickup,
   type Site,
@@ -53,10 +52,10 @@ import { PickupChoices } from '@/components/pickup-choices';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
 import { WhoseThings } from '@/components/whose-things';
+import { addCard as saveCard, NO_CARD_YET } from '@/lib/card';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
-import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
@@ -295,19 +294,9 @@ function BookPickup() {
     setBusy(true);
     setProblem(undefined);
     try {
-      await openStripe(await startCardSetup(supabase));
-      // Stripe tells us about the card a moment after its page closes.
-      let missing = await needsCard(supabase, ownerId);
-      for (let i = 0; missing && i < 4; i++) {
-        await new Promise((r) => setTimeout(r, 1500));
-        missing = await needsCard(supabase, ownerId);
-      }
+      const missing = await saveCard(ownerId);
       setCardFirst(missing);
-      if (missing)
-        setProblem({
-          where: 'card',
-          text: 'We have no card from you yet. If you just added one, come back to this page in a minute.',
-        });
+      if (missing) setProblem({ where: 'card', text: NO_CARD_YET });
     } catch (e) {
       setProblem({ where: 'card', text: plainError(e, 'Could not open the card page.') });
     } finally {

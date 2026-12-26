@@ -1,6 +1,7 @@
 'use client';
 import { sellerShare } from '@storage/api';
 import { formatCents, parsePrice, priceText } from '@storage/core';
+import Link from 'next/link';
 import { startTransition, useState, useTransition } from 'react';
 import { plain, primary } from '@/components/action-form';
 import { FormMessage, type ActionResult } from '@/components/form-message';
@@ -24,6 +25,8 @@ export type Sale = {
   /** " at 601 Front St, Nelson" */
   collectAt: string;
   slots: Slot[];
+  /** Its bin, when we can bring that to the door. */
+  delivery?: { href: string; bin: string; price: string | null };
   booking?: { id: string; label: string; things: number };
   /** First name of the person whose team they are on. Left out: it is their own. */
   owner?: string;
@@ -242,6 +245,15 @@ function Choose({ thing, busy, run }: Part) {
             >
               {time ? 'Book this time' : 'Bring it home'}
             </button>
+          )}
+          {thing.delivery && (
+            <p>
+              Or{' '}
+              <Link href={thing.delivery.href} className="font-semibold underline">
+                have all of {thing.delivery.bin} delivered
+              </Link>
+              {thing.delivery.price && ` for ${thing.delivery.price}`}.
+            </p>
           )}
         </div>
       )}

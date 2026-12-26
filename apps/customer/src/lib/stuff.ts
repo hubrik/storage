@@ -1,5 +1,6 @@
 // Loads the things of whoever is chosen, and photo links, and reloads whenever the screen comes into view.
 import {
+  getBinsToDeliver,
   getSorting,
   listCategories,
   listMyItems,
@@ -7,6 +8,7 @@ import {
   listSameWords,
   mayChangeOwnPlaces,
   photoUrls,
+  type BinToDeliver,
   type Category,
   type MyItem,
   type Sorting,
@@ -25,6 +27,8 @@ export type Stuff = {
   sameWords: SameWord[];
   /** How putting things in categories is going. Undefined until it is known. */
   sorting?: Sorting;
+  /** The bins we can bring to the door. */
+  bins: BinToDeliver[];
   /** They can keep a list of what is in places of their own. */
   ownPlaces: boolean;
   /** Until the things have been loaded once. */
@@ -59,6 +63,7 @@ export function useStuff(): Stuff {
   const [categories, setCategories] = useState<Category[]>([]);
   const [sameWords, setSameWords] = useState<SameWord[]>([]);
   const [sorting, setSorting] = useState<Sorting>();
+  const [bins, setBins] = useState<BinToDeliver[]>([]);
   const [ownPlaces, setOwnPlaces] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -75,6 +80,9 @@ export function useStuff(): Stuff {
       .catch(() => undefined);
     getSorting(supabase, ownerId)
       .then(setSorting)
+      .catch(() => undefined);
+    getBinsToDeliver(supabase, ownerId)
+      .then(setBins)
       .catch(() => undefined);
     mayChangeOwnPlaces(supabase, ownerId)
       .then(setOwnPlaces)
@@ -118,6 +126,7 @@ export function useStuff(): Stuff {
     categories,
     sameWords,
     sorting,
+    bins,
     ownPlaces: hasPlaces,
     loading,
     error,
