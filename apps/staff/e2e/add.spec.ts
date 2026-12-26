@@ -49,7 +49,6 @@ async function signIn(page: Page) {
     expect(code).toBeTruthy();
   }).toPass({ timeout: 20_000 });
   await page.getByLabel('6-digit code').fill(code!);
-  await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 /** A new empty bin and floor spot, both with a label. */

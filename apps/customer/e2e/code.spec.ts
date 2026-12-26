@@ -6,9 +6,14 @@ test.use({
   permissions: ['clipboard-read', 'clipboard-write'],
 });
 
-test('the sign-in code shows as six boxes, and can be typed or pasted', async ({ page }) => {
+test('the sign-in code shows as six boxes, and is submitted once it is whole', async ({ page }) => {
   // No email is needed to look at the field.
   await page.route('**/auth/v1/otp*', (route) => route.fulfill({ json: {} }));
+  const tried: string[] = [];
+  await page.route('**/auth/v1/verify*', (route) => {
+    tried.push(route.request().postDataJSON().token);
+    return route.fulfill({ status: 403, json: { error_code: 'otp_expired', msg: 'expired' } });
+  });
   await page.goto('/');
   await page.getByLabel('Email').fill('someone@storage.test');
   await page.getByRole('button', { name: 'Send me a code' }).click();
@@ -29,9 +34,13 @@ test('the sign-in code shows as six boxes, and can be typed or pasted', async ({
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
+  expect(tried).toEqual([]);
+
   // Pasting works with a space in the code, and replaces what was there.
   await paste('456 789');
   await expect(code).toHaveValue('456789');
+  await expect(page.getByText('That code did not work')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   await box(1).click({ force: true });
   await paste('012345');
   await expect(code).toHaveValue('012345');
@@ -40,4 +49,10 @@ test('the sign-in code shows as six boxes, and can be typed or pasted', async ({
   await expect(code).toHaveValue('012345');
   await page.keyboard.press('Backspace');
   await expect(box(6)).toHaveText('');
+  expect(tried).toEqual(['456789', '012345']);
+
+  // Correcting the last digit tries again.
+  await expect(page.getByText('That code did not work')).toBeVisible();
+  await page.keyboard.type('6');
+  await expect.poll(() => tried).toEqual(['456789', '012345', '012346']);
 });

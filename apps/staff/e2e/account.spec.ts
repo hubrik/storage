@@ -56,7 +56,6 @@ test('someone on the team edits their details, clocks in and out, and sees work 
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(email));
-  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await page.getByRole('button', { name: 'Clock in' }).click();
   await expect(page.getByText(/^Clocked in since/)).toBeVisible();
@@ -94,7 +93,6 @@ test('someone on the team edits their details, clocks in and out, and sees work 
   await page.getByRole('button', { name: 'Send a code to it' }).click();
   await expect(page.getByText(`We sent a 6-digit code to ${second}`)).toBeVisible();
   await page.getByLabel('6-digit code').fill(await codeFor(second));
-  await page.getByRole('button', { name: 'Add this email' }).click();
   await expect(page.getByText(`${second} was added.`)).toBeVisible();
   await page.getByRole('button', { name: 'Make main email' }).click();
   await page.getByRole('button', { name: 'Yes, make it my main email' }).click();
@@ -127,7 +125,6 @@ test('someone on the team sets up a second sign-in step when it is required', as
     await page.getByLabel('Email').fill(email);
     await page.getByRole('button', { name: 'Send me a code' }).click();
     await page.getByLabel('6-digit code').fill(await codeFor(email));
-    await page.getByRole('button', { name: 'Sign in' }).click();
   };
   await svc.from('settings').update({ second_step_required: true }).eq('id', true);
   try {
@@ -141,7 +138,6 @@ test('someone on the team sets up a second sign-in step when it is required', as
     ).toBeVisible();
     const secret = await page.getByText(/^[A-Z2-7]{26,}$/).innerText();
     await page.getByLabel('6-digit code').fill(totp(secret));
-    await page.getByRole('button', { name: 'Turn it on' }).click();
     await expect(page.getByRole('button', { name: "Today's pickups" })).toBeVisible();
   } finally {
     await svc.from('settings').update({ second_step_required: false }).eq('id', true);
