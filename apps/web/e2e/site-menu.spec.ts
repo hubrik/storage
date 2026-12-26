@@ -161,11 +161,53 @@ test('a visitor creates an account from the home page', async ({ page }) => {
   await page.getByRole('button', { name: 'Create my account' }).click();
   await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByRole('button', { name: /your account/ })).toHaveText('OL, your account');
+  // Two equal ways to start: the app (a code to scan on a computer, a button on a phone), or a pickup.
+  const start = page.getByRole('region', {
+    name: 'Nothing here yet. How would you like to start?',
+  });
+  const code = start.getByRole('img', { name: 'QR code to get the app' });
+  const app = start.getByRole('tab', { name: 'Get the App' });
+  const pickup = start.getByRole('tab', { name: 'Book a pickup' });
+  await expect(app).toHaveAttribute('aria-selected', 'true');
+  await expect(code).toBeVisible();
+  await expect(start.getByRole('link', { name: 'Get the App' })).toBeHidden();
+  await expectAccessible(page);
+  await pickup.click();
+  await expect(code).toBeHidden();
+  await expect(start.getByRole('heading', { name: 'We come and get it' })).toBeVisible();
+  await expect(start.getByRole('link', { name: 'Book a pickup' })).toHaveAttribute(
+    'href',
+    '/pickups',
+  );
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expectAccessible(page);
+  await pickup.press('ArrowLeft');
+  await expect(app).toBeFocused();
+  await expect(code).toBeHidden();
+  await expect(start.getByRole('link', { name: 'Get the App' })).toHaveAttribute('href', '/app');
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
   // With an account, there is nothing to create.
   await page.goto('/create-account');
   await expect(page).toHaveURL(/\/stuff$/, FIRST_VISIT);
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Go to My stuff' }).first()).toBeVisible();
+});
+
+test('the QR code leads each kind of phone to its own page', async ({ browser }) => {
+  for (const [userAgent, text] of [
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)', 'Join the test group'],
+    ['Mozilla/5.0 (Linux; Android 16; Pixel 9)', /there is none for Android yet/],
+  ] as const) {
+    const context = await browser.newContext({ userAgent });
+    const page = await context.newPage();
+    await page.goto('/app');
+    await expect(page).toHaveURL(/\/get-the-app/, FIRST_VISIT);
+    await expect(page.getByText(text)).toBeVisible();
+    await expectAccessible(page);
+    await context.close();
+  }
 });
 
 test('a customer has their own menu, changes their details, and signs out', async ({ page }) => {

@@ -21,6 +21,7 @@ import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
 import { loadWhose } from '@/lib/whose';
 import { StuffList, type ListedThing } from './stuff-list';
+import { WaysToStart } from './ways-to-start';
 
 /** Everything a customer owns that we know of: with us, and in their own places. */
 export default async function StuffPage({
@@ -110,20 +111,12 @@ export default async function StuffPage({
           sameWords={sameWords}
           of={team?.owner_id}
         />
-      ) : (
+      ) : team ? (
         <p className="mt-6 rounded-xl border border-line bg-white p-8 text-center text-muted">
-          {team ? (
-            'Nothing to show here yet.'
-          ) : (
-            <>
-              Nothing here yet.{' '}
-              <Link href="/pickups" className="font-semibold underline">
-                Book a pickup
-              </Link>{' '}
-              and we collect your things. They show up here with photos.
-            </>
-          )}
+          Nothing to show here yet.
         </p>
+      ) : (
+        <WaysToStart db={supabase} />
       )}
     </>
   );

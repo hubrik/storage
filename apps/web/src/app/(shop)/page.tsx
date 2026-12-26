@@ -16,7 +16,7 @@ import { Features } from './features';
 import { IPhone } from './iphone';
 import canoe from './pictures/canoe.webp';
 import knoll from './pictures/knoll.webp';
-import quiet from './pictures/room-quiet.webp';
+import room from './pictures/room-hero.webp';
 import { Plans } from './plans';
 import { PricePicker } from './price-picker';
 import { Questions } from './questions';
@@ -133,12 +133,12 @@ export default async function Home({
         </div>
         <div className="relative h-96 sm:h-[32rem] lg:h-auto">
           <Image
-            src={quiet}
-            alt="A quiet room with one armchair, one guitar and a view of a misty lake"
+            src={room}
+            alt="A quiet room with an armchair, a guitar, a lamp, a picture and a rug, and a view of a misty lake"
             fill
             preload
-            sizes="(min-width: 64rem) 90vw, 150vw"
-            className="object-cover object-[88%_50%]"
+            sizes="(min-width: 64rem) 55vw, 100vw"
+            className="object-cover object-[50%_60%]"
           />
         </div>
       </section>
