@@ -10,10 +10,11 @@ import {
 import { statusColorsOf } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useShowPhotos } from '@/components/photo-viewer';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { SearchField } from '@/components/search-field';
 import { Pill, ShopFilterSheet } from '@/components/shop-filters';
 import { ThingCard } from '@/components/thing-card';
@@ -132,129 +133,139 @@ export default function Shop() {
   const count = filterCount(filters);
   const narrowed = count > 0 || !!filters.category;
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <FlatList
-        data={items}
-        keyExtractor={(i) => i.id}
-        numColumns={2}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        columnWrapperStyle={{ gap: 12 }}
-        contentContainerStyle={{ padding: 20, gap: 12 }}
-        onEndReached={() => void loadMore()}
-        onEndReachedThreshold={1}
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void load()}
-            tintColor={colors.green}
-          />
-        }
-        ListHeaderComponent={
-          <View style={{ marginBottom: 4, gap: 10 }}>
-            <ScreenTitle>Shop</ScreenTitle>
-            <Text style={styles.lede}>
-              Things other customers are selling. Pay here, then collect it from us.
-            </Text>
-            <SearchField label="Search the shop" value={query} onChange={setQuery} />
-            {!!found && (found.categories.length > 1 || filters.category) && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                style={styles.bleed}
-                contentContainerStyle={styles.categories}
-              >
-                {found.categories.map((c) => (
-                  <Pill
-                    key={c.slug}
-                    label={c.name}
-                    on={filters.category === c.slug}
-                    onPress={() =>
-                      setFilters((f) => ({
-                        ...f,
-                        category: f.category === c.slug ? undefined : c.slug,
-                      }))
-                    }
-                  />
-                ))}
-              </ScrollView>
-            )}
-            <View style={styles.bar}>
-              <Text role="status" style={[styles.lede, { flex: 1 }]}>
-                {found && found.total > 0
-                  ? `${found.close ? 'No exact match. Close: ' : ''}${found.total === 1 ? '1 thing' : `${found.total} things`}`
-                  : ''}
-              </Text>
-              <Pill
-                label={count > 0 ? `Filters (${count})` : 'Filters'}
-                on={count > 0}
-                onPress={() => setChoosing(true)}
+    <SlidingScreen header={<ScreenTitle>Shop</ScreenTitle>}>
+      {({ top, bottom, scroll }) => (
+        <>
+          <Animated.FlatList
+            {...scroll}
+            data={items}
+            keyExtractor={(i) => i.id}
+            numColumns={2}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            columnWrapperStyle={{ gap: 12 }}
+            contentContainerStyle={{
+              paddingTop: top,
+              paddingHorizontal: 20,
+              paddingBottom: bottom + 20,
+              gap: 12,
+            }}
+            onEndReached={() => void loadMore()}
+            onEndReachedThreshold={1}
+            refreshControl={
+              <RefreshControl
+                refreshing={loading}
+                progressViewOffset={top}
+                onRefresh={() => void load()}
+                tintColor={colors.green}
               />
-            </View>
-            {error && (
-              <Text style={styles.error} accessibilityRole="alert">
-                {error}
-              </Text>
-            )}
-          </View>
-        }
-        ListEmptyComponent={
-          !loading && !error ? (
-            <View style={{ marginVertical: 32, gap: 14, alignItems: 'center' }}>
-              <Text style={styles.empty}>
-                {narrowed
-                  ? 'Nothing fits all of that.'
-                  : filters.q
-                    ? 'We don’t have that right now. Try fewer or simpler words.'
-                    : 'Nothing from other customers right now. Look again soon.'}
-              </Text>
-              {narrowed && (
-                <Pill
-                  label="Clear all filters"
-                  on={false}
-                  onPress={() => setFilters({ ...EVERYTHING, q: filters.q })}
-                />
-              )}
-            </View>
-          ) : undefined
-        }
-        ListFooterComponent={
-          more ? (
-            <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />
-          ) : undefined
-        }
-        renderItem={({ item }) => (
-          <ThingCard
-            id={item.id}
-            name={item.title}
-            meta={`${formatCents(item.price)} · ${conditionInfo(item.condition).label}`}
-            note={several && item.pickup_city ? `Collect in ${item.pickup_city}` : undefined}
-            photo={
-              item.small_photos[0]
-                ? { url: listingPhotoUrl(serverUrl, item.small_photos[0]) }
-                : undefined
             }
-            fg={statusColorsOf(colors).for_sale.fg}
-            bg={statusColorsOf(colors).for_sale.bg}
-            photoCount={item.photos.length}
-            onOpen={open}
-            onPhotos={look}
+            ListHeaderComponent={
+              <View style={{ marginBottom: 4, gap: 10 }}>
+                <Text style={styles.lede}>
+                  Things other customers are selling. Pay here, then collect it from us.
+                </Text>
+                <SearchField label="Search the shop" value={query} onChange={setQuery} />
+                {!!found && (found.categories.length > 1 || filters.category) && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    style={styles.bleed}
+                    contentContainerStyle={styles.categories}
+                  >
+                    {found.categories.map((c) => (
+                      <Pill
+                        key={c.slug}
+                        label={c.name}
+                        on={filters.category === c.slug}
+                        onPress={() =>
+                          setFilters((f) => ({
+                            ...f,
+                            category: f.category === c.slug ? undefined : c.slug,
+                          }))
+                        }
+                      />
+                    ))}
+                  </ScrollView>
+                )}
+                <View style={styles.bar}>
+                  <Text role="status" style={[styles.lede, { flex: 1 }]}>
+                    {found && found.total > 0
+                      ? `${found.close ? 'No exact match. Close: ' : ''}${found.total === 1 ? '1 thing' : `${found.total} things`}`
+                      : ''}
+                  </Text>
+                  <Pill
+                    label={count > 0 ? `Filters (${count})` : 'Filters'}
+                    on={count > 0}
+                    onPress={() => setChoosing(true)}
+                  />
+                </View>
+                {error && (
+                  <Text style={styles.error} accessibilityRole="alert">
+                    {error}
+                  </Text>
+                )}
+              </View>
+            }
+            ListEmptyComponent={
+              !loading && !error ? (
+                <View style={{ marginVertical: 32, gap: 14, alignItems: 'center' }}>
+                  <Text style={styles.empty}>
+                    {narrowed
+                      ? 'Nothing fits all of that.'
+                      : filters.q
+                        ? 'We don’t have that right now. Try fewer or simpler words.'
+                        : 'Nothing from other customers right now. Look again soon.'}
+                  </Text>
+                  {narrowed && (
+                    <Pill
+                      label="Clear all filters"
+                      on={false}
+                      onPress={() => setFilters({ ...EVERYTHING, q: filters.q })}
+                    />
+                  )}
+                </View>
+              ) : undefined
+            }
+            ListFooterComponent={
+              more ? (
+                <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />
+              ) : undefined
+            }
+            renderItem={({ item }) => (
+              <ThingCard
+                id={item.id}
+                name={item.title}
+                meta={`${formatCents(item.price)} · ${conditionInfo(item.condition).label}`}
+                note={several && item.pickup_city ? `Collect in ${item.pickup_city}` : undefined}
+                photo={
+                  item.small_photos[0]
+                    ? { url: listingPhotoUrl(serverUrl, item.small_photos[0]) }
+                    : undefined
+                }
+                fg={statusColorsOf(colors).for_sale.fg}
+                bg={statusColorsOf(colors).for_sale.bg}
+                photoCount={item.photos.length}
+                onOpen={open}
+                onPhotos={look}
+              />
+            )}
           />
-        )}
-      />
-      {choosing && (
-        <ShopFilterSheet
-          filters={filters}
-          choices={found}
-          onClose={() => setChoosing(false)}
-          onApply={(next) => {
-            setChoosing(false);
-            setFilters(next);
-          }}
-        />
+          {choosing && (
+            <ShopFilterSheet
+              filters={filters}
+              choices={found}
+              onClose={() => setChoosing(false)}
+              onApply={(next) => {
+                setChoosing(false);
+                setFilters(next);
+              }}
+            />
+          )}
+        </>
       )}
-    </SafeAreaView>
+    </SlidingScreen>
   );
 }
 

@@ -641,3 +641,13 @@ Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle o
 - **Pine for customers, ivory for staff,** as on the icons. The line is part of the picture, because Helvetica Neue is not on every phone.
 - **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
 - **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").
+
+## Title and tab bar slide away in the customer app
+
+Rik, Dec 26 2026: scrolling down slides the top of the screen up and the tab bar down, and scrolling up brings both back. The cube beside the title is bigger (36, was 22).
+
+- **They follow the finger** and finish on their own when it lets go. `slide-away.tsx` does it for all six tabs; a new tab uses `SlidingScreen`.
+- **What slides is the title row and what was fixed with it:** on My stuff also the search, and whose things are shown.
+- **They come back by themselves** on opening a tab, and when a search or filter leaves too little to scroll.
+- **They stay put while a screen reader is on,** which cannot point at what is off the screen.
+- **Screens with a Back button are unchanged:** they have no tab bar, and their title already scrolls.
