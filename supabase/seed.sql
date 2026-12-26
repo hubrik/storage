@@ -38,9 +38,9 @@ insert into public.locations (id, parent_id, kind, name) values
   ('10000000-0000-4000-a000-000000000001', null, 'region', 'Kootenays');
 insert into public.locations
   (id, parent_id, kind, name, city, timezone, pickup_weekdays, pickup_notice_days, ebay_location_key,
-   pickup_price_cents) values
+   pickup_price_cents, delivery_price_cents) values
   ('10000000-0000-4000-a000-000000000002', '10000000-0000-4000-a000-000000000001', 'site', 'Nelson unit',
-   'Nelson', 'America/Vancouver', '{6}', 1, 'nelson-unit', 2000);
+   'Nelson', 'America/Vancouver', '{6}', 1, 'nelson-unit', 2000, 2000);
 
 -- Sam and Dee work at the Nelson unit. Avery, an admin, works everywhere.
 update public.staff_members set site_id = '10000000-0000-4000-a000-000000000002'

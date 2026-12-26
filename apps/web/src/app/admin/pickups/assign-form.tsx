@@ -4,23 +4,26 @@ import { FormMessage, type ActionResult } from '@/components/form-message';
 import { assignDriver } from './actions';
 
 export function AssignForm({
-  pickupId,
+  what,
+  id,
   driverId,
   drivers,
 }: {
-  pickupId: string;
+  what: 'pickup' | 'delivery';
+  id: string;
   driverId: string | null;
   drivers: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(assignDriver, null);
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="pickup_id" value={pickupId} />
-      <label className="sr-only" htmlFor={`driver-${pickupId}`}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="what" value={what} />
+      <label className="sr-only" htmlFor={`driver-${id}`}>
         Driver
       </label>
       <select
-        id={`driver-${pickupId}`}
+        id={`driver-${id}`}
         name="driver_id"
         defaultValue={driverId ?? ''}
         className="min-h-10 rounded-lg border border-line-strong bg-white px-2 text-sm"

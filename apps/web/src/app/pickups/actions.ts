@@ -10,6 +10,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
+import { ASK_OWNER } from '@/lib/ask-owner';
 import { requireCustomer } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 
@@ -21,12 +22,6 @@ const bookingSchema = bookPickupSchema.extend({
   agreement: z.number().int().optional(),
 });
 export type Booking = z.input<typeof bookingSchema>;
-
-/** Only the owner can add a card or accept the agreement, so someone on their team is told to ask. */
-const askOwner: Record<string, string> = {
-  no_card: 'They have to add a card in their own account first.',
-  agreement: 'They have to accept the storage agreement in their own account first.',
-};
 
 export async function bookAPickup(given: Booking): Promise<ActionResult> {
   const { supabase } = await requireCustomer('/pickups');
@@ -40,7 +35,7 @@ export async function bookAPickup(given: Booking): Promise<ActionResult> {
   } catch (e) {
     // A card or a new agreement may be needed since the page was opened: show it.
     revalidatePath('/pickups');
-    const ask = booking.ownerId && e instanceof ActionError && e.hint && askOwner[e.hint];
+    const ask = booking.ownerId && e instanceof ActionError && e.hint && ASK_OWNER[e.hint];
     return { ok: false, message: ask || errorMessage(e) };
   }
   revalidatePath('/pickups');

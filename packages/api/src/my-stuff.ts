@@ -3,6 +3,7 @@ import {
   ALL_STUFF,
   CUSTOMER_STATUS_LABELS,
   customerGroup,
+  dayName,
   formatCents,
   mainPhoto,
   SIZE_LABELS,
@@ -51,9 +52,14 @@ export function placeName(item: {
   return kind ? `${kind} ${item.location.name}` : item.location.name;
 }
 
+/** The delivery that brings its bin to their door, while it is booked. */
+export const deliveryOf = (item: Pick<MyItem, 'deliveries'>) =>
+  item.deliveries?.find((d) => d.delivery?.status === 'booked')?.delivery ?? undefined;
+
 /** Its group, the words for how it is, and a short line under the name. */
 export function describeItem(item: MyItem): { group: CustomerGroup; label: string; meta: string } {
   let meta: string;
+  const delivery = deliveryOf(item);
   switch (item.status) {
     case 'for_sale':
       meta = [
@@ -68,15 +74,19 @@ export function describeItem(item: MyItem): { group: CustomerGroup; label: strin
       meta = item.list_price != null ? `Sold for ${formatCents(item.list_price)}` : 'Sold';
       break;
     case 'return_requested':
-      meta = 'We are getting it ready';
+      meta = delivery ? `Delivery ${dayName(delivery.delivery_date)}` : 'We are getting it ready';
       break;
     case 'ready':
-      meta = 'Ready to collect';
+      meta = delivery ? 'In the van' : 'Ready to collect';
       break;
     default:
       meta = placeName(item) ?? CUSTOMER_STATUS_LABELS[item.status];
   }
-  const label = item.in_own_place ? 'At your place' : CUSTOMER_STATUS_LABELS[item.status];
+  const label = item.in_own_place
+    ? 'At your place'
+    : delivery
+      ? CUSTOMER_STATUS_LABELS.return_requested
+      : CUSTOMER_STATUS_LABELS[item.status];
   return { group: customerGroup(item.status), label, meta };
 }
 

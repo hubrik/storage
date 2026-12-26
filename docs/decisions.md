@@ -720,4 +720,17 @@ Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fe
 - **Each site has its own price** (`locations.pickup_price_cents`), because other cities will differ. Only admins change it.
 - **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
 - **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
-- **On the bill it is part of "intake and pickups",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).
+- **On the bill it is part of "intake, pickups and deliveries",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).
+
+## Having a bin delivered (December 2026)
+
+Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, for a fee. The rest here is how it was built, not yet confirmed by Rik.
+
+- **$20 a trip in Nelson, however many bins,** is a placeholder equal to the pickup price. Each site has its own (`locations.delivery_price_cents`), and a site without a price does not deliver. What they see when booking is what they pay.
+- **Whole bins from our storage only.** Things straight on a shelf or floor spot still go home through a collection time, and places of their own are not ours to deliver from.
+- **The driver takes the empty bin back,** so its rent ends that day. The customer keeps the things.
+- **It goes out on the site's pickup days,** with the same notice, one open delivery for each customer.
+- **It goes on the bill when it is handed over.** Nobody home, or cancelled, costs nothing. The customer can cancel until a bin is in the van; after that only the team can. The intake fee waiver for pilot households does not cover it.
+- **Things for sale come off sale when it is booked.** Something already sold stays with us, and something with a collection time has to have that cancelled first.
+- **A card and the agreement come first,** as with a pickup. On a team it takes "everything" and "manage", because of the address.
+- **The driver's steps need a signal.** They do not wait in the queue, because the handover makes the bill.

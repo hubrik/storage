@@ -1,5 +1,7 @@
 // "My stuff": everything they own, to search, filter and sort, as photos or as a list.
 import {
+  binNames,
+  deliveryOf,
   factsOf,
   galleryPhotos,
   itemName,
@@ -19,6 +21,7 @@ import {
 import {
   ALL_STUFF,
   countStuff,
+  dayName,
   filterStuff,
   findThings,
   firstName,
@@ -123,7 +126,7 @@ function StuffOf() {
   const styles = useStyles();
   const { name: owner, canManage } = useTeams().current;
   const { profile } = useSession();
-  const { items, photos, categories, sameWords, sorting, ownPlaces, loading, error, reload } =
+  const { items, photos, categories, sameWords, sorting, bins, ownPlaces, loading, error, reload } =
     useStuff();
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
@@ -161,6 +164,19 @@ function StuffOf() {
       }),
     ]);
   }, [visible, sort, categories, columns]);
+  // The bins on their way to the door, when a delivery is booked.
+  const coming = useMemo(() => {
+    const on = items.flatMap((item) => {
+      const delivery = deliveryOf(item);
+      return delivery && item.location ? [{ delivery, bin: item.location.name }] : [];
+    });
+    return (
+      on[0] && {
+        day: dayName(on[0].delivery.delivery_date),
+        bins: [...new Set(on.map((o) => o.bin))].sort(),
+      }
+    );
+  }, [items]);
   const line = canManage && sorting && sortLine(sortNews(sorting, items));
 
   const words = query.trim();
@@ -314,6 +330,24 @@ function StuffOf() {
                     mark={line.toDo ? line.detail : undefined}
                     onPress={() => router.push('/sorting')}
                   />
+                )}
+                {coming ? (
+                  <LinkRow
+                    icon="truck"
+                    label={`Delivery ${coming.day}`}
+                    detail={`${binNames(coming.bins.map((name) => ({ name })))}, to ${owner ? 'their' : 'your'} door`}
+                    onPress={() => router.push('/delivery')}
+                  />
+                ) : (
+                  canManage &&
+                  bins[0] && (
+                    <LinkRow
+                      icon="truck"
+                      label="Have a bin delivered"
+                      detail={`To ${owner ? 'their' : 'your'} door${bins[0].price_cents > 0 ? ` for ${formatCents(bins[0].price_cents)}` : ''}`}
+                      onPress={() => router.push('/delivery')}
+                    />
+                  )
                 )}
                 {ownPlaces && (
                   <LinkRow

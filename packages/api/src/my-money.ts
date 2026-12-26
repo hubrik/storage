@@ -60,7 +60,7 @@ const STATEMENT_STATUS: Record<StatementStatus, string> = {
 /** How a past bill stands, and what it was made up of. */
 export function describeStatement(s: Statement): { status: string; line: string } {
   const parts = [`Storage ${formatCents(s.storage)}`];
-  if (s.intake) parts.push(`intake and pickups ${formatCents(s.intake)}`);
+  if (s.intake) parts.push(`intake, pickups and deliveries ${formatCents(s.intake)}`);
   if (s.tax) parts.push(`tax ${formatCents(s.tax)}`);
   if (s.adjustments)
     parts.push(`${s.adjustments < 0 ? 'credit' : 'other'} ${formatCents(Math.abs(s.adjustments))}`);

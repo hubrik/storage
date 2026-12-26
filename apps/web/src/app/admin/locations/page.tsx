@@ -112,6 +112,7 @@ export default async function LocationsPage() {
               pickup_weekdays: node.pickup_weekdays,
               pickup_notice_days: node.pickup_notice_days,
               pickup_price_cents: node.pickup_price_cents,
+              delivery_price_cents: node.delivery_price_cents,
               ebay_location_key: node.ebay_location_key,
             }}
             isAdmin={role === 'admin'}

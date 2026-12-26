@@ -13,6 +13,7 @@ type SiteDetails = {
   pickup_weekdays: number[];
   pickup_notice_days: number | null;
   pickup_price_cents: number | null;
+  delivery_price_cents: number | null;
   ebay_location_key: string | null;
 };
 
@@ -254,6 +255,24 @@ export function NodeForms({
                     autoComplete="off"
                     className={`${input} w-24`}
                   />
+                </label>
+              )}
+              {isAdmin && (
+                <label className="flex flex-col gap-1 font-semibold">
+                  Price of a delivery ($)
+                  <input
+                    name="delivery_price_cents"
+                    defaultValue={
+                      site.delivery_price_cents === null ? '' : priceText(site.delivery_price_cents)
+                    }
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="None"
+                    className={`${input} w-24`}
+                  />
+                  <span className="max-w-56 text-sm font-normal text-muted">
+                    To bring bins to the door on a pickup day. Empty: no deliveries.
+                  </span>
                 </label>
               )}
               <label className="flex flex-col gap-1 font-semibold">

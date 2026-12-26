@@ -415,6 +415,210 @@ export type Database = {
           },
         ];
       };
+      deliveries: {
+        Row: {
+          address: string;
+          booked_by: string | null;
+          created_at: string;
+          customer_id: string;
+          delivered_at: string | null;
+          delivered_by: string | null;
+          delivery_date: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          price_cents: number;
+          received_by: string | null;
+          site_id: string;
+          status: Database['public']['Enums']['delivery_status'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address: string;
+          booked_by?: string | null;
+          created_at?: string;
+          customer_id: string;
+          delivered_at?: string | null;
+          delivered_by?: string | null;
+          delivery_date: string;
+          driver_id?: string | null;
+          id?: string;
+          notes?: string | null;
+          price_cents: number;
+          received_by?: string | null;
+          site_id: string;
+          status?: Database['public']['Enums']['delivery_status'];
+          updated_at?: string;
+        };
+        Update: {
+          address?: string;
+          booked_by?: string | null;
+          created_at?: string;
+          customer_id?: string;
+          delivered_at?: string | null;
+          delivered_by?: string | null;
+          delivery_date?: string;
+          driver_id?: string | null;
+          id?: string;
+          notes?: string | null;
+          price_cents?: number;
+          received_by?: string | null;
+          site_id?: string;
+          status?: Database['public']['Enums']['delivery_status'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'deliveries_booked_by_fkey';
+            columns: ['booked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deliveries_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deliveries_delivered_by_fkey';
+            columns: ['delivered_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deliveries_driver_id_fkey';
+            columns: ['driver_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deliveries_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deliveries_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      delivery_bins: {
+        Row: {
+          delivery_id: string;
+          loaded_at: string | null;
+          location_id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          delivery_id: string;
+          loaded_at?: string | null;
+          location_id: string;
+          name: string;
+        };
+        Update: {
+          delivery_id?: string;
+          loaded_at?: string | null;
+          location_id?: string;
+          name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delivery_bins_delivery_id_fkey';
+            columns: ['delivery_id'];
+            isOneToOne: false;
+            referencedRelation: 'deliveries';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_bins_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_bins_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      delivery_items: {
+        Row: {
+          delivery_id: string;
+          item_id: string;
+          location_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          delivery_id: string;
+          item_id: string;
+          location_id: string;
+        };
+        Update: {
+          delivery_id?: string;
+          item_id?: string;
+          location_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delivery_items_delivery_id_fkey';
+            columns: ['delivery_id'];
+            isOneToOne: false;
+            referencedRelation: 'deliveries';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_items_delivery_id_location_id_fkey';
+            columns: ['delivery_id', 'location_id'];
+            isOneToOne: false;
+            referencedRelation: 'delivery_bins';
+            referencedColumns: ['delivery_id', 'location_id'];
+          },
+          {
+            foreignKeyName: 'delivery_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_items_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       emails: {
         Row: {
           body: string;
@@ -1127,6 +1331,7 @@ export type Database = {
           bin_slot: number | null;
           city: string | null;
           created_at: string;
+          delivery_price_cents: number | null;
           ebay_location_key: string | null;
           email: string | null;
           floor_number: number | null;
@@ -1159,6 +1364,7 @@ export type Database = {
           bin_slot?: number | null;
           city?: string | null;
           created_at?: string;
+          delivery_price_cents?: number | null;
           ebay_location_key?: string | null;
           email?: string | null;
           floor_number?: number | null;
@@ -1190,6 +1396,7 @@ export type Database = {
           bin_slot?: number | null;
           city?: string | null;
           created_at?: string;
+          delivery_price_cents?: number | null;
           ebay_location_key?: string | null;
           email?: string | null;
           floor_number?: number | null;
@@ -3008,6 +3215,32 @@ export type Database = {
         Args: { p_email: string; p_id: string; p_item_id: string; p_question: string };
         Returns: undefined;
       };
+      assign_delivery: {
+        Args: { p_delivery_id: string; p_driver_id: string };
+        Returns: {
+          address: string;
+          booked_by: string | null;
+          created_at: string;
+          customer_id: string;
+          delivered_at: string | null;
+          delivered_by: string | null;
+          delivery_date: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          price_cents: number;
+          received_by: string | null;
+          site_id: string;
+          status: Database['public']['Enums']['delivery_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'deliveries';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       assign_pickup: {
         Args: { p_driver_id: string; p_pickup_id: string };
         Returns: {
@@ -3069,6 +3302,17 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      bins_to_deliver: {
+        Args: { p_owner_id?: string };
+        Returns: {
+          id: string;
+          name: string;
+          price_cents: number;
+          site_id: string;
+          sold: number;
+          things: string[];
+        }[];
+      };
       book_buyer_collection: {
         Args: { p_token: string; p_window_id: string };
         Returns: {
@@ -3101,6 +3345,39 @@ export type Database = {
         SetofOptions: {
           from: '*';
           to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      book_delivery: {
+        Args: {
+          p_address: string;
+          p_bin_ids: string[];
+          p_date: string;
+          p_delivery_id: string;
+          p_notes?: string;
+          p_owner_id?: string;
+        };
+        Returns: {
+          address: string;
+          booked_by: string | null;
+          created_at: string;
+          customer_id: string;
+          delivered_at: string | null;
+          delivered_by: string | null;
+          delivery_date: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          price_cents: number;
+          received_by: string | null;
+          site_id: string;
+          status: Database['public']['Enums']['delivery_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'deliveries';
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -3207,6 +3484,32 @@ export type Database = {
         SetofOptions: {
           from: '*';
           to: 'collection_bookings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      cancel_delivery: {
+        Args: { p_delivery_id: string };
+        Returns: {
+          address: string;
+          booked_by: string | null;
+          created_at: string;
+          customer_id: string;
+          delivered_at: string | null;
+          delivered_by: string | null;
+          delivery_date: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          price_cents: number;
+          received_by: string | null;
+          site_id: string;
+          status: Database['public']['Enums']['delivery_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'deliveries';
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -3405,6 +3708,32 @@ export type Database = {
           starts_at: string;
         }[];
       };
+      complete_delivery: {
+        Args: { p_delivery_id: string; p_name: string };
+        Returns: {
+          address: string;
+          booked_by: string | null;
+          created_at: string;
+          customer_id: string;
+          delivered_at: string | null;
+          delivered_by: string | null;
+          delivery_date: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          price_cents: number;
+          received_by: string | null;
+          site_id: string;
+          status: Database['public']['Enums']['delivery_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'deliveries';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       complete_payout: {
         Args: { p_payout_id: string; p_transfer_id: string };
         Returns: {
@@ -3455,6 +3784,7 @@ export type Database = {
         }[];
       };
       delete_staff_shift: { Args: { p_id: string }; Returns: undefined };
+      delivery_stops: { Args: { p_from: string; p_to?: string }; Returns: Json };
       describe_my_item: {
         Args: {
           p_brand: string;
@@ -3922,6 +4252,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      load_delivery_bin: { Args: { p_bin_code: string; p_delivery_id: string }; Returns: string };
       log_customer_found: { Args: { p_actor: string; p_customer: string }; Returns: undefined };
       log_customer_opened: { Args: { p_customer_id: string }; Returns: undefined };
       lookup_label: { Args: { p_code: string }; Returns: Json };
@@ -4980,6 +5311,7 @@ export type Database = {
       access_action: 'customer_opened' | 'customer_found' | 'sites_changed' | 'second_step_reset';
       ai_use_kind: 'suggestion' | 'photo_list' | 'photo_of_one' | 'price' | 'sorting';
       booking_status: 'booked' | 'completed' | 'cancelled';
+      delivery_status: 'booked' | 'delivered' | 'cancelled';
       item_condition: 'like_new' | 'very_good' | 'good' | 'worn';
       item_status:
         | 'expected'
@@ -5016,7 +5348,9 @@ export type Database = {
         | 'take_down'
         | 'item_listed'
         | 'buyer_question'
-        | 'plan_ended';
+        | 'plan_ended'
+        | 'delivery_loaded'
+        | 'delivery_cancelled';
       order_status: 'paid' | 'handed_over' | 'refunded';
       payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
@@ -5151,6 +5485,7 @@ export const Constants = {
       access_action: ['customer_opened', 'customer_found', 'sites_changed', 'second_step_reset'],
       ai_use_kind: ['suggestion', 'photo_list', 'photo_of_one', 'price', 'sorting'],
       booking_status: ['booked', 'completed', 'cancelled'],
+      delivery_status: ['booked', 'delivered', 'cancelled'],
       item_condition: ['like_new', 'very_good', 'good', 'worn'],
       item_status: [
         'expected',
@@ -5190,6 +5525,8 @@ export const Constants = {
         'item_listed',
         'buyer_question',
         'plan_ended',
+        'delivery_loaded',
+        'delivery_cancelled',
       ],
       order_status: ['paid', 'handed_over', 'refunded'],
       payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],

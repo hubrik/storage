@@ -1,7 +1,10 @@
 import {
+  binTitle,
   categoryName,
   collectAt,
+  deliveryOf,
   describeItem,
+  getBinsToDeliver,
   galleryPhotos,
   getCollectionSlots,
   getItemSite,
@@ -21,6 +24,7 @@ import {
 } from '@storage/api';
 import {
   conditionInfo,
+  dayName,
   firstName,
   formatCents,
   makeText,
@@ -83,12 +87,15 @@ async function loadSale(
 ): Promise<Sale | null> {
   const status = CHOICE_STATUS[item.status];
   // In a place of their own: we do not have it, so we cannot sell it or bring it.
-  if (!status || item.in_own_place) return null;
-  const [open, bookings, site] = await Promise.all([
+  if (!status || item.in_own_place || deliveryOf(item)) return null;
+  const [open, bookings, site, bins] = await Promise.all([
     getCollectionSlots(db, item.id),
     getMyBookings(db),
     getItemSite(db, item.id),
+    // Without it, there is just no link to have the bin delivered.
+    getBinsToDeliver(db, item.owner_id).catch(() => []),
   ]);
+  const bin = bins.find((b) => b.id === item.location?.id);
   // Times are on the clock where the thing is.
   const timeZone = site?.timezone ?? OFFICE_TZ;
   const booking = bookings.find((b) => b.items.some((i) => i.item_id === item.id));
@@ -108,6 +115,11 @@ async function loadSale(
       // The current time is not a change of time.
       .filter((s) => Date.parse(s.starts_at) !== Date.parse(booking?.window.starts_at ?? ''))
       .map((s) => ({ id: s.id, label: windowLabel(s, timeZone), left: s.spots_left })),
+    delivery: bin && {
+      href: `/deliveries?${new URLSearchParams({ ...(owner ? { of: item.owner_id } : {}), bin: bin.id })}`,
+      bin: binTitle(bin),
+      price: bin.price_cents > 0 ? formatCents(bin.price_cents) : null,
+    },
     booking: booking && {
       id: booking.id,
       label: windowLabel(booking.window, timeZone),
@@ -143,6 +155,7 @@ export default async function ThingPage({ params }: Props) {
   const canManage = mine || team?.role === 'manage';
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
   const at = item.location;
+  const delivery = deliveryOf(item);
 
   const where = at && (
     <>
@@ -238,6 +251,22 @@ export default async function ThingPage({ params }: Props) {
             </p>
           )}
           <div className="mt-5 flex flex-col gap-5">
+            {delivery && (
+              <section className="rounded-xl border border-line bg-white p-5">
+                <h2 className="font-display text-xl font-bold">Coming home</h2>
+                <p className="mt-2">
+                  {item.status === 'ready'
+                    ? `It is in the van, on its way to ${owner ? 'their' : 'your'} door.`
+                    : `We bring it to ${owner ? 'their' : 'your'} door on ${dayName(delivery.delivery_date)}, with everything in ${placeName(item) ?? 'its bin'}.`}
+                </p>
+                <Link
+                  href={mine ? '/deliveries' : `/deliveries?of=${item.owner_id}`}
+                  className="mt-2 inline-flex min-h-11 items-center font-semibold underline"
+                >
+                  See the delivery
+                </Link>
+              </section>
+            )}
             {sale && <ThingChoice thing={sale} />}
             {canManage && theirs ? (
               <ThingDetails
