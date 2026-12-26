@@ -17,14 +17,14 @@ type Feature = {
 const FEATURES: Feature[] = [
   {
     name: 'Organize',
-    text: 'Every thing gets a photo, a category and a place. Search by name and find it in seconds.',
-    link: { href: '/create-account', label: 'Start organizing' },
+    text: 'Start with your own rooms. Every thing gets a photo and a place, so you can find it in seconds.',
+    link: { href: '/#plans', label: 'See the plans' },
     picture: guitar,
     icon: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
   },
   {
     name: 'Move',
-    text: 'Book a pickup and we move your things from home to our storage. Ask for any of it back.',
+    text: 'When home gets full, book a pickup and we move things to our storage. Ask for any of it back.',
     link: { href: '/pickups', label: 'Book a pickup' },
     picture: skis,
     icon: 'M5 17H2.5V6H14v11H9M14 9.5h4l3.5 3.5v4H19M15 17h-1M9 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
@@ -52,7 +52,7 @@ export function Features() {
       {FEATURES.map(({ name, text, link, picture, icon }) => (
         <li
           key={name}
-          className="group relative flex flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-sm transition-shadow focus-within:shadow-xl hover:shadow-xl"
+          className="group relative flex flex-col overflow-hidden rounded-xl border border-line-strong bg-white"
         >
           <div className="overflow-hidden bg-ivory">
             <Image
@@ -77,12 +77,12 @@ export function Features() {
                 <path d={icon} />
               </svg>
             </span>
-            <h3 className="mt-4 font-display text-2xl font-bold">{name}</h3>
+            <h3 className="mt-4 font-display text-2xl font-medium tracking-tight">{name}</h3>
             <p className="mt-2 flex-1 text-ink-soft">{text}</p>
             {/* The link covers the whole card. */}
             <Link
               href={link.href}
-              className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green after:absolute after:inset-0 after:rounded-3xl"
+              className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green after:absolute after:inset-0 after:rounded-xl"
             >
               {link.label}
               <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">

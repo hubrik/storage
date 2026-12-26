@@ -2,6 +2,7 @@ export * from './roles';
 export * from './status';
 export * from './money';
 export * from './settings';
+export * from './keeping-cost';
 export * from './queue';
 export * from './photo-list';
 export * from './intake-session';

@@ -1,4 +1,13 @@
 // What someone can list at home: some of it is free, and a monthly plan has no limit.
+import { z } from 'zod';
+
+/** What anyone may see before they sign in. The live values come from the `settings` table. */
+export const publicHomePlanSchema = z.object({
+  home_plan_price_cents: z.number().int(),
+  free_rooms: z.number().int(),
+  free_things: z.number().int(),
+});
+export type PublicHomePlan = z.infer<typeof publicHomePlanSchema>;
 
 export type HomePlan = {
   /** They pay for the plan, or an admin gave it to them. */

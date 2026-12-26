@@ -53,7 +53,6 @@ export function IPhone() {
               src={app}
               alt="The STOR.IST app on an iPhone, open at My stuff: a guitar, skis and a tent in storage, and a child’s bike for sale"
               sizes="19rem"
-              preload
               className="block w-full"
             />
             <div aria-hidden="true" className="flex h-5 items-center justify-center bg-[#fff]">
