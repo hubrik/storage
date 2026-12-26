@@ -28,8 +28,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
+import { CheckRow } from '@/components/check-row';
 import { Confirm } from '@/components/confirm';
-import { LineIcon } from '@/components/line-icon';
 import { Button, Outcome } from '@/components/primitives';
 import { WhoseThings } from '@/components/whose-things';
 import { addCard, NO_CARD_YET } from '@/lib/card';
@@ -303,27 +303,17 @@ function DeliveryOf({ bin }: { bin?: string }) {
                 {several && at && bins[i - 1]?.site_id !== b.site_id && (
                   <Text style={styles.small}>{siteLabel(at, sites)}</Text>
                 )}
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={`${binTitle(b)}: ${thingsLine(b.things)}`}
-                  aria-checked={on}
+                <CheckRow
+                  label={binTitle(b)}
+                  detail={thingsLine(b.things)}
+                  more={
+                    b.sold > 0
+                      ? `${b.sold === 1 ? '1 sold thing stays' : `${b.sold} sold things stay`} with us for the buyer`
+                      : undefined
+                  }
+                  on={on}
                   onPress={() => toggle(b)}
-                  style={[styles.bin, on && styles.binOn]}
-                >
-                  <View style={[styles.box, on && styles.boxOn]}>
-                    {on && <LineIcon name="check" size={18} color={colors.white} />}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.name}>{binTitle(b)}</Text>
-                    <Text style={styles.small}>{thingsLine(b.things)}</Text>
-                    {b.sold > 0 && (
-                      <Text style={styles.small}>
-                        {b.sold === 1 ? '1 sold thing stays' : `${b.sold} sold things stay`} with us
-                        for the buyer
-                      </Text>
-                    )}
-                  </View>
-                </Pressable>
+                />
               </View>
             );
           })}
@@ -436,18 +426,6 @@ const useStyles = themedStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.white,
   },
-  binOn: { borderColor: colors.green, backgroundColor: colors.greenTint },
-  box: {
-    width: 26,
-    height: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.white,
-  },
-  boxOn: { borderColor: colors.green, backgroundColor: colors.green },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: touch.min,

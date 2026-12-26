@@ -91,6 +91,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(sam.getByText('Box of books stays stored.')).toBeVisible();
   await sam.getByRole('button', { name: 'Close' }).click();
   await sam.getByRole('tab', { name: /Pickup/ }).click();
+  await sam.getByRole('button', { name: /^Pick up/ }).click();
   await expect(sam.getByText(/shared only some places with you/)).toBeVisible();
 
   // Maya sees what Sam did, and changes it to looking at everything.
@@ -113,6 +114,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   expect(await axe(sam)).toEqual([]);
   await sam.getByRole('button', { name: 'Close' }).click();
   await sam.getByRole('tab', { name: /Pickup/ }).click();
+  await sam.getByRole('button', { name: /^Pick up/ }).click();
   await expect(sam.getByText('No pickup is booked. Maya Customer can book one.')).toBeVisible();
   await sam
     .getByRole('group', { name: 'Whose things' })

@@ -74,12 +74,12 @@ test('they slide on the way down when a list was reloaded under them', async ({ 
 
 test('a screen with a Back button does the same with its title', async ({ page }) => {
   await openStuff(page);
-  await openFromMenu(page, 'My places');
+  await openFromMenu(page, 'Have a bin delivered');
   // Low, so that there is something to scroll.
   await page.setViewportSize({ width: SCREEN.width, height: 320 });
-  const title = page.getByRole('heading', { name: 'My places' });
+  const title = page.getByRole('heading', { name: 'Have a bin delivered' });
   await expect(title).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Print labels' })).toBeVisible();
+  await expect(page.getByLabel('Street address')).toBeVisible();
   const before = await top(title);
   await page.mouse.move(SCREEN.width / 2, 250);
   await scroll(page, 400);

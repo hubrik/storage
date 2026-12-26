@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { sellItem, withdrawItem } from '@storage/api';
-import { axe, openApp as signIn, smallTargets } from './helpers';
+import { axe, openApp as signIn, smallTargets, openFromMenu } from './helpers';
 import { asJordan, putInShop } from './jordan';
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -85,6 +85,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
 test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) => {
   await signIn(page);
   await page.getByRole('tab', { name: 'Pickup' }).click();
+  await page.getByRole('button', { name: /^Pick up/ }).click();
   const heading = page.getByRole('heading', { name: /Book a pickup|Your pickup/ });
   await expect(heading).toBeVisible();
   if ((await heading.textContent()) === 'Your pickup') {
@@ -165,7 +166,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
 
 test('money: this month, card, money from sales and past bills', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('tab', { name: 'Money' }).click();
+  await openFromMenu(page, 'Money');
   await expect(page.getByText(/^to pay/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Card for your bill' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Add a card|Change card/ })).toBeVisible();
@@ -194,7 +195,7 @@ test('money: what was paid for the Unlimited plan', async ({ page }) => {
     }),
   );
   await signIn(page);
-  await page.getByRole('tab', { name: 'Money' }).click();
+  await openFromMenu(page, 'Money');
   await expect(page.getByRole('heading', { name: 'Unlimited plan' })).toBeVisible();
   await expect(page.getByText('January 1, 2027')).toBeVisible();
   await expect(page.getByText('Paid back to you')).toBeVisible();
@@ -223,7 +224,7 @@ test('money: a payout that fails says so right under its button', async ({ page 
     route.fulfill({ status: 502, headers: cors, json: { error: said } }),
   );
   await signIn(page);
-  await page.getByRole('tab', { name: 'Money' }).click();
+  await openFromMenu(page, 'Money');
   const button = page.getByRole('button', { name: 'Add your bank account' });
   await button.click();
   const message = page.getByRole('alert').filter({ hasText: said });

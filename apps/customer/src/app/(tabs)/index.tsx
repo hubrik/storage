@@ -353,7 +353,7 @@ function StuffOf() {
                     icon="home"
                     label={owner ? 'Their places' : 'My places'}
                     detail="Garage, basement or anywhere else"
-                    onPress={() => router.push('/places')}
+                    onPress={() => router.navigate('/places')}
                   />
                 )}
                 {error && (
@@ -476,7 +476,7 @@ function StuffOf() {
               ) : nothingYet && owner ? (
                 <Text style={styles.small}>Nothing to show here yet.</Text>
               ) : nothingYet ? (
-                <NothingStored onBook={() => router.navigate('/pickup')} />
+                <NothingStored onBook={() => router.push('/book-pickup')} />
               ) : things.length > 0 ? (
                 <NothingFound
                   query={words}

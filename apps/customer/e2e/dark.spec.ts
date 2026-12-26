@@ -42,8 +42,8 @@ test('it follows the phone, until one is picked in the menu and kept', async ({ 
   await expect.poll(() => behind(page)).toBe(DARK);
 
   for (const [tab, title] of [
-    ['Pickup', /pickup/],
-    ['Money', 'Money'],
+    ['Places', 'My places'],
+    ['Pickup', 'Pickup'],
     ['Shop', 'Shop'],
   ] as const) {
     await page.getByRole('tab', { name: tab }).click();

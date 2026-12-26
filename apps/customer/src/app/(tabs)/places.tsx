@@ -3,14 +3,20 @@ import { canAddPlace, firstName, ownPlacesIn, usedLine } from '@storage/core';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
+import { ActivityIndicator, RefreshControl } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { AddPlace } from '@/components/add-place';
-import { BackScreen } from '@/components/back-screen';
 import { GetUnlimited } from '@/components/get-unlimited';
 import { LinkRow } from '@/components/link-row';
-import { Body, Button } from '@/components/primitives';
+import { Body, Button, Outcome } from '@/components/primitives';
+import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
+import { WhoseThings } from '@/components/whose-things';
 import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { useColors } from '@/lib/theme';
 
 export default function PlacesScreen() {
+  const colors = useColors();
   const own = useOwnPlaces();
   const { places, owner, canPlaces, unlabelled, plan } = own;
   const [adding, setAdding] = useState(false);
@@ -18,18 +24,15 @@ export default function PlacesScreen() {
   const canAdd = canPlaces && !!plan && canAddPlace(plan, whole.length);
   const waiting = unlabelled.places.length + unlabelled.things.length;
 
-  return (
-    <BackScreen
-      title={owner ? `${firstName(owner)}’s places` : 'My places'}
-      detail={
-        owner
-          ? undefined
-          : 'Keep a list of what is in your garage, basement or anywhere else. Only you and your team see it.'
-      }
-      loading={own.loading}
-      problem={own.problem}
-      onReload={own.reload}
-    >
+  const content = own.problem ? (
+    <>
+      <Outcome text={own.problem} />
+      <Button label="Try again" variant="secondary" onPress={() => void own.reload()} />
+    </>
+  ) : own.loading ? (
+    <ActivityIndicator color={colors.green} />
+  ) : (
+    <>
       {!canPlaces && !owner && places.length > 0 && (
         <Body muted>You can look at everything here, but not change it now.</Body>
       )}
@@ -59,11 +62,17 @@ export default function PlacesScreen() {
           onPress={() => router.push({ pathname: '/places/[id]', params: { id: p.id } })}
         />
       ))}
-      {places.length === 0 && !adding && (
+      {places.length === 0 && !owner && !canPlaces && (
+        <Body>Adding places is not switched on for you yet.</Body>
+      )}
+      {places.length === 0 && canPlaces && !adding && (
         <Body>
           Start with a place, such as Home. Then add its rooms, shelves and bins, and take a photo
           of each thing.
         </Body>
+      )}
+      {places.length === 0 && owner && !canPlaces && (
+        <Body>{owner} has not shared any places with you.</Body>
       )}
       {plan && !plan.unlimited && <Body muted>Free plan: {usedLine(plan)}.</Body>}
       {plan && !plan.unlimited && !adding && <GetUnlimited owner={owner} />}
@@ -104,6 +113,47 @@ export default function PlacesScreen() {
           </Body>
         </>
       )}
-    </BackScreen>
+    </>
+  );
+
+  return (
+    <SlidingScreen
+      header={
+        <>
+          <ScreenTitle>{owner ? `${firstName(owner)}’s places` : 'My places'}</ScreenTitle>
+          <WhoseThings />
+        </>
+      }
+    >
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          refreshControl={
+            <RefreshControl
+              refreshing={false}
+              progressViewOffset={top}
+              onRefresh={() => void own.reload()}
+              tintColor={colors.green}
+            />
+          }
+          contentContainerStyle={{
+            gap: 12,
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 40,
+          }}
+        >
+          {!owner && (
+            <Body muted>
+              Keep a list of what is in your garage, basement or anywhere else. Only you and your
+              team see it.
+            </Body>
+          )}
+          {content}
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
   );
 }

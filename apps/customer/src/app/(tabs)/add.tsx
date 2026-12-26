@@ -23,7 +23,7 @@ type Ways = {
   /** They can add things to places of their own. */
   own: boolean;
   /** The day of the pickup that is booked already. */
-  pickup?: string;
+  pickup?: { day: string; dropOff: boolean };
 };
 
 const PICKUP_STEPS = [
@@ -49,7 +49,11 @@ export default function AddTab() {
         mayChangeOwnPlaces(supabase, ownerId),
         canPickup ? getMyOpenPickup(supabase, ownerId) : null,
       ]);
-      setLoaded({ for: ownerId, own, pickup: pickup?.pickup_date });
+      setLoaded({
+        for: ownerId,
+        own,
+        pickup: pickup ? { day: pickup.pickup_date, dropOff: !!pickup.window } : undefined,
+      });
     } catch {
       setFailed(true);
     }
@@ -61,8 +65,12 @@ export default function AddTab() {
   );
   const ways = loaded?.for === ownerId ? loaded : undefined;
 
-  const toPickup = () => router.navigate('/pickup');
-  const booked = ways?.pickup && `A pickup is booked for ${dayName(ways.pickup)}.`;
+  const toPickup = () => router.push('/book-pickup');
+  const word = ways?.pickup?.dropOff ? 'drop-off' : 'pickup';
+  const booked = ways?.pickup && `A ${word} is booked for ${dayName(ways.pickup.day)}.`;
+  const more = ways?.pickup?.dropOff
+    ? 'You can bring more along.'
+    : 'The driver can add more at the door.';
 
   function content() {
     if (!canManage) return <Body>{owner} lets you look at their things, but not add to them.</Body>;
@@ -91,11 +99,7 @@ export default function AddTab() {
             <LinkRow
               icon="truck"
               label="In STOR.IST storage"
-              detail={
-                booked
-                  ? `${booked} The driver can add more at the door.`
-                  : 'We pick it up, label it and take the photos.'
-              }
+              detail={booked ? `${booked} ${more}` : 'We pick it up, label it and take the photos.'}
               onPress={toPickup}
             />
           )}
@@ -106,8 +110,10 @@ export default function AddTab() {
     if (booked)
       return (
         <>
-          <Body>{booked} Have anything extra ready: the driver can add it at the door.</Body>
-          <Button label="See the pickup" onPress={toPickup} />
+          <Body>
+            {booked} {more}
+          </Body>
+          <Button label={`See the ${word}`} onPress={toPickup} />
         </>
       );
     return (

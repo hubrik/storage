@@ -49,7 +49,9 @@ test('the plus guides someone from their first place to a thing in it', async ({
   // The plus is the middle one of five.
   const tabs = page.getByRole('tab');
   await expect(tabs).toHaveCount(5);
+  await expect(tabs.nth(1)).toHaveAccessibleName('Places');
   await expect(tabs.nth(2)).toHaveAccessibleName('Add stuff');
+  await expect(tabs.nth(3)).toHaveAccessibleName('Pickup');
   await tabs.nth(2).click();
   await expect(heading(page, 'Where will it be kept?')).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -107,7 +109,6 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   await expect(heading(page, 'Account')).toBeVisible();
   await openFromMenu(page, 'My places');
   await expect(heading(page, 'My places')).toBeVisible();
-  await button(page, 'Back').click();
   await openFromMenu(page, 'Sign out');
   await expect(button(page, 'Send me a code')).toBeVisible();
 });

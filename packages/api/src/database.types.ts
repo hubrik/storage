@@ -1965,6 +1965,7 @@ export type Database = {
           site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
+          window_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1984,6 +1985,7 @@ export type Database = {
           site_id: string;
           status?: Database['public']['Enums']['pickup_status'];
           updated_at?: string;
+          window_id?: string | null;
         };
         Update: {
           address?: string;
@@ -2002,6 +2004,7 @@ export type Database = {
           site_id?: string;
           status?: Database['public']['Enums']['pickup_status'];
           updated_at?: string;
+          window_id?: string | null;
         };
         Relationships: [
           {
@@ -2044,6 +2047,13 @@ export type Database = {
             columns: ['site_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pickups_window_id_fkey';
+            columns: ['window_id'];
+            isOneToOne: false;
+            referencedRelation: 'collection_windows';
             referencedColumns: ['id'];
           },
         ];
@@ -3348,6 +3358,7 @@ export type Database = {
           site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
+          window_id: string | null;
         };
         SetofOptions: {
           from: '*';
@@ -3470,6 +3481,40 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      book_drop_off: {
+        Args: {
+          p_items: Json;
+          p_notes?: string;
+          p_owner_id?: string;
+          p_pickup_id: string;
+          p_window_id: string;
+        };
+        Returns: {
+          address: string;
+          booked_by: string | null;
+          collected_by: string | null;
+          collected_count: number | null;
+          created_at: string;
+          customer_id: string;
+          driver_id: string | null;
+          id: string;
+          notes: string | null;
+          pickup_date: string;
+          price_cents: number;
+          signed_off_at: string | null;
+          signed_off_name: string | null;
+          site_id: string;
+          status: Database['public']['Enums']['pickup_status'];
+          updated_at: string;
+          window_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'pickups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       book_pickup: {
         Args: {
           p_address: string;
@@ -3497,6 +3542,7 @@ export type Database = {
           site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
+          window_id: string | null;
         };
         SetofOptions: {
           from: '*';
@@ -3660,6 +3706,7 @@ export type Database = {
           site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
+          window_id: string | null;
         };
         SetofOptions: {
           from: '*';
@@ -5332,6 +5379,7 @@ export type Database = {
           site_id: string;
           status: Database['public']['Enums']['pickup_status'];
           updated_at: string;
+          window_id: string | null;
         };
         SetofOptions: {
           from: '*';
@@ -5394,6 +5442,13 @@ export type Database = {
           role: Database['public']['Enums']['team_role'];
         }[];
       };
+      things_to_retrieve: {
+        Args: { p_owner_id?: string };
+        Returns: {
+          item_id: string;
+          site_id: string;
+        }[];
+      };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
@@ -5437,6 +5492,16 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      visit_times: {
+        Args: { p_site_id: string };
+        Returns: {
+          capacity: number;
+          ends_at: string;
+          id: string;
+          spots_left: number;
+          starts_at: string;
+        }[];
       };
       withdraw_item: {
         Args: { p_item_id: string };

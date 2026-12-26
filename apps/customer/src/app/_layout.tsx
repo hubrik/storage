@@ -44,7 +44,6 @@ function RootStack() {
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="shop/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="sorting" />
-        <Stack.Screen name="places/index" />
         <Stack.Screen name="places/[id]" />
         <Stack.Screen name="places/add" />
         <Stack.Screen name="places/add-things" />
@@ -52,6 +51,9 @@ function RootStack() {
         <Stack.Screen name="places/scan" />
         <Stack.Screen name="places/map" />
         <Stack.Screen name="edit-account" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="book-pickup" />
+        <Stack.Screen name="drop-off" />
+        <Stack.Screen name="retrieve" />
         <Stack.Screen name="delivery" options={{ presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />

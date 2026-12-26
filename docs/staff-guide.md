@@ -96,6 +96,13 @@ The links at the top of the page go up to the shelf, locker and site it is in.
 - A room that is not a rectangle: type its widest and deepest measurements, then choose **Cut out a corner** for each part that is not in the room. Drag each one into place and type its size.
 - Bins above each other: click the shelf, choose **Add levels**, and say how many levels it has. Then drag each bin to its place, seen from the front. **Save shelf** keeps it.
 
+## Drop-offs
+
+A customer can bring their things to you, at one of the times under **Back office → Collection**. They book it in the app, for free. It takes one spot, like someone who collects.
+
+1. **Back office → Pickups** shows it between the pickups, marked **drop-off**, with the time. It needs no driver.
+2. When they come, open **Staff app → Today's pickups and drop-offs**, tap their name, and do the same as at a door (steps 2 to 4 below): photograph, pack or label, let them sign, then put it away with **Receive a pickup**.
+
 ## Pickup day (drivers)
 
 1. **Staff app → Today's pickups.** Stops are in order. Tap a stop to see what the customer listed, their address and phone (tap to call).

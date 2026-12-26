@@ -16,6 +16,9 @@ const PATHS = {
   minus: 'M5 12h14',
   check: 'M5 12l5 5L20 7',
   box: 'M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10',
+  // Into the box, and out of it.
+  bring: 'M5 11v9h14v-9 M12 3v11 M8 10l4 4 4-4',
+  take: 'M5 11v9h14v-9 M12 14V3 M8 7l4-4 4 4',
   back: 'M15 6l-6 6 6 6',
   home: 'M3 11l9-7 9 7 M5 10v10h14V10',
   scan: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 12h8',
