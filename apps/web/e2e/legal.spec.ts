@@ -45,7 +45,7 @@ test('visitors can read who is behind it, what we commit to, and the investor pa
   }
   await expect(page.getByText(/not an offer to sell securities/)).toBeVisible();
   // The footer leads to all four, from any page.
-  const footer = page.getByRole('contentinfo');
+  const footer = page.getByRole('contentinfo').getByRole('list', { name: 'About' });
   for (const [link, path] of [
     ['About us', '/about'],
     ['Sustainability', '/sustainability'],

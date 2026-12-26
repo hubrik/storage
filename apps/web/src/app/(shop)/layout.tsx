@@ -1,6 +1,42 @@
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
 
+const FOOTER = [
+  {
+    title: 'Discover',
+    links: [
+      { href: '/how-it-works', label: 'How it works' },
+      { href: '/shop', label: 'Shop' },
+      { href: '/get-the-app', label: 'Get the app' },
+    ],
+  },
+  {
+    title: 'About',
+    links: [
+      { href: '/about', label: 'About us' },
+      { href: '/sustainability', label: 'Sustainability' },
+      { href: '/founder-letter', label: 'Founder’s letter' },
+      { href: '/investors', label: 'Investors' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { href: '/contact', label: 'Contact' },
+      { href: '/returns', label: 'Returns' },
+      { href: '/delete-account', label: 'Delete your account' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { href: '/buyer-terms', label: 'Buyer terms' },
+      { href: '/terms', label: 'Storage agreement' },
+      { href: '/privacy', label: 'Privacy policy' },
+    ],
+  },
+];
+
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
@@ -18,25 +54,28 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <p>
           <strong className="text-ink">STOR.IST</strong> — The art of keeping things.
         </p>
-        <nav aria-label="About STOR.IST" className="mt-3 flex flex-wrap gap-x-5">
-          {[
-            { href: '/shop', label: 'Shop' },
-            { href: '/how-it-works', label: 'How it works' },
-            { href: '/about', label: 'About us' },
-            { href: '/sustainability', label: 'Sustainability' },
-            { href: '/founder-letter', label: 'Founder’s letter' },
-            { href: '/investors', label: 'Investors' },
-            { href: '/get-the-app', label: 'Get the app' },
-            { href: '/returns', label: 'Returns' },
-            { href: '/contact', label: 'Contact' },
-            { href: '/buyer-terms', label: 'Buyer terms' },
-            { href: '/terms', label: 'Storage agreement' },
-            { href: '/privacy', label: 'Privacy policy' },
-            { href: '/delete-account', label: 'Delete your account' },
-          ].map((l) => (
-            <Link key={l.href} href={l.href} className="flex min-h-11 items-center underline">
-              {l.label}
-            </Link>
+        <nav
+          aria-label="Footer"
+          className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-line pt-8 md:grid-cols-4"
+        >
+          {FOOTER.map(({ title, links }) => (
+            <div key={title}>
+              <p id={`footer-${title}`} className="mb-1 font-semibold text-ink">
+                {title}
+              </p>
+              <ul aria-labelledby={`footer-${title}`}>
+                {links.map((l) => (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      className="flex min-h-11 items-center underline-offset-4 hover:underline"
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </nav>
       </footer>
