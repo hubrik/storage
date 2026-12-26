@@ -148,6 +148,10 @@ select results_eq(format($$ with u as (update public.items set title = 'X' where
 select results_eq(format($$ with u as (update public.locations set name = 'X' where id = %L returning 1) select count(*)::int from u $$, :nelson),
   array[0], 'or the site');
 select throws_ok(format($$ insert into public.locations (parent_id, kind, name) values (%L, 'bin', 'X') $$, pg_temp.id('nshelf')), '42501', null, 'or add a bin there');
+select throws_ok(format($$ select public.set_place_size(%L, 24, 18, 12) $$, pg_temp.id('nshelf')), '42501', null, 'or measure one');
+select throws_ok(format($$ select public.set_place_photo(%L) $$, pg_temp.id('nshelf')), '42501', null, 'or take its picture off');
+select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('place-photos', %L || '/a.jpg') $$, pg_temp.id('nshelf')), '42501', null, 'or send one');
+select lives_ok(format($$ select public.set_place_size(%L, 24, 18, 12) $$, :obin), 'but she measures one of hers');
 select throws_ok(format($$ update public.locations set parent_id = %L where id = %L $$, pg_temp.id('nshelf'), :obin), '42501', null, 'or push one of hers in');
 select throws_ok($$ insert into public.locations (parent_id, kind, name) values ('12000000-0000-4000-a000-000000000001', 'site', 'Mine') $$, '42501', null, 'or open a site');
 select lives_ok(format($$ insert into public.locations (parent_id, kind, name) values (%L, 'bin', 'X-02') $$, :oshelf), 'she adds one at her own');

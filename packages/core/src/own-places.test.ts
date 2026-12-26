@@ -19,7 +19,19 @@ const place = (
   parent_id: string | null,
   name: string,
   more: Partial<OwnPlace> = {},
-): OwnPlace => ({ id, kind, parent_id, name, label: null, things: 0, ...more });
+): OwnPlace => ({
+  id,
+  kind,
+  parent_id,
+  name,
+  label: null,
+  things: 0,
+  width: null,
+  depth: null,
+  height: null,
+  photo_path: null,
+  ...more,
+});
 
 const places = [
   place('bin10', 'bin', 'shelf', 'Bin 10', { label: 'PKAAAAAA', things: 3 }),

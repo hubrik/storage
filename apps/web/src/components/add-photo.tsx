@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { errorMessage } from '@/lib/errors';
 import { uploadMyPhoto, uploadShopPhoto } from '@/lib/photos';
@@ -9,14 +9,28 @@ import { uploadMyPhoto, uploadShopPhoto } from '@/lib/photos';
 export function AddPhoto({
   itemId,
   shop,
+  ...rest
+}: Omit<ComponentProps<typeof PhotoButton>, 'send'> & {
+  itemId: string;
+  /** Staff's photo for the shop. Left out: a customer's own. */
+  shop?: boolean;
+}) {
+  return (
+    <PhotoButton
+      {...rest}
+      send={(file) => (shop ? uploadShopPhoto : uploadMyPhoto)(itemId, file)}
+    />
+  );
+}
+
+export function PhotoButton({
+  send,
   label,
   name,
   of,
   done,
 }: {
-  itemId: string;
-  /** Staff's photo for the shop. Left out: a customer's own. */
-  shop?: boolean;
+  send: (file: File) => Promise<void>;
   label: string;
   /** What the file field is called. */
   name: string;
@@ -33,7 +47,7 @@ export function AddPhoto({
     setBusy(true);
     setState(null);
     try {
-      await (shop ? uploadShopPhoto : uploadMyPhoto)(itemId, file);
+      await send(file);
       setState({ ok: true, message: done });
       router.refresh();
     } catch (e) {

@@ -81,6 +81,12 @@ The links at the top of the page go up to the shelf, locker and site it is in.
 
 **Scan a QR code** on the page of a bin, spot or shelf (it says **Attach a label** until it has one) opens the camera, on a phone or a laptop. Scan a thing to move it to that bin, shelf or spot, or a bin to move it onto that shelf. It says what it read and asks before it moves anything.
 
+**Photo and size.** Every place can have a photo and a width, depth and height, so the next person finds it and knows what fits.
+
+- In the staff app: **Look up a label**, scan the bin, shelf or spot, then **Add a photo** or **Add the size**. This needs a signal.
+- In the back office: open its page under **Locations**.
+- Type inches for bins, shelves and spots, and feet for lockers and sites. The map draws it at that size.
+
 ## The map
 
 - **Back office → Locations → Map** shows a site from above. Click a locker to go inside it, and a bin or floor spot to see what is in it and whose it is. Green is in use, a dashed outline is free.

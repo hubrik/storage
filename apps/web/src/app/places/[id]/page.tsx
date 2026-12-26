@@ -1,4 +1,4 @@
-import { getSiteMap, listThingsIn } from '@storage/api';
+import { getSiteMap, listThingsIn, placePhotoUrls } from '@storage/api';
 import {
   CAN_ADD,
   canAddRoom,
@@ -16,6 +16,8 @@ import Link from 'next/link';
 import { RoomMap } from '@/app/admin/map/room-map';
 import { binStyle, ShelfFront } from '@/app/admin/map/shelf-front';
 import { gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
+import { PlaceDetails, PlaceThumb } from '@/components/place-details';
+import { savePlaceSize } from '../actions';
 import { AddInsideForm, MoveForm, RemoveForm, RenameForm } from '../forms';
 import { loadPlace } from '../load';
 
@@ -30,11 +32,16 @@ const box = 'rounded-xl border border-line bg-white p-4';
 export default async function PlacePage({ params }: Props) {
   const { supabase, places, place, canChange, plan } = await loadPlace((await params).id);
   const way = wayTo(places, place.id);
-  const [map, things] = await Promise.all([
+  const inside = ownPlacesIn(places, place.id);
+  const [map, things, photos] = await Promise.all([
     getSiteMap(supabase, way[0]!.id),
     listThingsIn(supabase, place.id),
+    // The page is worth showing without its pictures.
+    placePhotoUrls(
+      supabase,
+      [place, ...inside].flatMap((p) => p.photo_path ?? []),
+    ).catch((): Record<string, string> => ({})),
   ]);
-  const inside = ownPlacesIn(places, place.id);
   const drawn = map.find((p) => p.id === place.id);
   const isRoom = ['site', 'floor', 'locker'].includes(place.kind);
   const hasMap = drawn && (isRoom ? onPlan(map, place.id).length > 0 : place.kind === 'shelf');
@@ -93,6 +100,18 @@ export default async function PlacePage({ params }: Props) {
         </p>
       )}
 
+      <PlaceDetails
+        key={place.id}
+        id={place.id}
+        kind={place.kind}
+        name={place.name}
+        size={place}
+        hasPhoto={!!place.photo_path}
+        photo={photos[place.photo_path ?? '']}
+        canChange={canChange}
+        saveSize={savePlaceSize}
+      />
+
       {drawn && isRoom && hasMap && (
         <section aria-label="Map" className="mt-6">
           <RoomMap places={map} room={drawn} place={drawn} home="own" />
@@ -125,10 +144,13 @@ export default async function PlacePage({ params }: Props) {
             {inside.map((p) => {
               const n = thingsInside(places, p.id);
               return (
-                <li key={p.id} className="flex flex-wrap justify-between gap-x-3 py-2">
-                  <Link href={`/places/${p.id}`} className="font-semibold underline">
-                    {p.name}
-                  </Link>
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+                  <span className="flex items-center gap-3">
+                    <PlaceThumb src={photos[p.photo_path ?? '']} />
+                    <Link href={`/places/${p.id}`} className="font-semibold underline">
+                      {p.name}
+                    </Link>
+                  </span>
                   <span className="text-sm text-muted">
                     {placeNeedsLabel(p) ? 'Needs a label · ' : ''}
                     {n === 0 ? 'Empty' : `${n} ${n === 1 ? 'thing' : 'things'}`}

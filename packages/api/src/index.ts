@@ -11,6 +11,7 @@ export * from './home-plan';
 export * from './staff';
 export * from './inventory';
 export * from './places';
+export * from './place-details';
 export * from './sites';
 export * from './site-map';
 export * from './intake';

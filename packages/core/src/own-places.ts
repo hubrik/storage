@@ -1,4 +1,5 @@
 // A customer's own places: a garage with its rooms, shelves and bins. The words are for customers.
+import type { PlaceSize } from './place-size';
 import type { MapKind } from './site-map';
 
 export type OwnPlace = {
@@ -11,7 +12,9 @@ export type OwnPlace = {
   label: string | null;
   /** Straight in it, not in a bin inside it. */
   things: number;
-};
+  /** Its picture. */
+  photo_path: string | null;
+} & PlaceSize;
 
 export const PLACE_KIND: Record<MapKind, string> = {
   site: 'Place',

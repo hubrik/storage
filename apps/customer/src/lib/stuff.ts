@@ -41,10 +41,14 @@ const LINK_SECONDS = 3600;
 /** Links still good for a while, so that coming back to the list does not ask for them all again. */
 const links = new Map<string, { url: string; until: number }>();
 
-export async function linksTo(paths: string[]): Promise<Record<string, string>> {
+/** `sign` makes the links: other than for photos of things, for those of places. */
+export async function linksTo(
+  paths: string[],
+  sign: typeof photoUrls = photoUrls,
+): Promise<Record<string, string>> {
   const now = Date.now();
   const missing = paths.filter((p) => (links.get(p)?.until ?? 0) < now);
-  const fresh = await photoUrls(supabase, missing, LINK_SECONDS).catch(() => ({}));
+  const fresh = await sign(supabase, missing, LINK_SECONDS).catch(() => ({}));
   const until = now + (LINK_SECONDS - 600) * 1000;
   for (const [path, url] of Object.entries(fresh)) links.set(path, { url, until });
   return Object.fromEntries(

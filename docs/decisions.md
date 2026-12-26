@@ -748,3 +748,14 @@ Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon tha
 - **A pickup holds 100 things.** The rest stay on the list for the next one, and so does what is listed after a pickup is booked.
 - **Prices are as for any pickup.** Being on the list costs nothing.
 - **Not built:** bringing something from our storage back to a place at home. It ends as returned, as before.
+
+## Photos and sizes of places (December 2026)
+
+Rik, Dec 26 2026: add dimensions and a picture to bins, areas, shelves and so on. It is there for every place, ours and those people have at home: in the back office, on My places in the app and on the website, and in the staff app after a scan.
+
+- **One picture for each place.** A new one replaces the old one. It is there to recognize the place, not to keep a history.
+- **Bins, shelves and floor spots are in inches, rooms and sites in feet,** as people measure them. The database keeps inches.
+- **The size and the map agree.** For a room, the width and depth are the ones the map already has; only the height is new. A shelf, bin or spot that gets a size is drawn that big, turned the way it was, and moved if needed to stay inside its room. If it is bigger than its room, the map stays as it was.
+- **Who sees the pictures:** those of our places, the staff of that site. Those of places at home, the owner and their team, never us. They are in the private bucket `place-photos`.
+- **At home, the owner and those who manage everything change them.** Others on a team only look.
+- **Removing a place at home removes its picture,** and so does deleting the account.

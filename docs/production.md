@@ -145,7 +145,7 @@ Once before the pilot, then every three months: `pnpm db:restore-check <file>` w
 | What happened                   | What to do                                                                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Someone changed or deleted data | Stop using the apps. In Supabase, **Database → Backups**, restore the day before. The system is down while it runs, and everything since that backup is lost. |
-| Photos are missing              | `rclone copy <backup>/photos/item-photos storage-prod:item-photos --ignore-times`. Do the same for `listing-photos`.                                          |
+| Photos are missing              | `rclone copy <backup>/photos/item-photos storage-prod:item-photos --ignore-times`. Do the same for `listing-photos` and `place-photos`.                       |
 | The whole project is gone       | Create a new project, restore the newest `.dump` with `pg_restore`, copy the photos back, then redo the secrets and settings from this page.                  |
 
 After any restore, compare Stripe's payments and refunds since the backup with **Back office → Orders** and **Billing**. Stripe remembers payments that the restored database does not.

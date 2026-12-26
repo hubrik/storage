@@ -1353,12 +1353,16 @@ export type Database = {
           owner_id: string | null;
           parent_id: string | null;
           phone: string | null;
+          photo_path: string | null;
           pickup_notice_days: number | null;
           pickup_price_cents: number | null;
           pickup_weekdays: number[];
           removed_at: string | null;
           shelf_levels: number | null;
           shelf_slots: number | null;
+          size_depth: number | null;
+          size_height: number | null;
+          size_width: number | null;
           timezone: string | null;
           updated_at: string;
           zone: Database['public']['Enums']['location_zone'] | null;
@@ -1386,12 +1390,16 @@ export type Database = {
           owner_id?: string | null;
           parent_id?: string | null;
           phone?: string | null;
+          photo_path?: string | null;
           pickup_notice_days?: number | null;
           pickup_price_cents?: number | null;
           pickup_weekdays?: number[];
           removed_at?: string | null;
           shelf_levels?: number | null;
           shelf_slots?: number | null;
+          size_depth?: number | null;
+          size_height?: number | null;
+          size_width?: number | null;
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
@@ -1418,12 +1426,16 @@ export type Database = {
           owner_id?: string | null;
           parent_id?: string | null;
           phone?: string | null;
+          photo_path?: string | null;
           pickup_notice_days?: number | null;
           pickup_price_cents?: number | null;
           pickup_weekdays?: number[];
           removed_at?: string | null;
           shelf_levels?: number | null;
           shelf_slots?: number | null;
+          size_depth?: number | null;
+          size_height?: number | null;
+          size_width?: number | null;
           timezone?: string | null;
           updated_at?: string;
           zone?: Database['public']['Enums']['location_zone'] | null;
@@ -4373,12 +4385,16 @@ export type Database = {
       own_places: {
         Args: { p_owner_id?: string };
         Returns: {
+          depth: number;
+          height: number;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
           label: string;
           name: string;
           parent_id: string;
+          photo_path: string;
           things: number;
+          width: number;
         }[];
       };
       own_places_owner: { Args: { p_person_id: string }; Returns: string };
@@ -5118,6 +5134,11 @@ export type Database = {
       };
       set_pickup_thing_make: {
         Args: { p_brand: string; p_item_id: string; p_model: string; p_pickup_id: string };
+        Returns: undefined;
+      };
+      set_place_photo: { Args: { p_id: string; p_path?: string }; Returns: string };
+      set_place_size: {
+        Args: { p_depth?: number; p_height?: number; p_id: string; p_width?: number };
         Returns: undefined;
       };
       set_staff_job: {
