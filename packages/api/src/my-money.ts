@@ -1,5 +1,5 @@
 // How a customer's bill and card are described to them, the same in the app and on the website.
-import { formatCents, OFFICE_TZ } from '@storage/core';
+import { formatCents, formatPrice, OFFICE_TZ } from '@storage/core';
 import type { Card, Statement, StatementStatus } from './billing';
 import type { BillPreview } from './customer';
 import type { PlanPayment } from './home-plan';
@@ -87,7 +87,8 @@ export const paymentDay = (iso: string) =>
 export function describePlanPayment(p: PlanPayment): string {
   if (p.dispute === 'open') return 'Your bank is looking into it';
   if (p.dispute === 'lost' || p.refunded_cents >= p.amount_cents) return 'Paid back to you';
-  if (p.refunded_cents > 0) return `Paid. ${formatCents(p.refunded_cents)} paid back to you.`;
+  if (p.refunded_cents > 0)
+    return `Paid. ${formatPrice(p.refunded_cents, p.currency)} paid back to you.`;
   return 'Paid';
 }
 

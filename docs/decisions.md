@@ -712,7 +712,7 @@ Rik, Dec 26 2026: people organize their home first, then move things out to our 
 - **Stripe subscription, not a line on the monthly bill,** because it is paid in advance and the bill is paid afterwards. `home-plan` starts, cancels and keeps it. `home_plans` holds what Stripe last said: every message makes the webhook ask Stripe again, so late or repeated messages do no harm.
 - **One card for everything.** The card that pays for the plan becomes the card for storage bills, and a new card moves the plan along and tries a failed payment again.
 - **A failed payment does not stop the plan** while Stripe tries again. When Stripe gives up, it ends.
-- **The iPhone app sells nothing and does not say where to buy.** It shows what the free plan has and how much is used. Apple (3.1.1, 3.1.3) wants plans for app features sold as in-app purchases, and outside the US no pointers to a website. Selling it in the app comes before the App Store release; `home_plans.source` is ready for it.
+- **The app does not say that the website sells it.** Apple (3.1.1, 3.1.3) wants plans for app features sold as in-app purchases, and outside the US no pointers to a website. The iPhone app sells it through Apple: see "The plan in the iPhone app". Elsewhere the app only shows what the free plan has and how much is used.
 - **Those who had places of their own before keep them without a limit** (`profiles.home_unlimited`), which an admin can also give on a customer's page.
 - **No tax is added** until an accountant says so.
 
@@ -770,3 +770,20 @@ Rik, Dec 26 2026: fix two gaps found while reviewing a billing plan.
 - **Payments for the Unlimited plan are in `home_plan_payments`,** not in the ledger: the plan is paid in advance and is no part of what someone owes for storage. They show under Money (only to those who have any) and on the customer's page for admins.
 - **A refund or a lost dispute does not stop the plan.** Whoever refunds decides that in Stripe. Money that went back is read from the charge, so repeated messages do no harm.
 - **The Stripe webhook needs one more event:** `invoice.paid`. Without it a renewal shows after the daily check instead of at once.
+
+## The plan in the iPhone app (December 2026)
+
+Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple ourselves, with Expo's free library (`expo-iap`), without RevenueCat. The rest here is how it was built, not yet confirmed by Rik.
+
+- **One plan, two ways to pay.** `home_plans.source` says `web` (Stripe) or `apple`. Either lifts the limit everywhere, and someone who has one is not offered the other.
+- **Only Apple's own answer counts.** The app (`apple-plan`) and Apple's messages (`apple-webhook`) only give us the number of a transaction. The function then asks Apple's App Store Server API about it with our own key. So the signature on a message is not checked: a made-up message only makes us ask Apple.
+- **The app sends the customer's id along with the purchase** (`appAccountToken`), so a purchase reaches the right account even when the app closes before it reports it. One without an id goes to whoever restores it first.
+- **One Apple Account, one subscription.** If that person later buys again from another account of ours, the plan moves there, and older payments stay where they were.
+- **When a payment fails, the plan goes on for Apple's grace period** (16 days, set in App Store Connect). After that it stops, but Apple tries for 60 days in all, and when it goes through the plan is back.
+- **A refund by Apple stops the plan,** unlike one in Stripe: Apple decides both. We cannot refund or cancel these; the customer does that at Apple.
+- **Payments to Apple show under Money** with the full price. What Apple keeps (15% in its Small Business Program) is only in App Store Connect.
+- **Apple sets the price in the app,** in App Store Connect. The price in our Settings is for the website, so a new price has to be set in both.
+- **Purchases in TestFlight are tests:** no money changes hands, Apple renews them quickly and ends them by itself. The back office marks them as tests.
+- **Deleting an account cannot stop a plan at Apple.** The app and the website say so before someone deletes theirs.
+- **Android does not sell it.** `expo-iap` is left out of the Android build.
+- **Tests.** A stand-in for Apple on port 55395 (`packages/api/integration/apple-stand-in.ts`) answers the calls the functions make. Buying itself is tried in TestFlight.

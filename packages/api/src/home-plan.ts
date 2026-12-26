@@ -21,6 +21,8 @@ const homePlanSchema = z.object({
   status: liveStatus.nullable(),
   paid_until: z.string().nullable(),
   cancels: z.boolean(),
+  source: z.enum(['web', 'apple']).nullable(),
+  currency: z.string(),
 });
 
 /** Of the customer, or of someone whose team they are on. Paying shows only to the customer. */
@@ -40,9 +42,19 @@ export async function cancelHomePlan(db: StorageClient, cancel: boolean): Promis
   await invoke(db, 'home-plan', { action: cancel ? 'cancel' : 'keep' });
 }
 
+/**
+ * The iPhone app bought the plan, or found it again: Apple is asked how it stands, and it goes to
+ * who is signed in. False when it has ended.
+ */
+export async function claimApplePlan(db: StorageClient, transactionId: string): Promise<boolean> {
+  const answer = await invoke(db, 'apple-plan', { transaction_id: transactionId });
+  return z.object({ live: z.boolean() }).parse(answer).live;
+}
+
 const planPaymentSchema = z.object({
   id: z.uuid(),
   amount_cents: z.number().int(),
+  currency: z.string(),
   refunded_cents: z.number().int(),
   dispute: z.enum(['open', 'won', 'lost']).nullable(),
   paid_at: z.string(),
@@ -57,7 +69,7 @@ export async function listPlanPayments(
 ): Promise<PlanPayment[]> {
   const { data, error } = await db
     .from('home_plan_payments')
-    .select('id, amount_cents, refunded_cents, dispute, paid_at')
+    .select('id, amount_cents, currency, refunded_cents, dispute, paid_at')
     .eq('customer_id', customerId)
     .order('paid_at', { ascending: false })
     .limit(limit);
@@ -77,6 +89,9 @@ const customerPlanSchema = z.object({
       price_cents: z.number().int(),
       period_end: z.string(),
       cancels: z.boolean(),
+      source: z.enum(['web', 'apple']),
+      currency: z.string(),
+      sandbox: z.boolean(),
     }),
   ),
 });
@@ -85,7 +100,9 @@ const customerPlanSchema = z.object({
 export async function getCustomerHomePlan(db: StorageClient, customerId: string) {
   const { data, error } = await db
     .from('profiles')
-    .select('home_unlimited, home_plans(status, price_cents, period_end, cancels)')
+    .select(
+      'home_unlimited, home_plans(status, price_cents, period_end, cancels, source, currency, sandbox)',
+    )
     .eq('id', customerId)
     .order('period_end', { referencedTable: 'home_plans', ascending: false })
     .limit(1, { referencedTable: 'home_plans' })

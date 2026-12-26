@@ -1,17 +1,22 @@
-import { deleteAccount, getDeletionBlockers } from '@storage/api';
+import { deleteAccount, getDeletionBlockers, getHomePlan } from '@storage/api';
+import { APPLE_SUBSCRIPTIONS_URL } from '@storage/core';
 
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { plainError } from '@/lib/plain-error';
+import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
 export default function DeleteAccount() {
   const colors = useColors();
   const [blockers, setBlockers] = useState<string[]>();
+  const me = useSession().profile?.id;
+  const [paysApple, setPaysApple] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +26,13 @@ export default function DeleteAccount() {
       .then(setBlockers)
       .catch((e) => setError(plainError(e, 'Could not check your account. Try again.')));
   }, []);
+
+  useEffect(() => {
+    if (!me) return;
+    getHomePlan(supabase, me)
+      .then((plan) => setPaysApple(plan.source === 'apple' && !plan.cancels))
+      .catch(() => undefined);
+  }, [me]);
 
   async function remove() {
     setBusy(true);
@@ -46,6 +58,19 @@ export default function DeleteAccount() {
         <Body muted>
           We keep bills, sales and payouts, without your name on them, because the law requires it.
         </Body>
+        {paysApple && (
+          <>
+            <Body>
+              You pay for Unlimited through Apple, and only you can stop that. Cancel it first, or
+              Apple goes on charging you.
+            </Body>
+            <Button
+              label="Open my Apple subscriptions"
+              variant="secondary"
+              onPress={() => void Linking.openURL(APPLE_SUBSCRIPTIONS_URL)}
+            />
+          </>
+        )}
         {!blockers && !error && <ActivityIndicator color={colors.green} />}
         {blockers && blockers.length > 0 && (
           <>

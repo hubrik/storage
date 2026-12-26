@@ -15,7 +15,7 @@ import {
   type BillPreview,
   type PayoutSummary,
 } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatCents, formatPrice } from '@storage/core';
 import { CardButton } from '@/components/card-button';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { requireSignedIn } from '@/lib/auth';
@@ -105,7 +105,7 @@ export default async function MoneyPage({
                 <li key={p.id} className="py-3">
                   <p className="flex justify-between gap-4 font-semibold">
                     <span>{paymentDay(p.paid_at)}</span>
-                    <span>{formatCents(p.amount_cents)}</span>
+                    <span>{formatPrice(p.amount_cents, p.currency)}</span>
                   </p>
                   <p className="text-sm text-muted">{describePlanPayment(p)}</p>
                 </li>
