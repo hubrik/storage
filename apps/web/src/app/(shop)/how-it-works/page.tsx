@@ -5,8 +5,24 @@ import { returnPeriod } from '../returns';
 
 export const metadata = {
   title: 'How it works',
-  description: 'How storing your things works, and how buying from the shop works.',
+  description:
+    'How organizing your home works, by yourself or with our help, and how storing and buying work.',
 };
+
+const ORGANIZING_YOURSELF = [
+  ['Add your rooms', 'Create an account, then add your rooms, shelves and bins.'],
+  ['Label your bins', 'Print labels on this website, so a scan shows what is inside.'],
+  ['Take photos', 'Give each thing a photo and a place, one bin at a time.'],
+  ['Find it on your phone', 'Search for a thing by name, and see exactly where it is.'],
+] as const;
+
+// Nobody can book this yet, and it has no price. The note under these steps says so.
+const ORGANIZING_WITH_US = [
+  ['Pick a day', 'Book a time for someone to come to your home.'],
+  ['We come to you', 'Show us where you would like to start.'],
+  ['We do the organizing', 'We photograph and label each thing, and give it a place in your home.'],
+  ['See it all on your phone', 'Every thing has its photo and its place. Search for it by name.'],
+] as const;
 
 const STORING = [
   ['Pick a day', 'Book a pickup in the app or on this website.'],
@@ -42,14 +58,50 @@ function Steps({ steps }: { steps: readonly (readonly [name: string, text: strin
   );
 }
 
+function Way({
+  title,
+  steps,
+  children,
+}: {
+  title: string;
+  steps: React.ComponentProps<typeof Steps>['steps'];
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col rounded-xl border border-line-strong bg-white p-5">
+      <h3 className="mb-4 font-display text-lg font-bold">{title}</h3>
+      <Steps steps={steps} />
+      <div className="mt-auto pt-5">{children}</div>
+    </section>
+  );
+}
+
 export default async function HowItWorksPage() {
   const returns = await returnPeriod();
   return (
     <InfoPage title="How it works">
       <p className="mt-3 text-lg">
-        Local households store their things with us. When they no longer need something, we sell it
-        for them in our shop.
+        Start by organizing what you have at home. When you want something out of the house, we
+        store it. When you no longer need it, we sell it for you in our shop.
       </p>
+      <Part title="Organizing">
+        <p>First, choose how you’d like to start.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Way title="Do it yourself" steps={ORGANIZING_YOURSELF}>
+            <Link href="/#plans" className="font-semibold text-green underline">
+              See the plans
+            </Link>
+          </Way>
+          <Way title="Have someone come" steps={ORGANIZING_WITH_US}>
+            <p>
+              Coming soon: we aren’t taking bookings for this yet.{' '}
+              <Link href="/contact" className="font-semibold text-green underline">
+                Tell us if you’re interested
+              </Link>
+            </p>
+          </Way>
+        </div>
+      </Part>
       <Part title="Storing">
         <Steps steps={STORING} />
         <p>

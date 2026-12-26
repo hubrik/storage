@@ -645,6 +645,7 @@ Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own p
 Rik, Dec 26 2026: an about page, a sustainability commitment, a founder's letter and an investor page.
 
 - **"How it works" moved to `/how-it-works`.** `/about` is now Rik's own story. The four pages share one frame, `story-page.tsx`, and link to each other.
+- **How it works starts with Organizing** (Rik, Dec 26 2026): do it yourself, or have someone come and do it, booked like a pickup. Nobody can book that visit yet and it has no price, so the page says it is coming soon.
 - **The story and the letter are Rik's words.** The sustainability and investor pages were written from them.
 - **No amount, date or terms of an investment on the website,** and a line says it is not an offer. In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise. That is why the letter differs from Rik's original in its last part.
 - **The letter does not mention AI credits,** because we do not sell them.
