@@ -113,6 +113,7 @@ async function putInShop(
     title,
     description: 'Light and sturdy.',
     category: 'outdoors',
+    kind: null,
     brand: '',
     model: '',
     color: '',

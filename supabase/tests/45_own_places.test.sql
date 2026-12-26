@@ -161,6 +161,7 @@ select throws_ok($$ select public.scan_item_into_bin('PKHME223', (select id from
 select throws_ok(format($$ select public.move_item(%L, (select id from public.locations where name = 'B-01'), null) $$, :lamp), '42501', null, 'or comes out');
 select throws_ok(format($$ select public.take_out_of_storage(%L, true) $$, :lamp), '42501', null, 'or is removed');
 select throws_ok(format($$ select public.set_thing_estimate(%L, 100) $$, :lamp), '42501', null, 'or priced');
+select throws_ok(format($$ select public.set_item_category(%L, 'home', null) $$, :lamp), '42501', null, 'or sorted');
 select throws_ok(format($$ select public.bind_label('PKHME225', 'bin', %L) $$, :bin2), '42501', null, 'or labelled');
 select throws_ok($$ select public.move_bin_to_shelf('PKHME223', (select code from public.labels where target_type = 'shelf' limit 1)) $$, null, null, 'or moved to our shelf');
 select throws_ok(format($$ insert into public.locations (parent_id, kind, name) values (%L, 'bin', 'X') $$, :shelf), '42501', null, 'or added');

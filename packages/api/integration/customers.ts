@@ -21,6 +21,7 @@ export async function putInShop(itemId: string) {
     title: draft.title ?? '',
     description: draft.description ?? '',
     category: 'outdoors',
+    kind: null,
     brand: 'Acme',
     model: '',
     condition: 'good',

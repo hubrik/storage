@@ -13,6 +13,8 @@ export class AnthropicStandIn {
   answer: unknown = {};
   /** Answers to give first, one for each question. */
   readonly queue: unknown[] = [];
+  /** Answers from the question itself, before any of the above. */
+  reply?: (asked: Asked) => unknown;
   stopReason = 'end_turn';
 
   async start(port = 55396) {
@@ -29,7 +31,12 @@ export class AnthropicStandIn {
             type: 'message',
             role: 'assistant',
             model: asked.model,
-            content: [{ type: 'text', text: JSON.stringify(this.queue.shift() ?? this.answer) }],
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify(this.reply?.(asked) ?? this.queue.shift() ?? this.answer),
+              },
+            ],
             stop_reason: this.stopReason,
             stop_sequence: null,
             usage: { input_tokens: 1, output_tokens: 1 },

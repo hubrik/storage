@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readStuffView, stuffAddress, type StuffView } from './stuff-address';
 
 const read = (address: string) => readStuffView(new URL(address, 'https://stor.ist').searchParams);
-const usual: StuffView = { q: '', filters: ALL_STUFF, sort: 'newest', view: 'photos' };
+const usual: StuffView = { q: '', filters: ALL_STUFF, sort: 'category', view: 'photos' };
 
 describe('the address of Your stuff', () => {
   it('is short when nothing is picked', () => {
@@ -16,6 +16,7 @@ describe('the address of Your stuff', () => {
       filters: {
         group: 'for_sale',
         kinds: ['camping', ''],
+        types: ['tents'],
         places: ['bin', 'own'],
         sizes: ['large'],
         needs: ['details'],

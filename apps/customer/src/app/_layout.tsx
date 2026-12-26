@@ -41,6 +41,7 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="shop/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sorting" />
         <Stack.Screen name="places/index" />
         <Stack.Screen name="places/[id]" />
         <Stack.Screen name="places/add" />

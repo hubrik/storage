@@ -1,5 +1,5 @@
 'use client';
-import { suggestDetails, suggestedPrices, type Suggestion } from '@storage/api';
+import { suggestDetails, suggestedPrices, type Category, type Suggestion } from '@storage/api';
 import {
   conditionInfo,
   formatCents,
@@ -11,6 +11,7 @@ import {
 } from '@storage/core';
 import { startTransition, useState, useTransition, type ReactNode } from 'react';
 import { control, Field, plain, primary } from '@/components/action-form';
+import { CategorySelects } from '@/components/category-selects';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { errorMessage } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/client';
@@ -21,6 +22,7 @@ export type Details = {
   title: string;
   description: string;
   category: string;
+  kind: string;
   brand: string;
   model: string;
   color: string;
@@ -32,7 +34,7 @@ export type Details = {
 type Props = {
   id: string;
   details: Details;
-  categories: { slug: string; name: string }[];
+  categories: Category[];
   minPrice: number;
   /** We have checked it for the shop: only the name and notes are still theirs to change. */
   checked: boolean;
@@ -111,7 +113,10 @@ function DetailsForm({
       ...(checked
         ? {}
         : {
-            category: s.category?.slug ?? d.category,
+            // A kind belongs to one category.
+            ...(s.category && s.category.slug !== d.category
+              ? { category: s.category.slug, kind: '' }
+              : {}),
             brand: s.brand ?? d.brand,
             model: s.model ?? d.model,
             color: s.color ?? d.color,
@@ -135,6 +140,7 @@ function DetailsForm({
             title: d.title,
             description: d.description,
             category: d.category || null,
+            kind: d.kind || null,
             brand: d.brand,
             model: d.model,
             color: d.color,
@@ -161,17 +167,12 @@ function DetailsForm({
       <Field label="Name" maxLength={120} required autoComplete="off" {...text('title')} />
       {!checked && (
         <>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Category
-            <select className={control} {...text('category')}>
-              <option value="">Not chosen yet</option>
-              {categories.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <CategorySelects
+            categories={categories}
+            category={d.category}
+            kind={d.kind}
+            onChange={set}
+          />
           <Field label="Brand" maxLength={60} autoComplete="off" {...text('brand')} />
           <Field label="Model" maxLength={80} autoComplete="off" {...text('model')} />
           <Field label="Colour" maxLength={60} autoComplete="off" {...text('color')} />

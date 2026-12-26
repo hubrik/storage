@@ -9,6 +9,7 @@ const thing = (id: string, name: string, status: ItemStatus, day: string): Custo
   status,
   since: `2026-12-${day}T10:00:00Z`,
   category: null,
+  kind: null,
   size: null,
   place: null,
   hasPhoto: false,

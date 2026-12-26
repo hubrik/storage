@@ -10,6 +10,7 @@ import { adminClient, getCaller, type Caller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
+import { readPlace, readShelves, shelvesText, SORT_RULES } from '../_shared/sorting.ts';
 import { readWorth, WORTH_RULES, worthField } from '../_shared/worth.ts';
 
 const PER_DAY = 150;
@@ -45,6 +46,16 @@ const listSchema = z.object({
           'small: fits in a shoebox. medium: fits in a backpack. large: fills most of a storage bin of about 100 litres. oversized: does not fit in that bin',
         ),
       price: worthField,
+      category: z
+        .string()
+        .nullable()
+        .describe(
+          'A category id from the list. Null when you cannot tell what kind of thing it is',
+        ),
+      kind: z
+        .string()
+        .nullable()
+        .describe('A kind id of that category. Null when none fits or there is no category'),
       sure: z
         .boolean()
         .describe('True when it is clearly laid out to be taken. False when it may be staying'),
@@ -68,6 +79,8 @@ List every thing in the photo once.
 - When several entries are the same kind of thing, tell them apart by colour or by a brand you can read ("Pink climbing rope", "Olive climbing rope").
 ${MAKE_RULES}
 ${WORTH_RULES}
+- Give each thing a category and a kind from the list below.
+${SORT_RULES}
 - Look over the whole photo, edges and background too, before you finish. A missed thing is worse than a doubtful one, because the customer relies on this list.
 - Set sure to false for things that may belong to the room: furniture, cushions, books on a shelf, shoes by the door. Leave out the building itself, pets, and people.
 - Name only what you can see. If you cannot tell what something is, describe it ("Blue fabric bag").
@@ -137,6 +150,7 @@ serve('list-pickup-photo', async (req) => {
   if (await overAiLimit(db, caller.id, `list-pickup-photo${one ? '-one' : ''}`, perDay))
     return errorResponse('That is all the photo lists for today. Type the list instead.', 429);
 
+  const shelves = await readShelves(db);
   const booked = pickup ?? [];
   const lines = booked.map((b, i) => `${i + 1}. ${b.title ?? 'Unnamed thing'}`).join('\n');
 
@@ -155,7 +169,7 @@ serve('list-pickup-photo', async (req) => {
       // If the safety checks decline a harmless photo, another model answers in the same call.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system: SYSTEM,
+      system: `${SYSTEM}\n\nThe categories, each with its kinds, as id (name):\n${shelvesText(shelves)}`,
       messages: [
         {
           role: 'user',
@@ -187,6 +201,7 @@ ${one ? ONE : 'List the things in this photo.'}`,
           ...readMake(t),
           size: t.size,
           estimate: readWorth(t.price),
+          sorted: readPlace(shelves, t),
           sure: t.sure,
           booked_id: (t.booking_line && booked[t.booking_line - 1]?.id) || null,
           box: t.box,

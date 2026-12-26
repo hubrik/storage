@@ -1,4 +1,10 @@
-import { getItem, getListingDraft, getSettings, listMoveTargets } from '@storage/api';
+import {
+  getItem,
+  getListingDraft,
+  getSettings,
+  listMoveTargets,
+  listCategories,
+} from '@storage/api';
 import { CUSTOMER_STATUS_LABELS, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,7 +33,11 @@ const when = new Intl.DateTimeFormat('en-CA', {
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase } = await requireTeam();
-  const [data, listing] = await Promise.all([getItem(supabase, id), getListingDraft(supabase, id)]);
+  const [data, listing, categories] = await Promise.all([
+    getItem(supabase, id),
+    getListingDraft(supabase, id),
+    listCategories(supabase),
+  ]);
   if (!data || !listing) notFound();
   const { item, photos, history } = data;
 
@@ -129,6 +139,10 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               title={item.title}
               description={item.description}
               size={item.size_category}
+              category={item.category}
+              kind={item.kind}
+              byAi={item.category_by === 'ai'}
+              categories={categories}
             />
             <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
               <dt className="text-muted">Floor price</dt>

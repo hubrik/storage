@@ -102,6 +102,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      category_kinds: {
+        Row: {
+          category: string;
+          name: string;
+          position: number;
+          slug: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          name: string;
+          position: number;
+          slug: string;
+        };
+        Update: {
+          category?: string;
+          name?: string;
+          position?: number;
+          slug?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'category_kinds_category_fkey';
+            columns: ['category'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['slug'];
+          },
+        ];
+      };
       channel_cursors: {
         Row: {
           channel: Database['public']['Enums']['sales_channel'];
@@ -583,6 +613,8 @@ export type Database = {
         Row: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -594,6 +626,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -602,6 +635,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -611,6 +646,8 @@ export type Database = {
         Insert: {
           brand?: string | null;
           category?: string | null;
+          category_at?: string | null;
+          category_by?: string | null;
           color?: string | null;
           condition?: Database['public']['Enums']['item_condition'] | null;
           condition_note?: string | null;
@@ -622,6 +659,7 @@ export type Database = {
           height_cm?: number | null;
           id?: string;
           in_own_place?: boolean;
+          kind?: string | null;
           label_id?: string | null;
           list_price?: number | null;
           listed_at?: string | null;
@@ -630,6 +668,8 @@ export type Database = {
           owner_id: string;
           removed_at?: string | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
+          sort_guesses?: Json | null;
+          sorted_in?: string | null;
           status: Database['public']['Enums']['item_status'];
           title?: string | null;
           updated_at?: string;
@@ -638,6 +678,8 @@ export type Database = {
         Update: {
           brand?: string | null;
           category?: string | null;
+          category_at?: string | null;
+          category_by?: string | null;
           color?: string | null;
           condition?: Database['public']['Enums']['item_condition'] | null;
           condition_note?: string | null;
@@ -649,6 +691,7 @@ export type Database = {
           height_cm?: number | null;
           id?: string;
           in_own_place?: boolean;
+          kind?: string | null;
           label_id?: string | null;
           list_price?: number | null;
           listed_at?: string | null;
@@ -657,6 +700,8 @@ export type Database = {
           owner_id?: string;
           removed_at?: string | null;
           size_category?: Database['public']['Enums']['size_category'] | null;
+          sort_guesses?: Json | null;
+          sorted_in?: string | null;
           status?: Database['public']['Enums']['item_status'];
           title?: string | null;
           updated_at?: string;
@@ -668,6 +713,13 @@ export type Database = {
             columns: ['category'];
             isOneToOne: false;
             referencedRelation: 'categories';
+            referencedColumns: ['slug'];
+          },
+          {
+            foreignKeyName: 'items_kind_fkey';
+            columns: ['kind'];
+            isOneToOne: false;
+            referencedRelation: 'category_kinds';
             referencedColumns: ['slug'];
           },
           {
@@ -2575,10 +2627,13 @@ export type Database = {
       inventory: {
         Row: {
           bin_label_code: string | null;
+          category: string | null;
+          category_by: string | null;
           created_at: string;
           description: string | null;
           floor_price: number | null;
           id: string;
+          kind: string | null;
           label_code: string | null;
           list_price: number | null;
           location_id: string | null;
@@ -2596,6 +2651,20 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [
+          {
+            foreignKeyName: 'items_category_fkey';
+            columns: ['category'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['slug'];
+          },
+          {
+            foreignKeyName: 'items_kind_fkey';
+            columns: ['kind'];
+            isOneToOne: false;
+            referencedRelation: 'category_kinds';
+            referencedColumns: ['slug'];
+          },
           {
             foreignKeyName: 'items_location_id_fkey';
             columns: ['location_id'];
@@ -2928,6 +2997,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -2939,6 +3010,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -2947,6 +3019,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3171,6 +3245,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      close_sort: { Args: { p_sort_id: string; p_undo: boolean }; Returns: number };
       collection_slots: {
         Args: { p_item_id: string };
         Returns: {
@@ -3241,6 +3316,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3252,6 +3329,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3260,6 +3338,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3283,6 +3363,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3294,6 +3376,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3302,6 +3385,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3378,6 +3463,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3389,6 +3476,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3397,6 +3485,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3448,6 +3538,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3459,6 +3551,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3467,6 +3560,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3494,6 +3589,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3505,6 +3602,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3513,6 +3611,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3538,6 +3638,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3549,6 +3651,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3557,6 +3660,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3688,6 +3793,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3699,6 +3806,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3707,6 +3815,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3722,6 +3832,7 @@ export type Database = {
       move_own_place: { Args: { p_id: string; p_to_id: string }; Returns: undefined };
       move_own_thing: { Args: { p_item_id: string; p_location_id: string }; Returns: undefined };
       my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
+      my_sorting: { Args: { p_owner_id: string }; Returns: Json };
       my_spaces: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3804,6 +3915,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3815,6 +3928,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3823,6 +3937,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3840,6 +3956,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3851,6 +3969,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3859,6 +3978,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -3877,6 +3998,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -3888,6 +4011,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -3896,6 +4020,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -4220,6 +4346,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -4231,6 +4359,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4239,6 +4368,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -4266,6 +4397,7 @@ export type Database = {
         Args: { p_bins: Json; p_levels: number; p_shelf_id: string; p_slots: number };
         Returns: undefined;
       };
+      save_sorting: { Args: { p_values: Json }; Returns: number };
       save_staff_shift: {
         Args: {
           p_break_minutes: number;
@@ -4281,6 +4413,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -4292,6 +4426,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4300,6 +4435,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -4333,6 +4470,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -4344,6 +4483,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4352,6 +4492,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -4404,6 +4546,10 @@ export type Database = {
         Args: { p_brand: string; p_item_id: string; p_model: string };
         Returns: undefined;
       };
+      set_item_category: {
+        Args: { p_category: string; p_item_id: string; p_kind: string };
+        Returns: undefined;
+      };
       set_my_item_kind: {
         Args: { p_brand: string; p_category: string; p_item_id: string; p_model?: string };
         Returns: undefined;
@@ -4454,6 +4600,10 @@ export type Database = {
         Returns: undefined;
       };
       set_thing_estimate: { Args: { p_cents: number; p_item_id: string }; Returns: undefined };
+      set_thing_sorted: {
+        Args: { p_category: string; p_item_id: string; p_kind: string };
+        Returns: undefined;
+      };
       set_user_role: {
         Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: {
@@ -4510,6 +4660,7 @@ export type Database = {
         };
       };
       site_map: { Args: { p_site_id: string }; Returns: Json };
+      sort_my_things: { Args: { p_owner_id: string }; Returns: number };
       staff_activity: {
         Args: { p_from: string; p_profile_id: string; p_to: string };
         Returns: Json;
@@ -4532,6 +4683,7 @@ export type Database = {
       };
       take_out_of_storage: { Args: { p_item_id: string; p_mistake: boolean }; Returns: undefined };
       take_out_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
+      take_sorting: { Args: { p_names: number; p_photos: number }; Returns: Json };
       team_changes: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4566,6 +4718,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -4577,6 +4731,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4585,6 +4740,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;
@@ -4602,6 +4759,8 @@ export type Database = {
         Returns: {
           brand: string | null;
           category: string | null;
+          category_at: string | null;
+          category_by: string | null;
           color: string | null;
           condition: Database['public']['Enums']['item_condition'] | null;
           condition_note: string | null;
@@ -4613,6 +4772,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           in_own_place: boolean;
+          kind: string | null;
           label_id: string | null;
           list_price: number | null;
           listed_at: string | null;
@@ -4621,6 +4781,8 @@ export type Database = {
           owner_id: string;
           removed_at: string | null;
           size_category: Database['public']['Enums']['size_category'] | null;
+          sort_guesses: Json | null;
+          sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
           title: string | null;
           updated_at: string;

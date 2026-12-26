@@ -1,4 +1,4 @@
-import { listInventory } from '@storage/api';
+import { categoryName, countToCheck, listCategories, listInventory } from '@storage/api';
 import { ITEM_STATUSES, formatCents, itemStatusSchema } from '@storage/core';
 import Link from 'next/link';
 import { StatusBadge } from '@/components/status-badge';
@@ -9,14 +9,20 @@ export const metadata = { title: 'Inventory' };
 export default async function InventoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; category?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const { supabase } = await requireTeam();
   const status = itemStatusSchema.safeParse(params.status);
+  const [categories, toCheck] = await Promise.all([
+    listCategories(supabase),
+    countToCheck(supabase),
+  ]);
+  const category = categories.find((c) => c.slug === params.category)?.slug;
   const { rows, total, page, pageSize } = await listInventory(supabase, {
     q: params.q,
     status: status.success ? status.data : undefined,
+    category,
     page: params.page,
   });
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -24,6 +30,7 @@ export default async function InventoryPage({
     const sp = new URLSearchParams();
     if (params.q) sp.set('q', params.q);
     if (status.success) sp.set('status', status.data);
+    if (category) sp.set('category', category);
     sp.set('page', String(p));
     return `/admin/inventory?${sp}`;
   };
@@ -31,6 +38,17 @@ export default async function InventoryPage({
   return (
     <>
       <h1 className="font-display text-3xl font-bold">Inventory</h1>
+      {toCheck > 0 && (
+        <Link
+          href="/admin/inventory/check"
+          className="mt-4 flex min-h-11 flex-wrap items-baseline gap-x-3 rounded-xl border border-sale bg-sale-tint p-4 hover:border-ink"
+        >
+          <span className="font-semibold underline">Check these</span>
+          <span className="text-sm">
+            The AI could not find a category for {toCheck} {toCheck === 1 ? 'thing' : 'things'}.
+          </span>
+        </Link>
+      )}
       <form role="search" className="mt-4 flex flex-wrap items-end gap-3" action="/admin/inventory">
         <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold">
           Search
@@ -56,6 +74,21 @@ export default async function InventoryPage({
             ))}
           </select>
         </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Category
+          <select
+            name="category"
+            defaultValue={category ?? ''}
+            className="min-h-11 rounded-lg border border-line-strong bg-white px-3 font-normal"
+          >
+            <option value="">Any</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <button type="submit" className="min-h-11 rounded-lg bg-ink px-4 font-semibold text-white">
           Search
         </button>
@@ -70,6 +103,9 @@ export default async function InventoryPage({
             <tr>
               <th scope="col" className="px-3 py-2 font-semibold">
                 Item
+              </th>
+              <th scope="col" className="px-3 py-2 font-semibold">
+                Category
               </th>
               <th scope="col" className="px-3 py-2 font-semibold">
                 Customer
@@ -100,6 +136,7 @@ export default async function InventoryPage({
                   </Link>
                   {r.size_category && <span className="ml-2 text-muted">{r.size_category}</span>}
                 </td>
+                <td className="px-3 py-2">{categoryName(categories, r.category, r.kind) ?? '—'}</td>
                 <td className="px-3 py-2">{r.owner_name ?? r.owner_email}</td>
                 <td className="px-3 py-2">{r.status && <StatusBadge status={r.status} />}</td>
                 <td className="px-3 py-2">
@@ -128,7 +165,7 @@ export default async function InventoryPage({
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted">
+                <td colSpan={7} className="px-3 py-8 text-center text-muted">
                   No items match.
                 </td>
               </tr>

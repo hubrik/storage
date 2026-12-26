@@ -111,7 +111,7 @@ begin
 end $$;
 grant execute on function pg_temp.visible() to authenticated;
 select results_eq($$ select t, n::int from pg_temp.visible()
-  where n > 0 and t not in ('categories', 'legal_documents', 'settings', 'collection_windows', 'label_batches', 'labels') order by t $$,
+  where n > 0 and t not in ('categories', 'category_kinds', 'legal_documents', 'settings', 'collection_windows', 'label_batches', 'labels') order by t $$,
   $$ values ('inventory', 1), ('items', 1), ('locations', 8), ('profiles', 4), ('rentals', 1),
     ('scan_events', 5), ('site_members', 1), ('staff_members', 1) $$,
   'at her site: one thing, its bin, its owner and her colleagues');
@@ -208,6 +208,8 @@ from (values
   ('take_out_of_storage', $q$ select public.take_out_of_storage({books}, true) $q$),
   ('set_intake_make', $q$ select public.set_intake_make({tent}, 'A', 'B') $q$),
   ('set_thing_estimate', $q$ select public.set_thing_estimate({tent}, 100) $q$),
+  ('set_thing_sorted', $q$ select public.set_thing_sorted({tent}, 'outdoors', 'camping') $q$),
+  ('set_item_category', $q$ select public.set_item_category({tent}, 'outdoors', 'camping') $q$),
   ('list_item', $q$ select public.list_item({board}) $q$),
   ('save_listing_details', $q$ select public.save_listing_details({bike}, 'X', null, 'sports', null, 'good', null, null, null, null) $q$),
   ('answer_question', $q$ select public.answer_question('9a000000-0000-4000-a000-000000000001', 'Gears?', 'Yes') $q$),

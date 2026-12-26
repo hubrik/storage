@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { StorageClient } from './client';
 import { PHOTO_BUCKET } from './intake';
 import { everyRow } from './rows';
+import { sortGuessesSchema } from './sorting';
 
 /** One of the customer's things, with where it is and its photos. */
 export const myItemSchema = z.object({
@@ -25,6 +26,12 @@ export const myItemSchema = z.object({
   listed_at: z.string().nullable(),
   created_at: z.string(),
   category: z.string().nullable(),
+  /** What sort of thing it is within its category. */
+  kind: z.string().nullable(),
+  /** The sorting by the AI that gave it its category. */
+  sorted_in: z.uuid().nullable(),
+  /** Set when the AI could not tell: the best guesses, at most two. */
+  sort_guesses: sortGuessesSchema.nullable(),
   brand: z.string().nullable(),
   model: z.string().nullable(),
   condition: itemConditionSchema.nullable(),
@@ -50,7 +57,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, brand, model, condition, condition_note, color, label_id, in_own_place, location:locations(id, name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
+  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, location:locations(id, name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
 
 /** One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides. */
 export async function listMyItems(db: StorageClient, ownerId: string): Promise<MyItem[]> {

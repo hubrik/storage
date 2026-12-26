@@ -1,4 +1,5 @@
-// What kind of thing it is: the choice, opening to all of them. Fourteen at once would bury the rest.
+// Its category, and which kind within that: the choice, opening to all of them. Fifteen at once
+// would bury the rest.
 import type { Category } from '@storage/api';
 import { colors, radii, touch } from '@storage/ui';
 import { useState } from 'react';
@@ -13,25 +14,29 @@ const HINT = 'Choose one, to find it faster';
 export function CategoryField({
   categories,
   value,
+  kind,
   onChange,
 }: {
   categories: Category[];
   value: string | null;
-  onChange: (slug: string | null) => void;
+  kind: string | null;
+  onChange: (next: { category: string | null; kind: string | null }) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const chosen = categories.find((c) => c.slug === value)?.name;
+  const chosen = categories.find((c) => c.slug === value);
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.label}>Category</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Category: ${chosen ?? HINT}`}
+        accessibilityLabel={`Category: ${chosen?.name ?? HINT}`}
         aria-expanded={open}
         onPress={() => setOpen(!open)}
         style={styles.box}
       >
-        <Text style={[styles.text, !chosen && { color: colors.muted }]}>{chosen ?? HINT}</Text>
+        <Text style={[styles.text, !chosen && { color: colors.muted }]}>
+          {chosen?.name ?? HINT}
+        </Text>
         <LineIcon name="down" size={18} />
       </Pressable>
       {open && (
@@ -43,8 +48,23 @@ export function CategoryField({
               on={c.slug === value}
               onPress={() => {
                 tapped();
-                onChange(c.slug === value ? null : c.slug);
+                onChange({ category: c.slug === value ? null : c.slug, kind: null });
                 setOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      )}
+      {!open && chosen && chosen.kinds.length > 0 && (
+        <View role="group" aria-label="Kind" style={styles.choices}>
+          {chosen.kinds.map((k) => (
+            <Pill
+              key={k.slug}
+              label={k.name}
+              on={k.slug === kind}
+              onPress={() => {
+                tapped();
+                onChange({ category: chosen.slug, kind: k.slug === kind ? null : k.slug });
               }}
             />
           ))}

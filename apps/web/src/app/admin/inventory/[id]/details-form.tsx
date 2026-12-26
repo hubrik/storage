@@ -1,11 +1,23 @@
 'use client';
+import type { Category } from '@storage/api';
 import { useActionState } from 'react';
+import { CategoryFields } from '@/components/category-selects';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { saveItemDetails } from './actions';
 
-type Props = { id: string; title: string | null; description: string | null; size: string | null };
+type Props = {
+  id: string;
+  title: string | null;
+  description: string | null;
+  size: string | null;
+  category: string | null;
+  kind: string | null;
+  /** The AI chose the category. */
+  byAi: boolean;
+  categories: Category[];
+};
 
-export function DetailsForm({ id, title, description, size }: Props) {
+export function DetailsForm({ id, title, description, size, byAi, categories, ...was }: Props) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveItemDetails, null);
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -42,6 +54,12 @@ export function DetailsForm({ id, title, description, size }: Props) {
           <option value="oversized">Oversized (needs a shelf or spot)</option>
         </select>
       </label>
+      <input type="hidden" name="was_category" value={was.category ?? ''} />
+      <input type="hidden" name="was_kind" value={was.kind ?? ''} />
+      <CategoryFields categories={categories} {...was} />
+      {byAi && (
+        <p className="text-sm text-muted">The AI chose this category from the name or photo.</p>
+      )}
       <div className="flex items-center gap-3">
         <button
           type="submit"

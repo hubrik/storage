@@ -56,6 +56,7 @@ export function useBinList() {
         brand: row.brand || undefined,
         model: row.model || undefined,
         estimate: row.estimate,
+        sorted: row.sorted,
         itemLabelCode: labels?.[row.id],
       });
       if (!row.picture) continue;

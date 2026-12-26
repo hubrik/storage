@@ -28,6 +28,9 @@ export default function LabelThing() {
     model?: string;
     /** In cents. */
     estimate?: string;
+    /** Its category, and the kind within it. */
+    category?: string;
+    sort?: string;
   }>();
   const isNew = params.isNew === '1';
   const [itemId] = useState(() => params.itemId ?? Crypto.randomUUID());
@@ -146,6 +149,9 @@ export default function LabelThing() {
                   ...(params.model ? { model: params.model } : {}),
                   ...(params.estimate && (!isNew || title.trim() === params.title)
                     ? { estimate: Number(params.estimate) }
+                    : {}),
+                  ...(params.category && (!isNew || title.trim() === params.title)
+                    ? { sorted: { category: params.category, kind: params.sort ?? null } }
                     : {}),
                   ...(isNew ? { title: title.trim(), size } : {}),
                 };
