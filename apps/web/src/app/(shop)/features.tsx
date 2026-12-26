@@ -23,11 +23,11 @@ const FEATURES: Feature[] = [
     icon: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
   },
   {
-    name: 'Store',
-    text: 'Book a pickup and we collect from your home. Ask for anything back when you want it.',
+    name: 'Move',
+    text: 'Book a pickup and we move your things from home to our storage. Ask for any of it back.',
     link: { href: '/pickups', label: 'Book a pickup' },
     picture: skis,
-    icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+    icon: 'M5 17H2.5V6H14v11H9M14 9.5h4l3.5 3.5v4H19M15 17h-1M9 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
   },
   {
     name: 'Sell',

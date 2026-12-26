@@ -630,7 +630,7 @@ Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own p
 - **The circle at the top right shows initials.** Its menu has Account details and Sign out, and Back office for the team. Signing out leads to the home page.
 - **Account details (`/account`)** is the app's "Edit your account": name, phone and emails. The team can change a name and phone there.
 - **"Print labels" moved** from the menu to the pages of My places.
-- **The home page, second round (Rik, Dec 26 2026):** the title is "The art of keeping things"; the buttons are "Get the App" and "Create an Account"; the app is shown in an iPhone; cards for Organize, Store, Sell and Buy. The screen in the iPhone is a picture of the real app with sample things in it, and the photos of those things are AI-made. Take a new one when My stuff changes its look: `apps/web/src/app/(shop)/pictures`.
+- **The home page, second round (Rik, Dec 26 2026):** the title is "The art of keeping things"; the buttons are "Get the App" and "Create an Account"; the app is shown in an iPhone; cards for Organize, Move, Sell and Buy. The screen in the iPhone is a picture of the real app with sample things in it, and the photos of those things are AI-made. Take a new one when My stuff changes its look: `apps/web/src/app/(shop)/pictures`.
 - **Accounts can be made on the website** (`/create-account`), with a name and an emailed code, as in the app.
 - **"Get the app" leads to an invitation to test** until `NEXT_PUBLIC_APP_STORE_URL` is set. Then the button opens the App Store.
 - **The words** come from the brand messaging guide. The logo's colours are used on the home page only.

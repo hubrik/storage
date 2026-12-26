@@ -103,7 +103,7 @@ export default async function Home({
               <li key={name}>
                 <span
                   aria-hidden="true"
-                  className="flex size-12 items-center justify-center rounded-full bg-pine font-display text-xl font-bold text-ivory"
+                  className="flex size-20 items-center justify-center rounded-full bg-pine font-display text-5xl font-bold text-ivory"
                 >
                   {i + 1}
                 </span>

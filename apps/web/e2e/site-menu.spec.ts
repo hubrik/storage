@@ -50,7 +50,7 @@ test('a visitor gets one menu everywhere, and the home page leads to the app', a
   const cards = page.getByRole('region', { name: 'Everything you own, looked after' });
   await expect(cards.getByRole('heading', { level: 3 })).toHaveText([
     'Organize',
-    'Store',
+    'Move',
     'Sell',
     'Buy',
   ]);
