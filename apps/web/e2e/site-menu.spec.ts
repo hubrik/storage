@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
 import { signIn } from './auth';
+import { latestCode } from './mail';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -42,10 +43,22 @@ test('a visitor gets one menu everywhere, and the home page leads to the app', a
     await expect(page.getByRole('button', { name: /your account/ })).toHaveCount(0);
   }
   await page.getByRole('link', { name: 'STOR.IST, home page' }).click();
-  await expect(page.getByRole('heading', { name: 'Own things. Stay free.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The art of keeping things' })).toBeVisible();
   await expect(page.getByRole('searchbox')).toHaveCount(0);
   await expectAccessible(page);
-  await page.getByRole('main').getByRole('link', { name: 'Get the app' }).click();
+  // Each of the four cards leads somewhere.
+  const cards = page.getByRole('region', { name: 'Everything you own, looked after' });
+  await expect(cards.getByRole('heading', { level: 3 })).toHaveText([
+    'Organize',
+    'Store',
+    'Sell',
+    'Buy',
+  ]);
+  await expect(cards.getByRole('link', { name: 'Visit the shop' })).toHaveAttribute(
+    'href',
+    '/shop',
+  );
+  await page.getByRole('main').getByRole('link', { name: 'Get the App' }).first().click();
   await expect(page.getByRole('heading', { name: 'Join the test group' })).toBeVisible(FIRST_VISIT);
   await expectAccessible(page);
 
@@ -74,6 +87,32 @@ test('on a phone the menu opens from a button, and closes after a choice', async
   await menu.getByRole('link', { name: 'Shop' }).click();
   await expect(page).toHaveURL(/\/shop$/, FIRST_VISIT);
   await expect(menu.getByRole('link')).toHaveCount(0);
+});
+
+test('a visitor creates an account from the home page', async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = `ola-${Date.now()}@storage.test`;
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Create an Account' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible(FIRST_VISIT);
+  await expectAccessible(page);
+  await page.getByLabel('Name').fill('Ola Loft');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send me a code' }).click();
+  await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible(FIRST_VISIT);
+  await expectAccessible(page);
+  await page.getByLabel('6-digit code').fill('000000');
+  await page.getByRole('button', { name: 'Create my account' }).click();
+  await expect(page.getByText('That code did not work.')).toBeVisible(FIRST_VISIT);
+  await page.getByLabel('6-digit code').fill(await latestCode(email));
+  await page.getByRole('button', { name: 'Create my account' }).click();
+  await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
+  await expect(page.getByRole('button', { name: /your account/ })).toHaveText('OL, your account');
+  // With an account, there is nothing to create.
+  await page.goto('/create-account');
+  await expect(page).toHaveURL(/\/stuff$/, FIRST_VISIT);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Go to My stuff' }).first()).toBeVisible();
 });
 
 test('a customer has their own menu, changes their details, and signs out', async ({ page }) => {
@@ -136,7 +175,7 @@ test('a customer has their own menu, changes their details, and signs out', asyn
 
   await avatar.click();
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('heading', { name: 'Own things. Stay free.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The art of keeping things' })).toBeVisible();
   await expectMenu(page, VISITOR);
 });
 

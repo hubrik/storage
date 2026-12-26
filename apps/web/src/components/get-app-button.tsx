@@ -9,17 +9,17 @@ export function GetAppButton() {
   const store = env.NEXT_PUBLIC_APP_STORE_URL;
   return store ? (
     <a href={store} className={look}>
-      Download the app
+      Get the App
     </a>
   ) : (
     <Link href="/get-the-app" className={look}>
-      Get the app
+      Get the App
     </Link>
   );
 }
 
 export function appNote(): string {
   return env.NEXT_PUBLIC_APP_STORE_URL
-    ? 'For iPhone.'
-    : 'For iPhone. It is in testing, and we send you an invitation.';
+    ? 'The app is for iPhone. Your account works on this website too.'
+    : 'The app is for iPhone and still in testing, so we send you an invitation. Your account works on this website too.';
 }

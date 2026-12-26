@@ -31,9 +31,9 @@ export default async function SignInPage({
         />
         {forCustomers && (
           <p className="mt-6 text-sm text-muted">
-            No account yet? You make one in the app.{' '}
-            <Link href="/get-the-app" className="font-semibold underline">
-              Get the app
+            No account yet?{' '}
+            <Link href="/create-account" className="font-semibold underline">
+              Create an account
             </Link>
           </p>
         )}

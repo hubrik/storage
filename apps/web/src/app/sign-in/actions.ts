@@ -18,7 +18,7 @@ export async function signInAction(prev: SignInState, form: FormData): Promise<S
   if (prev.step === 'email') {
     const email = emailSchema.safeParse(form.get('email'));
     if (!email.success) return { ...prev, next, error: 'Enter a valid email address.' };
-    // Accounts are made in the app, or by inviting someone to the team: never here.
+    // Accounts are made in the app, at /create-account, or by inviting someone to the team.
     const { error } = await supabase.auth.signInWithOtp({
       email: email.data,
       options: { shouldCreateUser: false },

@@ -2,29 +2,21 @@ import { shopSearchPath } from '@storage/core';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { appNote, GetAppButton } from '@/components/get-app-button';
-import { PhonePicture } from './phone-picture';
+import { currentUser } from '@/lib/auth';
+import { Features } from './features';
+import { IPhone } from './iphone';
 
 export const metadata = {
   title: { absolute: 'STOR.IST: the art of keeping things' },
   description:
-    'We collect your things, photograph each one and look after them. See them all in the app, and ask for anything back.',
+    'We help you organize, store and even sell your stuff. Declutter your home, and find everything you keep on your phone.',
   alternates: { canonical: '/' },
 };
 
 const STEPS = [
-  [
-    'We’ll come and get it.',
-    'Book a pickup in the app. We collect your things from your home on the day you choose.',
-  ],
-  [
-    'Every thing has its place.',
-    'We photograph and label each one, so we always know where it is.',
-  ],
-  [
-    'Out of the house. Still yours.',
-    'Look through everything on your phone or on this website, and search it by name.',
-  ],
-  ['Winter’s here. So are your skis.', 'Ask for a thing back in the app or here, and pick a time.'],
+  ['Create an account', 'All you need is your email. Use it in the app and on this website.'],
+  ['Book a pickup', 'Pick a day. We come to your door, then photograph and label each thing.'],
+  ['Enjoy the space', 'See it all on your phone. Bring it home, or sell it, whenever you like.'],
 ] as const;
 
 // Rik's own words, from the brand messaging guide. Keep them exact.
@@ -36,6 +28,23 @@ const KEPT = [
   'The furniture you’ll need when you finally settle down.',
 ];
 
+type Way = { href: string; label: string };
+
+/** What we would like a visitor to do. Someone signed in has an account, so `second` goes to it. */
+function Actions({ second }: { second: Way }) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      <GetAppButton />
+      <Link
+        href={second.href}
+        className="inline-flex min-h-14 items-center rounded-xl border-2 border-ivory px-7 text-lg font-bold text-ivory hover:bg-ivory hover:text-pine"
+      >
+        {second.label}
+      </Link>
+    </div>
+  );
+}
+
 export default async function Home({
   searchParams,
 }: {
@@ -44,56 +53,85 @@ export default async function Home({
   // Links to a city, shared when this page was the shop and had no search page.
   const city = [(await searchParams).city].flat()[0];
   if (city) redirect(shopSearchPath({ city }));
+  const role = (await currentUser())?.role;
+  const second: Way = !role
+    ? { href: '/create-account', label: 'Create an Account' }
+    : role === 'customer'
+      ? { href: '/stuff', label: 'Go to My stuff' }
+      : { href: '/admin', label: 'Go to the back office' };
   return (
     <main>
-      <section className="bg-pine text-ivory [&_:focus-visible]:outline-ivory">
-        <div className="mx-auto grid max-w-5xl items-center gap-12 px-5 py-14 md:grid-cols-[1.2fr_1fr] md:py-20">
+      <section className="overflow-hidden bg-pine text-ivory [&_:focus-visible]:outline-ivory">
+        <div className="mx-auto grid max-w-5xl items-center gap-14 px-5 py-14 md:grid-cols-[1.25fr_1fr] md:py-20">
           <div>
             <h1 className="font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-              Own things.
-              <br />
-              Stay free.
+              The art of keeping things
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed">
-              Get everything you keep in order. We collect your things, photograph each one and look
-              after them. You see it all in the app, and ask for anything back when you want it.
+            <p className="mt-6 max-w-lg text-xl leading-relaxed">
+              We help you organize, store and even sell your stuff. Declutter your home, make room
+              for living, and find everything you keep on your phone.
             </p>
-            <p className="mt-8 font-semibold">Start getting organized</p>
-            <div className="mt-3">
-              <GetAppButton />
+            <div className="mt-8">
+              <Actions second={second} />
             </div>
-            <p className="mt-3 text-sm">{appNote()}</p>
+            <p className="mt-4 text-sm">{appNote()}</p>
           </div>
-          <PhonePicture />
+          <IPhone />
         </div>
       </section>
 
-      <section aria-labelledby="how" className="mx-auto max-w-5xl px-5 py-16">
-        <h2 id="how" className="font-display text-3xl font-bold">
-          How keeping works
+      <section aria-labelledby="features" className="mx-auto max-w-5xl px-5 py-20">
+        <h2
+          id="features"
+          className="text-balance font-display text-4xl font-bold tracking-tight sm:text-5xl"
+        >
+          Everything you own, looked after
         </h2>
-        <ol className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
-          {STEPS.map(([line, text]) => (
-            <li key={line} className="border-t-2 border-pine pt-4">
-              <h3 className="font-display text-xl font-bold">{line}</h3>
-              <p className="mt-2 text-ink-soft">{text}</p>
-            </li>
-          ))}
-        </ol>
+        <p className="mb-10 mt-4 max-w-2xl text-balance text-lg text-ink-soft">
+          Keep what matters close, and the rest out of the way. One account does it all.
+        </p>
+        <Features />
+      </section>
+
+      <section aria-labelledby="how" className="border-y border-line bg-white">
+        <div className="mx-auto max-w-5xl px-5 py-20">
+          <h2 id="how" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Three steps to a lighter home
+          </h2>
+          <ol className="mt-10 grid gap-10 md:grid-cols-3">
+            {STEPS.map(([name, text], i) => (
+              <li key={name}>
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 items-center justify-center rounded-full bg-pine font-display text-xl font-bold text-ivory"
+                >
+                  {i + 1}
+                </span>
+                <h3 className="mt-5 font-display text-xl font-bold">{name}</h3>
+                <p className="mt-2 text-ink-soft">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
       <section aria-labelledby="worth" className="bg-ivory text-pine">
-        <div className="mx-auto max-w-5xl px-5 py-16">
-          <h2 id="worth" className="font-display text-4xl font-bold sm:text-5xl">
+        <div className="mx-auto max-w-5xl px-5 py-20">
+          <h2
+            id="worth"
+            className="font-display text-balance text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl"
+          >
             Some things are worth keeping.
           </h2>
-          <div className="mt-8 grid gap-8 text-lg leading-relaxed md:grid-cols-2">
-            <ul>
+          <div className="mt-10 grid gap-10 md:grid-cols-[1.2fr_1fr] md:gap-16">
+            <ul className="divide-y divide-pine/20 border-y border-pine/20 font-display text-xl sm:text-2xl">
               {KEPT.map((line) => (
-                <li key={line}>{line}</li>
+                <li key={line} className="py-4">
+                  {line}
+                </li>
               ))}
             </ul>
-            <div className="space-y-4">
+            <div className="space-y-4 text-lg leading-relaxed">
               <p>
                 The things we keep tell the story of who we are, where we’ve been and who we might
                 become.
@@ -107,20 +145,16 @@ export default async function Home({
         </div>
       </section>
 
-      <section aria-labelledby="let-go" className="mx-auto max-w-5xl px-5 pb-6 pt-16">
-        <h2 id="let-go" className="font-display text-3xl font-bold">
-          Ready to let it go?
-        </h2>
-        <p className="mt-3 max-w-xl text-lg">
-          When you change your mind about a thing, we can sell it for you. You decide, and you set
-          the price. It goes in our shop, where someone nearby can find it.
-        </p>
-        <Link
-          href="/shop"
-          className="mt-5 inline-flex min-h-12 items-center rounded-xl border border-field bg-white px-5 font-semibold hover:border-ink"
-        >
-          Visit the shop
-        </Link>
+      <section
+        aria-labelledby="start"
+        className="bg-pine text-ivory [&_:focus-visible]:outline-ivory"
+      >
+        <div className="mx-auto flex max-w-5xl flex-col gap-8 px-5 py-16 lg:flex-row lg:items-center lg:justify-between">
+          <h2 id="start" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Start getting organized
+          </h2>
+          <Actions second={second} />
+        </div>
       </section>
     </main>
   );

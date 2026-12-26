@@ -61,7 +61,11 @@ export default async function GetTheAppPage() {
           <Link href="/sign-in?next=/stuff" className="font-semibold underline">
             Sign in here
           </Link>{' '}
-          to see your things on this website too.
+          to see your things on this website too. If you have none yet,{' '}
+          <Link href="/create-account" className="font-semibold underline">
+            create an account
+          </Link>
+          .
         </p>
       </Part>
     </InfoPage>

@@ -12,13 +12,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${env.NEXT_PUBLIC_SITE_URL}/`, changeFrequency: 'monthly', priority: 1 },
     { url: `${env.NEXT_PUBLIC_SITE_URL}/shop`, changeFrequency: 'daily', priority: 0.9 },
-    ...['about', 'get-the-app', 'returns', 'contact', 'buyer-terms', 'terms', 'privacy'].map(
-      (page) => ({
-        url: `${env.NEXT_PUBLIC_SITE_URL}/${page}`,
-        changeFrequency: 'yearly' as const,
-        priority: 0.3,
-      }),
-    ),
+    ...[
+      'about',
+      'get-the-app',
+      'create-account',
+      'returns',
+      'contact',
+      'buyer-terms',
+      'terms',
+      'privacy',
+    ].map((page) => ({
+      url: `${env.NEXT_PUBLIC_SITE_URL}/${page}`,
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    })),
     ...shop.categories.map((c) => ({
       url: `${env.NEXT_PUBLIC_SITE_URL}${shopSearchPath({ category: c.slug })}`,
       changeFrequency: 'daily' as const,
