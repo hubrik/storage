@@ -104,6 +104,8 @@ test('the home page shows the room, what keeping things costs, and answers', asy
   ).toBeVisible();
   await expect(prices.getByText(formatCents(2 * data.intake_fee_cents))).toBeVisible();
 
+  await expect(prices.getByText('One pickup in Nelson')).toBeVisible();
+
   // Nobody can choose a plan for their own home yet, so the page must not offer to.
   const plans = page.getByRole('region', { name: 'Organize your own home' });
   await expect(plans.getByText('Coming soon')).toHaveCount(2);
