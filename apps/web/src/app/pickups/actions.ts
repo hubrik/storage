@@ -5,6 +5,7 @@ import {
   bookPickup,
   bookPickupSchema,
   cancelPickup,
+  pickupOwnThing,
 } from '@storage/api';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -45,6 +46,19 @@ export async function bookAPickup(given: Booking): Promise<ActionResult> {
   }
   revalidatePath('/pickups');
   redirect(back('booked', booking.ownerId));
+}
+
+/** Something listed at home comes off the list for a pickup. */
+export async function keepAtHome(itemId: string): Promise<ActionResult> {
+  const { supabase } = await requireCustomer('/pickups');
+  const id = z.uuid().safeParse(itemId);
+  if (!id.success) return { ok: false, message: 'Open this page again and try once more.' };
+  try {
+    await pickupOwnThing(supabase, id.data, false);
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+  return { ok: true };
 }
 
 const cancelSchema = z.object({ id: z.uuid(), of: z.uuid().optional() });

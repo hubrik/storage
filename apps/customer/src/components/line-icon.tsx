@@ -9,6 +9,7 @@ const PATHS = {
   photos: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   list: 'M4 6h.01 M4 12h.01 M4 18h.01 M9 6h11 M9 12h11 M9 18h11',
   down: 'M6 9l6 6 6-6',
+  up: 'M6 15l6-6 6 6',
   next: 'M9 6l6 6-6 6',
   close: 'M6 6l12 12 M18 6L6 18',
   plus: 'M12 5v14 M5 12h14',

@@ -11,15 +11,18 @@ import {
   listSites,
   needsCard,
   photoUrls,
+  pickupOwnThing,
   pickupDaysToOffer,
   pickupPriceLine,
   siteLabel,
   startCardSetup,
+  thingsToCollect,
   type Pickup,
   type Site,
 } from '@storage/api';
 import {
   addOne,
+  count,
   dayName,
   firstName,
   formatCents,
@@ -60,7 +63,16 @@ import { themedStyles, useColors } from '@/lib/theme';
 
 /** What went wrong, shown next to the part it is about. */
 type Problem = {
-  where: 'load' | 'site' | 'day' | 'address' | 'card' | 'book' | 'cancel' | { photoOf: string };
+  where:
+    | 'load'
+    | 'site'
+    | 'day'
+    | 'address'
+    | 'things'
+    | 'card'
+    | 'book'
+    | 'cancel'
+    | { photoOf: string };
   text: string;
 };
 
@@ -116,6 +128,8 @@ function BookPickup() {
   const [problem, setProblem] = useState<Problem>();
   const [asking, setAsking] = useState(false);
   const [kept, setKept] = useState<string[]>([]);
+  /** Listed at home, but not on this pickup: it is booked already, or full. */
+  const [later, setLater] = useState(0);
   // Taken off the list by the customer: not offered again, unless they want one more after all.
   const takenOff = useRef(new Map<string, PickupThing>());
   const addressOffered = useRef(false);
@@ -128,8 +142,9 @@ function BookPickup() {
   const load = useCallback(async () => {
     if (!ownerId) return;
     try {
-      const [pickup, all, noCard] = await Promise.all([
+      const [pickup, mine, all, noCard] = await Promise.all([
         getMyOpenPickup(supabase, ownerId),
+        listMyItems(supabase, ownerId),
         listSites(supabase),
         // Only the owner can see and add their card. The database checks it when booking.
         owner ? false : needsCard(supabase, ownerId),
@@ -153,24 +168,21 @@ function BookPickup() {
           item.photos.map((p) => p.storage_path),
         );
         setPhotos(await photoUrls(supabase, paths).catch(() => ({})));
+        setLater(mine.filter((i) => i.to_storage_at).length);
       } else {
-        // Things from a cancelled pickup are still ours to collect: offer them again.
-        const [mine, lastAddress] = await Promise.all([
-          listMyItems(supabase, ownerId),
-          addressOffered.current ? null : getLastPickupAddress(supabase, ownerId).catch(() => null),
-        ]);
+        const lastAddress = addressOffered.current
+          ? null
+          : await getLastPickupAddress(supabase, ownerId).catch(() => null);
         addressOffered.current = true;
         if (lastAddress) setAddress((now) => now || lastAddress);
-        const waiting = mine.filter(
-          (i) => i.status === 'expected' && i.title && !takenOff.current.has(i.id),
-        );
-        setKept(waiting.map((i) => i.id));
-        setThings((now) => [
-          ...waiting
-            .filter((i) => !now.some((t) => t.id === i.id))
-            .map((i) => ({ id: i.id, title: i.title ?? '', size: i.size_category ?? undefined })),
-          ...now,
-        ]);
+        const waiting = thingsToCollect(mine).filter((t) => !takenOff.current.has(t.id));
+        setKept(waiting.filter((t) => !t.fromHome).map((t) => t.id));
+        setThings((now) => {
+          // Something from home may have come off the list on its own page since.
+          const chosen = now.filter((t) => !t.fromHome && !waiting.some((w) => w.id === t.id));
+          return [...waiting.slice(0, MAX_PICKUP_THINGS - chosen.length), ...chosen];
+        });
+        setLater(Math.max(0, waiting.length - MAX_PICKUP_THINGS));
       }
       setProblem((was) => (was?.where === 'load' ? undefined : was));
     } catch {
@@ -199,6 +211,20 @@ function BookPickup() {
     if (!thing) return;
     takenOff.current.set(thing.id, thing);
     setThings((now) => now.filter((t) => t.id !== thing.id));
+    if (thing.fromHome) void keepHome(thing);
+  }
+
+  /** Off their list too, so that it is not offered for the next pickup. */
+  async function keepHome(thing: PickupThing) {
+    setProblem(undefined);
+    try {
+      await pickupOwnThing(supabase, thing.id, false);
+    } catch (e) {
+      setThings((now) => [thing, ...now]);
+      setProblem({ where: 'things', text: plainError(e, `Could not take off ${thing.title}.`) });
+    } finally {
+      takenOff.current.delete(thing.id);
+    }
   }
 
   async function chooseSite(id: string) {
@@ -437,6 +463,12 @@ function BookPickup() {
                   </View>
                 );
               })}
+              {later > 0 && (
+                <Text style={[styles.small, { marginTop: 10 }]}>
+                  {count(later, 'more thing')} on your pickup list {later === 1 ? 'goes' : 'go'}{' '}
+                  with the next pickup, because this one is booked already.
+                </Text>
+              )}
               {problemAt('cancel')}
               {asking ? (
                 <Confirm
@@ -573,6 +605,18 @@ function BookPickup() {
                   Kept from last time. Take off anything we should leave this time.
                 </Text>
               )}
+              {things.some((t) => t.fromHome) && (
+                <Text style={[styles.small, { marginBottom: 10 }]}>
+                  From your places at home. Taking something off here keeps it at home.
+                </Text>
+              )}
+              {later > 0 && (
+                <Text style={[styles.small, { marginBottom: 10 }]}>
+                  One pickup holds {MAX_PICKUP_THINGS} things. {count(later, 'thing')} more{' '}
+                  {later === 1 ? 'stays' : 'stay'} on your list for the next one.
+                </Text>
+              )}
+              {problemAt('things')}
               {named.map((t) => (
                 <View key={t.id} style={styles.thing}>
                   <View style={{ flex: 1 }}>

@@ -1,6 +1,7 @@
 'use client';
 import {
   addOne,
+  count,
   countOf,
   lastOf,
   MAX_PICKUP_THINGS,
@@ -13,7 +14,7 @@ import {
 import { useRef, useState, useTransition } from 'react';
 import { control, primary } from '@/components/action-form';
 import { FormMessage } from '@/components/form-message';
-import { bookAPickup } from './actions';
+import { bookAPickup, keepAtHome } from './actions';
 
 type Site = {
   id: string;
@@ -23,7 +24,7 @@ type Site = {
   price: string | null;
 };
 /** What went wrong, shown next to the part it is about. */
-type Problem = { at: 'site' | 'day' | 'address' | 'agreement' | 'book'; text: string };
+type Problem = { at: 'site' | 'day' | 'address' | 'things' | 'agreement' | 'book'; text: string };
 
 const legend = 'font-display text-xl font-bold';
 const choice =
@@ -36,13 +37,16 @@ export function BookForm({
   sites,
   address: lastAddress,
   kept,
+  later,
   agreement,
   ownerId,
 }: {
   sites: Site[];
   address: string;
-  /** Things from a cancelled pickup, still to collect. */
+  /** Things from a cancelled pickup, still to collect, and those listed at home. */
   kept: PickupThing[];
+  /** How many more are listed at home than one pickup holds. */
+  later: number;
   /** The storage agreement they still have to accept. */
   agreement?: number;
   /** Someone whose team they are on. Left out: for themselves. */
@@ -73,6 +77,14 @@ export function BookForm({
     if (!thing) return;
     setTakenOff((now) => [...now.filter((t) => t.id !== thing.id), thing]);
     setThings((now) => now.filter((t) => t.id !== thing.id));
+    if (!thing.fromHome) return;
+    // Off their list too, so that it is not offered for the next pickup.
+    solved('things');
+    void keepAtHome(thing.id).then((result) => {
+      if (!result || result.ok) return;
+      setThings((now) => [thing, ...now]);
+      setProblem({ at: 'things', text: result.message ?? 'That did not work. Try again.' });
+    });
   };
   const solved = (at: Problem['at']) => setProblem((was) => (was?.at === at ? undefined : was));
 
@@ -194,9 +206,14 @@ export function BookForm({
         <legend className={legend}>What are we picking up?</legend>
         <p className="mt-1 text-muted">
           A rough count is fine: the driver counts everything with you at your door.
-          {things.some((t) => kept.some((k) => k.id === t.id)) &&
+          {things.some((t) => !t.fromHome && kept.some((k) => k.id === t.id)) &&
             ' What is already here was kept from last time. Take off anything we should leave.'}
+          {things.some((t) => t.fromHome) &&
+            ' What you listed at home is here too. Taking something off keeps it at home.'}
+          {later > 0 &&
+            ` One pickup holds ${MAX_PICKUP_THINGS} things. ${count(later, 'thing')} more ${later === 1 ? 'stays' : 'stay'} on your list for the next one.`}
         </p>
+        {problemAt('things')}
         {namedThings(things).length > 0 && (
           <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-white px-4">
             {namedThings(things).map((t) => (

@@ -115,6 +115,19 @@ export async function moveOwnThing(db: StorageClient, itemId: string, placeId: s
   check(error);
 }
 
+/** Everything in a place on the list for the next pickup, or off it. Returns how many things that are. */
+export async function pickupOwnPlace(db: StorageClient, id: string, on: boolean): Promise<number> {
+  const { data, error } = await db.rpc('pickup_own_place', { p_id: id, p_on: on });
+  check(error);
+  return z.number().int().parse(data);
+}
+
+/** One thing on the list for the next pickup, or off it. */
+export async function pickupOwnThing(db: StorageClient, itemId: string, on: boolean) {
+  const { error } = await db.rpc('pickup_own_thing', { p_item_id: itemId, p_on: on });
+  check(error);
+}
+
 /** Off the list for good. */
 export async function removeOwnThing(db: StorageClient, itemId: string) {
   const { error } = await db.rpc('remove_own_thing', { p_item_id: itemId });
