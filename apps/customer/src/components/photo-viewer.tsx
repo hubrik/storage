@@ -1,6 +1,6 @@
 // The photos of a thing over the whole screen, to swipe through. A layer and not a Modal: iOS does not
 // open a screen while a Modal is still closing, and "See details" opens one.
-import { colors, radii, touch } from '@storage/ui';
+import { photoColors, radii, touch } from '@storage/ui';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -137,7 +137,7 @@ export function PhotoViewer({
             onPress={onClose}
             style={styles.round}
           >
-            <LineIcon name="close" size={24} color={colors.white} />
+            <LineIcon name="close" size={24} color={photoColors.text} />
           </Pressable>
         </View>
         {failed && (
@@ -280,13 +280,13 @@ function Step({
       onPress={onPress}
       style={[styles.round, off && { opacity: 0.35 }]}
     >
-      <LineIcon name={name} size={24} color={colors.white} />
+      <LineIcon name={name} size={24} color={photoColors.text} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  layer: { backgroundColor: colors.ink },
+  layer: { backgroundColor: photoColors.back },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     paddingVertical: 8,
   },
-  title: { flex: 1, fontFamily: type.semibold, fontSize: 16, color: colors.white },
+  title: { flex: 1, fontFamily: type.semibold, fontSize: 16, color: photoColors.text },
   round: {
     width: touch.min,
     height: touch.min,
@@ -308,17 +308,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: type.body,
     fontSize: 14,
-    color: colors.white,
+    color: photoColors.text,
   },
   bottom: { gap: 8, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
   steps: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  count: { fontFamily: type.body, fontSize: 14, color: colors.white },
+  count: { fontFamily: type.body, fontSize: 14, color: photoColors.text },
   action: {
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.md,
-    backgroundColor: colors.white,
+    backgroundColor: photoColors.button,
   },
-  actionText: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
+  actionText: { fontFamily: type.semibold, fontSize: 16, color: photoColors.onButton },
 });

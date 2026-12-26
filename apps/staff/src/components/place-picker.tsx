@@ -7,15 +7,16 @@ import {
   type PlaceThings,
 } from '@storage/api';
 import type { ContainerKind } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { Body, Button, ErrorText, Field, Heading } from './primitives';
 import { Scanner } from './scanner';
+import { themedStyles } from '@/lib/theme';
 
 export type ChosenPlace = {
   code: string;
@@ -114,6 +115,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
 }
 
 function PlaceList({ busy, onPick }: { busy: boolean; onPick: (place: Holder) => void }) {
+  const styles = useStyles();
   const [places, setPlaces] = useState<Holder[]>();
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
@@ -176,7 +178,7 @@ function PlaceList({ busy, onPick }: { busy: boolean; onPick: (place: Holder) =>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   row: {
     minHeight: touch.staff,
     justifyContent: 'center',
@@ -188,4 +190,4 @@ const styles = StyleSheet.create({
   },
   name: { fontSize: 18, fontWeight: '700', color: colors.ink },
   within: { fontSize: 15, color: colors.muted },
-});
+}));

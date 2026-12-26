@@ -63,6 +63,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 - Money is integer cents (CAD). Prices and rules come from the `settings` table, never from constants.
 - TypeScript strict, no `any`, zod at every boundary. Screens stay thin.
 - Customer-facing copy: plain language, no "SKU" or "ledger".
+- Phone apps have a light and a dark mode: colours come from `useColors()` and `themedStyles()` in `src/lib/theme.tsx`, never straight from `packages/ui`. Give every `Text` a colour.
 - Staff app: large touch targets (64px), one action per screen, sound and haptics on every scan.
 - Read the versioned docs before using Expo, Next.js, Supabase or Stripe APIs: `apps/*/AGENTS.md` point to them.
 - One phase per branch and PR; list the phase checks in the PR description.

@@ -1,9 +1,10 @@
 // One thing on the list made from a photo: tick it, fix its name, or send it to its own label.
 import { formatCents, makeText, type ListedThing } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button } from './primitives';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export type PhotoRow = ListedThing & {
   /** Its own piece of the photo. */
@@ -27,6 +28,8 @@ export function PhotoListRow({
   spotNext?: boolean;
   onNameAgain: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const known = makeText(row);
   const maybe = makeText(row.maybe);
   const tooBig = row.taking && row.size === 'oversized';
@@ -125,7 +128,7 @@ export function PhotoListRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   card: {
     borderRadius: radii.md,
     borderWidth: 2,
@@ -175,4 +178,4 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   note: { fontSize: 16, color: colors.ink },
-});
+}));

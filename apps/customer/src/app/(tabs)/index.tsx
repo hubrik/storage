@@ -31,18 +31,10 @@ import {
   type Searchable,
   type StuffFacts,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
@@ -60,6 +52,7 @@ import { linksTo, useStuff } from '@/lib/stuff';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
 import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Thing = StuffFacts & { item: MyItem; find: Searchable };
 
@@ -76,6 +69,7 @@ const Heading = memo(function Heading({
   count: number;
   big: boolean;
 }) {
+  const styles = useStyles();
   return (
     <Text
       accessibilityRole="header"
@@ -98,6 +92,7 @@ function toThing(item: MyItem, categories: Category[]): Thing {
 
 /** "Estimated value $1,240", and what that is made of. */
 function Worth({ things, mine }: { things: Thing[]; mine: boolean }) {
+  const styles = useStyles();
   const { cents, priced, waiting } = totalWorth(things);
   if (priced === 0) return null;
   return (
@@ -123,6 +118,8 @@ export default function Stuff() {
 }
 
 function StuffOf() {
+  const colors = useColors();
+  const styles = useStyles();
   const { name: owner, canManage } = useTeams().current;
   const { profile } = useSession();
   const { items, photos, categories, sameWords, sorting, ownPlaces, loading, error, reload } =
@@ -213,7 +210,7 @@ function StuffOf() {
 
   const card = useCallback(
     ({ id, item }: Thing) => {
-      const p = present(item);
+      const p = present(item, colors);
       const path = listPhoto(item);
       const url = path && photos[path];
       const Card = list ? ThingRow : ThingCard;
@@ -233,7 +230,7 @@ function StuffOf() {
         />
       );
     },
-    [photos, list, look],
+    [photos, list, look, colors],
   );
   const renderItem = useCallback(
     ({ item: row }: { item: Row }) =>
@@ -242,7 +239,7 @@ function StuffOf() {
       ) : (
         <View style={list ? undefined : styles.row}>{row.things.map(card)}</View>
       ),
-    [card, list],
+    [card, list, styles],
   );
 
   const nothingYet = !loading && !error && things.length === 0;
@@ -469,7 +466,7 @@ function StuffOf() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   head: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
   small: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   category: {
@@ -560,4 +557,4 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm + 1,
   },
   viewOn: { backgroundColor: colors.white },
-});
+}));

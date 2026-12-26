@@ -1,9 +1,11 @@
-import { colors, radii, touch } from '@storage/ui';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { radii, touch } from '@storage/ui';
+import { Pressable, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 function Icon({ d }: { d: string }) {
+  const colors = useColors();
   return (
     <Svg
       width={20}
@@ -28,6 +30,8 @@ export function SearchField({
   value: string;
   onChange: (text: string) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.box}>
       <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M16 16l5 5" />
@@ -56,7 +60,7 @@ export function SearchField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -81,4 +85,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

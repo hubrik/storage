@@ -1,13 +1,14 @@
 // Its category, and which kind within that: the choice, opening to all of them. Fifteen at once
 // would bury the rest.
 import type { Category } from '@storage/api';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
 import { tapped } from '@/lib/tap';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const HINT = 'Choose one, to find it faster';
 
@@ -22,6 +23,8 @@ export function CategoryField({
   kind: string | null;
   onChange: (next: { category: string | null; kind: string | null }) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const chosen = categories.find((c) => c.slug === value);
   return (
@@ -74,7 +77,7 @@ export function CategoryField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
   box: {
     minHeight: touch.min + 4,
@@ -89,4 +92,4 @@ const styles = StyleSheet.create({
   },
   text: { fontFamily: type.body, fontSize: 16, color: colors.ink },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-});
+}));

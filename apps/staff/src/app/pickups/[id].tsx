@@ -1,5 +1,5 @@
 // One stop: the customer's things, one tap each to label and scan, then sign-off.
-import { colors } from '@storage/ui';
+
 import { reopenPickup } from '@storage/api';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -12,8 +12,10 @@ import { plainError } from '@/lib/plain-error';
 import { useStops } from '@/lib/stops';
 import { supabase } from '@/lib/supabase';
 import { Confirm } from '@/components/confirm';
+import { useColors } from '@/lib/theme';
 
 export default function StopScreen() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { stops, loading, reload } = useStops();
   const [asking, setAsking] = useState(false);

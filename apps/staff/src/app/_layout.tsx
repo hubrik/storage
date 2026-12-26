@@ -1,16 +1,17 @@
 import { Sentry } from '@/lib/sentry';
 import { serverConfigured } from '@/lib/supabase';
 import { mustDoSecondStep } from '@storage/api';
-import { colors } from '@storage/ui';
+
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { LoadingScreen } from '@/components/loading-screen';
 import { FeedbackProvider } from '@/lib/feedback';
 import { QueueProvider } from '@/lib/queue';
 import { SessionProvider, useSession } from '@/lib/session';
+import { ThemeProvider, useColors } from '@/lib/theme';
 
 function RootStack() {
+  const colors = useColors();
   const { loading, session, secondStep } = useSession();
   const open = !!session && !(secondStep && mustDoSecondStep(secondStep));
   if (loading) {
@@ -66,6 +67,7 @@ function RootStack() {
 }
 
 function NotConfigured() {
+  const colors = useColors();
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: colors.paper }}>
       <Text
@@ -87,17 +89,23 @@ function Loading() {
 }
 
 function RootLayout() {
-  if (!serverConfigured) return <NotConfigured />;
+  if (!serverConfigured)
+    return (
+      <ThemeProvider>
+        <NotConfigured />
+      </ThemeProvider>
+    );
   return (
-    <SessionProvider>
-      <FeedbackProvider>
-        <QueueProvider>
-          <StatusBar style="dark" />
-          <RootStack />
-          <Loading />
-        </QueueProvider>
-      </FeedbackProvider>
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <FeedbackProvider>
+          <QueueProvider>
+            <RootStack />
+            <Loading />
+          </QueueProvider>
+        </FeedbackProvider>
+      </SessionProvider>
+    </ThemeProvider>
   );
 }
 

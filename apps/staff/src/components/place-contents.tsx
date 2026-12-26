@@ -7,16 +7,17 @@ import {
   type StoredThing,
 } from '@storage/api';
 import { CUSTOMER_STATUS_LABELS, makeText, type ContainerKind } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useLoad } from '@/lib/load';
 import { useQueue } from '@/lib/queue';
 import { supabase } from '@/lib/supabase';
 import { Body, Button, ErrorText, Subheading } from './primitives';
 import { SyncBanner } from './sync-banner';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
@@ -47,6 +48,7 @@ export function PlaceContents({
   /** Its label. Left out when that was replaced: nothing can be added with it. */
   code?: string;
 }) {
+  const colors = useColors();
   const { data, error, reload } = useLoad(useCallback(() => load(id, kind), [id, kind]));
   const queue = useQueue();
 
@@ -124,6 +126,7 @@ export function PlaceContents({
 }
 
 function ThingRow({ thing, photo }: { thing: StoredThing; photo?: string }) {
+  const styles = useStyles();
   const title = thing.title ?? 'Unnamed thing';
   const about = [
     makeText({ brand: thing.brand ?? undefined, model: thing.model ?? undefined }),
@@ -158,7 +161,7 @@ function ThingRow({ thing, photo }: { thing: StoredThing; photo?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   row: {
     minHeight: touch.staff,
     flexDirection: 'row',
@@ -174,4 +177,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '700', color: colors.ink },
   about: { fontSize: 15, color: colors.muted },
   arrow: { fontSize: 26, color: colors.muted, paddingHorizontal: 6 },
-});
+}));

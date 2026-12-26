@@ -1,10 +1,11 @@
 // A line that opens another screen: an icon or photo, a name, and a few words under it.
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { ThingPhoto, type Photo } from '@/components/thing-photo';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function LinkRow({
   icon,
@@ -26,6 +27,8 @@ export function LinkRow({
   indent?: number;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,7 +55,7 @@ export function LinkRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   row: {
     minHeight: 60,
     flexDirection: 'row',
@@ -77,4 +80,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: type.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
   detail: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   mark: { fontFamily: type.semibold, fontSize: 14, lineHeight: 20, color: colors.saleOrange },
-});
+}));

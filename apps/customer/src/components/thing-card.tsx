@@ -1,11 +1,13 @@
 // A thing in a two-column grid, or on a line of its own: its photo, name and one short line.
 import { photosLabel } from '@storage/api';
-import { colors } from '@storage/ui';
+
+import { photoColors } from '@storage/ui';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { ThingPhoto, type Photo } from '@/components/thing-photo';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export type ThingProps = {
   id: string;
@@ -43,6 +45,7 @@ function PhotoButton({
 }: {
   props: ThingProps & { icon: number };
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,6 +59,7 @@ function PhotoButton({
 }
 
 export const ThingCard = memo(function ThingCard(props: ThingProps) {
+  const styles = useStyles();
   const { name, meta, note, chip, photo, photoCount = 1, fg, bg } = props;
   const tile = (
     <View style={[styles.tile, { backgroundColor: bg }]}>
@@ -67,7 +71,7 @@ export const ThingCard = memo(function ThingCard(props: ThingProps) {
       )}
       {photo && photoCount > 1 && (
         <View aria-hidden style={[styles.chip, styles.count]}>
-          <Text style={[styles.chipText, { color: colors.white }]}>{photoCount} photos</Text>
+          <Text style={[styles.chipText, { color: photoColors.text }]}>{photoCount} photos</Text>
         </View>
       )}
     </View>
@@ -101,6 +105,8 @@ export const ThingCard = memo(function ThingCard(props: ThingProps) {
 
 /** Shows the most on one screen. */
 export const ThingRow = memo(function ThingRow(props: ThingProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const { name, meta, note, chip, photo, fg, bg } = props;
   const tile = (
     <View style={[styles.rowTile, { backgroundColor: bg }]}>
@@ -131,7 +137,7 @@ export const ThingRow = memo(function ThingRow(props: ThingProps) {
   );
 }, same);
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   card: {
     flex: 1,
     maxWidth: '50%',
@@ -182,8 +188,8 @@ const styles = StyleSheet.create({
     pointerEvents: 'none',
   },
   status: { top: 8, left: 8 },
-  count: { right: 8, bottom: 8, backgroundColor: colors.ink },
+  count: { right: 8, bottom: 8, backgroundColor: photoColors.back },
   chipText: { fontFamily: type.bold, fontSize: 11 },
   name: { fontFamily: type.semibold, fontSize: 14, lineHeight: 18, color: colors.ink },
   meta: { marginTop: 4, fontFamily: type.body, fontSize: 12, color: colors.muted },
-});
+}));

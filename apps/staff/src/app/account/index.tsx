@@ -7,6 +7,7 @@ import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ClockCard } from '@/components/clock-card';
 import { Body, Button, Card, Heading, Row, Screen } from '@/components/primitives';
+import { ThemeChoices } from '@/components/theme-choices';
 import { useLoad } from '@/lib/load';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -62,6 +63,7 @@ export default function MyAccount() {
             onPress={() => router.push('/second-step')}
           />
           <ClockCard profileId={profile.id} />
+          <ThemeChoices />
           <Body muted>Your role and sites are set by an admin.</Body>
           <Button label="Back" variant="secondary" onPress={() => router.back()} />
         </Screen>

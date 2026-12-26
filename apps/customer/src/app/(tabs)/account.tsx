@@ -1,7 +1,7 @@
 // Account: who they are, feedback, the agreement, and leaving.
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LegalButton } from '@/components/legal-button';
 import { Body, Button, Screen } from '@/components/primitives';
@@ -9,8 +9,11 @@ import { ScreenTitle } from '@/components/screen-title';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export default function Account() {
+  const colors = useColors();
+  const styles = useStyles();
   const { profile, session } = useSession();
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
@@ -53,6 +56,6 @@ export default function Account() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   name: { fontFamily: type.semibold, fontSize: 17, color: colors.ink },
-});
+}));

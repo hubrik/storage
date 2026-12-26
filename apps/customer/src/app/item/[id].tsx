@@ -41,7 +41,7 @@ import {
   settingsSchema,
   windowLabel,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch, type Colors } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -71,36 +71,45 @@ import { present } from '@/lib/present';
 import { supabase } from '@/lib/supabase';
 import { linksTo } from '@/lib/stuff';
 import { useTeams } from '@/lib/teams';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Choice = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */
 type Message = { where: 'photos' | 'suggest' | 'home' | 'action'; text: string; ok?: boolean };
 
-const CHOICES: { key: Choice; label: string; icon: string; color: string; tint: string }[] = [
+const CHOICES: {
+  key: Choice;
+  label: string;
+  icon: string;
+  color: keyof Colors;
+  tint: keyof Colors;
+}[] = [
   {
     key: 'stored',
     label: 'Keep it stored',
     icon: 'M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10',
-    color: colors.storedBlue,
-    tint: colors.storedTint,
+    color: 'storedBlue',
+    tint: 'storedTint',
   },
   {
     key: 'for_sale',
     label: 'Sell it',
     icon: 'M3 12l9-9h8v8l-9 9z M15.5 7.5h.01',
-    color: colors.saleOrange,
-    tint: colors.saleTint,
+    color: 'saleOrange',
+    tint: 'saleTint',
   },
   {
     key: 'home',
     label: 'Bring it home',
     icon: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-5h4v5',
-    color: colors.green,
-    tint: colors.greenTint,
+    color: 'green',
+    tint: 'greenTint',
   },
 ];
 
 export default function ItemScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<MyItem>();
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -229,7 +238,7 @@ export default function ItemScreen() {
     );
   }
 
-  const p = present(item);
+  const p = present(item, colors);
   const pictures = galleryPhotos(item);
   const main = pictures[0];
   const small = pictures.map((ph) => {
@@ -878,8 +887,8 @@ export default function ItemScreen() {
                     style={[
                       styles.choice,
                       {
-                        borderColor: on ? c.color : colors.border,
-                        backgroundColor: on ? c.tint : colors.white,
+                        borderColor: on ? colors[c.color] : colors.border,
+                        backgroundColor: on ? colors[c.tint] : colors.white,
                       },
                     ]}
                   >
@@ -888,7 +897,7 @@ export default function ItemScreen() {
                       height={24}
                       viewBox="0 0 24 24"
                       fill="none"
-                      stroke={c.color}
+                      stroke={colors[c.color]}
                       strokeWidth={1.8}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -1027,6 +1036,8 @@ function SlotPicker({
   /** These are the times besides the one already booked. */
   other?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   if (slots.length === 0) {
     return (
       <Text style={styles.choiceSub}>
@@ -1066,7 +1077,7 @@ function SlotPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   center: {
     flex: 1,
     alignItems: 'center',
@@ -1115,7 +1126,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: '#E1F0E8',
+    backgroundColor: colors.greenTint,
     color: colors.greenDark,
     fontFamily: type.body,
     fontSize: 14,
@@ -1224,4 +1235,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryText: { fontFamily: type.semibold, fontSize: 15, color: colors.ink },
-});
+}));

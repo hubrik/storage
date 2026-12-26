@@ -1,5 +1,5 @@
 import { deleteAccount, getDeletionBlockers } from '@storage/api';
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
@@ -7,8 +7,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 export default function DeleteAccount() {
+  const colors = useColors();
   const [blockers, setBlockers] = useState<string[]>();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);

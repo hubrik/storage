@@ -1,5 +1,5 @@
 // Photos first: snap things or choose photos from the phone, check the names, then say where they go.
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
@@ -15,12 +15,14 @@ import { SnapEach } from '@/components/snap-each';
 import { SyncBanner } from '@/components/sync-banner';
 import { useBinList } from '@/lib/bin-list';
 import { useFeedback } from '@/lib/feedback';
+import { useColors } from '@/lib/theme';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
 type Step = 'photos' | 'check' | 'place' | 'owner' | 'new-owner' | 'confirm' | 'labels';
 
 export default function AddThings() {
+  const colors = useColors();
   const list = useBinList();
   const [step, setStep] = useState<Step>('photos');
   const [place, setPlace] = useState<ChosenPlace>();
