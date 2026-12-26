@@ -85,7 +85,7 @@ test('a customer sees what the AI sorted, checks the rest and takes it back', as
   );
   await expect(things.getByRole('heading', { name: 'Climbing 3' })).toBeVisible();
   await expect(things.getByRole('heading', { name: 'No category yet 1' })).toBeVisible();
-  await expectAccessible(page, 'Your stuff');
+  await expectAccessible(page, 'My stuff');
 
   // A kind shows as a filter once its category is on, and goes with it.
   await expect(page.getByRole('checkbox', { name: /^Climbing/ })).toHaveCount(0);

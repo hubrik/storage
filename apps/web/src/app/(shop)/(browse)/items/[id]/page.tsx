@@ -17,7 +17,7 @@ import { env } from '@/lib/env';
 import { photoBase, publicClient } from '@/lib/supabase/public';
 import { ItemGrid } from '../../item-grid';
 import { ListingPhoto } from '../../photo';
-import { returnPeriod } from '../../returns';
+import { returnPeriod } from '../../../returns';
 import { AskForm } from './ask-form';
 import { BuyButton } from './buy-button';
 import { Gallery } from '@/components/gallery';
@@ -76,7 +76,7 @@ export default async function ItemPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <Link
-        href="/"
+        href="/shop"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-green underline"
       >
         All things for sale
@@ -216,7 +216,7 @@ async function Sold({ thing }: { thing: SoldItem }) {
         </div>
       )}
       <Link
-        href="/"
+        href="/shop"
         className="mt-8 inline-flex min-h-11 items-center font-semibold text-green underline"
       >
         See everything for sale

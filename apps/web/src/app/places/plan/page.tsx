@@ -29,7 +29,7 @@ export default async function PlanPage({
     <div className="max-w-2xl">
       <nav aria-label="Where this is" className="text-sm">
         <Link href="/places" className="underline">
-          Your own places
+          My places
         </Link>
       </nav>
       <h1 className="mt-2 font-display text-3xl font-bold">Your plan</h1>

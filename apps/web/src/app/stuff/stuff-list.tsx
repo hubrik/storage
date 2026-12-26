@@ -25,7 +25,7 @@ import {
   type SameWord,
   type StuffFacts,
 } from '@storage/core';
-import { statusColors } from '@storage/ui';
+import { statusColors } from '@/lib/status-colors';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -71,7 +71,7 @@ export function StuffList({
   const params = useSearchParams();
   const [state, setState] = useState(() => readStuffView(params));
   const [seen, setSeen] = useState(params);
-  // "Your stuff" in the menu starts again with everything.
+  // "My stuff" in the menu starts again with everything.
   if (params !== seen) {
     setSeen(params);
     if (stuffAddress(readStuffView(params)) === '/stuff') setState(readStuffView(params));
@@ -138,7 +138,7 @@ export function StuffList({
 
       <search className="mt-6 flex flex-wrap items-end gap-3">
         <label className="flex min-w-60 flex-1 flex-col gap-1 text-sm font-semibold">
-          {of ? 'Search these things' : 'Search your stuff'}
+          {of ? 'Search these things' : 'Search my stuff'}
           <input
             type="search"
             value={q}

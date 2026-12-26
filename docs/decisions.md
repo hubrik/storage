@@ -621,6 +621,20 @@ Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens al
 - **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
 - **Choosing the main photo in the app** is now a button under the photo, since a tap opens it.
 
+## Home page and one menu on the website (December 2026)
+
+Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own page, one menu everywhere, and a user menu.
+
+- **The shop is at `/shop`.** `/search`, `/items/[id]` and `/orders/[token]` stay where they were, so links in emails and on shared things keep working. An old `/?city=` link goes to the search.
+- **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, Contact. Customers: My stuff, Pickups, Money, My places, Shop.
+- **The circle at the top right shows initials.** Its menu has Account details and Sign out, and Back office for the team. Signing out leads to the home page.
+- **Account details (`/account`)** is the app's "Edit your account": name, phone and emails. The team can change a name and phone there.
+- **"Print labels" moved** from the menu to the pages of My places.
+- **The home page, second round (Rik, Dec 26 2026):** the title is "The art of keeping things"; the buttons are "Get the App" and "Create an Account"; the app is shown in an iPhone; cards for Organize, Move, Sell and Buy. The screen in the iPhone is a picture of the real app with sample things in it, and the photos of those things are AI-made. Take a new one when My stuff changes its look: `apps/web/src/app/(shop)/pictures`.
+- **Accounts can be made on the website** (`/create-account`), with a name and an emailed code, as in the app.
+- **"Get the app" leads to an invitation to test** until `NEXT_PUBLIC_APP_STORE_URL` is set. Then the button opens the App Store.
+- **The words** come from the brand messaging guide. The logo's colours are used on the home page only.
+
 ## What the AI costs (December 2026)
 
 Rik, Dec 25 2026, approved step 1 of the plan for charging for AI use: write down every use and what it cost. Nothing changes for customers, and no price, free amount or limit is decided here.
@@ -642,14 +656,16 @@ Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle o
 - **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
 - **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").
 
-## The price of a pickup (December 2026)
+## Dark mode on the website (December 2026)
 
-Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fee for each bin ($10) or other thing ($3).
+Rik, Dec 26 2026: "Create a dark mode for the website".
 
-- **Each site has its own price** (`locations.pickup_price_cents`), because other cities will differ. Only admins change it.
-- **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
-- **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
-- **On the bill it is part of "intake and pickups",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).
+- **It follows the device,** until someone uses the switch in the menu. That choice is kept in the browser. Choosing what the device does anyway forgets the choice, so the site follows the device again.
+- **Every page outside the back office.** The back office stays light: its layout has `data-light-only`. The phone apps are not part of this.
+- **One list of colours,** in `apps/web/src/app/globals.css`. The colour names keep their role, not their shade: `white` is a card, or the text on a filled button. New pages are dark without extra work, as long as they use the names and not colour codes. `dark:` is for the few exceptions.
+- **The shades** are the dark ones from the brand kit: pine, ivory and orange, with lighter greens, blues and reds for text.
+- **A small script in the head** picks light or dark before the page is drawn, so it does not flash. Pages can still be made ahead of time, which a cookie would prevent.
+- **Printed pages are always light.**
 
 ## Plan for home (December 2026)
 
@@ -664,3 +680,12 @@ Rik, Dec 26 2026: people organize their home first, then move things out to our 
 - **The iPhone app sells nothing and does not say where to buy.** It shows what the free plan has and how much is used. Apple (3.1.1, 3.1.3) wants plans for app features sold as in-app purchases, and outside the US no pointers to a website. Selling it in the app comes before the App Store release; `home_plans.source` is ready for it.
 - **Those who had places of their own before keep them without a limit** (`profiles.home_unlimited`), which an admin can also give on a customer's page.
 - **No tax is added** until an accountant says so.
+
+## The price of a pickup (December 2026)
+
+Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fee for each bin ($10) or other thing ($3).
+
+- **Each site has its own price** (`locations.pickup_price_cents`), because other cities will differ. Only admins change it.
+- **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
+- **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
+- **On the bill it is part of "intake and pickups",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).

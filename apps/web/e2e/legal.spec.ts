@@ -6,13 +6,13 @@ test('visitors can read how the shop works, how returns work and how to reach us
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Shop' }).getByText('How it works').click();
+  await page.getByRole('navigation', { name: 'Main' }).getByText('How it works').click();
   await expect(page.getByRole('heading', { name: 'What the condition means' })).toBeVisible();
   await page.getByRole('link', { name: 'How returns work' }).click();
   await expect(
     page.getByText(/The time starts when you collect it, not when you pay/),
   ).toBeVisible();
-  await page.getByRole('navigation', { name: 'Shop' }).getByText('Contact').click();
+  await page.getByRole('navigation', { name: 'Main' }).getByText('Contact').click();
   await expect(page.getByRole('heading', { name: 'Contact us', level: 1 })).toBeVisible();
 });
 

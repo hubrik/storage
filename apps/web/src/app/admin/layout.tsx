@@ -40,7 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </>
   );
   return (
-    <div className="min-h-screen lg:flex">
+    <div data-light-only className="min-h-screen lg:flex">
       <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-white lg:flex">
         <div className="border-b border-line px-4 py-3">{home}</div>
         {menu}

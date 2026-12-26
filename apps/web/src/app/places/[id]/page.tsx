@@ -49,7 +49,7 @@ export default async function PlacePage({ params }: Props) {
     <>
       <nav aria-label="Where this is" className="text-sm">
         <ol className="flex flex-wrap gap-x-2">
-          {[{ id: '', name: 'Your own places' }, ...way.slice(0, -1)].map((p) => (
+          {[{ id: '', name: 'My places' }, ...way.slice(0, -1)].map((p) => (
             <li key={p.id} className="flex gap-x-2">
               <Link href={`/places/${p.id}`} className="underline">
                 {p.name}
@@ -67,13 +67,23 @@ export default async function PlacePage({ params }: Props) {
             {place.label && ` · label ${place.label.slice(0, 4)} ${place.label.slice(4)}`}
           </p>
         </div>
-        {canChange && hasMap && (
-          <Link
-            href={mapHref(place.id, true, 'own')}
-            className="flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
-          >
-            {place.kind === 'shelf' ? 'Arrange the bins' : 'Arrange the map'}
-          </Link>
+        {canChange && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link
+              href="/places/labels"
+              className="flex min-h-11 items-center font-semibold underline"
+            >
+              Print labels
+            </Link>
+            {hasMap && (
+              <Link
+                href={mapHref(place.id, true, 'own')}
+                className="flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
+              >
+                {place.kind === 'shelf' ? 'Arrange the bins' : 'Arrange the map'}
+              </Link>
+            )}
+          </div>
         )}
       </div>
       {placeNeedsLabel(place) && (

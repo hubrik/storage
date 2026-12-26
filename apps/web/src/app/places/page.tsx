@@ -15,7 +15,17 @@ export default async function PlacesPage() {
   const whole = ownPlacesIn(places, null);
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">Your own places</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold">My places</h1>
+        {on && (
+          <Link
+            href="/places/labels"
+            className="flex min-h-11 items-center font-semibold underline"
+          >
+            Print labels
+          </Link>
+        )}
+      </div>
       <p className="mt-2 text-muted">
         Your garage, basement or anywhere else you keep things. Only you and the people on your team
         can see them.

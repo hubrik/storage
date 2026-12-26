@@ -1,5 +1,5 @@
 import type { CustomerGroup } from '@storage/core';
-import { statusColors } from '@storage/ui';
+import { statusColors } from '@/lib/status-colors';
 
 /** A thing's photo filling its tile, or a box in the colour of its group. */
 export function ThingPhoto({
