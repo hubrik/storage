@@ -85,16 +85,17 @@ serve('suggest-details', async (req) => {
   if (allowed.error) throw new Error(allowed.error.message);
   if (allowed.data !== true) return errorResponse('That is not one of your things', 404);
 
-  // Door photos can show someone's home, so they are never sent.
+  // A photo taken at the door can show someone's home, so it is sent only when there is no other.
   const photos = await db
     .from('item_photos')
-    .select('storage_path')
+    .select('storage_path, kind')
     .eq('item_id', body.data.item_id)
-    .neq('kind', 'door_verification')
-    .order('created_at', { ascending: false })
-    .limit(MAX_PHOTOS);
+    .order('created_at', { ascending: false });
   if (photos.error) throw new Error(photos.error.message);
-  if (photos.data.length === 0) return errorResponse('Add a photo first', 409);
+  const others = photos.data.filter((p) => p.kind !== 'door_verification');
+  const sent = (others.length > 0 ? others : photos.data).slice(0, MAX_PHOTOS);
+  if (sent.length === 0)
+    return errorResponse('Add a photo first. Then we can fill this in from it.', 409);
 
   // Each suggestion costs money. If the count fails, stop rather than spend without a limit.
   const limited = await db.rpc('hit_rate_limit', {
@@ -111,7 +112,7 @@ serve('suggest-details', async (req) => {
   const choices = categories.data.map((c) => `${c.slug}: ${c.name}`).join('\n');
 
   const images = await Promise.all(
-    photos.data.map(async (p) => {
+    sent.map(async (p) => {
       const file = await db.storage.from('item-photos').download(p.storage_path);
       if (file.error) throw file.error;
       return {
