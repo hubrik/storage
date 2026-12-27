@@ -13,10 +13,11 @@ import {
 import { currentUser } from '@/lib/auth';
 import { publicClient } from '@/lib/supabase/public';
 import { Features } from './features';
+import { shuffledPictures } from './hero-order';
+import { HeroPictures } from './hero-pictures';
 import { IPhone } from './iphone';
 import canoe from './pictures/canoe.webp';
 import knoll from './pictures/knoll.webp';
-import room from './pictures/room-hero.webp';
 import { Plans } from './plans';
 import { PricePicker } from './price-picker';
 import { Questions } from './questions';
@@ -131,15 +132,8 @@ export default async function Home({
             {appNote()}
           </p>
         </div>
-        <div className="relative h-96 sm:h-[32rem] lg:h-auto">
-          <Image
-            src={room}
-            alt="A quiet room with an armchair, a guitar, a lamp, a picture and a rug, and a view of a misty lake"
-            fill
-            preload
-            sizes="(min-width: 64rem) 55vw, 100vw"
-            className="object-cover object-[50%_60%]"
-          />
+        <div className="relative isolate h-96 sm:h-[32rem] lg:h-auto">
+          <HeroPictures order={shuffledPictures()} />
         </div>
       </section>
 
