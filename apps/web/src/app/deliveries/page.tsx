@@ -61,8 +61,7 @@ export default async function DeliveriesPage({
       )}
       {hidden ? (
         <p className="mt-4">
-          {team.owner_name} shared only some places with you, so their deliveries are not shown
-          here.
+          You see only some of what {team.owner_name} has, so their deliveries are not shown here.
         </p>
       ) : open ? (
         <OpenDelivery delivery={open} whose={whose} />
@@ -109,7 +108,7 @@ function OpenDelivery({ delivery, whose }: { delivery: Delivery; whose: Whose })
       {deliveryLeft(delivery) ? (
         <p className="mt-6">It is on its way, so it cannot be cancelled here.</p>
       ) : (
-        canManage && <CancelForm id={delivery.id} day={day} of={team?.owner_id} />
+        canManage && <CancelForm id={delivery.id} day={day} of={whose.of} />
       )}
     </>
   );
@@ -172,6 +171,7 @@ async function NewDelivery({
           address={address ?? ''}
           agreement={agreement?.version}
           ownerId={team?.owner_id}
+          of={whose.of}
         />
       )}
     </>

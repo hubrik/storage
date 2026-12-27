@@ -52,7 +52,7 @@ export default function DeliveryScreen() {
       <BackScreen title="Delivery">
         <WhoseThings />
         <Text style={styles.text}>
-          {name} shared only some places with you, so their deliveries are not shown here.
+          You see only some of what {name} has, so their deliveries are not shown here.
         </Text>
       </BackScreen>
     );

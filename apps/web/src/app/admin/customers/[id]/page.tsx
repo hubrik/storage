@@ -82,7 +82,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 <p className="text-sm text-muted">
                   {m.name ? `${m.email} · ` : ''}
                   {m.role === 'manage' ? 'Can manage' : 'Can look at'}{' '}
-                  {m.spaces ? `only ${m.spaces.join(', ')}` : 'everything'}
+                  {!m.spaces
+                    ? 'everything'
+                    : m.spaces.length > 0
+                      ? `what the team shares, and ${m.spaces.join(', ')}`
+                      : 'what the team shares'}
                   {m.joined ? '' : ' · invited, has not said yes'}
                 </p>
               </li>

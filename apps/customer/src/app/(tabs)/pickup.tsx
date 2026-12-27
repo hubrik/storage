@@ -6,8 +6,9 @@ import {
   listMyItems,
   listSites,
   pickupWhen,
+  whoseTitle,
 } from '@storage/api';
-import { dayName, firstName, OFFICE_TZ, windowLabel } from '@storage/core';
+import { dayName, OFFICE_TZ, windowLabel } from '@storage/core';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import Animated from 'react-native-reanimated';
@@ -43,7 +44,8 @@ async function whatIsBooked(ownerId: string): Promise<Booked> {
 }
 
 export default function PickupTab() {
-  const { ownerId, name: owner } = useTeams().current;
+  const { current } = useTeams();
+  const { ownerId, name: owner } = current;
   const [loaded, setLoaded] = useState<{ for: string; booked: Booked }>();
 
   // The four choices work without it, so nothing is said when it does not load.
@@ -69,7 +71,7 @@ export default function PickupTab() {
     <SlidingScreen
       header={
         <>
-          <ScreenTitle>{owner ? `${firstName(owner)}’s pickups` : 'Pickup'}</ScreenTitle>
+          <ScreenTitle>{owner ? whoseTitle(current, 'pickups') : 'Pickup'}</ScreenTitle>
           <WhoseThings />
         </>
       }

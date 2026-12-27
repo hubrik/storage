@@ -5,19 +5,25 @@ import {
   changeLine,
   changeTeamMember,
   confirmEmailCode,
+  getMyTeamSpace,
   inviteToTeam,
   listExtraEmails,
   listMySpaces,
   listMyTeam,
+  listOwnPlaces,
   listTeamChanges,
   listTeamsIAmOn,
+  nameTeam,
   removeEmail,
   removeTeamMember,
   requestEmailCode,
   sendFeedback,
   spaceName,
+  teamName,
+  teamNameSchema,
   updateMyDetails,
 } from '@storage/api';
+import { sharedSpaces } from '@storage/core';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { addTool, page, type Asker } from './tool';
@@ -27,7 +33,9 @@ const ACCESS = {
   only_place_ids: z
     .array(z.uuid())
     .optional()
-    .describe('Only these places, from get_team. Leave out for everything.'),
+    .describe(
+      'Shared spaces are for everyone on the team. This is what they can see besides those: places of the person’s own, from places in get_team. Empty: only the shared spaces. Leave out for everything.',
+    ),
 };
 type Access = { may: 'view' | 'manage'; only_place_ids?: string[] };
 const access = (a: Access) => ({ role: a.may, spaceIds: a.only_place_ids ?? null });
@@ -80,6 +88,8 @@ export function accountTools(server: McpServer, me: Asker) {
           team_id: t.id,
           owner_id: t.owner_id,
           owner: t.owner_name,
+          team: teamName(t),
+          has_shared_spaces: t.shared || undefined,
           may: t.role,
           everything: t.everything,
           invitation_to_answer: !t.joined || undefined,
@@ -149,16 +159,20 @@ export function accountTools(server: McpServer, me: Asker) {
   addTool(server, me, 'get_team', {
     title: 'Look at their team',
     description:
-      'Who else can see or manage their things, what each of them did lately, and the places access can be given to.',
+      'The name of their team, the spaces that belong to it, who is on it, what each of them did lately, and the places of their own that access can be given to.',
     kind: 'look',
     input: {},
     run: async () => {
-      const [members, spaces, changes] = await Promise.all([
+      const [members, spaces, changes, mine, places] = await Promise.all([
         listMyTeam(me.db),
         listMySpaces(me.db),
         listTeamChanges(me.db),
+        getMyTeamSpace(me.db),
+        listOwnPlaces(me.db, me.userId),
       ]);
       return {
+        team_name: mine.name,
+        shared_spaces: sharedSpaces(places).map((p) => ({ id: p.id, name: p.name })),
         members: members.map((m) => ({
           member_id: m.id,
           name: m.name,
@@ -169,6 +183,18 @@ export function accountTools(server: McpServer, me: Asker) {
         places: spaces.map((s) => ({ id: s.id, name: spaceName(s), things: s.things })),
         lately: changes.map((c) => ({ at: c.at, what: changeLine(c) })),
       };
+    },
+  });
+
+  addTool(server, me, 'name_team', {
+    title: 'Name their team',
+    description:
+      'Such as a family name. It shows on shared spaces and in invitations. Empty takes the name away.',
+    kind: 'change',
+    input: { name: teamNameSchema },
+    run: async (_, a) => {
+      await nameTeam(me.db, a.name);
+      return 'Saved.';
     },
   });
 
@@ -228,7 +254,7 @@ export function accountTools(server: McpServer, me: Asker) {
           team.joined ? 'They are already on that team.' : 'They have not joined yet.',
         );
       const words = { accept: 'Join', decline: 'Say no to', leave: 'Leave' }[a.answer];
-      return `${words} the team of ${team.owner_name}.`;
+      return `${words} the team of ${team.owner_name}${team.team_name ? `, ${team.team_name}` : ''}.`;
     },
     run: async (_, a) => {
       if (a.answer === 'leave') await removeTeamMember(me.db, a.team_id);

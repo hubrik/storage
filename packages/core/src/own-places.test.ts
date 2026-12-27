@@ -38,6 +38,7 @@ const place = (
   levels: null,
   slots: null,
   level: null,
+  shared: false,
   slot: null,
   ...more,
 });

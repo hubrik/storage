@@ -50,9 +50,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(page.getByText('Enter a valid email address.')).toBeVisible();
   await page.getByLabel('Their email').fill(email);
   await page.getByRole('radio', { name: /^Manage/ }).click();
-  await page.getByRole('radio', { name: /^Only some places/ }).click();
-  await page.getByRole('button', { name: 'Send the invitation' }).click();
-  await expect(page.getByText('Pick at least one place, or choose Everything.')).toBeVisible();
+  await page.getByRole('radio', { name: /^Shared spaces and some of mine/ }).click();
   await page.getByRole('checkbox', { name: /^Bin B-21/ }).click();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
@@ -92,7 +90,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await closeThing(sam);
   await sam.getByRole('tab', { name: /Pickup/ }).click();
   await sam.getByRole('button', { name: /^Pick up/ }).click();
-  await expect(sam.getByText(/shared only some places with you/)).toBeVisible();
+  await expect(sam.getByText(/You see only some of what Maya Customer has/)).toBeVisible();
   await sam.getByRole('button', { name: 'Back' }).click();
 
   // Maya sees what Sam did, and changes it to looking at everything.

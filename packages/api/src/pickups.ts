@@ -51,6 +51,8 @@ export const pickupThingSchema = z.object({
   id: z.uuid(),
   title: z.string().trim().min(1, 'Give it a short name').max(120),
   size: sizeSchema.optional(),
+  /** A new thing that belongs to the team. One that is there already stays whose it is. */
+  shared: z.boolean().optional(),
 });
 export const bookPickupSchema = z.object({
   pickupId: z.uuid(),

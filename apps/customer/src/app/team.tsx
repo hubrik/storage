@@ -7,29 +7,42 @@ import {
   inviteToTeam,
   listMySpaces,
   listMyTeam,
+  listOwnPlaces,
   listTeamChanges,
+  nameTeam,
+  otherTeamLine,
   removeTeamMember,
+  teamNameSchema,
   type Space,
   type Team,
   type TeamAccess,
   type TeamChange,
   type TeamMember,
 } from '@storage/api';
+import { sharedSpaces } from '@storage/core';
 import { radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Confirm } from '@/components/confirm';
 import { Body, Button, Field, Heading, Outcome } from '@/components/primitives';
+import { LinkRow } from '@/components/link-row';
 import { TeamAccessFields } from '@/components/team-access';
 import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
+import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
 
-type Loaded = { members: TeamMember[]; spaces: Space[]; changes: TeamChange[] };
+type Loaded = {
+  members: TeamMember[];
+  spaces: Space[];
+  changes: TeamChange[];
+  /** The names of the shared spaces, without what is in them. */
+  shared: string[];
+};
 const LOOK: TeamAccess = { role: 'view', spaceIds: null };
 
 const nameOf = (m: TeamMember) => m.name?.trim() || m.email;
@@ -40,7 +53,8 @@ const day = (iso: string) =>
 export default function TeamScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const { teams, reload: reloadTeams } = useTeams();
+  const { teams, mine, reload: reloadTeams } = useTeams();
+  const userId = useSession().session?.user.id;
   const [loaded, setLoaded] = useState<Loaded>();
   const [loadError, setLoadError] = useState(false);
   const [inviting, setInviting] = useState(false);
@@ -48,21 +62,24 @@ export default function TeamScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [members, spaces, changes] = await Promise.all([
+      const [members, spaces, changes, places] = await Promise.all([
         listMyTeam(supabase),
         listMySpaces(supabase),
         listTeamChanges(supabase),
+        userId ? listOwnPlaces(supabase, userId) : [],
       ]);
-      setLoaded({ members, spaces, changes });
+      setLoaded({ members, spaces, changes, shared: sharedSpaces(places).map((p) => p.name) });
       setLoadError(false);
     } catch {
       setLoadError(true);
     }
-  }, []);
+  }, [userId]);
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
   }, [load]);
+
+  const spaces = loaded?.shared ?? [];
 
   async function done(text: string) {
     setInviting(false);
@@ -73,9 +90,21 @@ export default function TeamScreen() {
   return (
     <SlidingPage padding={24} contentStyle={{ gap: 16 }} header={<Heading>Your team</Heading>}>
       <Body muted>
-        Let others see or manage your things, such as family or a colleague. They never see your
-        bills, card or payouts. You pay for storage, and money from sales comes to you.
+        For family, or people you work with. A shared space belongs to the team, and everyone on it
+        sees what is there. They never see your bills, card or payouts. You pay for storage, and
+        money from sales comes to you.
       </Body>
+      <TeamName name={mine.name} onSaved={reloadTeams} />
+      <LinkRow
+        icon="home"
+        label="Shared spaces"
+        detail={
+          spaces.length > 0
+            ? spaces.join(', ')
+            : 'None yet. Open one of your places and tap Make it a shared space.'
+        }
+        onPress={() => router.dismissTo('/places')}
+      />
 
       {!loaded && !loadError && <ActivityIndicator color={colors.green} />}
       {loadError && (
@@ -96,7 +125,12 @@ export default function TeamScreen() {
       {result && <Outcome ok text={result} />}
       {loaded &&
         (inviting ? (
-          <Invite spaces={loaded.spaces} onDone={done} onCancel={() => setInviting(false)} />
+          <Invite
+            spaces={loaded.spaces}
+            shares={mine.shared}
+            onDone={done}
+            onCancel={() => setInviting(false)}
+          />
         ) : (
           <Button
             label={loaded.members.length === 0 ? 'Invite someone' : 'Invite someone else'}
@@ -134,6 +168,63 @@ export default function TeamScreen() {
   );
 }
 
+/** What the team is called, in lists and in the invitation. */
+function TeamName({ name, onSaved }: { name: string | null; onSaved: () => Promise<void> }) {
+  const styles = useStyles();
+  const [typed, setTyped] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function save() {
+    const next = teamNameSchema.safeParse(typed);
+    if (!next.success) return setError(next.error.issues[0]!.message);
+    setBusy(true);
+    setError(undefined);
+    try {
+      await nameTeam(supabase, next.data);
+      await onSaved();
+      setTyped(undefined);
+    } catch (e) {
+      setError(plainError(e, 'Could not save the name. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (typed === undefined)
+    return (
+      <View style={styles.card}>
+        <View>
+          <Text style={styles.small}>Name of the team</Text>
+          <Text style={styles.name}>{name ?? 'No name yet'}</Text>
+        </View>
+        <Button
+          label={name ? 'Change the name' : 'Give it a name'}
+          variant="secondary"
+          onPress={() => setTyped(name ?? '')}
+        />
+      </View>
+    );
+  return (
+    <View style={styles.card}>
+      <Field
+        label="Name of the team"
+        value={typed}
+        onChangeText={(t) => {
+          setTyped(t);
+          setError(undefined);
+        }}
+        maxLength={40}
+        autoFocus
+      />
+      <Text style={styles.small}>Such as The Millers, or the name of your company.</Text>
+      <Button label="Save the name" busy={busy} onPress={() => void save()} />
+      {error && <Outcome text={error} />}
+      <Button label="Cancel" variant="secondary" onPress={() => setTyped(undefined)} />
+    </View>
+  );
+}
+
 function SectionTitle({ children }: { children: string }) {
   const styles = useStyles();
   return (
@@ -143,28 +234,26 @@ function SectionTitle({ children }: { children: string }) {
   );
 }
 
-const missingPlaces = (a: TeamAccess) =>
-  a.spaceIds?.length === 0 ? 'Pick at least one place, or choose Everything.' : undefined;
-
 function Invite({
   spaces,
+  shares,
   onDone,
   onCancel,
 }: {
   spaces: Space[];
+  /** Something belongs to the team, so that is what they get to begin with. */
+  shares: boolean;
   onDone: (text: string) => Promise<void>;
   onCancel: () => void;
 }) {
   const styles = useStyles();
   const [email, setEmail] = useState('');
-  const [access, setAccess] = useState(LOOK);
+  const [access, setAccess] = useState<TeamAccess>({ ...LOOK, spaceIds: shares ? [] : null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   async function send() {
     if (!emailSchema.safeParse(email).success) return setError('Enter a valid email address.');
-    const missing = missingPlaces(access);
-    if (missing) return setError(missing);
     setBusy(true);
     setError(undefined);
     try {
@@ -267,14 +356,12 @@ function Member({
           <Button
             label="Save"
             busy={busy}
-            onPress={() => {
-              const missing = missingPlaces(access);
-              if (missing) return setError(missing);
+            onPress={() =>
               void run(
                 () => changeTeamMember(supabase, member.id, access),
                 `Saved what ${name} can do.`,
-              );
-            }}
+              )
+            }
           />
           <Button label="Cancel" variant="secondary" onPress={() => setOpen(undefined)} />
         </>
@@ -341,16 +428,14 @@ function OtherTeam({ team, onLeft }: { team: Team; onLeft: () => Promise<void> }
   return (
     <View style={styles.card}>
       <View>
-        <Text style={styles.name}>{team.owner_name}</Text>
-        <Text style={styles.small}>
-          You can {team.role === 'manage' ? 'manage' : 'see'}{' '}
-          {team.everything ? 'all of their things' : 'some of their things'}
-        </Text>
+        <Text style={styles.name}>{team.team_name ?? team.owner_name}</Text>
+        {team.team_name && <Text style={styles.small}>Team of {team.owner_name}</Text>}
+        <Text style={styles.small}>{otherTeamLine(team)}</Text>
       </View>
       {asking ? (
         <Confirm
-          question={`Leave the team of ${team.owner_name}?`}
-          detail="You stop seeing their things. They can invite you again."
+          question={`Leave ${team.team_name ?? `the team of ${team.owner_name}`}?`}
+          detail="You stop seeing what the team has, and what you added stays there. They can invite you again."
           yes="Yes, leave"
           no="Stay"
           busy={busy}

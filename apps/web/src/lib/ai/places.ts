@@ -20,6 +20,7 @@ import {
   saveMap,
   saveShelf,
   setPlaceSize,
+  shareOwnPlace,
 } from '@storage/api';
 import {
   isRoom,
@@ -51,6 +52,7 @@ const shown = (p: OwnPlace) => ({
   id: p.id,
   kind: PLACE_KIND[p.kind].toLowerCase(),
   name: p.name,
+  belongs_to_the_team: p.shared || undefined,
   things: p.things,
   label: p.label ?? undefined,
   needs_a_label: placeNeedsLabel(p) || undefined,
@@ -64,7 +66,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'list_places', {
     title: 'List places at home',
     description:
-      'The places the person listed at home, such as a house with its floors, areas, shelves and bins. `depth` says how deep each is inside the one before it. For what is in one, use find_things with its place_id.',
+      'The places the person listed at home, such as a house with its floors, areas, shelves and bins. `depth` says how deep each is inside the one before it. What belongs to the team is seen by everyone on it. For what is in one, use find_things with its place_id.',
     kind: 'look',
     input: { ...OF },
     run: async (_, a) =>
@@ -84,6 +86,12 @@ export function placeTools(server: McpServer, me: Asker) {
       name: z.string(),
       in_place_id: z.uuid().optional().describe('What it is in. Leave out for a whole place.'),
       label_code: z.string().optional().describe('The code on the blank label stuck on it'),
+      for_the_team: z
+        .boolean()
+        .default(false)
+        .describe(
+          'For a whole place: it belongs to the team, and everyone on it sees it. Anything else is like what it is in.',
+        ),
       ...OF,
     },
     run: async (_, a) => {
@@ -96,6 +104,7 @@ export function placeTools(server: McpServer, me: Asker) {
         parentId: a.in_place_id ?? null,
         labelCode: a.label_code,
         ownerId: owner === me.userId ? undefined : owner,
+        shared: a.for_the_team,
       });
       return { done: true, id: a.newId, page: page(`/places/${a.newId}`) };
     },
@@ -125,6 +134,28 @@ export function placeTools(server: McpServer, me: Asker) {
       if (a.into_place_id) await moveOwnPlace(me.db, a.place_id, a.into_place_id);
       if (a.floor) await moveOwnFloor(me.db, a.place_id, a.floor === 'up');
       if (a.size) await setPlaceSize(me.db, a.place_id, a.size);
+      return 'Done.';
+    },
+  });
+
+  addTool(server, me, 'share_place', {
+    title: 'Give a place at home to the team, or take it back',
+    description:
+      'A shared place belongs to the team, with everything in it: everyone on the team sees it. Works for a whole place, a floor or an area in the person’s own account. For who is on the team, see get_team.',
+    kind: 'change',
+    input: {
+      place_id: placeId,
+      with_the_team: z.boolean().describe('false makes it only theirs again'),
+    },
+    ask: async (_, a) => {
+      const { places, place } = await onePlace(me, me.userId, a.place_id);
+      const what = `${placeLine(places, place.id)}, with everything in it`;
+      return a.with_the_team
+        ? `Share ${what}. It belongs to the team then: everyone on it sees it, and those who manage can change it. This account still pays, and gets the money from sales.`
+        : `Make ${what}, only theirs. The team stops seeing it, except people who see everything.`;
+    },
+    run: async (_, a) => {
+      await shareOwnPlace(me.db, a.place_id, a.with_the_team);
       return 'Done.';
     },
   });

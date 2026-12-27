@@ -9,10 +9,10 @@ import {
   setItemCategory,
   sortMyThings,
   sortNews,
+  whoseTitle,
   type Category,
   type MyItem,
 } from '@storage/api';
-import { firstName } from '@storage/core';
 import { radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -38,7 +38,8 @@ const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: 
 
 export default function SortingScreen() {
   const styles = useStyles();
-  const { ownerId, name: owner, canManage } = useTeams().current;
+  const { current } = useTeams();
+  const { ownerId, name: owner, team, canManage } = current;
   const { items, photos, categories, sorting, loading, error, reload } = useStuff();
   // Gone at once when a button is pressed: the list itself comes a moment later.
   const [filed, setFiled] = useState<string[]>([]);
@@ -91,8 +92,8 @@ export default function SortingScreen() {
       detail={
         toCheck.length > 0
           ? `The AI could not place ${toCheck.length === 1 ? 'this one' : `these ${toCheck.length}`}. Tap where ${toCheck.length === 1 ? 'it' : 'each'} belongs. What you choose, it never changes.`
-          : owner
-            ? `${firstName(owner)}’s stuff`
+          : owner || team
+            ? whoseTitle(current, 'stuff')
             : undefined
       }
       loading={loading || (!sorting && !error)}

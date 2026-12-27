@@ -14,6 +14,7 @@ import {
   stuffChoices,
   stuffSummary,
   toggleStuff,
+  whoseTitle,
   wordsOf,
   type Category,
   type MyItem,
@@ -24,7 +25,6 @@ import {
   dayName,
   filterStuff,
   findThings,
-  firstName,
   formatCents,
   searchable,
   sortStuff,
@@ -121,14 +121,14 @@ const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: 
 
 /** Another person's things start without the search and filters of the last. */
 export default function Stuff() {
-  const { ownerId } = useTeams().current;
-  return <StuffOf key={ownerId} />;
+  return <StuffOf key={useTeams().current.key} />;
 }
 
 function StuffOf() {
   const colors = useColors();
   const styles = useStyles();
-  const { name: owner, canManage } = useTeams().current;
+  const { current } = useTeams();
+  const { name: owner, team, canManage } = current;
   const { items, photos, categories, sameWords, sorting, bins, loading, error, reload } =
     useStuff();
   const { view, sort, change } = useStuffPrefs();
@@ -269,13 +269,13 @@ function StuffOf() {
     <SlidingScreen
       header={
         <>
-          <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'My stuff'}</ScreenTitle>
+          <ScreenTitle>{whoseTitle(current, 'stuff')}</ScreenTitle>
           <WhoseThings />
           {things.length > 0 && (
             <View style={styles.searchRow}>
               <View style={{ flex: 1 }}>
                 <SearchField
-                  label={owner ? 'Search these things' : 'Search my stuff'}
+                  label={owner || team ? 'Search these things' : 'Search my stuff'}
                   value={query}
                   onChange={setQuery}
                 />
@@ -346,7 +346,7 @@ function StuffOf() {
                 )}
                 {worth.priced > 0 && !worthAway && (
                   <SwipeAway space={10} onAway={putWorthAway}>
-                    {(props) => <Worth {...props} worth={worth} mine={!owner} />}
+                    {(props) => <Worth {...props} worth={worth} mine={!owner && !team} />}
                   </SwipeAway>
                 )}
                 <View style={{ gap: 10 }}>
@@ -486,7 +486,7 @@ function StuffOf() {
             ListEmptyComponent={
               loading ? (
                 <StuffLoading list={list} />
-              ) : nothingYet && owner ? (
+              ) : nothingYet && (owner || team) ? (
                 <Text style={styles.small}>Nothing to show here yet.</Text>
               ) : nothingYet ? (
                 <NothingStored onBook={() => router.push('/book-pickup')} />

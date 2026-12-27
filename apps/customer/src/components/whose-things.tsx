@@ -11,11 +11,11 @@ import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
 import { themedStyles } from '@/lib/theme';
 
-/** Nothing for the many who are on no team. */
+/** Nothing for the many who are on no team and share nothing. */
 export function WhoseThings() {
   const styles = useStyles();
-  const { teams, current, choose } = useTeams();
-  if (teams.length === 0) return null;
+  const { all, current, choose } = useTeams();
+  if (all.length < 2) return null;
   return (
     <ScrollView
       horizontal
@@ -24,22 +24,14 @@ export function WhoseThings() {
       contentContainerStyle={styles.bleedInside}
     >
       <View role="group" aria-label="Whose things" style={styles.row}>
-        <Pill
-          label="Mine"
-          on={current.name === null}
-          onPress={() => {
-            tapped();
-            choose(undefined);
-          }}
-        />
-        {teams.map((t) => (
+        {all.map((i) => (
           <Pill
-            key={t.id}
-            label={t.owner_name}
-            on={current.ownerId === t.owner_id}
+            key={i.key}
+            label={i.label}
+            on={current.key === i.key}
             onPress={() => {
               tapped();
-              choose(t.owner_id);
+              choose(i.key);
             }}
           />
         ))}
@@ -70,11 +62,16 @@ function Invitation({ invitation }: { invitation: Team }) {
     }
   }
 
-  const what = invitation.everything ? 'their things' : 'some of their things';
+  const what = invitation.everything
+    ? 'their things'
+    : invitation.own
+      ? 'some of their things'
+      : 'what the team shares';
+  const team = invitation.team_name;
   return (
     <View style={styles.box}>
       <Text accessibilityRole="header" style={styles.title}>
-        {invitation.owner_name} invited you to their team
+        {invitation.owner_name} invited you to {team ?? 'their team'}
       </Text>
       <Text style={styles.text}>
         {invitation.role === 'manage'
@@ -82,7 +79,11 @@ function Invitation({ invitation }: { invitation: Team }) {
           : `You can see ${what}, not change them.`}{' '}
         You pay nothing for them, and your own things stay private.
       </Text>
-      <Button label="Join their team" busy={busy} onPress={() => void say(true)} />
+      <Button
+        label={team ? `Join ${team}` : 'Join their team'}
+        busy={busy}
+        onPress={() => void say(true)}
+      />
       <Button label="No thanks" variant="secondary" busy={busy} onPress={() => void say(false)} />
       {error && <Outcome text={error} />}
     </View>

@@ -1,37 +1,73 @@
 import {
   changeLine,
+  getMyTeamSpace,
   listMySpaces,
   listMyTeam,
+  listOwnPlaces,
   listTeamChanges,
   listTeamsIAmOn,
 } from '@storage/api';
-import { OFFICE_TZ } from '@storage/core';
+import { OFFICE_TZ, sharedSpaces } from '@storage/core';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireSignedIn } from '@/lib/auth';
-import { MyTeam, OtherTeams } from './team-view';
+import { withOf } from '@/lib/whose';
+import { MyTeam, OtherTeams, TeamName } from './team-view';
 
 export const metadata: Metadata = { title: 'My team' };
 
 /** Who may see or manage a customer's things, and the teams of others. The same as Your team in the app. */
 export default async function TeamPage() {
-  const { supabase, customer } = await requireSignedIn('/account/team');
+  const { supabase, profile, customer } = await requireSignedIn('/account/team');
   // People who work for us have no team of their own.
   if (!customer) redirect('/account');
-  const [members, spaces, changes, teams] = await Promise.all([
+  const [members, spaces, changes, teams, mine, places] = await Promise.all([
     listMyTeam(supabase),
     listMySpaces(supabase),
     listTeamChanges(supabase),
     listTeamsIAmOn(supabase),
+    getMyTeamSpace(supabase),
+    listOwnPlaces(supabase, profile.id),
   ]);
+  const shared = sharedSpaces(places);
   return (
     <>
       <h1 className="font-display text-3xl font-bold">My team</h1>
       <p className="mt-2 text-muted">
-        Let others see or manage your things, such as family or a colleague. They never see your
-        bills, card or payouts. You pay for storage, and money from sales comes to you.
+        For family, or people you work with. A shared space belongs to the team, and everyone on it
+        sees what is there. They never see your bills, card or payouts. You pay for storage, and
+        money from sales comes to you.
       </p>
-      <MyTeam members={members} spaces={spaces} />
+      <TeamName key={mine.name} name={mine.name} />
+      <section aria-labelledby="shared" className="mt-3 rounded-xl border border-line bg-white p-4">
+        <h2 id="shared" className="font-semibold">
+          Shared spaces
+        </h2>
+        {shared.length > 0 ? (
+          <ul className="mt-1 flex flex-wrap gap-x-5">
+            {shared.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/places/${p.id}`}
+                  className="flex min-h-11 items-center underline [overflow-wrap:anywhere]"
+                >
+                  {p.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-sm text-muted">
+            None yet. Open one of{' '}
+            <Link href={withOf('/places', profile.id)} className="underline">
+              your places
+            </Link>{' '}
+            and make it a shared space.
+          </p>
+        )}
+      </section>
+      <MyTeam members={members} spaces={spaces} shares={mine.shared} />
       <OtherTeams teams={teams} />
       {changes.length > 0 && (
         <section aria-labelledby="changes" className="mt-8">

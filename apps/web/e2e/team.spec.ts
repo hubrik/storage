@@ -68,10 +68,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(page.getByText('Enter a valid email address.')).toBeVisible();
   await page.getByLabel('Their email').fill(email);
   await page.getByRole('radio', { name: /^Manage/ }).check();
-  await page.getByRole('radio', { name: /^Only some places/ }).check();
-  await send.click();
-  await expect(page.getByText('Pick at least one place, or choose Everything.')).toBeVisible();
-  await expect(page.getByLabel('Their email')).toHaveValue(email);
+  await page.getByRole('radio', { name: /^Shared spaces and some of mine/ }).check();
   await page.getByRole('checkbox', { name: /^Bin B-21/ }).check();
   await expectAccessible(page);
   await send.click();
@@ -87,11 +84,11 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(sam.getByText('Maya Customer invited you to their team')).toBeVisible(FIRST_VISIT);
   await expectAccessible(sam);
   await sam.getByRole('button', { name: 'Join their team' }).click();
-  await expect(sam.getByText('You are on the team of Maya Customer.')).toBeVisible();
+  await expect(sam.getByText('You joined the team of Maya Customer.')).toBeVisible();
   await expect(sam.getByText('You can manage some of their things')).toBeVisible();
   await expectAccessible(sam);
   await sam.getByRole('link', { name: 'See their things' }).click();
-  await expect(sam.getByRole('heading', { name: 'Maya Customer’s stuff' })).toBeVisible();
+  await expect(sam.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
   await expect(sam.getByText('Stand mixer').first()).toBeVisible();
   await expect(sam.getByText('4-person tent')).toHaveCount(0);
 

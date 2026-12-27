@@ -859,3 +859,17 @@ Apple asks this of apps (guideline 5.1.2(i)): say that personal data goes to an 
 - **A customer's own AI cannot say yes for them.** Connecting one is a yes of its own, at `/connect`.
 - **At a pickup, only a no stops the driver's photo list.** That photo is taken by us, and the privacy policy says so. After a no the driver types the list.
 - **Not covered:** photos that staff take at the unit before they choose whose things they are.
+
+## Shared spaces (December 2026)
+
+Rik, Dec 27 2026: a space can belong to the team or family, instead of to the person who set it up. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A team can have a name,** such as The Millers. Lists then show that name and "Our stuff", not the name of the person who started it.
+- **A whole place, a floor or an area can be a shared space,** with everything in it (`locations.shared`, `items.shared`). What is added there later is shared too, and a thing that moves goes with its new place. An area can stay private in a shared home.
+- **Everyone on the team sees what is shared.** Manage or look decides whether they can change it. Someone can be on the team for the shared spaces only, or also for some or all of what is the account holder's own.
+- **One account still holds it** (`owner_id`): it pays the plan and storage, and gets the money from sales. Only that person can share a space or take it back.
+- **When someone leaves, what they added stays** with the team.
+- **Pickups and deliveries still need "Everything",** because they show the home address and there is one at a time for each account.
+- **Things in our storage keep whose they were.** What goes there from a shared space stays the team's.
+- **On the website, people who manage can now change places too,** as in the app. Before, they could only look there.
+- **Not there yet:** giving a space of your own to a team that someone else started, handing a team over to another person, and changing whose something is once it is in our storage.

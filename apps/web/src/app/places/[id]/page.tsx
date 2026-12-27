@@ -1,4 +1,4 @@
-import { getSiteMap, listThingsIn, placePhotoUrls } from '@storage/api';
+import { getSiteMap, listThingsIn, placePhotoUrls, whoseTitle } from '@storage/api';
 import {
   CAN_ADD,
   canAddRoom,
@@ -19,8 +19,9 @@ import { RoomMap } from '@/app/admin/map/room-map';
 import { binStyle, ShelfFront } from '@/app/admin/map/shelf-front';
 import { floorsOf, gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
 import { PlaceDetails, PlaceThumb } from '@/components/place-details';
+import { withOf } from '@/lib/whose';
 import { savePlaceSize } from '../actions';
-import { AddInsideForm, FloorForm, MoveForm, RemoveForm, RenameForm } from '../forms';
+import { AddInsideForm, FloorForm, MoveForm, RemoveForm, RenameForm, ShareForm } from '../forms';
 import { loadPlace } from '../load';
 
 type Props = { params: Promise<{ id: string }> };
@@ -32,7 +33,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const box = 'rounded-xl border border-line bg-white p-4';
 
 export default async function PlacePage({ params }: Props) {
-  const { supabase, places, place, canChange, plan } = await loadPlace((await params).id);
+  const { supabase, places, place, canChange, mine, whose, plan } = await loadPlace(
+    (await params).id,
+  );
   const way = wayTo(places, place.id);
   const inside = ownPlacesIn(places, place.id);
   const [map, things, photos] = await Promise.all([
@@ -59,15 +62,20 @@ export default async function PlacePage({ params }: Props) {
   const word = PLACE_KIND[place.kind].toLowerCase();
   const canAdd = CAN_ADD[place.kind];
   const kinds = canAdd.filter((k) => k !== 'locker' || canAddRoom(plan));
+  /** The team it belongs to, or could. */
+  const team = mine ? (whose.mine.name ?? 'your team') : whose.current.team;
   const moves = choicesForPlace(places, place).filter((c) => c.allowed);
 
   return (
     <>
       <nav aria-label="Where this is" className="text-sm">
         <ol className="flex flex-wrap gap-x-2">
-          {[{ id: '', name: 'My places' }, ...way.slice(0, -1)].map((p) => (
-            <li key={p.id} className="flex gap-x-2">
-              <Link href={`/places/${p.id}`} className="underline">
+          {[
+            { href: withOf('/places', whose.of), name: whoseTitle(whose.current, 'places') },
+            ...way.slice(0, -1).map((p) => ({ href: `/places/${p.id}`, name: p.name })),
+          ].map((p) => (
+            <li key={p.href} className="flex gap-x-2">
+              <Link href={p.href} className="underline">
                 {p.name}
               </Link>
               <span aria-hidden>›</span>
@@ -81,17 +89,20 @@ export default async function PlacePage({ params }: Props) {
           <p className="text-muted">
             {total === 0 ? 'Empty' : `${total} ${total === 1 ? 'thing' : 'things'}`}
             {level && ` · level ${level}`}
+            {place.shared && ` · belongs to ${team ?? 'the team'}`}
             {place.label && ` · label ${place.label.slice(0, 4)} ${place.label.slice(4)}`}
           </p>
         </div>
         {canChange && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link
-              href="/places/labels"
-              className="flex min-h-11 items-center font-semibold underline"
-            >
-              Print labels
-            </Link>
+            {mine && (
+              <Link
+                href="/places/labels"
+                className="flex min-h-11 items-center font-semibold underline"
+              >
+                Print labels
+              </Link>
+            )}
             {hasMap && (
               <Link
                 href={mapHref(place.id, true, 'own')}
@@ -216,7 +227,7 @@ export default async function PlacePage({ params }: Props) {
                   Add to {place.name}
                 </h2>
                 <AddInsideForm key={place.id} parentId={place.id} kinds={kinds} places={places} />
-                {kinds.length < canAdd.length && (
+                {mine && kinds.length < canAdd.length && (
                   <p className="mt-3 text-sm text-muted">
                     The free plan has {count(plan.free_rooms, 'area')}.{' '}
                     <Link href="/places/plan" className="underline">
@@ -224,6 +235,28 @@ export default async function PlacePage({ params }: Props) {
                     </Link>
                   </p>
                 )}
+              </section>
+            )}
+            {mine && isRoom && (
+              <section aria-labelledby="shared" className={`${box} flex flex-col gap-3`}>
+                <h2 id="shared" className="font-display text-xl font-bold">
+                  {place.shared ? 'Shared space' : 'Only yours'}
+                </h2>
+                <p className="text-sm text-muted">
+                  {place.shared
+                    ? `Belongs to ${team}, with everything in it.`
+                    : 'If it belongs to your family or team, make it a shared space.'}{' '}
+                  <Link href="/account/team" className="underline">
+                    My team
+                  </Link>
+                </p>
+                <ShareForm
+                  key={`${place.id} ${place.shared}`}
+                  id={place.id}
+                  name={place.name}
+                  shared={place.shared}
+                  team={team ?? 'your team'}
+                />
               </section>
             )}
             <section aria-labelledby="change" className={`${box} flex flex-col gap-5`}>

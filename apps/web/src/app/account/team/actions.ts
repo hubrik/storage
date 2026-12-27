@@ -4,7 +4,9 @@ import {
   changeTeamMember,
   emailSchema,
   inviteToTeam,
+  nameTeam,
   removeTeamMember,
+  teamNameSchema,
   type StorageClient,
 } from '@storage/api';
 import { revalidatePath } from 'next/cache';
@@ -36,7 +38,7 @@ async function change<T extends z.ZodType>(
 
 const access = z.object({
   role: z.enum(['view', 'manage']),
-  spaceIds: z.array(z.uuid()).min(1, 'Pick at least one place, or choose Everything.').nullable(),
+  spaceIds: z.array(z.uuid()).nullable(),
 });
 const person = z.object({ id: z.uuid() });
 
@@ -49,6 +51,16 @@ export async function invite(given: z.input<typeof invitation>): Promise<ActionR
     given,
     `We sent an invitation to ${given.email.trim().toLowerCase()}.`,
     (db, { email, ...can }) => inviteToTeam(db, email, can),
+  );
+}
+
+/** What the team is called, in lists and in invitations. */
+export async function saveTeamName(name: string) {
+  return change(
+    teamNameSchema,
+    name,
+    name.trim() ? 'Saved the name.' : 'The name is gone.',
+    nameTeam,
   );
 }
 
@@ -65,11 +77,11 @@ export async function remove(id: string, message: string) {
 }
 
 const reply = person.extend({ accept: z.boolean() });
-export async function answer(given: z.input<typeof reply>, owner: string) {
+export async function answer(given: z.input<typeof reply>, team: string) {
   return change(
     reply,
     given,
-    given.accept ? `You are on the team of ${owner}.` : `You said no to ${owner}.`,
+    given.accept ? `You joined ${team}.` : `You said no to ${team}.`,
     (db, r) => answerTeamInvitation(db, r.id, r.accept),
   );
 }

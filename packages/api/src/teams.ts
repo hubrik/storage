@@ -1,4 +1,5 @@
 // Teams: people a customer lets see or manage their things, and the teams a customer is on.
+import { firstName } from '@storage/core';
 import { z } from 'zod';
 import { emailSchema } from './auth';
 import type { StorageClient } from './client';
@@ -51,16 +52,19 @@ export async function listMyTeam(db: StorageClient): Promise<TeamMember[]> {
   return z.array(teamMemberSchema).parse(data);
 }
 
-/** "Can manage everything", "Can see Bin B-14 and Bin B-21" */
+/** "Can manage everything", "Can see Bin B-14 and Bin B-21", "Can see what the team shares" */
 export function accessLine(m: TeamMember, spaces: Space[]): string {
   const can = m.role === 'manage' ? 'Can manage' : 'Can see';
   if (m.everything) return `${can} everything`;
   const names = spaces.filter((s) => m.space_ids.includes(s.id)).map(spaceName);
-  if (names.length === 0) return `${can} places that are empty now`;
+  if (names.length === 0) return `${can} what the team shares`;
   return `${can} ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}`;
 }
 
-/** What someone on a team may do, and where. No spaces: everything, also what is stored later. */
+/**
+ * What someone on a team may do, and where. Null: everything, also what is stored later. Shared spaces
+ * are for the whole team, so an empty list is those only.
+ */
 export type TeamAccess = { role: TeamRole; spaceIds: string[] | null };
 
 export async function inviteToTeam(db: StorageClient, email: string, access: TeamAccess) {
@@ -128,6 +132,12 @@ const teamSchema = z.object({
   everything: z.boolean(),
   /** False: an invitation still to answer. */
   joined: z.boolean(),
+  /** What its owner calls it. */
+  team_name: z.string().nullable(),
+  /** Whether anything belongs to the team. */
+  shared: z.boolean(),
+  /** Whether they may also see things that are the owner's own. */
+  own: z.boolean(),
 });
 export type Team = z.infer<typeof teamSchema>;
 
@@ -137,6 +147,130 @@ export async function listTeamsIAmOn(db: StorageClient): Promise<Team[]> {
   if (error) fail(error);
   return z.array(teamSchema).parse(data);
 }
+
+/** "You can manage what the team shares" */
+export const otherTeamLine = (t: Pick<Team, 'role' | 'everything' | 'shared' | 'own'>): string =>
+  `You can ${t.role === 'manage' ? 'manage' : 'see'} ${
+    t.everything
+      ? 'everything they have'
+      : !t.own
+        ? 'what the team shares'
+        : t.shared
+          ? 'what the team shares, and some of their own things'
+          : 'some of their things'
+  }`;
+
+const myTeamSpaceSchema = z.object({
+  name: z.string().nullable(),
+  /** Whether anything of theirs belongs to the team. */
+  shared: z.boolean(),
+  /** Whether anything does not. */
+  own: z.boolean(),
+});
+export type MyTeamSpace = z.infer<typeof myTeamSpaceSchema>;
+
+/** The signed-in customer's own team: its name, and whether it has anything. */
+export async function getMyTeamSpace(db: StorageClient): Promise<MyTeamSpace> {
+  const { data, error } = await db.rpc('my_team_space').maybeSingle();
+  if (error) fail(error);
+  return data ? myTeamSpaceSchema.parse(data) : { name: null, shared: false, own: false };
+}
+
+export const teamNameSchema = z.string().trim().max(40, 'Use a shorter name.');
+
+/** Such as a family name. Empty takes it away. */
+export async function nameTeam(db: StorageClient, name: string) {
+  const { error } = await db.rpc('name_team', { p_name: teamNameSchema.parse(name) });
+  if (error) fail(error);
+}
+
+/** "The Millers", or "Rik’s team" when it has no name. */
+export const teamName = (team: Pick<Team, 'team_name' | 'owner_name'>): string =>
+  team.team_name ?? `${firstName(team.owner_name)}’s team`;
+
+/** What the lists show at one time: someone's own things, or those of a team. */
+export type Inventory = {
+  /** To choose it by. */
+  key: string;
+  /** Whose account holds it. */
+  ownerId: string;
+  /** That person's name. Null for the signed-in one. */
+  name: string | null;
+  /** The name of the team, when these are the team's. */
+  team: string | null;
+  /** Only what is shared, or only what is not. Left out: there is one kind. */
+  shared?: boolean;
+  canManage: boolean;
+  /** Pickups are about the whole inventory, not about some places. */
+  everything: boolean;
+  /** To choose it from a list. */
+  label: string;
+};
+
+/** Of what belongs to the team of this person. */
+export const teamKey = (ownerId: string) => `team-${ownerId}`;
+
+/** Never empty: their own is always there. */
+export type Inventories = [Inventory, ...Inventory[]];
+
+/** What the signed-in customer can choose from. Their own comes first. */
+export function inventories(userId: string, teams: Team[], mine: MyTeamSpace): Inventories {
+  const own = { ownerId: userId, name: null, canManage: true, everything: true };
+  return [
+    { ...own, key: userId, team: null, shared: mine.shared ? false : undefined, label: 'Mine' },
+    ...(mine.shared ? [ofTeam(own, mine.name ?? 'My team')] : []),
+    ...teams
+      .filter((t) => t.joined)
+      .flatMap((t) => {
+        const theirs = {
+          ownerId: t.owner_id,
+          name: t.owner_name,
+          canManage: t.role === 'manage',
+          everything: t.everything,
+        };
+        const shared = t.shared ? false : undefined;
+        return [
+          ...(t.shared || !t.own ? [ofTeam(theirs, teamName(t))] : []),
+          ...(t.own
+            ? [{ ...theirs, key: t.owner_id, team: null, shared, label: t.owner_name }]
+            : []),
+        ];
+      }),
+  ];
+}
+
+const ofTeam = (
+  holder: Pick<Inventory, 'ownerId' | 'name' | 'canManage' | 'everything'>,
+  team: string,
+): Inventory => ({ ...holder, key: teamKey(holder.ownerId), team, shared: true, label: team });
+
+/**
+ * The one with this key. Without a choice, or with one that is gone: their own, or a team's when they
+ * have nothing of their own.
+ */
+export function pickInventory(
+  list: Inventories,
+  key: string | undefined,
+  mine: MyTeamSpace,
+): Inventory {
+  const wanted = key?.replace(/^team-/, '');
+  const chosen =
+    list.find((i) => i.key === key) ?? list.find((i) => i.name !== null && i.ownerId === wanted);
+  return chosen ?? (mine.own ? undefined : list.find((i) => i.team !== null)) ?? list[0];
+}
+
+/** The inventory a thing or place is in. Undefined when they are on no team that has it. */
+export const inventoryOf = (
+  list: Inventory[],
+  ownerId: string,
+  shared: boolean,
+): Inventory | undefined =>
+  list.find((i) => i.ownerId === ownerId && (i.team !== null) === shared) ??
+  list.find((i) => i.ownerId === ownerId);
+
+/** "My stuff", "Our stuff" for a team's, "Rik’s stuff" */
+export const whoseTitle = (i: Pick<Inventory, 'name' | 'team'>, what: string): string =>
+  `${i.team !== null ? 'Our' : i.name === null ? 'My' : `${firstName(i.name)}’s`} ${what}`;
 
 export async function answerTeamInvitation(db: StorageClient, id: string, accept: boolean) {
   const { error } = await db.rpc('answer_team_invitation', { p_id: id, p_accept: accept });

@@ -187,7 +187,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
       .getByRole('navigation', { name: 'Whose things' })
       .getByRole('link', { name: 'Maya Customer' })
       .click();
-    await expect(page.getByRole('heading', { name: 'Maya Customer’s stuff' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
     await expect(thing(page, 'Step ladder')).toHaveCount(0);
     await expectAccessible(page, 'My stuff');
     await page.getByLabel('Search these things').fill('kayak');

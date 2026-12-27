@@ -41,6 +41,8 @@ export function BookForm({
   later,
   agreement,
   ownerId,
+  of,
+  shared,
 }: {
   sites: Site[];
   address: string;
@@ -52,6 +54,10 @@ export function BookForm({
   agreement?: number;
   /** Someone whose team they are on. Left out: for themselves. */
   ownerId?: string;
+  /** Whose things to show after it. */
+  of?: string;
+  /** What is new here belongs to the team. */
+  shared?: boolean;
 }) {
   const [siteId, setSiteId] = useState(sites.length === 1 ? sites[0]!.id : undefined);
   const [date, setDate] = useState<string>();
@@ -108,8 +114,9 @@ export function BookForm({
       date,
       address,
       notes,
-      things,
+      things: things.map((t) => ({ ...t, shared })),
       ownerId,
+      of,
       agreement,
     };
     startBooking(async () => {

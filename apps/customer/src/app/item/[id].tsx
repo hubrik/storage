@@ -267,7 +267,7 @@ export default function ItemScreen() {
   const timeZone = site?.timezone ?? OFFICE_TZ;
   const where = collectAt(site);
   // Someone on the owner's team may only be allowed to look.
-  const { name: owner, canManage } = accessTo(item.owner_id);
+  const { name: owner, team, canManage } = accessTo(item.owner_id, item.shared);
   // In a place of their own: we do not have it, so we cannot sell it or bring it.
   const own = item.in_own_place;
   const changeable = canManage && !own && ['stored', 'for_sale'].includes(item.status);
@@ -399,7 +399,7 @@ export default function ItemScreen() {
                 <Text accessibilityRole="header" style={styles.h2}>
                   {name}
                 </Text>
-                {owner && <Text style={styles.small}>{owner}’s</Text>}
+                {(team ?? owner) && <Text style={styles.small}>{team ?? `${owner}’s`}</Text>}
                 {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
                 <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
                 {theirs && item.estimated_value != null && (

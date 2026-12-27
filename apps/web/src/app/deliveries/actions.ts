@@ -17,9 +17,12 @@ import { errorMessage } from '@/lib/errors';
 const back = (done: 'booked' | 'cancelled', of?: string) =>
   `/deliveries?${new URLSearchParams({ ...(of ? { of } : {}), done })}`;
 
+const ofSchema = z.string().max(60).optional();
 const bookingSchema = bookDeliverySchema.extend({
   /** The storage agreement they just ticked, when they had not accepted the one in force. */
   agreement: z.number().int().optional(),
+  /** Whose things to show after it. */
+  of: ofSchema,
 });
 export type DeliveryBooking = z.input<typeof bookingSchema>;
 
@@ -28,7 +31,7 @@ export async function bookADelivery(given: DeliveryBooking): Promise<ActionResul
   const parsed = bookingSchema.safeParse(given);
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check what you picked.' };
-  const { agreement, ...booking } = parsed.data;
+  const { agreement, of, ...booking } = parsed.data;
   try {
     if (agreement != null && !booking.ownerId) await acceptAgreement(supabase, agreement);
     await bookDelivery(supabase, booking);
@@ -39,10 +42,10 @@ export async function bookADelivery(given: DeliveryBooking): Promise<ActionResul
     return { ok: false, message: ask || errorMessage(e) };
   }
   revalidatePath('/deliveries');
-  redirect(back('booked', booking.ownerId));
+  redirect(back('booked', of));
 }
 
-const cancelSchema = z.object({ id: z.uuid(), of: z.uuid().optional() });
+const cancelSchema = z.object({ id: z.uuid(), of: ofSchema });
 
 export async function cancelTheDelivery(
   _prev: ActionResult,

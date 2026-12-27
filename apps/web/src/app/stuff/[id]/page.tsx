@@ -14,7 +14,6 @@ import {
   itemName,
   listCategories,
   listOwnPlaces,
-  listTeamsIAmOn,
   photoUrls,
   placeName,
   sellerShare,
@@ -43,6 +42,7 @@ import { z } from 'zod';
 import { AddPhoto } from '@/components/add-photo';
 import { Gallery } from '@/components/gallery';
 import { requireSignedIn } from '@/lib/auth';
+import { allOf, whoseIs, withOf } from '@/lib/whose';
 import { ThingDetails } from '../details-form';
 import { ThingChoice, type Sale } from '../thing-choice';
 import { ThingPhoto } from '../thing-photo';
@@ -63,7 +63,7 @@ const loadThing = cache(async (param: string) => {
     if (e && typeof e === 'object' && 'code' in e && e.code === 'PGRST116') notFound();
     throw e;
   });
-  return { supabase, item, mine: item.owner_id === profile.id, aiAllowed: profile.ai_allowed };
+  return { supabase, item, userId: profile.id, aiAllowed: profile.ai_allowed };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -133,26 +133,26 @@ async function loadSale(
 export default async function ThingPage({ params }: Props) {
   const thing = await loadThing((await params).id);
   if (!thing) return null;
-  const { supabase, item, mine, aiAllowed } = thing;
+  const { supabase, item, userId, aiAllowed } = thing;
   const photos = galleryPhotos(item);
-  const [urls, categories, places, teams, rules] = await Promise.all([
+  const [urls, categories, places, whose, rules] = await Promise.all([
     photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
       (): Record<string, string> => ({}),
     ),
     listCategories(supabase),
     item.in_own_place ? listOwnPlaces(supabase, item.owner_id) : [],
-    mine ? [] : listTeamsIAmOn(supabase),
+    whoseIs(supabase, userId, item),
     getSaleRules(supabase),
   ]);
   const shown = photos.filter((p) => urls[p.storage_path]);
   const { group, label, meta } = describeItem(item);
   const { fg, bg } = statusColors[group];
   const name = itemName(item);
-  const team = teams.find((t) => t.owner_id === item.owner_id);
-  const owner = team?.owner_name;
+  // Someone else, whose account it is in. What the team shares can be in their own.
+  const owner = whose.team?.owner_name;
   const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
   // Someone on the owner's team may only be allowed to look.
-  const canManage = mine || team?.role === 'manage';
+  const { canManage } = whose;
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
   const at = item.location;
   const delivery = deliveryOf(item);
@@ -169,7 +169,7 @@ export default async function ThingPage({ params }: Props) {
     </>
   );
   const known: [string, React.ReactNode][] = [
-    ['Whose', owner],
+    ['Whose', whose.current.team ?? owner],
     ['Where it is', where],
     [
       'Estimated value',
@@ -177,7 +177,7 @@ export default async function ThingPage({ params }: Props) {
         item.estimated_value != null &&
         (item.estimated_value === 0 ? 'Not much' : formatCents(item.estimated_value)),
     ],
-    [mine ? 'Your price' : 'Price', item.list_price != null && formatCents(item.list_price)],
+    [owner ? 'Price' : 'Your price', item.list_price != null && formatCents(item.list_price)],
     ['Category', categoryName(categories, item.category, item.kind)],
     [
       'Brand and model',
@@ -207,10 +207,10 @@ export default async function ThingPage({ params }: Props) {
   return (
     <>
       <Link
-        href={mine ? '/stuff' : `/stuff?of=${item.owner_id}`}
+        href={withOf('/stuff', whose.of)}
         className="inline-flex min-h-11 items-center underline"
       >
-        {owner ? `All of ${owner}’s stuff` : 'All my stuff'}
+        {allOf(whose.current)}
       </Link>
       <div className="mt-2 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div>
@@ -260,7 +260,7 @@ export default async function ThingPage({ params }: Props) {
                     : `We bring it to ${owner ? 'their' : 'your'} door on ${dayName(delivery.delivery_date)}, with everything in ${placeName(item) ?? 'its bin'}.`}
                 </p>
                 <Link
-                  href={mine ? '/deliveries' : `/deliveries?of=${item.owner_id}`}
+                  href={withOf('/deliveries', whose.of)}
                   className="mt-2 inline-flex min-h-11 items-center font-semibold underline"
                 >
                   See the delivery

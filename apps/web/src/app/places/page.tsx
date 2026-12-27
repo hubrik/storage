@@ -1,4 +1,4 @@
-import { getHomePlan, listOwnPlaces, mayChangeOwnPlaces } from '@storage/api';
+import { getHomePlan, listOwnPlaces, mayChangeOwnPlaces, whoseTitle } from '@storage/api';
 import {
   canAddPlace,
   canAddRoom,
@@ -14,7 +14,9 @@ import {
   type HomePlan,
 } from '@storage/core';
 import Link from 'next/link';
+import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
+import { loadWhose } from '@/lib/whose';
 import { NewPlaceForm } from './forms';
 import { PlaceTree } from './place-tree';
 
@@ -27,20 +29,37 @@ export default async function PlacesPage({
 }) {
   const { supabase, profile, customer } = await requireSignedIn('/places');
   if (!customer) return null;
-  const [places, on, plan] = await Promise.all([
-    listOwnPlaces(supabase, profile.id),
-    mayChangeOwnPlaces(supabase, profile.id),
-    getHomePlan(supabase, profile.id),
+  const params = await searchParams;
+  const whose = await loadWhose(supabase, profile.id, params.of);
+  const { ownerId, team, current, mine, canManage } = whose;
+  const [all, on, plan] = await Promise.all([
+    listOwnPlaces(supabase, ownerId),
+    // Of someone else's account that cannot be read. The database checks when something is changed.
+    team ? true : mayChangeOwnPlaces(supabase, ownerId),
+    getHomePlan(supabase, ownerId),
   ]);
+  // A room of the team's in someone's own home is in the team's list, and the other way around.
+  const places =
+    current.shared === undefined ? all : all.filter((p) => p.shared === current.shared);
+  const canAdd =
+    on &&
+    canManage &&
+    (current.everything || current.team !== null) &&
+    // The plan counts all of the account, not only what is in this list.
+    canAddPlace(plan, all.filter((p) => p.kind === 'site').length);
+  const viewLink = (view?: string) => {
+    const link = new URLSearchParams({ ...(whose.of && { of: whose.of }), ...(view && { view }) });
+    return link.size > 0 ? `/places?${link}` : '/places';
+  };
   const whole = ownPlacesIn(places, null);
   const main = mainPlaces(places);
   const nested = places.length > main.length;
-  const asList = nested && (await searchParams).view === 'list';
+  const asList = nested && params.view === 'list';
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold">My places</h1>
-        {on && (
+        <h1 className="font-display text-3xl font-bold">{whoseTitle(current, 'places')}</h1>
+        {on && !team && (
           <Link
             href="/places/labels"
             className="flex min-h-11 items-center font-semibold underline"
@@ -49,9 +68,13 @@ export default async function PlacesPage({
           </Link>
         )}
       </div>
-      <p className="mt-2 text-muted">
-        Your garage, basement or anywhere else you keep things. Only you and the people on your team
-        can see them.
+      <WhoseThings href="/places" whose={whose} />
+      <p className="mt-3 text-muted">
+        {current.team !== null
+          ? 'Shared spaces. They belong to the team, and everyone on it sees what is there.'
+          : team
+            ? `What ${team.owner_name} lets you see of their own places.`
+            : 'Your garage, basement or anywhere else you keep things. Only you see them, and the people on your team you let see everything. To share one, open it and make it a shared space.'}
       </p>
       {!on && (
         <p className="mt-6">
@@ -64,7 +87,7 @@ export default async function PlacesPage({
           .
         </p>
       )}
-      {on && !plan.unlimited ? (
+      {team ? null : on && !plan.unlimited ? (
         <Offer plan={plan} />
       ) : (
         <p className="mt-6">
@@ -77,8 +100,8 @@ export default async function PlacesPage({
       {nested && (
         <nav aria-label="View" className="mt-6 flex gap-2">
           {[
-            { label: 'Overview', href: '/places', on: !asList },
-            { label: 'Full list', href: '/places?view=list', on: asList },
+            { label: 'Overview', href: viewLink(), on: !asList },
+            { label: 'Full list', href: viewLink('list'), on: asList },
           ].map((v) => (
             <Link
               key={v.href}
@@ -90,6 +113,13 @@ export default async function PlacesPage({
             </Link>
           ))}
         </nav>
+      )}
+      {places.length === 0 && (all.length > 0 || team) && (
+        <p className="mt-6 rounded-xl border border-line bg-white p-8 text-center text-muted">
+          {team
+            ? 'Nothing to show here yet.'
+            : 'Nothing here is only yours. What you share is with the team.'}
+        </p>
       )}
       {asList && <PlaceTree places={places} />}
       {whole.length > 0 && !asList && (
@@ -131,7 +161,7 @@ export default async function PlacesPage({
           })}
         </ul>
       )}
-      {on && canAddPlace(plan, whole.length) && (
+      {canAdd && (
         <section
           aria-labelledby="add"
           className="mt-8 max-w-md rounded-xl border border-line bg-white p-4"
@@ -139,7 +169,12 @@ export default async function PlacesPage({
           <h2 id="add" className="mb-3 font-display text-xl font-bold">
             Add a place
           </h2>
-          <NewPlaceForm />
+          <NewPlaceForm
+            key={current.key}
+            ownerId={team?.owner_id}
+            shared={current.team !== null}
+            team={!team && (mine.shared || mine.name) ? (mine.name ?? 'My team') : undefined}
+          />
         </section>
       )}
     </>

@@ -1,6 +1,7 @@
 // One place of their own: what is in it, and adding to it.
 import {
   getSiteMap,
+  inventoryOf,
   itemName,
   moveOwnFloor,
   moveOwnPlace,
@@ -8,6 +9,9 @@ import {
   placeNameSchema,
   removeOwnPlace,
   renameOwnPlace,
+  shareOwnPlace,
+  teamKey,
+  whosePlace,
 } from '@storage/api';
 import {
   aPlace,
@@ -15,6 +19,7 @@ import {
   canAddRoom,
   choicesForPlace,
   count,
+  isRoom,
   levelOf,
   onMap,
   ownPlacesIn,
@@ -46,8 +51,10 @@ import { ShelfFront } from '@/components/shelf-front';
 import { labelKind, placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
+import { useTeams } from '@/lib/teams';
 
-type Open = { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move' | 'remove' };
+type Open =
+  { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move' | 'remove' | 'share' };
 
 /** "Bin, level 2" */
 const kindAndLevel = (places: OwnPlace[], place: OwnPlace) => {
@@ -66,13 +73,33 @@ export default function PlaceScreen() {
 function Place() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const own = useOwnPlaces();
-  const { places, things, canPlaces, canThings, plan } = own;
+  const { places, things, canThings, plan } = own;
+  const { all: lists, current, choose, mine, reload: reloadTeams } = useTeams();
   const [open, setOpen] = useState<Open>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean }>();
 
   const place = places.find((p) => p.id === id);
+  const canPlaces = !!place && own.canChange(place);
+  // Its label or a thing in it may lead here while someone else's things are chosen.
+  const [looked, setLooked] = useState(false);
+  const missing = !place && !own.loading && !own.problem;
+  useEffect(() => {
+    if (!missing) return;
+    let gone = false;
+    whosePlace(supabase, id)
+      .then((whose) => {
+        const there = whose && inventoryOf(lists, whose.owner_id, whose.shared);
+        if (gone) return;
+        if (there && there.ownerId !== current.ownerId) choose(there.key);
+        else setLooked(true);
+      })
+      .catch(() => !gone && setLooked(true));
+    return () => {
+      gone = true;
+    };
+  }, [missing, id, lists, current.ownerId, choose]);
   // The map says which side of the room a shelf is on, and so which end of it is on the left.
   const [oneOnRight, setOneOnRight] = useState<boolean>();
   useEffect(() => {
@@ -93,8 +120,8 @@ function Place() {
   if (!place)
     return (
       <BackScreen
-        title={own.loading ? '' : 'This place is gone'}
-        loading={own.loading}
+        title={looked ? 'This place is gone' : ''}
+        loading={!looked && !own.problem}
         problem={own.problem}
         onReload={own.reload}
       />
@@ -155,6 +182,21 @@ function Place() {
       on,
     );
 
+  const teamsName = own.owner === null ? (mine.name ?? 'your team') : current.team;
+  /** Given to the team, or taken back. */
+  const share = (shared: boolean) =>
+    void run(
+      async () => {
+        await shareOwnPlace(supabase, place.id, shared);
+        await reloadTeams();
+        // So that going back shows the list it is in now.
+        if (own.ownerId) choose(shared ? teamKey(own.ownerId) : own.ownerId);
+      },
+      shared
+        ? `${place.name} belongs to ${teamsName} now, with everything in it.`
+        : `${place.name} is only yours now, with everything in it.`,
+    );
+
   const scanLabel = () =>
     kind &&
     router.push({
@@ -213,6 +255,39 @@ function Place() {
           onPress={() => start(open && open.what !== 'add' ? undefined : { what: 'change' })}
         />
       )}
+      {place.shared && !own.owner && (
+        <LinkRow
+          icon="people"
+          label="Shared space"
+          detail={mine.name ? `Belongs to ${mine.name}` : 'Give your team a name and invite people'}
+          onPress={() => router.push('/team')}
+        />
+      )}
+      {place.shared && own.owner && teamsName && <Body muted>Belongs to {teamsName}.</Body>}
+      {canPlaces && !own.owner && isRoom(place.kind) && !place.shared && !open && (
+        <Button
+          label="Make it a shared space"
+          variant="secondary"
+          onPress={() => start({ what: 'share' })}
+        />
+      )}
+      {open?.what === 'share' && (
+        <Confirm
+          question={
+            place.shared ? `Make ${place.name} only yours?` : `Share ${place.name} with your team?`
+          }
+          detail={
+            place.shared
+              ? 'Your team stops seeing it and everything in it, except people you let see everything.'
+              : `It belongs to ${teamsName} then, with everything in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`
+          }
+          yes={place.shared ? 'Yes, only mine' : 'Yes, share it'}
+          no="Keep it as it is"
+          busy={busy}
+          onYes={() => share(!place.shared)}
+          onNo={() => start(undefined)}
+        />
+      )}
       {open?.what === 'change' && (
         <>
           <Button
@@ -248,6 +323,13 @@ function Place() {
               label={place.label ? 'Give it another label' : 'Put a label on it'}
               variant="secondary"
               onPress={scanLabel}
+            />
+          )}
+          {place.shared && !own.owner && isRoom(place.kind) && (
+            <Button
+              label="Make it only mine"
+              variant="secondary"
+              onPress={() => start({ what: 'share' })}
             />
           )}
           <Button label="Remove it" variant="secondary" onPress={() => start({ what: 'remove' })} />

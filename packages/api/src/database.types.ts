@@ -1009,6 +1009,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -1044,6 +1045,7 @@ export type Database = {
           model?: string | null;
           owner_id: string;
           removed_at?: string | null;
+          shared?: boolean;
           size_category?: Database['public']['Enums']['size_category'] | null;
           sort_guesses?: Json | null;
           sorted_in?: string | null;
@@ -1078,6 +1080,7 @@ export type Database = {
           model?: string | null;
           owner_id?: string;
           removed_at?: string | null;
+          shared?: boolean;
           size_category?: Database['public']['Enums']['size_category'] | null;
           sort_guesses?: Json | null;
           sorted_in?: string | null;
@@ -1425,6 +1428,7 @@ export type Database = {
           pickup_price_cents: number | null;
           pickup_weekdays: number[];
           removed_at: string | null;
+          shared: boolean;
           shelf_levels: number | null;
           shelf_slots: number | null;
           size_depth: number | null;
@@ -1462,6 +1466,7 @@ export type Database = {
           pickup_price_cents?: number | null;
           pickup_weekdays?: number[];
           removed_at?: string | null;
+          shared?: boolean;
           shelf_levels?: number | null;
           shelf_slots?: number | null;
           size_depth?: number | null;
@@ -1498,6 +1503,7 @@ export type Database = {
           pickup_price_cents?: number | null;
           pickup_weekdays?: number[];
           removed_at?: string | null;
+          shared?: boolean;
           shelf_levels?: number | null;
           shelf_slots?: number | null;
           size_depth?: number | null;
@@ -2107,6 +2113,7 @@ export type Database = {
           stripe_connect_account_id: string | null;
           stripe_customer_id: string | null;
           stripe_payment_method_id: string | null;
+          team_name: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2131,6 +2138,7 @@ export type Database = {
           stripe_connect_account_id?: string | null;
           stripe_customer_id?: string | null;
           stripe_payment_method_id?: string | null;
+          team_name?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -2154,6 +2162,7 @@ export type Database = {
           stripe_connect_account_id?: string | null;
           stripe_customer_id?: string | null;
           stripe_payment_method_id?: string | null;
+          team_name?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -3305,6 +3314,7 @@ export type Database = {
           p_name: string;
           p_owner_id?: string;
           p_parent_id?: string;
+          p_shared?: boolean;
         };
         Returns: undefined;
       };
@@ -3585,6 +3595,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -3961,6 +3972,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4010,6 +4022,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4112,6 +4125,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4205,6 +4219,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4258,6 +4273,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4309,6 +4325,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4467,6 +4484,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4509,6 +4527,15 @@ export type Database = {
           space_ids: string[];
         }[];
       };
+      my_team_space: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          name: string;
+          own: boolean;
+          shared: boolean;
+        }[];
+      };
+      name_team: { Args: { p_name: string }; Returns: undefined };
       own_places: {
         Args: { p_owner_id?: string };
         Returns: {
@@ -4523,6 +4550,7 @@ export type Database = {
           name: string;
           parent_id: string;
           photo_path: string;
+          shared: boolean;
           slot: number;
           slots: number;
           things: number;
@@ -4605,6 +4633,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4648,6 +4677,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -4692,6 +4722,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -5095,6 +5126,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -5164,6 +5196,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -5223,6 +5256,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -5367,6 +5401,7 @@ export type Database = {
           stripe_connect_account_id: string | null;
           stripe_customer_id: string | null;
           stripe_payment_method_id: string | null;
+          team_name: string | null;
           updated_at: string;
         };
         SetofOptions: {
@@ -5376,6 +5411,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      share_own_place: { Args: { p_id: string; p_shared: boolean }; Returns: undefined };
       sign_off_pickup: {
         Args: { p_count: number; p_name: string; p_pickup_id: string };
         Returns: {
@@ -5453,9 +5489,12 @@ export type Database = {
           everything: boolean;
           id: string;
           joined: boolean;
+          own: boolean;
           owner_id: string;
           owner_name: string;
           role: Database['public']['Enums']['team_role'];
+          shared: boolean;
+          team_name: string;
         }[];
       };
       things_to_retrieve: {
@@ -5493,6 +5532,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;
@@ -5546,6 +5586,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
           sorted_in: string | null;

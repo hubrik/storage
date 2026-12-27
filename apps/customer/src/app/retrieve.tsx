@@ -10,12 +10,13 @@ import {
   listSites,
   placeName,
   siteLabel,
+  whoseTitle,
   type CollectionBooking,
   type CollectionSlot,
   type MyItem,
   type Site,
 } from '@storage/api';
-import { count, findThings, firstName, OFFICE_TZ, searchable, windowLabel } from '@storage/core';
+import { count, findThings, OFFICE_TZ, searchable, windowLabel } from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -48,12 +49,13 @@ type Loaded = { things: Thing[]; booked: CollectionBooking[]; items: MyItem[]; s
 
 /** One for each person, so that nothing picked for one is booked for another. */
 export default function RetrieveScreen() {
-  return <Retrieve key={useTeams().current.ownerId} />;
+  return <Retrieve key={useTeams().current.key} />;
 }
 
 function Retrieve() {
   const colors = useColors();
-  const { ownerId, name: owner, canManage } = useTeams().current;
+  const { current } = useTeams();
+  const { ownerId, name: owner, shared, canManage } = current;
   const [loaded, setLoaded] = useState<Loaded>();
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -80,7 +82,7 @@ function Retrieve() {
       const things = items
         .flatMap((item): Thing[] => {
           const siteId = at.get(item.id);
-          if (!siteId) return [];
+          if (!siteId || (shared !== undefined && item.shared !== shared)) return [];
           const [name, place] = [itemName(item), placeName(item)];
           return [{ item, siteId, name, place, find: searchable([name, place]) }];
         })
@@ -102,7 +104,7 @@ function Retrieve() {
     } catch {
       setFailed(true);
     }
-  }, [ownerId]);
+  }, [ownerId, shared]);
   // Again on coming back from a thing, where its time can be changed.
   useFocusEffect(
     useCallback(() => {
@@ -194,7 +196,11 @@ function Retrieve() {
 
   return (
     <BackScreen
-      title={owner ? `Retrieve ${firstName(owner)}’s things` : 'Retrieve your things'}
+      title={
+        current.team || owner
+          ? `Retrieve ${whoseTitle(current, 'things').replace('Our', 'our')}`
+          : 'Retrieve your things'
+      }
       loading={!loaded && !failed}
       problem={!loaded && failed ? 'Could not load this. Check your connection.' : undefined}
       onReload={load}

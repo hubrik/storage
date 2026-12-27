@@ -100,25 +100,24 @@ async function offerAt(site: Site | undefined, dropOff: boolean): Promise<Offer>
 /** One for each person, so that nothing filled in for one is booked for another. */
 export function BookIn({ dropOff = false }: { dropOff?: boolean }) {
   const styles = useStyles();
-  const { ownerId, name, everything } = useTeams().current;
+  const { key, name, everything } = useTeams().current;
   if (name && !everything) {
     return (
       <BackScreen title={dropOff ? 'Drop-off' : 'Pickups'}>
         <WhoseThings />
         <Text style={styles.lede}>
-          {name} shared only some places with you, so their pickups and drop-offs are not shown
-          here.
+          You see only some of what {name} has, so their pickups and drop-offs are not shown here.
         </Text>
       </BackScreen>
     );
   }
-  return <Booking key={ownerId} dropOff={dropOff} />;
+  return <Booking key={key} dropOff={dropOff} />;
 }
 
 function Booking({ dropOff }: { dropOff: boolean }) {
   const colors = useColors();
   const styles = useStyles();
-  const { ownerId, name: owner, canManage } = useTeams().current;
+  const { ownerId, name: owner, team, canManage } = useTeams().current;
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Pickup | null>(null);
   const [openSite, setOpenSite] = useState<Site>();
@@ -281,7 +280,8 @@ function Booking({ dropOff }: { dropOff: boolean }) {
       const both = {
         pickupId: Crypto.randomUUID(),
         notes,
-        things,
+        // What is new on it is the team's when it is booked from the team's list.
+        things: things.map((t) => ({ ...t, shared: team !== null })),
         ownerId: owner ? ownerId : undefined,
       };
       const time = offer?.times.find((t) => t.id === when);
@@ -511,7 +511,8 @@ function Booking({ dropOff }: { dropOff: boolean }) {
             </Text>
             {owner && (
               <Text style={[styles.small, { marginTop: 6 }]}>
-                {owner} pays for what you send. The things are theirs.
+                {owner} pays for what you send. The things are{' '}
+                {team !== null ? 'the team’s' : 'theirs'}.
               </Text>
             )}
 

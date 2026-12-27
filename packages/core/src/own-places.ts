@@ -22,6 +22,8 @@ export type OwnPlace = {
   /** Of a bin on a shelf: 1 is the lowest level, and the left end of it. */
   level: number | null;
   slot: number | null;
+  /** Belongs to the team of its owner, with everything in it. */
+  shared: boolean;
 } & PlaceSize;
 
 export const PLACE_KIND: Record<MapKind, string> = {
@@ -172,6 +174,12 @@ export const mainPlaces = <P extends OwnPlace>(places: readonly P[]) => {
   const top = ownPlacesIn(places, null);
   return nestedPlaces(places.filter((p) => isRoom(p.kind) || top.includes(p)));
 };
+
+/** What is shared with the team, without what is in that and is shared for it. */
+export const sharedSpaces = <P extends OwnPlace>(places: readonly P[]): P[] =>
+  nestedPlaces(places)
+    .map(({ place }) => place)
+    .filter((p) => p.shared && !places.some((q) => q.id === p.parent_id && q.shared));
 
 /** Where a thing can go. Something too big for a bin is not offered one. */
 export const choicesForThing = <P extends OwnPlace>(

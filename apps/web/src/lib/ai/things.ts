@@ -70,6 +70,7 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   how_it_is: describeItem(item).label,
   where: item.in_own_place ? placeLine(places, item.location?.id ?? null) : placeName(item),
   at_home: item.in_own_place || undefined,
+  belongs_to_the_team: item.shared || undefined,
   on_the_pickup_list: item.to_storage_at !== null || undefined,
   category: categoryName(categories, item.category, item.kind),
   size: item.size_category ?? undefined,

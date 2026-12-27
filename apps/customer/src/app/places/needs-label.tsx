@@ -9,7 +9,7 @@ import { labelKind, useOwnPlaces, type LabelTarget } from '@/lib/own-places';
 
 export default function NeedsLabelScreen() {
   const own = useOwnPlaces();
-  const { places, unlabelled, canThings, canPlaces } = own;
+  const { places, unlabelled, canThings, canChange } = own;
   const none = unlabelled.places.length + unlabelled.things.length === 0;
 
   const label = (target: LabelTarget, name: string) =>
@@ -40,7 +40,7 @@ export default function NeedsLabelScreen() {
             label={p.name}
             detail={placeLine(places, p.parent_id)}
             onPress={() =>
-              canPlaces && kind
+              canChange(p) && kind
                 ? label({ kind, id: p.id }, p.name)
                 : router.push({ pathname: '/places/[id]', params: { id: p.id } })
             }

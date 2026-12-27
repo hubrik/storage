@@ -39,9 +39,11 @@ type Loaded = {
 };
 
 /** Of whoever is chosen, or of the one a thing belongs to. */
-export function useOwnPlaces(of?: string) {
+export function useOwnPlaces(of?: { owner_id: string; shared: boolean }) {
   const { current, accessTo } = useTeams();
-  const { ownerId, name, canManage, everything } = of ? accessTo(of) : current;
+  const { ownerId, name, team, shared, canManage, everything } = of
+    ? accessTo(of.owner_id, of.shared)
+    : current;
   const [loaded, setLoaded] = useState<Loaded>();
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string>();
@@ -83,11 +85,20 @@ export function useOwnPlaces(of?: string) {
   const places = mine?.places ?? [];
   const things = mine?.things ?? [];
   const canThings = !!mine?.on && canManage;
+  // The team's and someone's own are told apart in lists. Everything else needs to know them all, such
+  // as what a room of their own in a shared home is in.
+  const listed = <T extends { shared: boolean }>(all: T[]) =>
+    shared === undefined ? all : all.filter((p) => p.shared === shared);
   return {
     ownerId,
     /** Whose they are. Null for their own. */
     owner: name,
+    /** The name of the team, when these are the team's. */
+    team,
+    shared,
     places,
+    /** Those of the chosen list only. */
+    listed: listed(places),
     things,
     leaving: mine?.leaving ?? [],
     photoOf: (item: MyItem) => {
@@ -103,13 +114,15 @@ export function useOwnPlaces(of?: string) {
     },
     /** Add, move and take off things. */
     canThings,
-    /** Add, rename, move and remove places too. */
-    canPlaces: canThings && everything,
+    /** Add a whole place, and change every place in the list. */
+    canPlaces: canThings && (everything || !!shared),
+    /** Rename, move and remove this one, and add to it. */
+    canChange: (place: OwnPlace) => canThings && (everything || place.shared),
     /** What is free and how much of it is used. Unknown until it is loaded. */
     plan: mine?.plan,
     unlabelled: {
-      places: places.filter(placeNeedsLabel),
-      things: things.filter(thingNeedsLabel),
+      places: listed(places).filter(placeNeedsLabel),
+      things: listed(things).filter(thingNeedsLabel),
     },
     loading: !mine,
     // What was loaded before stays on screen when the connection goes.
