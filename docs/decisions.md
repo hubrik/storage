@@ -619,7 +619,7 @@ Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in th
 
 Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens all its photos full screen, to swipe through, in the customer app and on the website.
 
-- **In a list, the photo opens the photos and the rest of the card opens the thing.** The photos have a "See details" button too. A thing without a photo opens its page wherever it is tapped.
+- **In a list, a button on the photo opens the photos, and a tap anywhere else opens the thing** (Rik, Dec 27 2026; before that the whole photo opened the photos). It shows how many there are. The photos have a "See details" button too. In the List view the photo is too small for a button, so the whole line opens the thing, and its photos open from there.
 - **The main photo is first,** then the oldest. In the shop the order is the shop's own.
 - **Links to private photos are made when someone looks,** not for the whole list at once. Until then the small copy from the list shows.
 - **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
