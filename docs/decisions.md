@@ -714,7 +714,7 @@ Rik, Dec 26 2026: scrolling down slides the top of the screen up and the tab bar
 - **They follow the finger** and finish on their own when it lets go. `slide-away.tsx` does it: a tab uses `SlidingScreen`, any other screen that scrolls uses `SlidingPage` (or `BackScreen`, which has it).
 - **What slides is the title row and what was fixed with it:** on My stuff also the search, and whose things are shown.
 - **They come back by themselves** on opening a tab, and when a search or filter leaves too little to scroll.
-- **On My stuff two cards are above the search,** the one about sorting with AI and the estimated value (Rik, Dec 26 2026). They scroll with the list. The search moves up with them until it is under the title, and from there slides away and comes back with it, without the cards.
+- **On My stuff the search is right under the title,** and the card about sorting with AI and the estimated value are below it, at the top of the list (Rik, Dec 26 2026; for an evening the cards were above the search).
 - **Both cards can be swiped away,** to either side, and are back the next time the app is opened (Rik, Dec 26 2026). That is when the app starts again, not when someone returns to it while it is still running. Nothing is saved. With a screen reader the card has an action, Put away.
 - **They stay put while a screen reader is on,** which cannot point at what is off the screen.
 - **Every other screen that scrolls does the same** (Rik, Dec 26 2026): the Back button and title, or the name and Close button of a thing, come back on the way up without going to the top. Only the welcome steps and the agreement scroll as before, since they have no buttons at the top.

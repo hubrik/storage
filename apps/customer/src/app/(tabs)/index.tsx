@@ -270,35 +270,32 @@ function StuffOf() {
         <>
           <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'My stuff'}</ScreenTitle>
           <WhoseThings />
+          {things.length > 0 && (
+            <View style={styles.searchRow}>
+              <View style={{ flex: 1 }}>
+                <SearchField
+                  label={owner ? 'Search these things' : 'Search my stuff'}
+                  value={query}
+                  onChange={setQuery}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  filterCount > 0 ? `Filter my stuff, ${filterCount} on` : 'Filter my stuff'
+                }
+                onPress={() => setSheet('filters')}
+                style={[styles.filterButton, filterCount > 0 && styles.on]}
+              >
+                <LineIcon name="filters" color={filterCount > 0 ? colors.white : colors.ink} />
+                {filterCount > 0 && <Text style={styles.filterCount}>{filterCount}</Text>}
+              </Pressable>
+            </View>
+          )}
         </>
       }
-      list={view}
-      bar={
-        things.length > 0 && (
-          <View style={styles.searchRow}>
-            <View style={{ flex: 1 }}>
-              <SearchField
-                label={owner ? 'Search these things' : 'Search my stuff'}
-                value={query}
-                onChange={setQuery}
-              />
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                filterCount > 0 ? `Filter my stuff, ${filterCount} on` : 'Filter my stuff'
-              }
-              onPress={() => setSheet('filters')}
-              style={[styles.filterButton, filterCount > 0 && styles.on]}
-            >
-              <LineIcon name="filters" color={filterCount > 0 ? colors.white : colors.ink} />
-              {filterCount > 0 && <Text style={styles.filterCount}>{filterCount}</Text>}
-            </Pressable>
-          </View>
-        )
-      }
     >
-      {({ top, bottom, scroll, aboveBar }) => (
+      {({ top, bottom, scroll }) => (
         <>
           <Animated.FlatList
             {...scroll}
@@ -311,7 +308,7 @@ function StuffOf() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             contentContainerStyle={{
-              paddingTop: top,
+              paddingTop: top + 4,
               paddingHorizontal: 20,
               paddingBottom: bottom + 20,
               gap: list ? 8 : 12,
@@ -326,28 +323,24 @@ function StuffOf() {
             }
             ListHeaderComponent={
               <View style={{ marginBottom: 2 }}>
-                {aboveBar(
-                  <>
-                    {line && !sortingAway && (
-                      <SwipeAway space={10} onAway={putSortingAway}>
-                        {(props, tap) => (
-                          <LinkRow
-                            {...props}
-                            icon="list"
-                            label={line.label}
-                            detail={line.toDo ? undefined : line.detail}
-                            mark={line.toDo ? line.detail : undefined}
-                            onPress={tap(() => router.push('/sorting'))}
-                          />
-                        )}
-                      </SwipeAway>
+                {line && !sortingAway && (
+                  <SwipeAway space={10} onAway={putSortingAway}>
+                    {(props, tap) => (
+                      <LinkRow
+                        {...props}
+                        icon="list"
+                        label={line.label}
+                        detail={line.toDo ? undefined : line.detail}
+                        mark={line.toDo ? line.detail : undefined}
+                        onPress={tap(() => router.push('/sorting'))}
+                      />
                     )}
-                    {worth.priced > 0 && !worthAway && (
-                      <SwipeAway space={10} onAway={putWorthAway}>
-                        {(props) => <Worth {...props} worth={worth} mine={!owner} />}
-                      </SwipeAway>
-                    )}
-                  </>,
+                  </SwipeAway>
+                )}
+                {worth.priced > 0 && !worthAway && (
+                  <SwipeAway space={10} onAway={putWorthAway}>
+                    {(props) => <Worth {...props} worth={worth} mine={!owner} />}
+                  </SwipeAway>
                 )}
                 <View style={{ gap: 10 }}>
                   <Invitations />
@@ -557,7 +550,7 @@ const useStyles = themedStyles((colors) => ({
   worthLabel: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   worthTotal: { fontFamily: type.heading, fontSize: 26, color: colors.ink },
   error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
-  searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 12 },
+  searchRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   filterButton: {
     minWidth: touch.min + 6,
     flexDirection: 'row',
