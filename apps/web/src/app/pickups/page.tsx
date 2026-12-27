@@ -24,11 +24,12 @@ import {
   OFFICE_TZ,
   SIZE_LABELS,
 } from '@storage/core';
+import Link from 'next/link';
 import { AddPhoto } from '@/components/add-photo';
 import { CardFirst } from '@/components/card-first';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
-import { loadWhose, type Whose } from '@/lib/whose';
+import { loadWhose, withOf, type Whose } from '@/lib/whose';
 import { ThingPhoto } from '../stuff/thing-photo';
 import { BookForm } from './book-form';
 import { CancelForm } from './cancel-form';
@@ -209,17 +210,28 @@ async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardS
       ) : noCard ? (
         <CardFirst from="pickups" saved={cardSaved} />
       ) : (
-        <BookForm
-          key={ownerId}
-          sites={sites}
-          address={address ?? ''}
-          kept={toCollect.slice(0, MAX_PICKUP_THINGS)}
-          later={Math.max(0, toCollect.length - MAX_PICKUP_THINGS)}
-          agreement={agreement?.version}
-          ownerId={team?.owner_id}
-          of={whose.of}
-          shared={whose.current.team !== null}
-        />
+        <>
+          {items.some((i) => i.in_own_place && !i.to_storage_at) && (
+            <p className="mt-2">
+              Something at home that should come too?{' '}
+              <Link href={withOf('/places', whose.of)} className="font-semibold underline">
+                Pick it from {team ? 'their' : 'your'} places
+              </Link>{' '}
+              first, and it is on the list below.
+            </p>
+          )}
+          <BookForm
+            key={ownerId}
+            sites={sites}
+            address={address ?? ''}
+            kept={toCollect.slice(0, MAX_PICKUP_THINGS)}
+            later={Math.max(0, toCollect.length - MAX_PICKUP_THINGS)}
+            agreement={agreement?.version}
+            ownerId={team?.owner_id}
+            of={whose.of}
+            shared={whose.current.team !== null}
+          />
+        </>
       )}
     </>
   );

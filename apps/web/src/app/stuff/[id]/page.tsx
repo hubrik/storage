@@ -14,6 +14,7 @@ import {
   itemName,
   listCategories,
   listOwnPlaces,
+  mayChangeOwnPlaces,
   photoUrls,
   placeName,
   sellerShare,
@@ -43,6 +44,8 @@ import { AddPhoto } from '@/components/add-photo';
 import { Gallery } from '@/components/gallery';
 import { requireSignedIn } from '@/lib/auth';
 import { allOf, whoseIs, withOf } from '@/lib/whose';
+import { MoveThings } from '../../places/move-things';
+import { placesForThings } from '../../places/places-for-things';
 import { ThingDetails } from '../details-form';
 import { ThingChoice, type Sale } from '../thing-choice';
 import { ThingPhoto } from '../thing-photo';
@@ -135,7 +138,7 @@ export default async function ThingPage({ params }: Props) {
   if (!thing) return null;
   const { supabase, item, userId, aiAllowed } = thing;
   const photos = galleryPhotos(item);
-  const [urls, categories, places, whose, rules] = await Promise.all([
+  const [urls, categories, places, whose, rules, on] = await Promise.all([
     photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
       (): Record<string, string> => ({}),
     ),
@@ -143,6 +146,8 @@ export default async function ThingPage({ params }: Props) {
     item.in_own_place ? listOwnPlaces(supabase, item.owner_id) : [],
     whoseIs(supabase, userId, item),
     getSaleRules(supabase),
+    // Of someone else's account that cannot be read. The database checks when it is moved.
+    item.in_own_place && item.owner_id === userId ? mayChangeOwnPlaces(supabase, userId) : true,
   ]);
   const shown = photos.filter((p) => urls[p.storage_path]);
   const { group, label, meta } = describeItem(item);
@@ -268,6 +273,29 @@ export default async function ThingPage({ params }: Props) {
               </section>
             )}
             {sale && <ThingChoice thing={sale} />}
+            {theirs && item.in_own_place && canManage && on && (
+              <section
+                aria-labelledby="move"
+                className="rounded-xl border border-line bg-white p-5"
+              >
+                <h2 id="move" className="font-display text-xl font-bold">
+                  Move it
+                </h2>
+                <MoveThings
+                  canMove
+                  things={[
+                    {
+                      id: item.id,
+                      name,
+                      oversized: item.size_category === 'oversized',
+                      listed: item.to_storage_at !== null,
+                    },
+                  ]}
+                  places={placesForThings(places, at?.id ?? null)}
+                  pickupHref={withOf('/pickups', whose.of)}
+                />
+              </section>
+            )}
             {canManage && theirs ? (
               <ThingDetails
                 id={item.id}
@@ -297,9 +325,6 @@ export default async function ThingPage({ params }: Props) {
               facts
             )}
           </div>
-          {theirs && item.in_own_place && canManage && (
-            <p className="mt-4 text-sm text-muted">To move it, open the STOR.IST app.</p>
-          )}
           {theirs && !canManage && (
             <p className="mt-4 text-sm text-muted">
               {owner} lets you look at this. Ask them if something should change.

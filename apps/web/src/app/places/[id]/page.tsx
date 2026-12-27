@@ -1,4 +1,10 @@
-import { getSiteMap, listThingsIn, placePhotoUrls, whoseTitle } from '@storage/api';
+import {
+  getSiteMap,
+  listThingsIn,
+  listThingsLeaving,
+  placePhotoUrls,
+  whoseTitle,
+} from '@storage/api';
 import {
   CAN_ADD,
   canAddRoom,
@@ -13,6 +19,7 @@ import {
   slotOneOnRight,
   thingsInside,
   wayTo,
+  withInside,
 } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -27,11 +34,14 @@ import {
   FloorForm,
   KindForm,
   MoveForm,
+  PickupForm,
   RemoveForm,
   RenameForm,
   ShareForm,
 } from '../forms';
 import { loadPlace } from '../load';
+import { placesForThings } from '../places-for-things';
+import { MoveThings } from '../move-things';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -42,14 +52,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const box = 'rounded-xl border border-line bg-white p-4';
 
 export default async function PlacePage({ params }: Props) {
-  const { supabase, places, place, canChange, mine, whose, plan } = await loadPlace(
+  const { supabase, places, place, canChange, canThings, mine, whose, plan } = await loadPlace(
     (await params).id,
   );
   const way = wayTo(places, place.id);
   const inside = ownPlacesIn(places, place.id);
-  const [map, things, photos] = await Promise.all([
+  const [map, things, going, photos] = await Promise.all([
     getSiteMap(supabase, way[0]!.id),
     listThingsIn(supabase, place.id),
+    listThingsLeaving(supabase, whose.ownerId),
     // The page is worth showing without its pictures.
     placePhotoUrls(
       supabase,
@@ -68,6 +79,9 @@ export default async function PlacePage({ params }: Props) {
   const level = levelOf(places, place);
   const grid = drawn && place.kind === 'shelf' ? gridOf(map, drawn) : null;
   const total = thingsInside(places, place.id);
+  const within = new Set(withInside(places, place.id).map((p) => p.id));
+  const listed = going.listed.filter((id) => within.has(id)).length;
+  const leaving = going.leaving.filter((id) => within.has(id)).length;
   const word = PLACE_KIND[place.kind].toLowerCase();
   const canAdd = CAN_ADD[place.kind];
   const kinds = canAdd.filter((k) => k !== 'locker' || canAddRoom(plan));
@@ -211,19 +225,34 @@ export default async function PlacePage({ params }: Props) {
                 </li>
               );
             })}
-            {things.map((t) => (
-              <li key={t.id} className="flex flex-wrap justify-between gap-x-3 py-2">
-                <Link href={`/stuff/${t.id}`} className="underline">
-                  {t.title ?? 'Unnamed item'}
-                </Link>
-                {isRoom || place.kind === 'shelf' ? (
-                  <span className="text-sm text-muted">
-                    {t.label_id ? 'Has its own label' : 'Needs a label'}
-                  </span>
-                ) : null}
-              </li>
-            ))}
           </ul>
+          {things.length > 0 && (
+            <MoveThings
+              key={place.id}
+              list
+              canMove={canThings}
+              things={things.map((t) => ({
+                id: t.id,
+                name: t.title ?? 'Unnamed item',
+                oversized: t.size_category === 'oversized',
+                listed: t.to_storage_at !== null,
+                note:
+                  isRoom || place.kind === 'shelf'
+                    ? t.label_id
+                      ? 'Has its own label'
+                      : 'Needs a label'
+                    : undefined,
+              }))}
+              places={placesForThings(places, place.id)}
+              pickupHref={withOf('/pickups', whose.of)}
+            />
+          )}
+          {leaving > 0 && (
+            <p className="mt-3 text-sm text-muted">
+              {count(leaving, 'thing')} from here {leaving === 1 ? 'is' : 'are'} booked for a
+              pickup, or on the way to our storage.
+            </p>
+          )}
           <p className="mt-3 text-sm text-muted">
             Add things in the STOR.IST app: take a photo of each, and the names fill in.
           </p>
@@ -287,6 +316,15 @@ export default async function PlacePage({ params }: Props) {
                     id: p.id,
                     name: placeLine(places, p.id),
                   }))}
+                />
+              )}
+              {total > 0 && (
+                <PickupForm
+                  id={place.id}
+                  name={place.name}
+                  things={total}
+                  listed={listed}
+                  pickupHref={withOf('/pickups', whose.of)}
                 />
               )}
               <RemoveForm id={place.id} name={place.name} parentId={place.parent_id} />

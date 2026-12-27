@@ -197,6 +197,8 @@ const placeThingSchema = z.object({
   id: z.uuid(),
   title: z.string().nullable(),
   label_id: z.uuid().nullable(),
+  size_category: z.enum(['small', 'medium', 'large', 'oversized']).nullable(),
+  to_storage_at: z.string().nullable(),
 });
 export type PlaceThing = z.infer<typeof placeThingSchema>;
 
@@ -204,12 +206,29 @@ export type PlaceThing = z.infer<typeof placeThingSchema>;
 export async function listThingsIn(db: StorageClient, placeId: string): Promise<PlaceThing[]> {
   const { data, error } = await db
     .from('items')
-    .select('id, title, label_id')
+    .select('id, title, label_id, size_category, to_storage_at')
     .eq('location_id', placeId)
     .eq('in_own_place', true)
     .order('title');
   check(error);
   return z.array(placeThingSchema).parse(data);
+}
+
+/**
+ * Where the things are that go from a customer's places to our storage: `listed` on the list for the
+ * next pickup, `leaving` booked or on the way. One place id for each thing.
+ */
+export async function listThingsLeaving(db: StorageClient, ownerId: string) {
+  const { data, error } = await db
+    .from('items')
+    .select('location_id, to_storage_at, home_location_id')
+    .eq('owner_id', ownerId)
+    .or('to_storage_at.not.is.null,home_location_id.not.is.null');
+  check(error);
+  return {
+    listed: (data ?? []).flatMap((i) => (i.to_storage_at && i.location_id) || []),
+    leaving: (data ?? []).flatMap((i) => i.home_location_id ?? []),
+  };
 }
 
 const labelSheetSchema = z.object({

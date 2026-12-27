@@ -771,6 +771,15 @@ Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon tha
 - **Prices are as for any pickup.** Being on the list costs nothing.
 - **Not built:** bringing something from our storage back to a place at home. It ends as returned, as before.
 
+## Moving things on the website (December 2026)
+
+Rik, Dec 27 2026: things can be moved on the website too, and put on the list for a pickup. The rest here is how it was built, not yet confirmed by Rik.
+
+- **On the page of a thing at home,** and on the page of a place, where several things in it can be chosen at once. It calls the same database functions as the app.
+- **Everything in a place** can go on the pickup list in one step, also what is in the bins inside it.
+- **Each thing moves on its own.** When one cannot go, the others still do, and the page says how many did not.
+- **Only things at home.** What we store is moved by us, or comes home from its own page.
+
 ## Photos and sizes of places (December 2026)
 
 Rik, Dec 26 2026: add dimensions and a picture to bins, areas, shelves and so on. It is there for every place, ours and those people have at home: in the back office, on My places in the app and on the website, and in the staff app after a scan.
