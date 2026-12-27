@@ -1,6 +1,6 @@
-// Things snapped at the unit: check them, then add them all to one bin or floor spot at once.
+// Things snapped at the unit: check them, then add them all to one bin, shelf or floor spot at once.
 import { listPickupPhoto } from '@storage/api';
-import { splitForBin, type ContainerKind } from '@storage/core';
+import { changeThing, splitForBin, type ContainerKind } from '@storage/core';
 import { useState } from 'react';
 import type { PhotoRow } from '@/components/photo-list-row';
 import { useQueue } from './queue';
@@ -8,7 +8,13 @@ import { useKeptPhotos, useSnaps } from './snaps';
 import { supabase } from './supabase';
 
 /** A labelled place, and whose things go in it. */
-export type Into = { code: string; kind: ContainerKind; ownerId: string };
+export type Into = {
+  code: string;
+  kind: ContainerKind;
+  ownerId: string;
+  /** By row: its own label. On a shelf every thing has one. */
+  labels?: Record<string, string>;
+};
 
 export function useBinList() {
   const [rows, setRows] = useState<PhotoRow[]>([]);
@@ -32,10 +38,10 @@ export function useBinList() {
   const { bin, own } = splitForBin(rows);
 
   const change = (id: string, to: Partial<PhotoRow>) =>
-    setRows((have) => have.map((r) => (r.id === id ? { ...r, ...to } : r)));
+    setRows((have) => have.map((r) => (r.id === id ? changeThing(r, to) : r)));
 
   /** Everything ticked that fits goes in, through the queue. Returns how many. */
-  function addAll({ code, kind, ownerId }: Into): number {
+  function addAll({ code, kind, ownerId, labels }: Into): number {
     const fits = kind === 'bin' ? bin : [...bin, ...own];
     const going = new Set(fits.map((r) => r.id));
     snaps.settle(going);
@@ -49,6 +55,9 @@ export function useBinList() {
         title: row.title.trim(),
         brand: row.brand || undefined,
         model: row.model || undefined,
+        estimate: row.estimate,
+        sorted: row.sorted,
+        itemLabelCode: labels?.[row.id],
       });
       if (!row.picture) continue;
       kept.handOver(row.picture.uri);

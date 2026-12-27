@@ -30,8 +30,8 @@ export default async function LabelsPage() {
       <h1 className="font-display text-3xl font-bold">Labels</h1>
       <p className="mt-1 max-w-2xl text-muted">
         Print blank QR labels in batches. A label is tied to a bin, shelf, item or bag the first
-        time the staff app scans it. Each code opens a page on this site, so any phone camera can
-        read it.
+        time the staff app scans it, or when you attach it under Locations. Each code opens a page
+        on this site, so any phone camera can read it.
       </p>
       <section className="mt-6 rounded-xl border border-line bg-white p-4">
         <h2 className="font-display text-xl font-bold">New batch</h2>

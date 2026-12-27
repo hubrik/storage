@@ -1,15 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const MAILPIT = 'http://127.0.0.1:55324';
 export const EMAIL = 'maya@storage.test';
 
-export async function latestCode(): Promise<string> {
+export async function latestCode(email = EMAIL): Promise<string> {
   for (let i = 0; i < 40; i++) {
     const list = (await (await fetch(`${MAILPIT}/api/v1/messages`)).json()) as {
       messages: { ID: string; To: { Address: string }[] }[];
     };
-    const msg = list.messages.find((m) => m.To.some((t) => t.Address === EMAIL));
+    const msg = list.messages.find((m) => m.To.some((t) => t.Address === email));
     if (msg) {
       const body = (await (await fetch(`${MAILPIT}/api/v1/message/${msg.ID}`)).json()) as {
         Text: string;
@@ -25,17 +25,49 @@ export async function latestCode(): Promise<string> {
 /** Tests start signed in (see auth.setup.ts); this opens the app and waits for the gallery. */
 export async function openApp(page: Page) {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
 }
 
-export async function signInWithCode(page: Page) {
+/** Clicks the one that can be touched: tabs opened before stay in the page, under the open one. */
+export async function onTop(buttons: Locator) {
+  await expect(async () => {
+    for (const b of await buttons.all()) {
+      const reachable = await b.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+      if (reachable) return b.click({ timeout: 2_000 });
+    }
+    throw new Error('None of them can be touched');
+  }).toPass({ timeout: 20_000 });
+}
+
+/** Closes a thing's screen. Its close button slides away on the way down, so scroll back up first. */
+export async function closeThing(page: Page) {
+  const close = page.getByRole('button', { name: 'Close', exact: true });
+  await expect(async () => {
+    await page.mouse.move(195, 500);
+    await page.mouse.wheel(0, -5_000);
+    await close.click({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
+/** Opens something from the menu that slides in from the right. */
+export async function openFromMenu(page: Page, name: string) {
+  await onTop(page.getByRole('button', { name: 'Menu', exact: true }));
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await menu.getByRole('button', { name, exact: true }).click();
+  // It has slid away.
+  await expect(page.getByRole('button', { name: 'Close the menu' })).toHaveCount(0);
+}
+
+export async function signInWithCode(page: Page, email = EMAIL) {
   await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
   await page.goto('/');
-  await page.getByLabel('Email').fill(EMAIL);
+  await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
-  await page.getByLabel('6-digit code').fill(await latestCode());
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel('6-digit code').fill(await latestCode(email));
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
 }
 
 /** Every visible control is at least 44 by 44 px (WCAG 2.5.5 target size). */

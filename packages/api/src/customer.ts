@@ -7,26 +7,44 @@ import {
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { PHOTO_BUCKET } from './intake';
+import { everyRow } from './rows';
+import { sortGuessesSchema } from './sorting';
 
 /** One of the customer's things, with where it is and its photos. */
 export const myItemSchema = z.object({
   id: z.uuid(),
+  owner_id: z.uuid(),
   title: z.string().nullable(),
   description: z.string().nullable(),
   status: itemStatusSchema,
   size_category: z.enum(['small', 'medium', 'large', 'oversized']).nullable(),
   floor_price: z.number().int().nullable(),
   list_price: z.number().int().nullable(),
+  /** What it would sell for second-hand, in cents, as Claude estimates it. */
+  estimated_value: z.number().int().nullable(),
   /** When staff put it in the shop. For sale without this: they still have to check it. */
   listed_at: z.string().nullable(),
   created_at: z.string(),
   category: z.string().nullable(),
+  /** What sort of thing it is within its category. */
+  kind: z.string().nullable(),
+  /** The sorting by the AI that gave it its category. */
+  sorted_in: z.uuid().nullable(),
+  /** Set when the AI could not tell: the best guesses, at most two. */
+  sort_guesses: sortGuessesSchema.nullable(),
   brand: z.string().nullable(),
   model: z.string().nullable(),
   condition: itemConditionSchema.nullable(),
   condition_note: z.string().nullable(),
   color: z.string().nullable(),
-  location: z.object({ name: z.string(), kind: z.string() }).nullable(),
+  label_id: z.uuid().nullable(),
+  /** In a place of their own, not with us. */
+  in_own_place: z.boolean(),
+  /** At home, and on the list for the next pickup since then. */
+  to_storage_at: z.string().nullable(),
+  /** Booked or on its way to us: the place of their own it leaves. */
+  home_location_id: z.uuid().nullable(),
+  location: z.object({ id: z.uuid(), name: z.string(), kind: z.string() }).nullable(),
   photos: z.array(
     z.object({
       id: z.uuid(),
@@ -39,21 +57,34 @@ export const myItemSchema = z.object({
       created_at: z.string(),
     }),
   ),
+  /** The deliveries of its bin to their door, the cancelled ones too. */
+  deliveries: z
+    .array(
+      z.object({
+        delivery: z
+          .object({ id: z.uuid(), status: z.string(), delivery_date: z.string() })
+          .nullable(),
+      }),
+    )
+    .optional(),
 });
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, title, description, status, size_category, floor_price, list_price, listed_at, created_at, category, brand, model, condition, condition_note, color, location:locations(name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at)';
+  'id, owner_id, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
 
-/** The signed-in customer's things. RLS also refuses anyone else's. */
-export async function listMyItems(db: StorageClient, userId: string): Promise<MyItem[]> {
-  const { data, error } = await db
-    .from('items')
-    .select(ITEM_SELECT)
-    .eq('owner_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return z.array(myItemSchema).parse(data).map(sortPhotos);
+/** One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides. */
+export async function listMyItems(db: StorageClient, ownerId: string): Promise<MyItem[]> {
+  const rows = await everyRow((from, to) =>
+    db
+      .from('items')
+      .select(ITEM_SELECT)
+      .eq('owner_id', ownerId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
+  return z.array(myItemSchema).parse(rows).map(sortPhotos);
 }
 
 export async function getMyItem(db: StorageClient, id: string): Promise<MyItem> {
@@ -154,6 +185,17 @@ export async function listSameWords(db: StorageClient): Promise<SameWord[]> {
   return data;
 }
 
+/** What selling starts from: their own prices, or else the estimate and a fifth less, or $50. */
+export function startingPrices(
+  item: Pick<MyItem, 'list_price' | 'floor_price' | 'estimated_value'>,
+): { price: number; floor: number } {
+  const guess = item.list_price ? null : item.estimated_value;
+  return {
+    price: item.list_price || guess || 5000,
+    floor: item.floor_price || (guess ? Math.round((guess * 0.8) / 100) * 100 : 4000),
+  };
+}
+
 export const sellSchema = z
   .object({ listPrice: z.number().int().min(100), floorPrice: z.number().int().min(100) })
   .refine((v) => v.listPrice >= v.floorPrice, {
@@ -203,8 +245,11 @@ export const billSchema = z.object({
   month_end: z.string(),
   bins: z.number().int(),
   oversized_spots: z.number().int(),
+  /** Things that stand straight on a shelf, each paid for on its own. */
+  shelf_things: z.number().int(),
   bin_price: z.number().int(),
   oversized_price: z.number().int(),
+  shelf_price: z.number().int(),
   intake_fee: z.number().int(),
   commission_rate_bps: z.number().int(),
   storage: z.number().int(),
@@ -222,6 +267,20 @@ export async function getMyBill(db: StorageClient): Promise<BillPreview> {
   const { data, error } = await db.rpc('bill_preview', {});
   if (error) throw error;
   return billSchema.parse(data);
+}
+
+/** What the customer has to know from Settings to sell something. */
+export async function getSaleRules(db: StorageClient) {
+  const { data, error } = await db
+    .from('settings')
+    .select('commission_rate_bps, minimum_price_cents, photo_suggestions')
+    .single();
+  if (error) throw error;
+  return {
+    commissionBps: data.commission_rate_bps,
+    minPrice: data.minimum_price_cents,
+    canSuggest: data.photo_suggestions,
+  };
 }
 
 /** What the customer keeps from a sale at this price, given the selling fee. */

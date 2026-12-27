@@ -1,24 +1,21 @@
-import { getItem, getListingDraft } from '@storage/api';
+import {
+  getItem,
+  getListingDraft,
+  getSettings,
+  listMoveTargets,
+  listCategories,
+} from '@storage/api';
 import { CUSTOMER_STATUS_LABELS, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/status-badge';
+import { AddPhoto } from '@/components/add-photo';
 import { requireTeam } from '@/lib/auth';
-import { AddShopPhoto } from './add-photo';
+import { MOVABLE } from '@/lib/movable';
+import { SCAN_LABELS } from '@/lib/scan-labels';
 import { DetailsForm } from './details-form';
+import { MoveForm } from './move-form';
 import { PutBackForm } from './put-back-form';
-
-const ACTION_LABELS: Record<string, string> = {
-  label_bound: 'Label put on',
-  created: 'Added',
-  scanned_into_bin: 'Scanned into bin',
-  bin_moved: 'Bin moved',
-  moved_with_bin: 'Moved with its bin',
-  item_moved: 'Moved',
-  status_changed: 'Status changed',
-  picked_up: 'Picked up',
-  handed_over: 'Handed over',
-};
 
 const PHOTO_LABELS: Record<string, string> = {
   customer_pre: 'From the owner, private',
@@ -36,9 +33,25 @@ const when = new Intl.DateTimeFormat('en-CA', {
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase } = await requireTeam();
-  const [data, listing] = await Promise.all([getItem(supabase, id), getListingDraft(supabase, id)]);
+  const [data, listing, categories] = await Promise.all([
+    getItem(supabase, id),
+    getListingDraft(supabase, id),
+    listCategories(supabase),
+  ]);
   if (!data || !listing) notFound();
   const { item, photos, history } = data;
+
+  const movable = item.location_id && item.owner_id && MOVABLE.includes(item.status ?? '');
+  const move = movable
+    ? await Promise.all([
+        listMoveTargets(supabase, {
+          ownerId: item.owner_id!,
+          locationId: item.location_id,
+          oversized: item.size_category === 'oversized',
+        }),
+        getSettings(supabase),
+      ])
+    : null;
 
   const signed = photos.length
     ? await supabase.storage.from('item-photos').createSignedUrls(
@@ -57,14 +70,40 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         {item.status && <StatusBadge status={item.status} />}
       </div>
       <p className="mt-1 text-sm text-muted">
-        {item.owner_name ?? item.owner_email} · {item.location_name ?? 'no location'}
+        {item.owner_name ?? item.owner_email} ·{' '}
+        {item.location_id ? (
+          <Link href={`/admin/locations/${item.location_id}`} className="underline">
+            {item.location_name}
+          </Link>
+        ) : (
+          'no location'
+        )}
         {item.parent_location_name && ` on ${item.parent_location_name}`} · label{' '}
         <span className="font-mono">
           {item.label_code ??
             (item.bin_label_code ? `${item.bin_label_code} (${item.location_kind})` : 'none')}
         </span>
+        {item.location_id && (
+          <>
+            {' '}
+            ·{' '}
+            <Link href={`/admin/map?place=${item.location_id}`} className="underline">
+              Show on the map
+            </Link>
+          </>
+        )}
         {item.status && ` · customer sees “${CUSTOMER_STATUS_LABELS[item.status]}”`}
       </p>
+
+      {move && (
+        <MoveForm
+          id={item.id!}
+          from={item.location_name ?? 'here'}
+          targets={move[0]}
+          shelfPrice={move[1].shelf_price_cents}
+          hasLabel={item.label_code != null}
+        />
+      )}
 
       {item.status === 'for_sale' && (
         <p className="mt-4">
@@ -100,6 +139,10 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               title={item.title}
               description={item.description}
               size={item.size_category}
+              category={item.category}
+              kind={item.kind}
+              byAi={item.category_by === 'ai'}
+              categories={categories}
             />
             <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
               <dt className="text-muted">Floor price</dt>
@@ -128,7 +171,17 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             </ul>
           )}
           {(item.status === 'stored' || item.status === 'for_sale') && (
-            <AddShopPhoto itemId={item.id!} inShop={listing.listed_at != null} />
+            <AddPhoto
+              itemId={item.id!}
+              shop
+              label="Add shop photo"
+              name="Shop photo"
+              done={
+                listing.listed_at != null
+                  ? 'Photo added. It shows in the shop within a minute or so.'
+                  : 'Photo added. It shows in the shop once this is listed.'
+              }
+            />
           )}
         </section>
 
@@ -140,7 +193,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             {history.map((e) => (
               <li key={e.id} className="rounded-xl border border-line bg-white p-3 text-sm">
                 <div className="flex justify-between gap-3">
-                  <span className="font-semibold">{ACTION_LABELS[e.action] ?? e.action}</span>
+                  <span className="font-semibold">{SCAN_LABELS[e.action] ?? e.action}</span>
                   <time dateTime={e.occurred_at} className="text-muted">
                     {when.format(new Date(e.occurred_at))}
                   </time>

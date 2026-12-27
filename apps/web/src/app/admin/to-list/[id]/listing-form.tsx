@@ -2,6 +2,7 @@
 import type { Category, ListingDraft } from '@storage/api';
 import { ITEM_CONDITIONS } from '@storage/core';
 import { startTransition, useActionState } from 'react';
+import { CategoryFields } from '@/components/category-selects';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { saveListing } from './actions';
 
@@ -50,17 +51,7 @@ export function ListingForm({
         />
       </label>
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className={label}>
-          Category
-          <select name="category" defaultValue={draft.category ?? ''} className={input}>
-            <option value="">Pick one</option>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CategoryFields categories={categories} category={draft.category} kind={draft.kind} />
         <label className={label}>
           Brand, if it has one
           <input name="brand" defaultValue={draft.brand ?? ''} maxLength={60} className={input} />

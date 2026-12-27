@@ -49,7 +49,6 @@ async function signIn(page: Page) {
     expect(code).toBeTruthy();
   }).toPass({ timeout: 20_000 });
   await page.getByLabel('6-digit code').fill(code!);
-  await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 /** A new empty bin and floor spot, both with a label. */
@@ -85,7 +84,10 @@ const oneThing = (name: string, size = 'medium') => ({
       model: null,
       maybe_brand: null,
       maybe_model: null,
+      category: null,
+      kind: null,
       size,
+      price: 25,
       sure: true,
       booking_line: null,
       box: { left: 0, top: 0, right: 500, bottom: 500 },
@@ -137,7 +139,13 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await button('Check the list').click();
     await expect(page.getByLabel('Name').nth(0)).toHaveValue('Blue helmet');
     await expect(page.getByLabel('Name').nth(1)).toHaveValue('Yellow kayak');
-    await expect(page.getByText('so it goes on a floor spot')).toBeVisible();
+    await expect(page.getByText('so it goes on a shelf or a floor spot')).toBeVisible();
+    await expect(page.getByText('Worth about $25 second-hand')).toHaveCount(2);
+    expect(claude.asked).toHaveLength(2);
+    // Another name is another thing, so its price goes.
+    await page.getByLabel('Name').nth(1).fill('Old yellow kayak');
+    await expect(page.getByText('Worth about $25 second-hand')).toHaveCount(1);
+    await page.getByLabel('Name').nth(1).fill('Yellow kayak');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/1-check.png` });
     await button('Choose where 2 things go').click();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/2-where.png` });
@@ -158,7 +166,7 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await expect(page.getByLabel('Name')).toHaveCount(1);
     await button('Choose where 1 thing goes').click();
     await button('Pick from a list').click();
-    await page.getByLabel('Find a bin or spot').fill(spot.name);
+    await page.getByLabel('Find a bin, shelf or spot').fill(spot.name);
     await button(new RegExp(`^Spot ${spot.name}`)).click();
     await button(/^Jordan Customer/).click();
     await button(`Add 1 thing to spot ${spot.name}`).click();
@@ -174,18 +182,21 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
       (
         await svc
           .from('items')
-          .select('title, owner_id, status, item_photos(kind)')
+          .select('title, owner_id, status, estimated_value, item_photos(kind)')
           .eq('location_id', place)
           .order('title')
       ).data;
-    const thing = (title: string) => ({
+    const thing = (title: string, estimated_value: number | null = 2500) => ({
       title,
       owner_id: JORDAN,
       status: 'stored',
+      estimated_value,
       item_photos: [{ kind: 'intake' }],
     });
     await expect.poll(() => stored(bin.id), { timeout: 30_000 }).toEqual([thing('Blue helmet')]);
-    await expect.poll(() => stored(spot.id), { timeout: 30_000 }).toEqual([thing('Yellow kayak')]);
+    await expect
+      .poll(() => stored(spot.id), { timeout: 30_000 })
+      .toEqual([thing('Yellow kayak', null)]);
     await typeCode(bin.code);
     await expect(page.getByText('For Jordan Customer.')).toBeVisible();
     await button(`Add 1 thing to bin ${bin.name}`).click();
@@ -208,6 +219,14 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   const blanks = await svc.from('labels').insert(bins.map(({ code }) => ({ code })));
   if (blanks.error) throw blanks.error;
   const [first, second] = [bins[0]!, bins[1]!];
+  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Locker B').single();
+  const shelf = { id: randomUUID(), name: `N-${run}-S`, code: newCode() };
+  const onto = await svc
+    .from('locations')
+    .insert({ id: shelf.id, name: shelf.name, kind: 'shelf', parent_id: locker!.id });
+  if (onto.error) throw onto.error;
+  const spare = await svc.from('labels').insert({ code: shelf.code });
+  if (spare.error) throw spare.error;
   const button = (name: string | RegExp) => page.getByRole('button', { name });
   const typeCode = async (code: string) => {
     await button('Type the code instead').click();
@@ -231,7 +250,7 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   await snap('Tent');
   await typeCode(first.code);
   await expect(page.getByText('That label is blank')).toBeVisible();
-  await page.getByLabel('Find a bin or spot').fill(run);
+  await page.getByLabel('Find a bin, shelf or spot').fill(run);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/4-blank.png` });
   await button(new RegExp(`^Bin ${first.name}`)).click();
   await page.getByLabel('Name, email or phone').fill('jordan');
@@ -242,7 +261,7 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   // The bin first, then its label. One that is in use is refused.
   await snap('Stove');
   await button('Pick from a list').click();
-  await page.getByLabel('Find a bin or spot').fill(second.name);
+  await page.getByLabel('Find a bin, shelf or spot').fill(second.name);
   await button(new RegExp(`^Bin ${second.name}.*No label yet`)).click();
   await typeCode(first.code);
   await expect(page.getByText('That label is on something already.')).toBeVisible();
@@ -250,6 +269,13 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   await typeCode(second.code);
   await button(/^Jordan Customer/).click();
   await button(`Add 1 thing to bin ${second.name}`).click();
+
+  // A new shelf takes one too.
+  await snap('Drum');
+  await typeCode(shelf.code);
+  await page.getByLabel('Find a bin, shelf or spot').fill(shelf.name);
+  await button(new RegExp(`^Shelf ${shelf.name}`)).click();
+  await expect(page.getByText(`Customers share shelf ${shelf.name}.`)).toBeVisible();
 
   await expect.poll(() => titles(first.id), { timeout: 40_000 }).toEqual(['Tent']);
   await expect.poll(() => titles(second.id), { timeout: 40_000 }).toEqual(['Stove']);

@@ -88,7 +88,7 @@ Accepted for the pilot, not changed:
 ## Phase 5: Billing, credit and payouts
 
 - **Stripe test mode only, through a stand-in locally.** No Stripe account was connected during the build. Locally and in tests the edge functions talk to a small stand-in for the Stripe API (`packages/api/integration/stripe-stand-in.ts`, port 55398) with a made-up `sk_test_` key, configured in `supabase/config.jsonc`. The shared Stripe client refuses `sk_live_` and `rk_live_` keys unless `STRIPE_ALLOW_LIVE=yes` is set on purpose. To try a real Stripe sandbox, put its test key and webhook secret in the edge function secrets and leave `STRIPE_API_URL` empty. Stripe SDK 23, API version `2026-11-18.endive`.
-- **Card on file: Stripe Checkout in setup mode.** The app asks the `billing-card` function for a Checkout page (`mode: setup`, CAD, cards only, with Link hidden: Link saves no card digits, so Money said "No card yet" after it) and opens it in the in-app browser. The card is recorded only when the `checkout.session.completed` webhook arrives: the function fetches the SetupIntent's card, makes it the customer's default, and stores the brand and last four digits. Stripe's pages send people to `/app-return` on the web app, which tells them to close the page; the app reloads when the browser closes.
+- **Card on file: Stripe Checkout in setup mode.** The app asks the `billing-card` function for a Checkout page (`mode: setup`, CAD, cards only, with Link hidden: Link saves no card digits, so Money said "No card yet" after it) and opens it in the in-app browser. The card is recorded only when the `checkout.session.completed` webhook arrives: the function fetches the SetupIntent's card, makes it the customer's default, and stores the brand and last four digits. Stripe's pages send people to `/app-return` on the web app, which tells them to close the page; the app reloads when the browser closes. Someone who started on the website goes back to the page they came from (`/money` or `/pickups`).
 - **Statements: the ledger decides, Stripe moves the money.** On the 1st (pg_cron, 01:00 at the unit) `run_statements` posts each rental's storage for the month just ended as a ledger entry, then gathers every entry not yet on a statement (storage, intake, adjustments, sales, commission, payments) onto one statement per customer. The amount due is the customer's ledger balance, if positive, so credit is always applied first; `credit_applied` and `carried_in` show how. Admins can also make a month's statements from the dashboard; making them twice changes nothing.
 - **Part months are prorated by day** (setting `prorate_rentals`, on): a bin is charged for each day it is open, the first and last days included, divided by the days in the month. Rounded to the cent. The running bill in the app uses the same rule.
 - **Tax is a ledger entry** (`tax`) on storage and intake, at `storage_tax_rate_bps`, which stays 0 until an accountant confirms. Sales tax is a setting for Phase 6 orders.
@@ -319,7 +319,7 @@ Accepted for the pilot, not changed:
 - **Accepting is recorded with the version and time** (`agreement_acceptances`). The customer app asks after the welcome, and again after a new agreement is published. A trigger on `pickups` refuses a booking without it. Intake by staff is not blocked, because the offline queue must never lose a thing.
 - **Deleting an account** starts in the app (Account) or on the website (`/delete-account`, which Google Play asks for). It is refused, with the reasons, while anything is open: things with us, a sale in its return window or in dispute, a payout, an unpaid or not yet made bill, or credit we owe. The `delete-account` function then takes the name, contact details, addresses, card, photos and messages out, and removes the sign-in and the Stripe customer. Bills, sales, payouts and scan history stay, without a name. Names of things stay too, because they are on bills and orders.
 - **Their Stripe payout account is not deleted**, because it is theirs with Stripe and Stripe keeps its own records.
-- **Suggestions from photos** (`suggest-details`). The customer taps **Suggest from the photo**, sees a name, notes and price range, and chooses whether to use them. Nothing is sent or saved without a tap, their own notes are never replaced, and door photos are never sent (a pickup list is separate, see below). It uses Claude Opus 5.6, up to three photos a time and 30 suggestions a day per customer. **It is off** (`settings.photo_suggestions`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. Anthropic keeps what is sent for up to 30 days, and the draft privacy policy says so.
+- **Suggestions from photos** (`suggest-details`). The customer taps **Suggest from the photo**, sees a name, notes and price range, and chooses whether to use them. Nothing is sent or saved without a tap, their own notes are never replaced, and a photo taken at the door is sent only when the thing has no other (Rik, Dec 26 2026: the button is on every thing the customer can change; a pickup list is separate, see below). It uses Claude Opus 5.6, up to three photos a time and 100 suggestions a day for each person (`settings.ai_suggestions_per_day`; it was 30 until Rik raised it on Dec 26 2026). An admin can take the limit off for one customer (`profiles.ai_unlimited`), which also covers lists from photos. **It is off** (`settings.photo_suggestions`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. Anthropic keeps what is sent for up to 30 days, and the draft privacy policy says so.
 - **Production is prepared, not created.** `docs/production.md` lists the steps, costs and backups. Creating it costs money and needs your accounts. `scripts/backup.sh` copies the database and the photos off Supabase, because its own backups leave the photos out. Copies are kept for 30 days, which is also what the draft privacy policy says about deleted accounts.
 
 ## Marketplace, step 1: trust (December 2026)
@@ -411,7 +411,7 @@ Accepted for the pilot, not changed:
 - **A guess is saved only when a person says it is right.** The driver taps **Yes, it is …**; otherwise it is dropped. In the customer app a guess is shown and never filled in.
 - **A lost brand never holds up a pickup.** For a thing with its own label the brand is sent right after the scan, and the scan counts even if the brand is refused.
 - **Staff still check both** before a thing goes in the shop. The shop shows the model and finds things by it.
-- **Things stored before this keep what they have.** Their only photos are from the door, and `suggest-details` never sends those.
+- **Things stored before this keep what they have.** Their only photos are from the door. Since Dec 26 2026 **Suggest from the photo** works from those too, when the owner taps it.
 
 ## Asking price, condition, marks and colour (December 2026)
 
@@ -432,7 +432,7 @@ Accepted for the pilot, not changed:
 
 - **Staff can start from the photos** (Rik, Dec 24 2026): snap things or choose photos from the phone, check the AI's names, then scan or pick the bin or spot. **Start intake** still starts from the customer and the bin, and is the one that works without a signal.
 - **The place says whose the things are.** A bin or spot in use belongs to one customer, so the app takes the owner from it and shows the name before anything is added. Only an empty place asks for a customer.
-- **The place is a labelled bin or floor spot,** not a shelf, because a shelf holds bins.
+- **The place is a labelled bin, shelf or floor spot.** Shelves came later: see "Things on a shelf".
 
 ## Staff and staff accounts (December 2026)
 
@@ -460,3 +460,401 @@ Accepted for the pilot, not changed:
 - **The runtime version is a fingerprint of the native side.** An update that needs native code the installed app lacks is never offered to it.
 - **GitHub Actions sends them, not Expo's own workflows,** whose free minutes would not last a busy month. It does nothing until the `EXPO_TOKEN` secret is set.
 - Steps are in `docs/phone-apps.md`.
+
+## Map of sites and lockers (December 2026)
+
+- **A map is a floor plan seen from above,** drawn from Locations: a site with its lockers and floor spots, and each locker with its shelves and bins. It is not a street map.
+- **It works before anyone measures anything.** A place without a position gets a free spot and a usual size, and the page says that it is a sketch. **Arrange** sets the real sizes and positions.
+- **A room does not have to be a rectangle.** Its width and depth are the widest and deepest it gets, and parts that are not in the room are cut out as rectangles. That covers missing corners, L and T shapes and pillars. Walls at an angle are not drawn. Nothing can be saved in a part that is cut out.
+- **Sizes are whole inches, shown in feet.** Dragging snaps to half a foot; a typed number is kept to the inch.
+- **A site can have floors, between it and its lockers.** They are optional, so a site with one floor stays as it was. Each floor has its own plan, and the site shows them above each other, the top one first. A locker or floor spot is put on a floor in the back office without a scan, since what is in it stays in it. Pick lists name the floor before the locker.
+- **A shelf is the whole shelving unit, and can have levels.** Each bin on it then has a level (1 is the lowest) and a place along it. From above, bins that are stacked are drawn across the shelf, with the top level first. Until a shelf has levels, its bins are drawn in order of name.
+- **A shelf from the front is as you see it from the middle of the room** (Rik, Dec 26 2026). Place 1 (`bin_slot`) is the top or left end of the shelf on the map. Facing a shelf on the left or bottom half of the map, that end is on your right, so the front is drawn the other way round (`slotOneOnRight`). The map itself does not change, and a shelf that moves to the other side of the room turns around by itself. Until the shelf is on a measured map, place 1 is on the left.
+- **Scanning a bin onto another shelf forgets its level,** because the scan says which shelf and not where on it. The map gives it a free place until someone arranges it. In the same way, a shelf, or a bin that stands on the floor, loses its position when it moves to another room, and keeps its size.
+- **Places may overlap on the map.** The page points it out and still saves, since one shelf can hang above another. Nothing may go through a wall.
+
+## Customers in the back office (December 2026)
+
+- **Staff see every customer, only admins change one** (Rik asked for the tab and editing, Dec 24 2026). It is the same rule row security already had.
+- **An admin can give a customer a new main email without a code,** because it is for someone who cannot read the old one. It goes through `change-main-email`, so the old email is told and stays as an extra one.
+- **An admin can take an extra email off** (`remove_customer_email`), because one that was typed wrong would keep getting someone's bills.
+- **Deleted accounts are not listed.** Their bills and history stay.
+- **A customer's page has three parts: Details, History and Stuff** (Rik, Dec 24 2026). The number on Stuff is the same as in the list of customers: things at a site now. Things not here yet and things that are gone are one choice away.
+- **Search under Stuff works like search in the customer app** (`findThings`), over all of one customer's things, so it finds the same things and forgives the same misspellings.
+- **History is put together from the records we already keep,** with no table of its own. Scans in a row that did the same to several things are one line. Bills and payouts show for admins only, as everywhere else.
+
+## Moving one thing (December 2026)
+
+- **Move is on the thing's page in both places** (Rik, Dec 24 2026): the back office, by choosing from a list, and the staff app, by scanning. In the staff app it used to sit behind "Remove it from", and was missed.
+- **The back office offers only bins and spots that are empty or already the owner's,** and says when a move starts a new rental.
+- **On a spot a thing needs its own label,** as `move_item` has always asked. A thing that was added straight to a spot may still share the spot's label.
+- **Things that are sold or waiting to be collected are not moved here.** The pick list and Hand over do that.
+
+## The back office menu (December 2026)
+
+- **The menu is on the left, and slides out on narrow screens** (Rik, Dec 24 2026). Below 1024 px wide, tablets held upright included, there is a Menu button at the top instead, so tables keep their room.
+- **Map is always shown under Locations,** set in a little, so it is one tap away. The second row of links is gone.
+
+## Things on a shelf (December 2026)
+
+- **A thing that is about as big as a bin and does not fit in one can stand straight on a shelf** (Rik, Dec 25 2026). Any size is allowed there, because the staff can see what fits.
+- **It is paid for by the thing, not by the shelf.** Customers share a shelf, so the rental names the thing (`rentals.item_id`, kind `shelf`). It moves with the thing from shelf to shelf and ends when the thing leaves. One that comes back the same day is not charged twice, as with bins.
+- **The price is its own setting,** `shelf_price_cents`. It starts at $15 a month, the same as a bin. Rik has not confirmed the amount.
+- **It always needs its own label,** since the shelf's label does not say whose it is.
+- **The front pick shelf and the collection shelf are free.** Things go there because it suits us.
+- **The storage agreement names things on a shelf,** so it has a new version, which customers accept before their next pickup.
+- **The map does not show where along a shelf such a thing stands,** only that the shelf has it.
+
+## Scanning in the back office (December 2026)
+
+- **One scan at a place does what the label calls for** (Rik, Dec 24 2026): a blank label is attached to the place, a thing moves into the bin, or onto the shelf or spot, and a bin moves onto the shelf.
+- **It says what it read and asks first.** Labels come on sheets, so the camera can catch the one beside it, and replacing a label cannot be undone.
+- **The camera picture stays in the browser.** The QR code is read there with `jsqr`, because Safari has no reader of its own.
+- **The same limits as Move and the staff app:** a thing on its way out is left to the pick list, one that is arriving to Receive a pickup, and a shelf needs its own label before a bin is scanned onto it.
+
+## What things are worth (December 2026)
+
+- **Every thing gets an estimated second-hand price as it is added** (Rik, Dec 25 2026). `list-pickup-photo` gives one with the name, staff see it on the list, and it is saved with the thing (`items.estimated_value`).
+- **Things added without a photo are priced from their name** by `estimate-values`, a job that runs when some are waiting: typed by hand, booked by the owner, renamed, or stored before this. It sends names, brands, sizes and condition in batches, never the owner and no photos. A failure is tried six times, further apart each time.
+- **The estimate is not an asking price.** It is kept apart from `list_price`, so nothing looks as if its owner priced it, and buyers never see it. In the back office it shows as "about $45". When the owner chooses **Sell it**, the price starts from the estimate.
+- **The total on Your stuff adds up what is still theirs:** the owner's own price where there is one, else the estimate. Sold and returned things are left out, and it says how many have no price yet.
+- **It uses the switch for lists from photos** (`settings.pickup_photo_lists`). The draft privacy policy says that names are sent.
+
+## Sorting things with AI (December 2026)
+
+Rik, Dec 26 2026, approved step 1 of the plan: everything gets a category by itself. Changing many things at once, and filling in brand, colour and condition in bulk, are not built.
+
+- **A second level called Kind, and a category Papers and keepsakes** (Rik, Dec 26 2026). A kind belongs to one category (`category_kinds`) and is optional. The shop still filters by category only.
+- **A new thing gets its category from the look at its photo** that already names it (`list-pickup-photo`), so it costs no extra question.
+- **The rest wait in a line** (`private.sort_queue`): typed by hand, renamed, or added before this. `sort-things` sorts them from their names in batches, then looks at the photo of the ones it was not sure of. It never sends the owner, but it does send how the same owner filed a few similar things, so their habits count. A failure is tried six times, further apart each time.
+- **What it cannot place goes on Check these,** with its two best guesses as buttons. The owner has it in the app and on the website, and staff have it for stored things under Inventory. Nothing is filed on a guess.
+- **A person's choice is never changed by the AI.** `items.category_by` says who chose. Changing the category by hand makes it a person's.
+- **A sorting can be taken back** from the same page. That clears only what the AI sorted and nobody changed since. Only the owner, or someone who manages all their things, can.
+- **Photos of a door or a closed bin are never sent by the automatic sorting.** They say where a thing is and not what it is, so a thing with only such a photo and an unclear name goes to Check these.
+- **It uses the switch for lists from photos** (`settings.pickup_photo_lists`). Asking for a sorting is limited to ten times a day, except for customers whose AI limit an admin lifted.
+- **Things at home are sorted too,** and stay out of the team's sight, as in all own places.
+
+Not confirmed by Rik: Your stuff is grouped by category unless the customer picks another order, with kinds as smaller headings once a category has six things; sports shoes go with their sport; papers and keepsakes never show as "Stored over 6 months", because keeping them is the point.
+
+## Access by site and the second sign-in step (December 2026)
+
+Step 1 of the plan for customer-run locations. Until now everyone on the team could see and change everything.
+
+- **A person works at sites, through `site_members`.** Role says what they may do, and membership says where. A host can later be a customer with a membership, without a new role. Admins work at every site and need no row.
+- **The usual site is one of them.** Setting it adds the membership, so adding someone gives them exactly one site. When this went in, people with a usual site got that one, and people without one got every site.
+- **Three layers.** Row security shows only the rows of their sites (`private.my_sites`, `my_locations`, `my_items`, `my_people`). A trigger on each table refuses a change at another site, also from inside a function that runs with more rights. Functions that return rows check for themselves. `43_site_access.test.sql` tries every staff function from another site, and fails when a new one is not in its list.
+- **A customer belongs to a site once something of theirs is there:** a thing, a pickup or a collection. Until then only admins see them.
+- **Staff find someone from another site only by the whole email address,** through `create-customer`. It gives back the name and email and nothing else, and the access log keeps it.
+- **The second step is a code from an authenticator app** (Supabase TOTP). Texts can be redirected and cost money, and the emailed code is already the first step.
+- **The database enforces it.** `is_staff`, `is_admin` and `is_driver` are false until it is done, so a team member who has only the emailed code can do nothing, whichever app they use. `require_*` answers `PT401`, which the offline queue keeps and sends again.
+- **It is off until an admin turns it on in Settings,** and only an admin who has passed their own can. Anyone may set it up before that, and then it is asked of them.
+- **A lost phone is reset by another admin,** which also signs the person out everywhere. The last admin is reset in the Supabase dashboard: Authentication, the user, remove the factor.
+- **The access log keeps** opening a customer's page, finding one by email, changing someone's sites and resetting a second step. It is not a record of every row that was read. The same person opening the same customer again within ten minutes adds no line.
+
+## Teams (December 2026)
+
+Rik, Dec 25 2026: more than one person can manage an inventory or a space.
+
+- **Every customer has a team, and the owner invites people by email.** They use their own account and say yes in the app first. Until then they see nothing.
+- **Two levels:** look, or manage. Each is for everything, or only for some places (a bin or a spot).
+- **The things stay the owner's.** They pay the bills and get the money from sales. The team never sees bills, the card, payouts or the owner's account.
+- **Pickups need "everything",** because the home address is on them. Someone with only some places can still book a collection for the things in those.
+- **A place is a `locations` row** (`team_member_spaces`), so customers' own places can be shared the same way once they exist.
+- **Access is set-based:** `private.team_items(manage)` gives the things someone may see or manage, next to `private.my_items()`. A new function that a customer calls on a thing goes through `private.my_item`, which lets a manager in.
+- **Limits against spam:** ten people on a team and ten invitations an hour. The invitation email uses only the letters of the owner's name, so it cannot carry a link.
+- **People who work for us cannot be on a team,** and leave theirs when they start.
+- **Known limits.** Someone with only some places loses sight of a thing once it is on the collection shelf. Notices go only to the owner. An invited person accepts the storage agreement like any new customer. Saving someone's access drops places that are empty by then.
+
+## Customers' own places (December 2026)
+
+Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are required, and on the website customers can add and edit their locations and the map.
+
+- **The same tables as our own sites.** A place of a customer's is a `locations` row with an `owner_id`, down to its bins, so the map, labels and search work without a second copy. `items.in_own_place` marks the things in them.
+- **Private from the team, admins too.** Restrictive policies hide the places, things and labels, and `private.refuse_team` stops a change from inside a function with more rights. Looking in to help someone, with their permission, is not built.
+- **Every customer has it** (since the plan for home, below). An admin can switch it off on the customer's page: then they can look but not change anything.
+- **What needs a label:** each bin and floor spot, and each thing that is not in one. Things in a bin share its label. A bin takes nothing until it has one. A thing outside a bin can be listed first and waits under "Needs a label", so taking photos is not held up.
+- **Customers print their own labels** on the website: 100 at a time, 500 a month. The codes are from the same series as ours, so one scan works everywhere.
+- **Words for customers:** Place, Floor, Area, Shelf, Bin. In the database they stay site, floor, locker, shelf and bin. A locker was called Room until Rik's word for it, Area (Dec 26 2026): a carport or crawlspace is not a room. The home page still says rooms, and so do the messages about the plan from the database.
+- **My places has two views** (Rik, Dec 26 2026): Overview, with the whole places and their floors and areas, and Full list, with everything nested as in the back office. The app remembers the one used last; on the website it is in the address.
+- **What is above what** (Rik, Dec 26 2026): floors are listed and drawn from the top down, and so are the bins on a shelf with levels, each with its level. A shelf's page in the app shows it from the front, as the website did already. Levels are set on the website. A new floor goes on top; Change moves it up or down, one floor at a time, since names say more to people than floor numbers.
+- **Nothing is charged and nothing is for sale.** Things there open no rental, post no intake fee and cannot be sold or brought home. Sending something to our storage is below, under From home to our storage.
+- **Names from photos** use the same function as pickups (`list-pickup-photo`), for customers with this on: 200 photos of one thing a day. It follows the same switch in Settings.
+- **The map is drawn on the website** and only shown in the app, because dragging shelves needs a bigger screen.
+- **A room of ours can be handed over** with `private.give_locker(locker, owner, name)`: its shelves, bins, labels and things become the owner's, and the rentals end. It is run by hand in the database, on purpose, and refuses while anything in it is on its way or for sale.
+- **On a team,** a manager with everything can add places in the app. The website shows a team member a place to look at, but only the owner changes it there.
+- **Limits:** five places and 1,000 things for each customer, in `settings`.
+
+## A customer's things on the website (December 2026)
+
+Rik, Dec 25 2026: all stored things show on the customer website as well as in the app.
+
+- **`/stuff` lists everything,** with us and in their own places, with the same search, filters, sorting and estimated value as Stuff in the app. The words and rules are one copy, used by both.
+- **What is typed and picked is in the address,** so going back from a thing keeps it.
+- **Someone on a team** picks whose things to see. Row security decides what that is; the address cannot ask for more.
+- **The label of a thing** opens its page for the owner and their team, instead of a short note.
+
+## Pickups, selling and money on the website (December 2026)
+
+Rik, Dec 26 2026: a customer can also do these on the website.
+
+- **Three places:** `/pickups` books, shows and cancels a pickup. `/stuff/[id]` keeps, sells or brings home a thing, changes its details and adds a photo. `/money` is the app’s Money page: this month's bill, the card, payouts and past bills.
+- **One copy of the rules.** The website calls the same database functions as the app, and the words for bills, the starting prices, the days offered and how a typed price is read are shared (`packages/api`, `packages/core`).
+- **When a card is required first,** the website asks for it before the pickup form, so nothing typed is lost on the way to Stripe and back.
+- **The storage agreement is a tick box on the pickup form** for someone who has not accepted it yet.
+- **Stripe opens in the same tab** and sends them back to the page they left. The page then waits for the webhook, and shows the card by itself. The two functions take only `money` or `pickups` as the page to return to, never an address.
+- **On a team,** a manager with everything books pickups for the owner. Money is only ever one's own.
+- **Still only in the app:** choosing the main photo, and moving things between places of their own.
+
+## Plus button and menu in the customer app (December 2026)
+
+Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in the middle of the tabs that guides them through adding something.
+
+- **Account moved from the tab bar to the menu.** Five tabs keep the plus in the middle with labels that fit: Stuff, Pickup, Add, Money, Shop. The menu has all of these, and places of their own, Account, team, feedback and sign out.
+- **The menu is a layer over the tabs,** opened with the button next to each title. It needs no new native code, so it reaches phones as an update.
+- **Add stuff asks first where it is kept.** At a place of their own: pick it (or make the first one), then photos. In our storage: the pickup form. Someone without places of their own sees only the pickup.
+- **A first name leaves out a comma after it,** since some names are typed as "Rik, Jansen". The name itself stays as typed.
+
+## Swiping through photos (December 2026)
+
+Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens all its photos full screen, to swipe through, in the customer app and on the website.
+
+- **In a list, the photo opens the photos and the rest of the card opens the thing.** The photos have a "See details" button too. A thing without a photo opens its page wherever it is tapped.
+- **The main photo is first,** then the oldest. In the shop the order is the shop's own.
+- **Links to private photos are made when someone looks,** not for the whole list at once. Until then the small copy from the list shows.
+- **In the app the photos are a layer, not a Modal,** because iOS does not open a screen while a Modal is still closing. It needs no new native code, so it reaches phones as an update.
+- **Choosing the main photo in the app** is now a button under the photo, since a tap opens it.
+- **The item screen has no small photo beside the name** (Rik, Dec 26 2026): the photos are right under it. The close button stays level with the first line of the name, however long the name is.
+
+## Home page and one menu on the website (December 2026)
+
+Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own page, one menu everywhere, and a user menu.
+
+- **The shop is at `/shop`.** `/search`, `/items/[id]` and `/orders/[token]` stay where they were, so links in emails and on shared things keep working. An old `/?city=` link goes to the search.
+- **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, About us, Contact. Customers: My stuff, Pickups, Money, My places, Shop.
+- **The circle at the top right shows initials.** Its menu has Account details and Sign out, and Back office for the team. Signing out leads to the home page.
+- **Account details (`/account`)** is the app's "Edit your account": name, phone and emails. The team can change a name and phone there.
+- **My team (`/account/team`)** is under Account details in that menu (Rik, Dec 26 2026). It does what "Your team" does in the app, and invitations from others are answered there too. The words are one copy, in `packages/api/src/teams.ts`. People who work for us have no team, so they do not see it.
+- **"Print labels" moved** from the menu to the pages of My places.
+- **The home page, second round (Rik, Dec 26 2026):** the title is "The art of keeping things"; the buttons are "Get the App" and "Create an Account"; the app is shown in an iPhone; cards for Organize, Move, Sell and Buy. The screen in the iPhone is a picture of the real app with sample things in it, and the photos of those things are AI-made. Take a new one when My stuff changes its look: `apps/web/src/app/(shop)/pictures`.
+- **Accounts can be made on the website** (`/create-account`), with a name and an emailed code, as in the app.
+- **"Get the app" leads to an invitation to test** until `NEXT_PUBLIC_APP_STORE_URL` is set. Then the button opens the App Store.
+- **A new account starts at an empty My stuff, with two equal ways to start, as tabs** (Rik, Dec 26 2026): get the app, or book a pickup. The app is a QR code on a computer and a button on a phone. Both open `/app`, which sends an iPhone to the App Store and an Android phone to Google Play once `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL` are set. Until then they go to `/get-the-app`, which tells Android phones to use the website.
+- **The words** come from the brand messaging guide. The logo's colours are used on the home page only.
+
+## About us and investors (December 2026)
+
+Rik, Dec 26 2026: an about page, a sustainability commitment, a founder's letter and an investor page.
+
+- **"How it works" moved to `/how-it-works`.** `/about` is now Rik's own story. The four pages share one frame, `story-page.tsx`, and link to each other.
+- **How it works starts with Organizing** (Rik, Dec 26 2026): do it yourself, or have someone come and do it, booked like a pickup. Nobody can book that visit yet and it has no price, so the page says it is coming soon.
+- **The story and the letter are Rik's words.** The sustainability and investor pages were written from them.
+- **No amount, date or terms of an investment on the website,** and a line says it is not an offer. In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise. That is why the letter differs from Rik's original in its last part.
+- **The letter does not mention AI credits,** because we do not sell them.
+- **No claims about emissions or waste avoided** until there are results, with how they were measured. Canada's Competition Act asks for proof of such claims.
+
+## What the AI costs (December 2026)
+
+Rik, Dec 25 2026, approved step 1 of the plan for charging for AI use: write down every use and what it cost. Nothing changes for customers, and no price, free amount or limit is decided here.
+
+- **Every question to Claude goes through `askClaude`** (`functions/_shared/ai-use.ts`), which adds a line to `ai_uses`: what for, who asked, whose thing it was, tokens and cost. Answers that are declined or cannot be read are written down too, because we pay for them. An answer that never came (a timeout) is not, so Anthropic's bill can be a little higher.
+- **The cost is worked out when the answer comes,** in millionths of a US dollar, from Anthropic's price list in that file. When a model or its price changes, change it there. A model without a known price is saved without a cost, counted apart in the back office and reported to Sentry.
+- **It is shown in US dollars,** as Anthropic bills it, so no exchange rate has to be kept.
+- **If a line cannot be saved, the person still gets their answer,** and the error is reported.
+- **Whose thing it was is not always known.** One question can price things of several customers, and staff at the unit photograph things before saying whose they are. A photo for a place of one's own counts for the person's own places, or else for the one owner whose things they manage.
+- **Lines are never changed or removed,** and only admins read them. They hold no photo, name or text.
+
+## Loading screen (December 2026)
+
+Rik, Dec 26 2026: the logo and "The art of keeping things." show in the middle of the screen each time either app starts.
+
+- **The phone's launch screen and ours show one picture,** `assets/images/loading.png`, at the same size and place. The phone shows it before our code runs (`expo-splash-screen` in `app.json`); `loading-screen.tsx` keeps it up while the app loads, for at least a second and a half.
+- **It shows when the app starts, not each time someone switches back to it,** so staff do not wait between scans.
+- **Pine for customers, ivory for staff,** as on the icons. The line is part of the picture, because Helvetica Neue is not on every phone.
+- **On Android the phone's own launch screen keeps the cube alone.** Android cuts that picture to a circle. Ours follows with the logo and the line.
+- **"My stuff" and "My places"** are the names in the customer app and on the website, also inside sentences ("3 things in My places").
+
+## Dark mode in the phone apps (December 2026)
+
+Rik, Dec 26 2026: dark mode in both apps, in the website's pine and ivory.
+
+- **It follows the phone** until someone picks Light or Dark: in the customer app's menu, and under My account in the staff app. The choice is kept on that phone.
+- **The colours keep their names and change shade,** as on the website: `darkColors` in `packages/ui`. Screens take them from `useColors()` and `themedStyles()` in `lib/theme.tsx`, never straight from `packages/ui`, or they stay light.
+- **What lies on a photo or the camera is the same in both** (`photoColors`).
+- **The launch screen follows the phone, not the choice,** because the phone shows it before our code runs. The staff app's is pine in dark; the customer app's always was.
+- **It needs a new build of each app:** following the phone is a setting inside the app itself (`userInterfaceStyle`).
+
+## Dark mode on the website (December 2026)
+
+Rik, Dec 26 2026: "Create a dark mode for the website".
+
+- **It follows the device,** until someone uses the switch in the menu. That choice is kept in the browser. Choosing what the device does anyway forgets the choice, so the site follows the device again.
+- **Every page outside the back office.** The back office stays light: its layout has `data-light-only`. The phone apps have their own (above).
+- **One list of colours,** in `apps/web/src/app/globals.css`. The colour names keep their role, not their shade: `white` is a card, or the text on a filled button. New pages are dark without extra work, as long as they use the names and not colour codes. `dark:` is for the few exceptions.
+- **The shades** are the dark ones from the brand kit: pine, ivory and orange, with lighter greens, blues and reds for text.
+- **A small script in the head** picks light or dark before the page is drawn, so it does not flash. Pages can still be made ahead of time, which a cookie would prevent.
+- **Printed pages are always light.**
+
+## The home page's story and prices (December 2026)
+
+Rik, Dec 25 2026: people organize at home first, then move things out to us as needed. Organizing at home is free for one room and 50 things, and $15 a month for as many as they like. The storage prices may be shown publicly. Nelson, BC is the pilot community.
+
+- **Storage prices come from Settings,** through the public view `storefront_settings`. When they cannot be read, the page leaves that part out.
+- **The home plans have buttons since they opened to everyone.** Their price and what is free come from Settings the same way.
+- **A pickup is $20 in Nelson,** one price per trip however many bins (Rik). The page reads it from the place, under Locations in the back office.
+- **Nothing on the page says how things are guarded or what we pay for damage.** That waits for the owner, the insurer and the lawyer.
+- **The main button is "Create an Account"** until the app is in the App Store. Then it is "Get the App".
+- **Public pages use Helvetica Neue where the device has it,** and Arial otherwise, because the font is licensed. The back office keeps Inter and Space Grotesk.
+- **The photos of rooms, things and the lake are made with AI,** as samples until there are real ones.
+- **Everyday things in a gallery at the top (Rik, Dec 26 2026):** eleven pictures of one gallery wall, made to line up, so that only the things on the wall change. They fade from one to the next, 7 seconds each, in an order drawn anew for each visit (`hero-order.ts`). The next one is downloaded only when its turn is near. There is a pause button, and they stay still for someone whose device asks for less motion. The photos are AI-made.
+
+## Title and tab bar slide away in the customer app
+
+Rik, Dec 26 2026: scrolling down slides the top of the screen up and the tab bar down, and scrolling up brings both back. The cube beside the title is bigger (36, was 22).
+
+- **They follow the finger** and finish on their own when it lets go. `slide-away.tsx` does it: a tab uses `SlidingScreen`, any other screen that scrolls uses `SlidingPage` (or `BackScreen`, which has it).
+- **What slides is the title row and what was fixed with it:** on My stuff also the search, and whose things are shown.
+- **They come back by themselves** on opening a tab, and when a search or filter leaves too little to scroll.
+- **On My stuff the search is right under the title,** and the card about sorting with AI and the estimated value are below it, at the top of the list (Rik, Dec 26 2026; for an evening the cards were above the search).
+- **Both cards can be swiped away,** to either side, and are back the next time the app is opened (Rik, Dec 26 2026). That is when the app starts again, not when someone returns to it while it is still running. Nothing is saved. With a screen reader the card has an action, Put away.
+- **They stay put while a screen reader is on,** which cannot point at what is off the screen.
+- **Every other screen that scrolls does the same** (Rik, Dec 26 2026): the Back button and title, or the name and Close button of a thing, come back on the way up without going to the top. Only the welcome steps and the agreement scroll as before, since they have no buttons at the top.
+- **Whether a tab is open comes from `useIsFocused`,** not `useFocusEffect`: right after signing in, the first tab is not told that it has come into view, and the bars stayed put until another screen was opened.
+
+## Plan for home (December 2026)
+
+Rik, Dec 26 2026: people organize their home first, then move things out to our storage as needed. Free is one space and 50 items, and one space is one room. A subscription of $15 a month has no limit.
+
+- **What counts:** rooms and things in places of their own. Shelves, bins and labels are free, and what we store never counts. A place such as "Cabin" is not a room, so as many places as rooms are free; otherwise places without rooms would get around the limit.
+- **Over the limit, nothing is lost.** They see, move, rename and remove everything. Only adding stops.
+- **Price and limits are in Settings** (`home_plan_price_cents`, `free_rooms`, `free_things`). A new price is for new subscribers; those who pay keep theirs.
+- **Stripe subscription, not a line on the monthly bill,** because it is paid in advance and the bill is paid afterwards. `home-plan` starts, cancels and keeps it. `home_plans` holds what Stripe last said: every message makes the webhook ask Stripe again, so late or repeated messages do no harm.
+- **One card for everything.** The card that pays for the plan becomes the card for storage bills, and a new card moves the plan along and tries a failed payment again.
+- **A failed payment does not stop the plan** while Stripe tries again. When Stripe gives up, it ends.
+- **The app does not say that the website sells it.** Apple (3.1.1, 3.1.3) wants plans for app features sold as in-app purchases, and outside the US no pointers to a website. The iPhone app sells it through Apple: see "The plan in the iPhone app". Elsewhere the app only shows what the free plan has and how much is used.
+- **Those who had places of their own before keep them without a limit** (`profiles.home_unlimited`), which an admin can also give on a customer's page.
+- **The website offers it to customers on the free plan:** in a box on My places, and in a line above the header on their other pages. Closing that line hides it for a month, in a cookie (`plan-notice`), so the server knows and it does not flash. Nobody whose places are switched off sees it. The plan itself is in the user menu.
+- **No tax is added** until an accountant says so.
+
+## The price of a pickup (December 2026)
+
+Rik, Dec 26 2026: a pickup in Nelson is $20, however many bins, on top of the fee for each bin ($10) or other thing ($3).
+
+- **Each site has its own price** (`locations.pickup_price_cents`), because other cities will differ. Only admins change it.
+- **What they see when booking is what they pay** (`pickups.price_cents`). A new price is for new bookings, and pickups booked before this stay free.
+- **It goes on the bill when the first thing of the pickup is in storage,** once for each pickup, like the intake fees. A cancelled pickup, or one that brings nothing in, costs nothing.
+- **On the bill it is part of "intake, pickups and deliveries",** and has the same tax and the same waiver for pilot households (`intake_fee_waived`).
+
+## Having a bin delivered (December 2026)
+
+Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, for a fee, $20 a trip. The rest here is how it was built, not yet confirmed by Rik.
+
+- **$20 a trip in Nelson, however many bins,** the same as a pickup. Each site has its own (`locations.delivery_price_cents`), and a site without a price does not deliver. What they see when booking is what they pay.
+- **Whole bins from our storage only.** Things straight on a shelf or floor spot still go home through a collection time, and places of their own are not ours to deliver from.
+- **The driver takes the empty bin back,** so its rent ends that day. The customer keeps the things.
+- **It goes out on the site's pickup days,** with the same notice, one open delivery for each customer.
+- **It goes on the bill when it is handed over.** Nobody home, or cancelled, costs nothing. The customer can cancel until a bin is in the van; after that only the team can. The intake fee waiver for pilot households does not cover it.
+- **Things for sale come off sale when it is booked.** Something already sold stays with us, and something with a collection time has to have that cancelled first.
+- **A card and the agreement come first,** as with a pickup. On a team it takes "everything" and "manage", because of the address.
+- **The driver's steps need a signal.** They do not wait in the queue, because the handover makes the bill.
+
+## From home to our storage (December 2026)
+
+Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon that shows it opens a menu. Moving something at home also offers a list for a pickup.
+
+- **A list first, a pickup later.** `items.to_storage_at` marks what is on the list. It stays private and at home until a pickup is booked, and the pickup form starts with it. Taking it off the form takes it off the list.
+- **Only the things go.** A bin or room of theirs stays at home; choosing it lists everything in it. The driver packs in our bins, and a label from home works at the door until then.
+- **Booking is what shows it to the team.** From then on it is an expected thing like any other (`private.leave_home`). `items.home_location_id` remembers where it was, without a foreign key: a second one to `locations` would make the installed apps' queries ambiguous.
+- **It goes back home by itself** when the pickup is cancelled (still on the list), when the driver takes it off, or when it was left behind (off the list).
+- **A pickup holds 100 things.** The rest stay on the list for the next one, and so does what is listed after a pickup is booked.
+- **Prices are as for any pickup.** Being on the list costs nothing.
+- **Not built:** bringing something from our storage back to a place at home. It ends as returned, as before.
+
+## Photos and sizes of places (December 2026)
+
+Rik, Dec 26 2026: add dimensions and a picture to bins, areas, shelves and so on. It is there for every place, ours and those people have at home: in the back office, on My places in the app and on the website, and in the staff app after a scan.
+
+- **One picture for each place.** A new one replaces the old one. It is there to recognize the place, not to keep a history.
+- **Bins, shelves and floor spots are in inches, rooms and sites in feet,** as people measure them. The database keeps inches.
+- **The size and the map agree.** For a room, the width and depth are the ones the map already has; only the height is new. A shelf, bin or spot that gets a size is drawn that big, turned the way it was, and moved if needed to stay inside its room. If it is bigger than its room, the map stays as it was.
+- **Who sees the pictures:** those of our places, the staff of that site. Those of places at home, the owner and their team, never us. They are in the private bucket `place-photos`.
+- **At home, the owner and those who manage everything change them.** Others on a team only look.
+- **Removing a place at home removes its picture,** and so does deleting the account.
+
+## Billing gaps (December 2026)
+
+Rik, Dec 26 2026: fix two gaps found while reviewing a billing plan.
+
+- **A message from Stripe counts once it is done, not once it comes in** (`stripe_events.handled_at`). If the function stops halfway, Stripe's retry is handled after ten minutes, longer than a function can run. Until then the retry gets an error, so that Stripe comes back.
+- **`check-plans` asks Stripe about every plan once a day,** and records plans, endings and payments that no message told us about. Storage bills and shop orders have no such check: a stuck bill is claimed again by `charge-statements`.
+- **Payments for the Unlimited plan are in `home_plan_payments`,** not in the ledger: the plan is paid in advance and is no part of what someone owes for storage. They show under Money (only to those who have any) and on the customer's page for admins.
+- **A refund or a lost dispute does not stop the plan.** Whoever refunds decides that in Stripe. Money that went back is read from the charge, so repeated messages do no harm.
+- **The Stripe webhook needs one more event:** `invoice.paid`. Without it a renewal shows after the daily check instead of at once.
+
+## The plan in the iPhone app (December 2026)
+
+Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple ourselves, with Expo's free library (`expo-iap`), without RevenueCat. The rest here is how it was built, not yet confirmed by Rik.
+
+- **One plan, two ways to pay.** `home_plans.source` says `web` (Stripe) or `apple`. Either lifts the limit everywhere, and someone who has one is not offered the other.
+- **Only Apple's own answer counts.** The app (`apple-plan`) and Apple's messages (`apple-webhook`) only give us the number of a transaction. The function then asks Apple's App Store Server API about it with our own key. So the signature on a message is not checked: a made-up message only makes us ask Apple.
+- **The app sends the customer's id along with the purchase** (`appAccountToken`), so a purchase reaches the right account even when the app closes before it reports it. One without an id goes to whoever restores it first.
+- **One Apple Account, one subscription.** If that person later buys again from another account of ours, the plan moves there, and older payments stay where they were.
+- **When a payment fails, the plan goes on for Apple's grace period** (16 days, set in App Store Connect). After that it stops, but Apple tries for 60 days in all, and when it goes through the plan is back.
+- **A refund by Apple stops the plan,** unlike one in Stripe: Apple decides both. We cannot refund or cancel these; the customer does that at Apple.
+- **Payments to Apple show under Money** with the full price. What Apple keeps (15% in its Small Business Program) is only in App Store Connect.
+- **Apple sets the price in the app,** in App Store Connect. The price in our Settings is for the website, so a new price has to be set in both.
+- **Purchases in TestFlight are tests:** no money changes hands, Apple renews them quickly and ends them by itself. The back office marks them as tests.
+- **Deleting an account cannot stop a plan at Apple.** The app and the website say so before someone deletes theirs.
+- **Android does not sell it.** `expo-iap` is left out of the Android build.
+- **Tests.** A stand-in for Apple on port 55395 (`packages/api/integration/apple-stand-in.ts`) answers the calls the functions make. Buying itself is tried in TestFlight.
+
+## Pickup page with four choices (December 2026)
+
+Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
+
+- **Tabs:** Stuff, Places, Add, Pickup, Shop. Money is in the menu.
+- **No card to My places on Stuff** (Rik, Dec 26 2026): Places has its own tab.
+- **No "Hi Rik," above My stuff** (Rik, Dec 26 2026).
+- **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.
+- **Dropping off is free.** The price of a pickup is for the drive. The intake fee for each bin or thing still applies.
+- **Same times for bringing and collecting.** Both use the times under Collection in the back office, and each visit takes one spot, whatever it is for.
+- **One pickup or drop-off at a time,** as it was for pickups: both are filled from the same list of things.
+- **Nobody is paid per pickup for a drop-off.** That rate is for driving. Staff at the counter have their hours.
+- **Retrieve books one time for several things** (`book_collection` could do that already). Changing a time or keeping a thing stored stays on the page of the thing.
+- **Not on the website yet:** booking a drop-off, and collecting several things at once. A drop-off booked in the app does show there, and can be cancelled.
+
+## Connecting your own AI (December 2026)
+
+Rik, Dec 26 2026: each paying subscription customer can connect their AI to their stuff, and it can do everything the customer can do. When something costs money or cannot be undone, the AI shows it and asks in the chat first (Rik chose this). The rest here is how it was built, not yet confirmed by Rik.
+
+- **One address for every AI:** `/mcp` on the website, a remote MCP server. Claude, ChatGPT and others that support MCP connect to it. The steps are at `/account/ai`, under **Connect your AI** in the menu.
+- **Supabase Auth is the OAuth server.** The AI registers itself, the customer signs in and says yes at `/connect`, and the AI gets a token of its own for that customer. Row level security and the same functions as for the app and the website decide what it can see and do. There is no second set of rules.
+- **It needs the Unlimited plan,** from the website or from Apple. Accounts that have Unlimited for free count too. When the plan ends the AI stays connected but is refused, and says why.
+- **Every request is checked** (`private.check_request`, which the API runs first, a policy on files, and `getCaller` in the edge functions): is it still connected, and is there a plan. So disconnecting works at once, although a token is good for an hour.
+- **The team cannot connect an AI.** It would go around their second sign-in step.
+- **A yes in the chat is a code.** The tool first answers with what would happen and its price, and a code that fits only that. The AI sends it back after the customer says yes. This stops mistakes and changed prices. It cannot stop an AI that skips the question, which is why the page where they say yes tells them so in plain words.
+- **What stays with the person:** entering a card or a bank account, starting the plan, paying in the shop, accepting the storage agreement, adding photos, changing the main email and deleting the account. The AI gives the link. The last two are refused in the functions themselves, so that an AI that was misled cannot lock someone out. Supabase Auth refuses it changes to the sign-in as well.
+- **A new thing a customer can do needs a tool too,** in `apps/web/src/lib/ai`.
+- **Not in the phone apps yet.** Connecting is done on the website; the AI itself then works anywhere.
+
+## An account for Apple's reviewers (December 2026)
+
+Rik, Dec 26 2026: a demo account, `review@stor.ist`, with a fixed code instead of an emailed one. The rest here is how it was built, not yet confirmed by Rik.
+
+- **The fixed code is the password of that one account.** The apps ask for a password only for this email. Customers and the team have none, so a fixed code opens nobody else's account, and turning it off is deleting the user in Supabase.
+- **The email is in the code, the digits are not.** They are only in Supabase and in App Store Connect.
+- **It is an ordinary customer on the free plan,** with one area and sample things at home. So reviewers can buy Unlimited, and see nobody else's things.
+- **Nothing of it is in our storage.** Bringing home and selling only show once something is stored, which the review notes explain.
+- **It is filled as a customer would** (`scripts/review-account.mjs`), with the public key only.
+
+## Asking before AI (December 2026)
+
+Apple asks this of apps (guideline 5.1.2(i)): say that personal data goes to an AI service, name it, and get a yes first. Before this, names went for a price and a category without a question. How it was built, not yet confirmed by Rik.
+
+- **One question for everything:** naming from photos, sorting and estimates. The same words in the app and on the website (`packages/core/src/ai-help.ts`), with what is sent, to whom and for how long.
+- **It is asked where it matters,** on My stuff and where AI would help, and not on a screen that blocks the app. Everything works without it.
+- **No answer counts as a no.** Existing customers are asked too. Their things stay in line, so a yes later still gets them prices and categories.
+- **The answer is kept in one place** (`profiles.ai_allowed`, with when), and the database and the functions check it, not only the screens. It is changed under Account, in the app and on the website.
+- **In a team, two people must have said yes:** the owner, and the one who asks.
+- **A customer's own AI cannot say yes for them.** Connecting one is a yes of its own, at `/connect`.
+- **At a pickup, only a no stops the driver's photo list.** That photo is taken by us, and the privacy policy says so. After a no the driver types the list.
+- **Not covered:** photos that staff take at the unit before they choose whose things they are.

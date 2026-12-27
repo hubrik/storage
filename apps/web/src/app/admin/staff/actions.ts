@@ -6,9 +6,11 @@ import {
   newStaffSchema,
   recordPay,
   removeStaff,
+  resetSecondStep,
   saveShift,
   setPayRate,
   setStaffJob,
+  setStaffSites,
   staffDetailsSchema,
   undoPay,
   updateMyDetails,
@@ -87,14 +89,23 @@ export async function saveDetails(_prev: ActionResult, form: FormData): Promise<
 export async function saveJob(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const { supabase } = await requireAdmin();
   const parsed = person
-    .extend({ role: teamRoleSchema, site_id: siteId, started_on: z.iso.date('Pick a start date.') })
-    .safeParse(Object.fromEntries(form));
+    .extend({
+      role: teamRoleSchema,
+      site_id: siteId,
+      started_on: z.iso.date('Pick a start date.'),
+      sites: z.array(z.uuid()),
+    })
+    .safeParse({ ...Object.fromEntries(form), sites: form.getAll('sites') });
   if (!parsed.success) return refused(parsed.error);
   const { profile_id, role, site_id, started_on } = parsed.data;
-  return change(
-    () => setStaffJob(supabase, profile_id, { role, siteId: site_id, startedOn: started_on }),
-    'Saved.',
-  );
+  // The usual site is always one of them.
+  const sites = [...new Set([...parsed.data.sites, ...(site_id ? [site_id] : [])])];
+  if (role !== 'admin' && sites.length === 0)
+    return { ok: false, message: 'Pick at least one site. To take all access away, remove them.' };
+  return change(async () => {
+    await setStaffJob(supabase, profile_id, { role, siteId: site_id, startedOn: started_on });
+    await setStaffSites(supabase, profile_id, sites);
+  }, 'Saved.');
 }
 
 export async function saveRate(_prev: ActionResult, form: FormData): Promise<ActionResult> {
@@ -188,6 +199,16 @@ export async function undoPaid(_prev: ActionResult, form: FormData): Promise<Act
   const id = z.uuid().safeParse(form.get('id'));
   if (!id.success) return { ok: false, message: 'Reload the page and try again.' };
   return change(() => undoPay(supabase, id.data), 'Undone.');
+}
+
+export async function resetStep(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const parsed = person.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return refused(parsed.error);
+  return change(
+    () => resetSecondStep(supabase, parsed.data.profile_id),
+    'Reset. They sign in again.',
+  );
 }
 
 export async function remove(_prev: ActionResult, form: FormData): Promise<ActionResult> {

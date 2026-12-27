@@ -1,7 +1,7 @@
 // Retrieval day: what to pull, in walking order by locker and shelf.
-import { getPickList, groupPickList, needsPulling, siteLabel, type PickRow } from '@storage/api';
+import { getPickList, groupPickList, pickPlace, siteLabel, type PickRow } from '@storage/api';
 import { dateIn } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { useSite } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`);
@@ -27,6 +28,7 @@ function Toggle({
   onPress: () => void;
   grow?: boolean;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,6 +54,7 @@ function Toggle({
 }
 
 export default function PickList() {
+  const colors = useColors();
   const { sites, site, choose, failed, reload: reloadSites } = useSite();
   const [ahead, setAhead] = useState(0);
   const siteId = site?.id;
@@ -79,7 +82,7 @@ export default function PickList() {
     }, [load]),
   );
 
-  const left = rows.filter(needsPulling).length;
+  const left = rows.filter((r) => !r.pulled).length;
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
@@ -134,7 +137,7 @@ export default function PickList() {
                   SHELF {shelf.shelf.toUpperCase()}
                 </Text>
                 {shelf.rows.map((row) => {
-                  const pulled = !needsPulling(row);
+                  const { pulled } = row;
                   return (
                     <Pressable
                       key={row.item_id}
@@ -164,7 +167,7 @@ export default function PickList() {
                         {row.title ?? 'Unnamed'}
                       </Text>
                       <Text style={{ fontSize: 15, color: colors.muted }}>
-                        {row.place_kind === 'spot' ? 'Spot' : 'Bin'} {row.place} · {row.owner_name}
+                        {pickPlace(row)} · {row.owner_name}
                         {pulled ? ' · pulled' : ''}
                       </Text>
                     </Pressable>

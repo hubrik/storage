@@ -28,6 +28,7 @@ insert into public.locations (id, parent_id, kind, name) values
   (:halifax, '11000000-0000-4000-a000-000000000001', 'site', 'Halifax unit'),
   ('11000000-0000-4000-a000-000000000003', :halifax, 'locker', 'Locker H'),
   (:hshelf, '11000000-0000-4000-a000-000000000003', 'shelf', 'H1');
+insert into public.site_members (site_id, profile_id) values (:halifax, :staff);
 
 select throws_ok(format($$ insert into public.collection_windows (site_id, starts_at, ends_at, capacity)
   values (%L, now() + interval '1 day', now() + interval '25 hours', 1) $$, :halifax), '22023', null,

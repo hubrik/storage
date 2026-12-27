@@ -1,6 +1,6 @@
 // One stop: the customer's things, one tap each to label and scan, then sign-off.
-import { colors } from '@storage/ui';
-import { reopenPickup } from '@storage/api';
+
+import { pickupWhen, reopenPickup } from '@storage/api';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, Text } from 'react-native';
@@ -12,8 +12,10 @@ import { plainError } from '@/lib/plain-error';
 import { useStops } from '@/lib/stops';
 import { supabase } from '@/lib/supabase';
 import { Confirm } from '@/components/confirm';
+import { useColors } from '@/lib/theme';
 
 export default function StopScreen() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { stops, loading, reload } = useStops();
   const [asking, setAsking] = useState(false);
@@ -54,7 +56,7 @@ export default function StopScreen() {
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <Heading>{stop.customer?.full_name ?? 'Customer'}</Heading>
-        <Body>{stop.address}</Body>
+        <Body>{stop.window ? `Drop-off at our storage, ${pickupWhen(stop)}` : stop.address}</Body>
         {stop.notes && <Body muted>{stop.notes}</Body>}
         {stop.customer?.phone && (
           <Button

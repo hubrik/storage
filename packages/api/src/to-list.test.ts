@@ -36,6 +36,7 @@ describe('listingDetailsSchema', () => {
     title: ' Desk ',
     description: '',
     category: '',
+    kind: '',
     brand: '',
     model: '',
     color: '',

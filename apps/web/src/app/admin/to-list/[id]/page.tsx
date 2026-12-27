@@ -2,8 +2,8 @@ import { getListingDraft, listCategories, missingForShop, shopPhotos } from '@st
 import { formatCents } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AddPhoto } from '@/components/add-photo';
 import { requireTeam } from '@/lib/auth';
-import { AddShopPhoto } from '../../inventory/[id]/add-photo';
 import { ListingForm } from './listing-form';
 
 export const metadata = { title: 'Check a thing' };
@@ -89,7 +89,17 @@ export default async function ListThingPage({ params }: { params: Promise<{ id: 
                   ))}
                 </ul>
               )}
-              <AddShopPhoto itemId={draft.id} inShop={draft.listed_at != null} />
+              <AddPhoto
+                itemId={draft.id}
+                shop
+                label="Add shop photo"
+                name="Shop photo"
+                done={
+                  draft.listed_at != null
+                    ? 'Photo added. It shows in the shop within a minute or so.'
+                    : 'Photo added. It shows in the shop once this is listed.'
+                }
+              />
             </section>
             <section aria-labelledby="listing">
               <h2 id="listing" className="mb-3 font-display text-xl font-bold">

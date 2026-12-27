@@ -1,11 +1,12 @@
 // Full-width QR scanner. Calls onScan once per label; the same label is ignored for two seconds.
 import { parseLabelCode } from '@storage/api';
-import { colors, radii } from '@storage/ui';
+import { photoColors, radii } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFeedback } from '@/lib/feedback';
 import { Body, Button, ErrorText, Field } from './primitives';
+import { themedStyles } from '@/lib/theme';
 
 export function Scanner({
   prompt,
@@ -16,6 +17,7 @@ export function Scanner({
   onScan: (code: string) => void;
   paused?: boolean;
 }) {
+  const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const last = useRef<{ code: string; at: number } | null>(null);
   const feedback = useFeedback();
@@ -111,13 +113,13 @@ export function Scanner({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   frame: {
     flex: 1,
     minHeight: 280,
     borderRadius: radii.lg,
     overflow: 'hidden',
-    backgroundColor: colors.ink,
+    backgroundColor: photoColors.back,
   },
   centered: {
     alignItems: 'center',
@@ -140,17 +142,17 @@ const styles = StyleSheet.create({
     width: 220,
     height: 220,
     borderWidth: 4,
-    borderColor: colors.greenLight,
+    borderColor: photoColors.target,
     borderRadius: radii.lg,
   },
   prompt: {
     fontSize: 22,
     fontWeight: '700',
-    color: colors.white,
+    color: photoColors.text,
     backgroundColor: 'rgba(0,0,0,0.55)',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radii.md,
     overflow: 'hidden',
   },
-});
+}));

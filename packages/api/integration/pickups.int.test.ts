@@ -189,6 +189,6 @@ describe('pickup to collection, end to end', () => {
     await handOver(staff, l1!);
     await handOver(staff, l2!);
     expect((await getMyItem(customer, chair)).status).toBe('returned');
-    expect(await getMyBookings(customer, profile.id)).toEqual([]);
+    expect(await getMyBookings(customer)).toEqual([]);
   });
 });

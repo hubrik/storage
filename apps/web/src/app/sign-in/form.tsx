@@ -30,7 +30,7 @@ export function SignInForm({ next, notice }: { next: string; notice?: string }) 
       ) : (
         <>
           <p className="text-sm text-muted">We sent a 6-digit code to {state.email}.</p>
-          <CodeInput value={code} onChange={setCode} />
+          <CodeInput value={code} onChange={setCode} autoSubmit />
         </>
       )}
       {state.error && (

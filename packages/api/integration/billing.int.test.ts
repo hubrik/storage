@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   approvePayout,
@@ -14,35 +13,14 @@ import {
   startCardSetup,
   startPayoutOnboarding,
 } from '../src';
-import { API_URL, serviceClient, signedIn } from './setup';
+import { serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
+import { sendWebhook } from './stripe-webhook';
 
-// Matches supabase/config.jsonc (local only).
-const WEBHOOK_SECRET = 'whsec_local_stand_in';
-const signer = new Stripe('sk_test_local_stand_in');
 const stripe = new StripeStandIn();
 const period = previousMonth(
   new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' }),
 );
-
-async function sendWebhook(
-  event: { id: string; type: string; data: { object: unknown } },
-  secret = WEBHOOK_SECRET,
-) {
-  const payload = JSON.stringify({
-    object: 'event',
-    api_version: '2026-11-18.endive',
-    created: 0,
-    ...event,
-  });
-  const header = signer.webhooks.generateTestHeaderString({ payload, secret });
-  const res = await fetch(`${API_URL}/functions/v1/stripe-webhook`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'stripe-signature': header },
-    body: payload,
-  });
-  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
-}
 
 /** A new customer with a bin rented since the start of last month. */
 async function customerWithBin(name: string) {
@@ -85,6 +63,13 @@ describe('billing with Stripe (stand-in)', () => {
     const sessionCall = stripe.callsTo('POST', '/v1/checkout/sessions').at(-1)!;
     expect(sessionCall.body.mode).toBe('setup');
     expect(sessionCall.body.currency).toBe('cad');
+    // From the app: a page that says to go back to it. From the website: the page they were on.
+    expect(sessionCall.body.success_url).toMatch(/\/app-return\?for=card&outcome=saved$/);
+    await startCardSetup(ann.db, 'pickups');
+    expect(stripe.callsTo('POST', '/v1/checkout/sessions').at(-1)!.body).toMatchObject({
+      success_url: expect.stringMatching(/\/pickups\?card=saved$/),
+      cancel_url: expect.stringMatching(/\/pickups\?card=cancelled$/),
+    });
     // Only a card, and no Link: Stripe can offer Link even when only cards are allowed.
     expect(sessionCall.body['allowed_payment_method_types[0]']).toBe('card');
     expect(sessionCall.body['allowed_payment_method_types[1]']).toBeUndefined();

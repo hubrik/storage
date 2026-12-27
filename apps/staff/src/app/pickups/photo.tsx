@@ -1,5 +1,5 @@
 // Everything at once: one photo, or one of each thing. Then check the list, pack it, scan the bin.
-import { colors } from '@storage/ui';
+
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -15,19 +15,21 @@ import { useFeedback } from '@/lib/feedback';
 import { usePhotoList } from '@/lib/photo-list';
 import type { Shot } from '@/lib/snaps';
 import { useStops, type Stop } from '@/lib/stops';
+import { useColors } from '@/lib/theme';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
 export default function PhotographItAll() {
   const { pickupId, itemId } = useLocalSearchParams<{ pickupId: string; itemId?: string }>();
-  const { stops } = useStops();
+  const { stops, loading } = useStops();
   const stop = stops.find((s) => s.id === pickupId);
-  // To start from the booking, the booking has to be here first.
-  if (itemId && !stop) return <SafeAreaView style={{ flex: 1 }} />;
+  // The list starts from the booking, so the booking has to be here first.
+  if (!stop && (itemId || loading)) return <SafeAreaView style={{ flex: 1 }} />;
   return <PackBins key={itemId} pickupId={pickupId} stop={stop} only={itemId} />;
 }
 
 function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; only?: string }) {
+  const colors = useColors();
   const list = usePhotoList(stop, only);
   const [step, setStep] = useState<'photo' | 'each' | 'check' | 'bin'>(only ? 'check' : 'photo');
   /** How the last photos were taken, to go on the same way. */
@@ -81,6 +83,8 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
         size: r.size,
         brand: r.brand,
         model: r.model,
+        estimate: r.estimate,
+        sorted: r.sorted,
       })),
     });
     setBusy(false);
@@ -202,6 +206,9 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
                       size: row.size,
                       ...(row.brand ? { brand: row.brand } : {}),
                       ...(row.model ? { model: row.model } : {}),
+                      ...(row.estimate != null ? { estimate: String(row.estimate) } : {}),
+                      ...(row.sorted ? { category: row.sorted.category } : {}),
+                      ...(row.sorted?.kind ? { sort: row.sorted.kind } : {}),
                       ...(stop?.things.some((t) => t.id === row.id) ? {} : { isNew: '1' }),
                     },
                   })

@@ -32,7 +32,7 @@ export default async function CollectionPage({
   const { data } = await supabase
     .from('collection_windows')
     .select(
-      'id, starts_at, ends_at, capacity, bookings:collection_bookings(id, status, customer:profiles(full_name), items:collection_booking_items(item_id))',
+      'id, starts_at, ends_at, capacity, bookings:collection_bookings(id, status, customer:profiles(full_name), items:collection_booking_items(item_id)), drop_offs:pickups(id, status, customer:profiles!pickups_customer_id_fkey(full_name), things:pickup_items(item_id))',
     )
     .eq('site_id', site.id)
     .gte('ends_at', new Date().toISOString())
@@ -46,8 +46,8 @@ export default async function CollectionPage({
       <div>
         <h1 className="font-display text-3xl font-bold">Collection</h1>
         <p className="text-muted">
-          Times when customers can collect their things at {site.name}, and what to pull for each
-          day.
+          Times when customers can come to {site.name}, to collect their things or drop some off,
+          and what to pull for each day.
         </p>
       </div>
       <SitePicker sites={sites} current={site.id} href={(id) => `/admin/collection?site=${id}`} />
@@ -78,15 +78,17 @@ export default async function CollectionPage({
               .filter((w) => dayOf(w) === day)
               .map((w) => {
                 const active = w.bookings.filter((b) => b.status !== 'cancelled');
+                const bringing = w.drop_offs.filter((d) => d.status !== 'cancelled');
+                const taken = active.length + bringing.length;
                 return (
                   <li key={w.id} className="rounded-xl border border-line bg-white p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="font-semibold">{windowLabel(w, site.timezone)}</p>
                       <p className="text-sm text-muted">
-                        {active.length} of {w.capacity} booked
+                        {taken} of {w.capacity} booked
                       </p>
                     </div>
-                    {active.length > 0 && (
+                    {taken > 0 && (
                       <ul className="mt-2 text-sm">
                         {active.map((b) => (
                           <li key={b.id}>
@@ -95,9 +97,16 @@ export default async function CollectionPage({
                             {b.status === 'completed' ? ' · collected' : ''}
                           </li>
                         ))}
+                        {bringing.map((d) => (
+                          <li key={d.id}>
+                            {d.customer?.full_name ?? 'Customer'} · brings {d.things.length}{' '}
+                            {d.things.length === 1 ? 'thing' : 'things'}
+                            {d.status === 'collected' ? ' · dropped off' : ''}
+                          </li>
+                        ))}
                       </ul>
                     )}
-                    {role === 'admin' && active.length === 0 && (
+                    {role === 'admin' && taken === 0 && (
                       <div className="mt-2">
                         <RemoveWindowForm id={w.id} />
                       </div>

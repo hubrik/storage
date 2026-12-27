@@ -1,13 +1,14 @@
 import { finishOnboarding } from '@storage/api';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '@/components/logo';
 import { Body, Button, ErrorText, Heading } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const STEPS = [
   {
@@ -37,6 +38,8 @@ const STEPS = [
 ];
 
 export default function Welcome() {
+  const colors = useColors();
+  const styles = useStyles();
   const { refreshProfile } = useSession();
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -84,7 +87,7 @@ export default function Welcome() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   page: { padding: 24, gap: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
   progress: { fontFamily: type.semibold, color: colors.muted, fontSize: 14 },
   card: {
@@ -97,4 +100,4 @@ const styles = StyleSheet.create({
   },
   point: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.green, marginTop: 8 },
-});
+}));

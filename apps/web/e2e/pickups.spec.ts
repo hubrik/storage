@@ -1,4 +1,13 @@
+import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import {
+  bookDropOff,
+  cancelPickup,
+  createStorageClient,
+  getMyOpenPickup,
+  getVisitTimes,
+} from '@storage/api';
 import { STAFF_STATE, signIn } from './auth';
 
 test.describe('pickups and collection in the back office', () => {
@@ -45,5 +54,53 @@ test.describe('pickups and collection in the back office', () => {
     await expect(added).toHaveCount(1);
     await added.getByRole('button', { name: 'Remove' }).click();
     await expect(added).toHaveCount(0);
+  });
+
+  test('a drop-off booked in the app shows for staff, and its customer', async ({
+    browser,
+    page,
+  }) => {
+    const local = JSON.parse(
+      execSync('pnpm exec supabase status -o json', {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }),
+    ) as { API_URL: string; PUBLISHABLE_KEY: string };
+    const db = createStorageClient(local.API_URL, local.PUBLISHABLE_KEY, {
+      auth: { persistSession: false },
+    });
+    const maya = await db.auth.signInWithPassword({
+      email: 'maya@storage.test',
+      password: 'password123',
+    });
+    const left = await getMyOpenPickup(db, maya.data.user!.id);
+    if (left) await cancelPickup(db, left.id);
+    const time = (await getVisitTimes(db, '10000000-0000-4000-a000-000000000002')).at(-1)!;
+    const pickupId = randomUUID();
+    await bookDropOff(db, {
+      pickupId,
+      windowId: time.id,
+      things: [{ id: randomUUID(), title: 'Garden gnome' }],
+    });
+    try {
+      const context = await browser.newContext({ storageState: STAFF_STATE });
+      const staff = await context.newPage();
+      await staff.goto('/admin/pickups');
+      const row = staff.getByRole('listitem').filter({ hasText: 'Garden gnome' });
+      await expect(row).toContainText('Maya Customer · drop-off');
+      await expect(row).toContainText('They come');
+      await expect(row.getByLabel('Driver')).toHaveCount(0);
+      await staff.goto('/admin/collection');
+      await expect(staff.getByText('Maya Customer · brings 1 thing')).toBeVisible();
+      await context.close();
+
+      await signIn(page, 'maya@storage.test', '/pickups');
+      await expect(page.getByRole('heading', { name: 'Your drop-off' })).toBeVisible();
+      await page.getByRole('button', { name: 'Cancel this drop-off' }).click();
+      await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+      await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
+    } finally {
+      await cancelPickup(db, pickupId);
+    }
   });
 });

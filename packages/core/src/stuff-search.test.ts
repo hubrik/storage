@@ -10,6 +10,8 @@ import {
   sortStuff,
   STUFF_SORTS,
   stuffFilterCount,
+  totalWorth,
+  worthOf,
   type StuffFacts,
 } from './stuff-search';
 
@@ -86,9 +88,11 @@ const fact = (over: Partial<StuffFacts>): StuffFacts => ({
   name: 'Thing',
   status: 'stored',
   category: 'home',
+  kind: null,
   size: 'small',
   place: { name: 'B-1', kind: 'bin' },
   hasPhoto: true,
+  worth: null,
   since: '2026-12-01T00:00:00Z',
   ...over,
 });
@@ -131,6 +135,12 @@ describe('filters', () => {
     expect(stuffFilterCount({ ...f, group: 'sold', sizes: ['small'] })).toBe(3);
   });
 
+  it('tell a bin of ours from a bin at home', () => {
+    const both = [fact({ name: 'Drill', own: true }), fact({ name: 'Mixer' })];
+    expect(ids(filterStuff(both, { ...ALL_STUFF, places: ['own'] }, NOW))).toEqual(['Drill']);
+    expect(ids(filterStuff(both, { ...ALL_STUFF, places: ['bin'] }, NOW))).toEqual(['Mixer']);
+  });
+
   it('know what needs you', () => {
     expect(ids(filterStuff(stuff, { ...ALL_STUFF, needs: ['details'] }, NOW))).toEqual([
       'box',
@@ -165,7 +175,60 @@ describe('order', () => {
     ['place', ['box', 'Tent', 'apron', 'Kayak', 'Lamp']],
     ['size', ['Kayak', 'Tent', 'Lamp', 'apron', 'box']],
   ] as const)('%s', (sort, order) => expect(ids(sortStuff(stuff, sort))).toEqual(order));
-  it('is tested for every choice', () => expect(STUFF_SORTS).toHaveLength(5));
+  // By category has its own test, under kinds.
+  it('is tested for every choice', () => expect(STUFF_SORTS).toHaveLength(7));
+  it('worth the most first, and no price yet last', () => {
+    const some = [null, 500, 9000].map((worth) => fact({ name: `${worth}`, worth }));
+    expect(ids(sortStuff(some, 'worth'))).toEqual(['9000', '500', 'null']);
+  });
+});
+
+describe('worth', () => {
+  it('is what the owner asks, or else the estimate', () => {
+    expect(worthOf({ list_price: 5000, estimated_value: 3000 })).toBe(5000);
+    expect(worthOf({ list_price: null, estimated_value: 0 })).toBe(0);
+    expect(worthOf({ list_price: null, estimated_value: null })).toBeNull();
+  });
+  it('adds up what is still theirs, and counts what has no price', () => {
+    expect(
+      totalWorth([
+        fact({ worth: 5000 }),
+        fact({ worth: 0 }),
+        fact({ status: 'expected', worth: 1000 }),
+        fact({ worth: null }),
+        fact({ status: 'sold', worth: 99900 }),
+        fact({ status: 'returned', worth: null }),
+      ]),
+    ).toEqual({ cents: 6000, priced: 3, waiting: 1 });
+  });
+});
+
+describe('kinds within a category', () => {
+  const sports = [
+    fact({ name: 'Rope', category: 'outdoors', kind: 'climbing' }),
+    fact({ name: 'Tent', category: 'outdoors', kind: 'camping' }),
+    fact({ name: 'Axe', category: 'outdoors' }),
+    fact({ name: 'Album', category: 'papers', kind: 'photos' }),
+    fact({ name: 'Unknown', category: null }),
+  ];
+  it('filters and counts them', () => {
+    const f = { ...ALL_STUFF, kinds: ['outdoors'], types: ['climbing'] };
+    expect(filterStuff(sports, f, NOW).map((t) => t.name)).toEqual(['Rope']);
+    expect(countStuff(sports, f, NOW).types).toEqual({ climbing: 1, camping: 1 });
+  });
+  it('sorts by category, then kind, then name, and leaves the rest for last', () => {
+    expect(sortStuff(sports, 'category').map((t) => t.name)).toEqual([
+      'Tent',
+      'Rope',
+      'Axe',
+      'Album',
+      'Unknown',
+    ]);
+  });
+  it('never nudges anyone about papers and keepsakes', () => {
+    const album = fact({ category: 'papers', since: '2020-01-01T00:00:00Z' });
+    expect(needsOf(album, NOW)).toEqual([]);
+  });
 });
 
 describe('main photo', () => {

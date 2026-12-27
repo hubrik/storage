@@ -8,7 +8,7 @@ import {
   type ContainerKind,
   type SizeCategory,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { CameraView } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -17,6 +17,8 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
 import { Confirm } from '@/components/confirm';
+import { LabelThing } from '@/components/label-thing';
+import { holderKind, placeTitle } from '@/components/place-picker';
 import { Scanner } from '@/components/scanner';
 import { SnapIntoBin } from '@/components/snap-into-bin';
 import { SyncBanner } from '@/components/sync-banner';
@@ -24,10 +26,14 @@ import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
 import { keepPhoto } from '@/lib/photos';
 import { useQueue } from '@/lib/queue';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Photo = { id: string; uri: string };
+type NewItem = { size: SizeCategory; title: string; photo: Photo };
 
 export default function IntakeSession() {
+  const colors = useColors();
+  const styles = useStyles();
   const { customerId, name, intoCode, intoName, intoKind } = useLocalSearchParams<{
     customerId: string;
     name?: string;
@@ -54,6 +60,10 @@ export default function IntakeSession() {
   /** Snapped, and not in the bin yet. */
   const [waiting, setWaiting] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  /** For a shelf: photographed, and waiting for its own label. */
+  const [toLabel, setToLabel] = useState<NewItem>();
+  /** Labels in the queue, which the server does not know about yet. */
+  const [used, setUsed] = useState<string[]>([]);
   const queue = useQueue();
   const feedback = useFeedback();
 
@@ -68,18 +78,37 @@ export default function IntakeSession() {
       setUnknownCode(code);
       return;
     }
-    if (!label.found || (label.target_type !== 'bin' && label.target_type !== 'spot')) {
+    const kind = holderKind(label);
+    if (!kind) {
       feedback.error();
       setMessage(
         label.found
-          ? `That is a ${label.target_type ?? 'blank'} label. Scan a bin or a floor spot.`
+          ? `That is a ${label.target_type ?? 'blank'} label. Scan a bin, a shelf or a floor spot.`
           : 'Not a STOR.IST label.',
       );
       return;
     }
     feedback.ok();
     setContainerName(label.location_name ?? code);
-    dispatch({ type: 'container_scanned', code, kind: label.target_type, checked: true });
+    dispatch({ type: 'container_scanned', code, kind, checked: true });
+  }
+
+  function addItem({ size, title, photo }: NewItem, itemLabelCode?: string) {
+    const { container } = state;
+    if (!container) return;
+    const itemId = Crypto.randomUUID();
+    queue.add({
+      kind: 'intake',
+      itemId,
+      containerCode: container.code,
+      ownerId: customerId,
+      size,
+      title: title || undefined,
+      itemLabelCode,
+    });
+    queue.add({ kind: 'photo', itemId, photoId: photo.id, uri: photo.uri });
+    feedback.ok();
+    dispatch({ type: 'item_added' });
   }
 
   function chooseKind(kind: ContainerKind) {
@@ -155,7 +184,7 @@ export default function IntakeSession() {
         {state.step === 'container' && !unknownCode && (
           <>
             <Scanner
-              prompt="Scan a bin or spot"
+              prompt="Scan a bin, shelf or spot"
               onScan={(c) => void onContainer(c)}
               paused={checking}
             />
@@ -166,8 +195,9 @@ export default function IntakeSession() {
         {state.step === 'container' && unknownCode && (
           <View style={{ gap: 14 }}>
             <Heading>No signal</Heading>
-            <Body>Label {unknownCode} saved. Is it a bin or a floor spot?</Body>
+            <Body>Label {unknownCode} saved. Is it a bin, a shelf or a floor spot?</Body>
             <Button label="A bin" variant="go" onPress={() => chooseKind('bin')} />
+            <Button label="A shelf" onPress={() => chooseKind('shelf')} />
             <Button label="A floor spot (oversized)" onPress={() => chooseKind('spot')} />
             <Button
               label="Scan again"
@@ -198,31 +228,37 @@ export default function IntakeSession() {
           />
         )}
 
-        {state.step === 'items' && !snapping && state.container && (
+        {toLabel && state.container && (
+          <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+            <LabelThing
+              title={toLabel.title || 'it'}
+              place={`shelf ${containerName ?? state.container.code}`}
+              used={[state.container.code, ...used]}
+              onLabel={(code) => {
+                addItem(toLabel, code);
+                setUsed([...used, code]);
+                setToLabel(undefined);
+              }}
+              onBack={() => setToLabel(undefined)}
+            />
+          </ScrollView>
+        )}
+
+        {state.step === 'items' && !snapping && !toLabel && state.container && (
           <ItemStep
             containerName={containerName ?? state.container.code}
             kind={state.container.kind}
             count={state.itemsInContainer}
             onSnap={state.container.kind === 'bin' ? () => setByHand(false) : undefined}
-            onAdd={(size, title, photo) => {
-              const itemId = Crypto.randomUUID();
-              queue.add({
-                kind: 'intake',
-                itemId,
-                containerCode: state.container!.code,
-                ownerId: customerId,
-                size,
-                title: title || undefined,
-              });
-              queue.add({ kind: 'photo', itemId, photoId: photo.id, uri: photo.uri });
-              feedback.ok();
-              dispatch({ type: 'item_added' });
+            onAdd={(item) => {
+              if (state.container?.kind === 'shelf') setToLabel(item);
+              else addItem(item);
             }}
             doneLabel={intoCode ? 'Done' : undefined}
             onDone={() => {
               if (intoCode) return router.back();
               setMessage(undefined);
-              if (state.container?.kind === 'spot' && state.itemsInContainer > 0) feedback.done();
+              if (state.container?.kind !== 'bin' && state.itemsInContainer > 0) feedback.done();
               dispatch({ type: 'container_done' });
             }}
           />
@@ -260,13 +296,15 @@ function ItemStep({
   containerName: string;
   kind: ContainerKind;
   count: number;
-  onAdd: (size: SizeCategory, title: string, photo: Photo) => void;
+  onAdd: (item: NewItem) => void;
   /** Bins only. */
   onSnap?: () => void;
   /** When there is no shelf to scan next. */
   doneLabel?: string;
   onDone: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const camera = useRef<CameraView>(null);
   const [photo, setPhoto] = useState<Photo>();
   const [size, setSize] = useState<SizeCategory>();
@@ -294,7 +332,7 @@ function ItemStep({
 
   function add() {
     if (!photo || !size) return;
-    onAdd(size, title.trim(), photo);
+    onAdd({ size, title: title.trim(), photo });
     setReady(false);
     setPhoto(undefined);
     setSize(undefined);
@@ -308,7 +346,8 @@ function ItemStep({
       automaticallyAdjustKeyboardInsets
     >
       <Text style={styles.container}>
-        {kind === 'bin' ? 'Bin' : 'Spot'} {containerName} · {count} {doneLabel ? 'added' : 'in it'}
+        {placeTitle({ kind, name: containerName })} · {count}{' '}
+        {doneLabel ? 'added' : kind === 'shelf' ? 'on it' : 'in it'}
       </Text>
       <View style={styles.cameraBox}>
         {photo ? (
@@ -384,7 +423,7 @@ function ItemStep({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   page: { flex: 1, padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   customer: { fontSize: 22, fontWeight: '700', color: colors.ink },
@@ -420,4 +459,4 @@ const styles = StyleSheet.create({
   },
   sizeOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   sizeText: { fontSize: 18, fontWeight: '700', color: colors.ink },
-});
+}));

@@ -32,3 +32,14 @@ export async function signedIn(email: string) {
   if (error) throw error;
   return db;
 }
+
+/** What was written down about the newest answers from the AI, the last one first. */
+export async function lastAiUses(n: number) {
+  const { data, error } = await serviceClient()
+    .from('ai_uses')
+    .select('kind, asked_by, owner_id, model, input_tokens, output_tokens, cost_usd_micros')
+    .order('id', { ascending: false })
+    .limit(n);
+  if (error) throw new Error(error.message);
+  return data;
+}

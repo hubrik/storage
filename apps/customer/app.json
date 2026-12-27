@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "storage-customer",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -39,8 +39,13 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#012416",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 96
+          "image": "./assets/images/loading.png",
+          "imageWidth": 240,
+          "android": {
+            "backgroundColor": "#012416",
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 96
+          }
         }
       ],
       "expo-font",
@@ -53,9 +58,17 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Pick photos of your things to help them sell.",
-          "cameraPermission": "Take photos of your things to help them sell.",
+          "photosPermission": "Pick photos of your things, to list them and help them sell.",
+          "cameraPermission": "Take photos of your things and scan the labels on them.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take photos of your things and scan the labels on them.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       "@sentry/react-native"

@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useState } from 'react';
+import { CopyButton as Copy } from '@/components/copy-button';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { done, facebookSale, posted, retry } from './actions';
 
@@ -22,22 +23,9 @@ export function RetryButton({ listingId, label }: { listingId: string; label: st
   );
 }
 
-export function CopyButton({ text, what }: { text: string; what: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className={quiet}
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-    >
-      {copied ? 'Copied' : `Copy ${what}`}
-    </button>
-  );
-}
+export const CopyButton = (props: { text: string; what: string }) => (
+  <Copy {...props} className={quiet} />
+);
 
 export function PostedForm({ listingId, title }: { listingId: string; title: string }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(posted, null);

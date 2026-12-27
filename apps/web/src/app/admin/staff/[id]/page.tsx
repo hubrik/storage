@@ -5,7 +5,9 @@ import {
   listLocations,
   listPayRates,
   listRecordedPay,
+  listSecondSteps,
   listShifts,
+  listTeamSites,
   rateOn,
   staffName,
   type PayPeriod,
@@ -34,6 +36,7 @@ import {
   PaidForm,
   RateForm,
   RemoveForm,
+  ResetStepForm,
   ShiftForm,
   UndoPaidForm,
 } from '../forms';
@@ -66,7 +69,7 @@ export default async function StaffMemberPage({
   const member = await getStaffMember(supabase, id.data);
   if (!member) notFound();
   const pay = await getPayPeriod(supabase, id.data, day.success ? day.data : today);
-  const [rates, recorded, shifts, work, locations] = await Promise.all([
+  const [rates, recorded, shifts, work, locations, teamSites, secondSteps] = await Promise.all([
     listPayRates(supabase, id.data),
     listRecordedPay(supabase, id.data),
     listShifts(
@@ -77,6 +80,8 @@ export default async function StaffMemberPage({
     ),
     getActivity(supabase, id.data, from30, today),
     listLocations(supabase),
+    listTeamSites(supabase),
+    listSecondSteps(supabase),
   ]);
   const name = staffName(member);
   const left = !!member.ended_on;
@@ -230,7 +235,24 @@ export default async function StaffMemberPage({
 
       {!left && (
         <Section id="job" title="Job">
-          <JobForm member={member} sites={sites} />
+          <JobForm member={member} sites={sites} worksAt={teamSites.get(id.data) ?? []} />
+        </Section>
+      )}
+      {!left && member.profile_id !== me.id && (
+        <Section id="second-step" title="Second sign-in step">
+          {secondSteps.has(id.data) ? (
+            <>
+              <p className="text-sm">
+                On. After a reset they are signed out everywhere, and sign in with the emailed code
+                until they set it up again. Reset it only when they ask you in person or by phone.
+              </p>
+              <ResetStepForm profileId={id.data} />
+            </>
+          ) : (
+            <p className="text-sm">
+              Not set up. They do it themselves, in the back office or the staff app.
+            </p>
+          )}
         </Section>
       )}
       {!left && member.profile_id !== me.id && (

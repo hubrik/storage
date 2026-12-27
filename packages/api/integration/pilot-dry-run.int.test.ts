@@ -331,9 +331,9 @@ describe('pilot dry run', () => {
 
     // --- Payout: her share of both sales, less what she owes so far (intake).
     const summary = await getPayoutSummary(dee);
-    // $120 + $180 sold, less 30% commission = $210; three intake fees of $3 are owed.
-    expect(summary.credit).toBe(21000 - 900);
-    expect(summary.payable).toBe(21000 - 900);
+    // $120 + $180 sold, less 30% commission = $210; three intake fees of $3 and a pickup of $20 are owed.
+    expect(summary.credit).toBe(21000 - 2900);
+    expect(summary.payable).toBe(21000 - 2900);
     const first = await startPayoutOnboarding(dee);
     expect(first.ready).toBe(false);
     const { data: linked } = await dee
@@ -344,12 +344,12 @@ describe('pilot dry run', () => {
     stripe.activeAccounts.add(linked!.stripe_connect_account_id!); // harness: she finishes Stripe's form
     expect(await startPayoutOnboarding(dee)).toEqual({ ready: true });
     const payoutId = randomUUID();
-    expect((await requestPayout(dee, payoutId)).amount).toBe(20100);
+    expect((await requestPayout(dee, payoutId)).amount).toBe(18100);
     expect(await approvePayout(admin, payoutId)).toMatchObject({ status: 'paid' });
     const transfer = stripe
       .callsTo('POST', '/v1/transfers')
       .find((c) => c.body['metadata[payout_id]'] === payoutId)!;
-    expect(transfer.body).toMatchObject({ amount: '20100', currency: 'cad' });
+    expect(transfer.body).toMatchObject({ amount: '18100', currency: 'cad' });
     expect((await getPayoutSummary(dee)).payable).toBe(0);
 
     // --- Every custody change is in each thing's history, door to handover.

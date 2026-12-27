@@ -365,8 +365,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false,
+        "enroll_enabled": true,
+        "verify_enabled": true,
       },
 
       // Configure MFA via Phone Messaging
@@ -448,14 +448,13 @@
       },
     },
 
-    // OAuth server configuration
+    // A paying customer's AI (Claude, ChatGPT) signs in through this to use /mcp on the website. The
+    // person says yes on the website's page /connect.
     "oauth_server": {
-      // Enable OAuth server functionality
-      "enabled": false,
-      // Path for OAuth consent flow UI
-      "authorization_url_path": "/oauth/consent",
-      // Allow dynamic client registration
-      "allow_dynamic_registration": false,
+      "enabled": true,
+      "authorization_url_path": "/connect",
+      // AI apps introduce themselves. They get nothing until a customer says yes.
+      "allow_dynamic_registration": true,
     },
   },
 
@@ -481,6 +480,12 @@
       "STRIPE_WEBHOOK_SECRET": "whsec_local_stand_in",
       "STRIPE_API_URL": "http://host.docker.internal:55398",
       "SITE_URL": "http://localhost:3000",
+      // Local only: Apple calls go to a stand-in (packages/api/integration). The key is made up for it
+      // and opens nothing. Never put a real In-App Purchase key here.
+      "APPLE_API_URL": "http://host.docker.internal:55395",
+      "APPLE_IAP_KEY_ID": "LOCALKEY",
+      "APPLE_IAP_ISSUER_ID": "local-stand-in",
+      "APPLE_IAP_KEY": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgaFn0Zh9DCyEt+x0g4flQcn3qzvk7Fj1esPo/SnegHxOhRANCAAS/n5C0SJJYtC3kzlrQBry9YCSTFGHOuFwSTHEGqH6T0dixxCiGGHtFuVpAd1OsV3uedxawMD+WCLnlXIbJyE8A",
       // Local only: order emails go to Mailpit (http://127.0.0.1:55324), never out.
       "EMAIL_API_URL": "http://host.docker.internal:55324/api/v1/send",
       // Local only: eBay calls go to a stand-in (packages/api/integration) with made-up credentials.
@@ -552,5 +557,11 @@
     "sync-listings": { "verify_jwt": false },
     "suggest-details": { "verify_jwt": false },
     "list-pickup-photo": { "verify_jwt": false },
+    "estimate-values": { "verify_jwt": false },
+    "sort-things": { "verify_jwt": false },
+    "home-plan": { "verify_jwt": false },
+    "check-plans": { "verify_jwt": false },
+    "apple-plan": { "verify_jwt": false },
+    "apple-webhook": { "verify_jwt": false },
   },
 }

@@ -1,18 +1,13 @@
 'use client';
 import type { PayRate, Shift, StaffMember } from '@storage/api';
 import { dateIn, OFFICE_TZ, TEAM_ROLE_HELP, TEAM_ROLES, ROLE_LABELS } from '@storage/core';
-import {
-  startTransition,
-  useActionState,
-  useState,
-  type InputHTMLAttributes,
-  type ReactNode,
-} from 'react';
-import { FormMessage, type ActionResult } from '@/components/form-message';
+import { useState } from 'react';
+import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
 import {
   add,
   markPaid,
   remove,
+  resetStep,
   saveDetails,
   saveJob,
   saveRate,
@@ -20,59 +15,7 @@ import {
   undoPaid,
 } from './actions';
 
-type Action = (prev: ActionResult, form: FormData) => Promise<ActionResult>;
 type SiteOption = { id: string; name: string };
-
-const control = 'min-h-11 rounded-lg border bg-white px-3 font-normal';
-const primary = 'min-h-11 rounded-xl bg-ink px-4 font-semibold text-white disabled:opacity-60';
-const plain =
-  'min-h-11 rounded-xl border border-field bg-white px-4 font-semibold disabled:opacity-60';
-const danger = 'min-h-11 rounded-xl bg-danger px-4 font-semibold text-white disabled:opacity-60';
-
-/** A form that keeps what was typed when the server refuses it. */
-function ActionForm({
-  action,
-  children,
-  submit,
-  buttonClass = primary,
-  extra,
-}: {
-  action: Action;
-  children?: ReactNode;
-  submit: string;
-  buttonClass?: string;
-  extra?: ReactNode;
-}) {
-  const [state, run, pending] = useActionState<ActionResult, FormData>(action, null);
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
-        startTransition(() => run(data));
-      }}
-      className="flex flex-col gap-4"
-    >
-      {children}
-      <FormMessage state={state} />
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={pending} className={buttonClass}>
-          {submit}
-        </button>
-        {extra}
-      </div>
-    </form>
-  );
-}
-
-function Field({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm font-semibold">
-      {label}
-      <input {...props} className={control} />
-    </label>
-  );
-}
 
 function RoleField({ value }: { value: string }) {
   return (
@@ -89,12 +32,20 @@ function RoleField({ value }: { value: string }) {
   );
 }
 
-function SiteField({ sites, value }: { sites: SiteOption[]; value: string | null }) {
+function SiteField({
+  sites,
+  value,
+  empty,
+}: {
+  sites: SiteOption[];
+  value: string | null;
+  empty: string;
+}) {
   return (
     <label className="flex flex-col gap-1 text-sm font-semibold">
       Usual site
       <select name="site_id" defaultValue={value ?? ''} className={control}>
-        <option value="">Any site</option>
+        <option value="">{empty}</option>
         {sites.map((s) => (
           <option key={s.id} value={s.id}>
             {s.name}
@@ -114,12 +65,17 @@ export function AddStaffForm({ sites }: { sites: SiteOption[] }) {
         <Field label="Name" name="full_name" autoComplete="off" maxLength={120} required />
         <Field label="Work email" name="email" type="email" autoComplete="off" required />
         <Field label="Phone (optional)" name="phone" type="tel" autoComplete="off" maxLength={30} />
-        <SiteField sites={sites} value={sites.length === 1 ? sites[0]!.id : null} />
+        <SiteField
+          sites={sites}
+          value={sites.length === 1 ? sites[0]!.id : null}
+          empty="Pick a site"
+        />
       </div>
       <RoleField value="staff" />
       <p className="text-sm text-muted">
-        They get an email that says how to sign in. An email that a customer uses here cannot be a
-        work email too.
+        They see and work at that site only. You can add more sites on their page. Admins work at
+        every site. They get an email that says how to sign in. An email that a customer uses here
+        cannot be a work email too.
       </p>
     </ActionForm>
   );
@@ -169,15 +125,42 @@ export function DetailsForm({ member }: { member: StaffMember }) {
   );
 }
 
-export function JobForm({ member, sites }: { member: StaffMember; sites: SiteOption[] }) {
+export function JobForm({
+  member,
+  sites,
+  worksAt,
+}: {
+  member: StaffMember;
+  sites: SiteOption[];
+  worksAt: string[];
+}) {
   return (
     <ActionForm action={saveJob} submit="Save job">
       <input type="hidden" name="profile_id" value={member.profile_id} />
       <RoleField value={member.profile.role} />
       <div className={two}>
-        <SiteField sites={sites} value={member.site_id} />
+        <SiteField sites={sites} value={member.site_id} empty="No usual site" />
         <Field label="Started on" name="started_on" type="date" defaultValue={member.started_on} />
       </div>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-semibold">Sites they can see and work at</legend>
+        {sites.map((s) => (
+          <label key={s.id} className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="sites"
+              value={s.id}
+              defaultChecked={worksAt.includes(s.id)}
+              className="size-5"
+            />
+            {s.name}
+          </label>
+        ))}
+        <p className="text-sm text-muted">
+          Things, customers and pickups of other sites are closed to them. Admins work at every
+          site, whatever is ticked.
+        </p>
+      </fieldset>
     </ActionForm>
   );
 }
@@ -327,6 +310,14 @@ export function UndoPaidForm({ id }: { id: string }) {
   return (
     <ActionForm action={undoPaid} submit="Undo" buttonClass={plain}>
       <input type="hidden" name="id" value={id} />
+    </ActionForm>
+  );
+}
+
+export function ResetStepForm({ profileId }: { profileId: string }) {
+  return (
+    <ActionForm action={resetStep} submit="They lost their phone: reset it" buttonClass={plain}>
+      <input type="hidden" name="profile_id" value={profileId} />
     </ActionForm>
   );
 }

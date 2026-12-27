@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { siteLabel, siteOf, type Site } from './sites';
+import { collectAt, siteLabel, siteOf, type Site } from './sites';
 
 const site = (id: string, name: string, city: string | null): Site => ({
   id,
@@ -39,5 +39,16 @@ describe('siteOf', () => {
   it('has none above a site or without a place', () => {
     expect(siteOf(tree, 'r')).toBeNull();
     expect(siteOf(tree, null)).toBeNull();
+  });
+});
+
+describe('collectAt', () => {
+  it('names the city once', () => {
+    expect(collectAt({ address: '601 Front St', city: 'Nelson' })).toBe(' at 601 Front St, Nelson');
+    expect(collectAt({ address: '601 Front St, Nelson', city: 'Nelson' })).toBe(
+      ' at 601 Front St, Nelson',
+    );
+    expect(collectAt({ address: null, city: 'Nelson' })).toBe(' in Nelson');
+    expect(collectAt(null)).toBe('');
   });
 });

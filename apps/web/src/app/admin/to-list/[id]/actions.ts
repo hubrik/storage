@@ -11,8 +11,8 @@ export async function saveListing(_prev: ActionResult, form: FormData): Promise<
   const { supabase } = await requireTeam();
   const fields = Object.fromEntries(form);
   const id = z.uuid().safeParse(fields.id);
-  // No condition picked yet: a radio group sends nothing.
-  const details = listingDetailsSchema.safeParse({ condition: '', ...fields });
+  // No condition picked yet: a radio group sends nothing. Without a category there is no kind to pick.
+  const details = listingDetailsSchema.safeParse({ condition: '', kind: '', ...fields });
   if (!id.success) return { ok: false, message: 'Something went wrong. Reload the page.' };
   if (!details.success)
     return { ok: false, message: details.error.issues[0]?.message ?? 'Check the fields.' };

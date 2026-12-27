@@ -1,8 +1,9 @@
 /**
- * The staff intake loop: scan a bin (or an oversized spot), add items one by one,
- * then scan the shelf the bin goes on. Spots stay where they are, so they skip the shelf.
+ * The staff intake loop: scan a bin (or a shelf or floor spot), add items one by one,
+ * then scan the shelf the bin goes on. Shelves and spots stay where they are, so they skip that.
  */
-export type ContainerKind = 'bin' | 'spot';
+/** What things are put in. Straight on a shelf goes what is as big as a bin and does not fit in one. */
+export type ContainerKind = 'bin' | 'shelf' | 'spot';
 export type SizeCategory = 'small' | 'medium' | 'large' | 'oversized';
 
 export type IntakeSession = {
@@ -48,8 +49,8 @@ export function intakeReducer(state: IntakeSession, action: IntakeAction): Intak
       if (state.step !== 'items') return state;
       if (state.itemsInContainer === 0)
         return { ...state, step: 'container', container: undefined };
-      // A spot is a fixed place on the floor: nothing to put on a shelf.
-      if (state.container?.kind === 'spot') return finished(state);
+      // A shelf or floor spot is a fixed place: nothing to put on a shelf.
+      if (state.container?.kind !== 'bin') return finished(state);
       return { ...state, step: 'shelf' };
     case 'shelf_scanned':
       if (state.step !== 'shelf') return state;
@@ -70,7 +71,7 @@ function finished(state: IntakeSession): IntakeSession {
   };
 }
 
-/** Bins take everything but oversized; spots are for oversized things (and large ones that will not fit a bin). */
+/** Bins take everything but oversized; shelves and spots are for what does not fit in one. */
 export function sizesFor(kind: ContainerKind): SizeCategory[] {
   return kind === 'bin' ? ['small', 'medium', 'large'] : ['large', 'oversized'];
 }

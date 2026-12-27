@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { acceptAgreement, createStorageClient, getLegalDocument } from '@storage/api';
-import { axe, MAILPIT, smallTargets } from './helpers';
+import { axe, MAILPIT, openFromMenu, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -58,8 +58,7 @@ test('a customer changes their name, adds an email and makes it the main one', a
   await page.getByLabel('Email').fill(first);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(first));
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('tab', { name: /Account/ }).click({ timeout: 20_000 });
+  await openFromMenu(page, 'Account');
   await page.getByRole('button', { name: 'Edit name, phone and emails' }).click();
   await expect(page.getByRole('heading', { name: 'Edit your account' })).toBeVisible();
 
@@ -78,13 +77,11 @@ test('a customer changes their name, adds an email and makes it the main one', a
   await page.getByRole('button', { name: 'Send a code to it' }).click();
   await expect(page.getByText(`We sent a 6-digit code to ${second}`)).toBeVisible();
   await page.getByLabel('6-digit code').last().fill('000000');
-  await page.getByRole('button', { name: 'Add this email' }).click();
   await expect(page.getByText('That code did not work')).toBeVisible();
   await page
     .getByLabel('6-digit code')
     .last()
     .fill(await codeFor(second));
-  await page.getByRole('button', { name: 'Add this email' }).click();
   await expect(page.getByText(`${second} was added.`)).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);

@@ -46,6 +46,15 @@ describe('pickup choices', () => {
     expect(namedThings([lamp, { id: 'b', title: 'Box' }])).toEqual([lamp]);
   });
 
+  it('shows what comes from home by its name, also when it is called like a choice', () => {
+    const mine = { id: 'a', title: 'Bike', fromHome: true };
+    const things = addOne([mine], bike, [], ids());
+    expect(namedThings(things)).toEqual([mine]);
+    expect(countOf(things, bike)).toBe(1);
+    expect(lastOf([mine], bike)).toBeUndefined();
+    expect(addOne([], bike, [mine], ids())[0]?.id).toBe('new-1');
+  });
+
   it('stops at the most a pickup can hold', () => {
     const full = Array.from({ length: MAX_PICKUP_THINGS }, (_, i) => ({
       id: String(i),

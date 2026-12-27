@@ -1,12 +1,14 @@
 import type { LegalDocument } from '@storage/api';
 import { legalBlocks } from '@storage/core';
-import { colors, radii } from '@storage/ui';
-import { StyleSheet, Text, View } from 'react-native';
+import { radii } from '@storage/ui';
+import { Text, View } from 'react-native';
 import { Body } from '@/components/primitives';
 import { type } from '@/lib/fonts';
+import { themedStyles } from '@/lib/theme';
 
 /** The storage agreement or the privacy policy, as published in the back office. */
 export function LegalText({ document: d }: { document: LegalDocument }) {
+  const styles = useStyles();
   return (
     <View style={{ gap: 10 }}>
       {d.draft && (
@@ -36,7 +38,7 @@ export function LegalText({ document: d }: { document: LegalDocument }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   draft: {
     fontFamily: type.semibold,
     fontSize: 15,
@@ -48,4 +50,4 @@ const styles = StyleSheet.create({
   heading: { fontFamily: type.bold, fontSize: 18, color: colors.ink, marginTop: 10 },
   point: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.green, marginTop: 9 },
-});
+}));

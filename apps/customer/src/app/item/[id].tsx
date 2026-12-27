@@ -1,21 +1,32 @@
 // One item: photos, name and notes, and what should happen to it.
 import {
+  binTitle,
+  categoryName,
   bookCollection,
   bringHome,
+  collectAt,
+  deliveryOf,
+  getBinsToDeliver,
   getCollectionSlots,
   getItemSite,
   getMyBookings,
+  galleryPhotos,
   getMyItem,
+  itemName,
   keepStored,
   listCategories,
   moveCollection,
   photoUrls,
+  placeName,
   sellerShare,
   sellItem,
   setMyMainPhoto,
+  smallest,
+  startingPrices,
   suggestDetails,
   suggestedPrices,
   withdrawItem,
+  type BinToDeliver,
   type Category,
   type CollectionBooking,
   type CollectionSlot,
@@ -26,71 +37,81 @@ import {
 import * as Crypto from 'expo-crypto';
 import {
   conditionInfo,
+  dayName,
+  firstName,
   formatCents,
-  mainPhoto,
   makeText,
   OFFICE_TZ,
   settingsSchema,
   windowLabel,
 } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch, type Colors } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { AiQuestion } from '@/components/ai-help';
 import { CategoryField } from '@/components/category-field';
 import { ConditionField } from '@/components/condition-field';
 import { Confirm } from '@/components/confirm';
 import { LineIcon } from '@/components/line-icon';
+import { OwnThing } from '@/components/own-thing';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { PriceField } from '@/components/price-field';
+import { TimeChoices } from '@/components/time-choices';
 import { ThingPhoto } from '@/components/thing-photo';
+import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { useItemDetails } from '@/lib/item-details';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
-import { placeName, present } from '@/lib/present';
+import { present } from '@/lib/present';
 import { useSession } from '@/lib/session';
-import { itemName, smallest } from '@/lib/stuff';
 import { supabase } from '@/lib/supabase';
+import { linksTo } from '@/lib/stuff';
+import { useTeams } from '@/lib/teams';
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Choice = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */
 type Message = { where: 'photos' | 'suggest' | 'home' | 'action'; text: string; ok?: boolean };
 
-const CHOICES: { key: Choice; label: string; icon: string; color: string; tint: string }[] = [
+const CHOICES: {
+  key: Choice;
+  label: string;
+  icon: string;
+  color: keyof Colors;
+  tint: keyof Colors;
+}[] = [
   {
     key: 'stored',
     label: 'Keep it stored',
     icon: 'M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10',
-    color: colors.storedBlue,
-    tint: colors.storedTint,
+    color: 'storedBlue',
+    tint: 'storedTint',
   },
   {
     key: 'for_sale',
     label: 'Sell it',
     icon: 'M3 12l9-9h8v8l-9 9z M15.5 7.5h.01',
-    color: colors.saleOrange,
-    tint: colors.saleTint,
+    color: 'saleOrange',
+    tint: 'saleTint',
   },
   {
     key: 'home',
     label: 'Bring it home',
     icon: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-5h4v5',
-    color: colors.green,
-    tint: colors.greenTint,
+    color: 'green',
+    tint: 'greenTint',
   },
 ];
 
+const NO_TIMES = 'No collection times are open yet. We will let you know.';
+
 export default function ItemScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<MyItem>();
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -106,12 +127,14 @@ export default function ItemScreen() {
   const [choice, setChoice] = useState<Choice>('stored');
   const [minPrice, setMinPrice] = useState(100);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [picking, setPicking] = useState<string>();
+  /** Which photo they are looking at. */
+  const [looking, setLooking] = useState<number>();
   const [canSuggest, setCanSuggest] = useState(false);
+  const ai = useSession().profile?.ai_allowed === true;
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion>();
-  const [askedPrice, setAskedPrice] = useState<number | null>(5000);
-  const [askedFloor, setAskedFloor] = useState<number | null>(4000);
+  const [askedPrice, setAskedPrice] = useState<number | null>(null);
+  const [askedFloor, setAskedFloor] = useState<number | null>(null);
   // A price from before, or the one offered to start with, is never below what we accept.
   const price = askedPrice == null ? null : Math.max(askedPrice, minPrice);
   const floor = askedFloor == null ? null : Math.max(askedFloor, minPrice);
@@ -120,7 +143,9 @@ export default function ItemScreen() {
   const [changingTime, setChangingTime] = useState(false);
   const [booking, setBooking] = useState<CollectionBooking>();
   const [site, setSite] = useState<ItemSite | null>(null);
-  const userId = useSession().session?.user.id;
+  /** Its bin, when we can bring that to the door. */
+  const [bin, setBin] = useState<BinToDeliver>();
+  const { accessTo } = useTeams();
 
   /** Show the item, without touching anything being typed or chosen. */
   const show = useCallback((next: MyItem) => {
@@ -134,14 +159,14 @@ export default function ItemScreen() {
     () =>
       Promise.all([
         getCollectionSlots(supabase, id),
-        userId ? getMyBookings(supabase, userId) : Promise.resolve([]),
+        getMyBookings(supabase),
         getItemSite(supabase, id),
       ]).then(([open, all, at]) => {
         setSite(at);
         setSlots(open);
         setBooking(all.find((b) => b.items.some((i) => i.item_id === id)));
       }),
-    [id, userId],
+    [id],
   );
 
   useEffect(() => {
@@ -154,8 +179,12 @@ export default function ItemScreen() {
         show(next);
         startDetails(next);
         setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
-        if (next.list_price) setAskedPrice(next.list_price);
-        if (next.floor_price) setAskedFloor(next.floor_price);
+        const start = startingPrices(next);
+        setAskedPrice(start.price);
+        setAskedFloor(start.floor);
+        getBinsToDeliver(supabase, next.owner_id)
+          .then((bins) => setBin(bins.find((b) => b.id === next.location?.id)))
+          .catch(() => undefined);
       })
       .catch(() => setLoadError('Could not open this item.'));
     supabase
@@ -205,6 +234,16 @@ export default function ItemScreen() {
     }
   }
 
+  /** In place of this screen, so that coming back does not show the thing as it was. */
+  async function openDelivery(binId?: string) {
+    try {
+      await flush();
+      router.replace({ pathname: '/delivery', params: binId ? { bin: binId } : {} });
+    } catch {
+      setUnsaved(true);
+    }
+  }
+
   if (!item) {
     return (
       <SafeAreaView style={styles.center}>
@@ -217,13 +256,24 @@ export default function ItemScreen() {
     );
   }
 
-  const p = present(item);
-  const main = mainPhoto(item.photos);
+  const p = present(item, colors);
+  const pictures = galleryPhotos(item);
+  const main = pictures[0];
+  const small = pictures.map((ph) => {
+    const [path, url] = [smallest(ph), urls[smallest(ph)]];
+    return { key: ph.storage_path, small: url ? { url, path } : undefined };
+  });
   // Times are on the clock where the thing is.
   const timeZone = site?.timezone ?? OFFICE_TZ;
   const where = collectAt(site);
-  const changeable = ['stored', 'for_sale'].includes(item.status);
-  const editable = !['sold', 'handed_over', 'returned'].includes(item.status);
+  // Someone on the owner's team may only be allowed to look.
+  const { name: owner, canManage } = accessTo(item.owner_id);
+  // In a place of their own: we do not have it, so we cannot sell it or bring it.
+  const own = item.in_own_place;
+  const changeable = canManage && !own && ['stored', 'for_sale'].includes(item.status);
+  const delivery = deliveryOf(item);
+  const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
+  const editable = canManage && theirs;
   const name = itemName({ title: details.title.trim() || item.title });
   const chosen = slots.find((sl) => sl.id === slot);
   // The current time is not a change of time.
@@ -273,8 +323,9 @@ export default function ItemScreen() {
   }
 
   function applySuggestion(s: Suggestion) {
-    // A thing already for sale keeps its price until they change it.
-    const newPrices = item?.status === 'for_sale' ? null : suggestedPrices(s.price, minPrice);
+    // A thing already for sale keeps its price until they change it, and one at home has no price.
+    const newPrices =
+      item?.status === 'for_sale' || item?.in_own_place ? null : suggestedPrices(s.price, minPrice);
     details.change({
       title: s.title,
       // Notes they wrote themselves are never replaced.
@@ -283,7 +334,10 @@ export default function ItemScreen() {
       ...(item?.listed_at
         ? {}
         : {
-            category: s.category?.slug ?? details.category,
+            // A kind belongs to one category.
+            ...(s.category && s.category.slug !== details.category
+              ? { category: s.category.slug, kind: null }
+              : {}),
             brand: s.brand ?? details.brand,
             model: s.model ?? details.model,
             color: s.color ?? details.color,
@@ -334,69 +388,68 @@ export default function ItemScreen() {
     confirmLabel = item.status === 'for_sale' ? 'Take it off sale' : 'Keep it stored';
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.white }}>
-      <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
+    <>
+      <SlidingPage
+        color={colors.white}
         keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
+        header={
+          <>
+            <View style={styles.header}>
+              <View style={styles.heading}>
+                <Text accessibilityRole="header" style={styles.h2}>
+                  {name}
+                </Text>
+                {owner && <Text style={styles.small}>{owner}’s</Text>}
+                {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
+                <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
+                {theirs && item.estimated_value != null && (
+                  <Text style={styles.small}>
+                    {item.estimated_value === 0
+                      ? 'We estimate it would not sell for much'
+                      : `Estimated value ${formatCents(item.estimated_value)}`}
+                  </Text>
+                )}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                onPress={() => void close()}
+                style={styles.close}
+              >
+                <Svg
+                  width={18}
+                  height={18}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={colors.ink}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                >
+                  <Path d="M6 6l12 12 M18 6L6 18" />
+                </Svg>
+              </Pressable>
+            </View>
+
+            {/* With the close button, so that it is seen from any place on the screen. */}
+            {unsaved && (
+              <Confirm
+                question="Your changes are not saved."
+                detail={details.error}
+                yes="Try again"
+                no="Close without saving"
+                onYes={() => {
+                  setUnsaved(false);
+                  void close();
+                }}
+                onNo={() => {
+                  details.discard();
+                  router.back();
+                }}
+              />
+            )}
+          </>
+        }
       >
-        <View style={styles.header}>
-          <View style={[styles.thumb, { backgroundColor: p.bg }]}>
-            <ThingPhoto
-              photo={
-                main && urls[smallest(main)]
-                  ? { url: urls[smallest(main)]!, path: smallest(main) }
-                  : undefined
-              }
-              icon={40}
-              color={p.fg}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={styles.h2}>
-              {name}
-            </Text>
-            {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
-            <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-            onPress={() => void close()}
-            style={styles.close}
-          >
-            <Svg
-              width={18}
-              height={18}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke={colors.ink}
-              strokeWidth={2}
-              strokeLinecap="round"
-            >
-              <Path d="M6 6l12 12 M18 6L6 18" />
-            </Svg>
-          </Pressable>
-        </View>
-
-        {unsaved && (
-          <Confirm
-            question="Your changes are not saved."
-            detail={details.error}
-            yes="Try again"
-            no="Close without saving"
-            onYes={() => {
-              setUnsaved(false);
-              void close();
-            }}
-            onNo={() => {
-              details.discard();
-              router.back();
-            }}
-          />
-        )}
-
         {item.status === 'for_sale' && !item.listed_at && (
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
@@ -410,31 +463,47 @@ export default function ItemScreen() {
             {commissionBps / 100}% selling fee,{' '}
             {item.list_price != null
               ? formatCents(sellerShare(item.list_price, commissionBps))
-              : 'your share'}{' '}
-            comes off your bill.
+              : 'the rest'}{' '}
+            comes off {owner ? 'their' : 'your'} bill.
           </Text>
         )}
-        {(item.status === 'return_requested' || item.status === 'ready') && (
+        {delivery && (
+          <View style={styles.homeBox}>
+            <Text style={styles.homeText}>
+              {item.status === 'ready'
+                ? `It is in the van, on its way to ${owner ? 'their' : 'your'} door.`
+                : `We bring it to ${owner ? 'their' : 'your'} door on ${dayName(delivery.delivery_date)}, with everything in ${placeName(item) ?? 'its bin'}.`}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void openDelivery()}
+              style={styles.secondary}
+            >
+              <Text style={styles.secondaryText}>See the delivery</Text>
+            </Pressable>
+          </View>
+        )}
+        {!delivery && (item.status === 'return_requested' || item.status === 'ready') && (
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
               {item.status === 'ready'
                 ? `Ready to collect${where}.`
                 : 'Coming home. We are getting it ready.'}
-              {booking ? '' : ' Pick a time to collect it.'}
+              {booking || !canManage ? '' : ' Pick a time to collect it.'}
             </Text>
             {booking && (
               <Text style={[styles.homeText, { fontFamily: type.semibold }]}>
-                Your time: {windowLabel(booking.window, timeZone)}
+                {owner ? 'Time' : 'Your time'}: {windowLabel(booking.window, timeZone)}
               </Text>
             )}
-            {(!booking || changingTime) && (
+            {canManage && (!booking || changingTime) && (
               <>
-                <SlotPicker
+                <TimeChoices
                   slots={otherSlots}
                   timeZone={timeZone}
                   value={slot}
                   onChange={setSlot}
-                  other={!!booking}
+                  none={booking ? 'No other times are open right now.' : NO_TIMES}
                 />
                 {booking && booking.items.length > 1 && (
                   <Text style={styles.choiceSub}>
@@ -467,7 +536,7 @@ export default function ItemScreen() {
                 )}
               </>
             )}
-            {booking && (
+            {canManage && booking && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
@@ -482,7 +551,7 @@ export default function ItemScreen() {
                 </Text>
               </Pressable>
             )}
-            {item.status === 'return_requested' && (
+            {canManage && item.status === 'return_requested' && (
               <Pressable
                 accessibilityRole="button"
                 disabled={busy}
@@ -507,87 +576,102 @@ export default function ItemScreen() {
         )}
         {messageAt('home')}
 
-        <Text style={styles.section}>Photos</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {item.photos.map((ph) => {
-            const url = urls[smallest(ph)];
-            if (!url) return null;
-            const isMain = ph.id === main?.id;
-            return (
-              <Pressable
-                key={ph.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${isMain ? 'Main photo' : 'Photo'} of ${itemName(item)}`}
-                aria-pressed={picking === ph.id}
-                disabled={busy || item.photos.length < 2}
-                onPress={() => setPicking(isMain || picking === ph.id ? undefined : ph.id)}
-                style={[styles.photo, picking === ph.id && styles.picked]}
-              >
-                <ThingPhoto photo={{ url, path: smallest(ph) }} icon={40} color={p.fg} />
-                {isMain && item.photos.length > 1 && (
-                  <View style={styles.mainMark}>
-                    <LineIcon name="check" size={14} color={colors.white} />
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
-          {editable && (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => addPhoto('camera')}
-                style={styles.addPhoto}
-              >
-                <Text style={styles.addPhotoText}>Take a photo</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => addPhoto('library')}
-                style={styles.addPhoto}
-              >
-                <Text style={styles.addPhotoText}>Add from photos</Text>
-              </Pressable>
-            </>
-          )}
-        </ScrollView>
-        {picking ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() =>
-              void run(
-                'photos',
-                async () => {
-                  await setMyMainPhoto(supabase, id, picking);
-                  setPicking(undefined);
-                },
-                'This is the main photo now.',
-              )
-            }
-            style={[styles.secondary, { marginTop: 8 }]}
-          >
-            <Text style={styles.secondaryText}>Use as the main photo</Text>
-          </Pressable>
-        ) : (
-          item.photos.length > 1 && (
-            <Text style={[styles.choiceSub, { marginTop: 8 }]}>
-              Tap a photo to make it the main one in your list.
-            </Text>
-          )
+        {(canManage || item.photos.length > 0) && (
+          <>
+            <Text style={styles.section}>Photos</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+            >
+              {pictures.map((ph, i) => {
+                const url = urls[smallest(ph)];
+                if (!url) return null;
+                const isMain = ph.id === main?.id;
+                return (
+                  <Pressable
+                    key={ph.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${isMain ? 'Main photo' : 'Photo'} of ${itemName(item)}`}
+                    onPress={() => setLooking(i)}
+                    style={styles.photo}
+                  >
+                    <ThingPhoto photo={{ url, path: smallest(ph) }} icon={40} color={p.fg} />
+                    {isMain && item.photos.length > 1 && (
+                      <View style={styles.mainMark}>
+                        <LineIcon name="check" size={14} color={colors.white} />
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+              {editable && (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => addPhoto('camera')}
+                    style={styles.addPhoto}
+                  >
+                    <Text style={styles.addPhotoText}>Take a photo</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => addPhoto('library')}
+                    style={styles.addPhoto}
+                  >
+                    <Text style={styles.addPhotoText}>Add from photos</Text>
+                  </Pressable>
+                </>
+              )}
+            </ScrollView>
+          </>
+        )}
+        {editable && item.photos.length > 1 && (
+          <Text style={[styles.choiceSub, { marginTop: 8 }]}>
+            Tap a photo to see it bigger, or to make it the main one in your list.
+          </Text>
         )}
         {messageAt('photos')}
 
+        {own && (
+          <OwnThing
+            item={item}
+            name={name}
+            canManage={canManage}
+            beforeLeaving={flush}
+            onChanged={() => getMyItem(supabase, id).then(show)}
+          />
+        )}
+        {!canManage && (
+          <>
+            <Text style={styles.section}>About it</Text>
+            <View style={{ gap: 6 }}>
+              {[
+                categoryName(categories, item.category, item.kind),
+                makeText({ brand: item.brand ?? undefined, model: item.model ?? undefined }),
+                item.color,
+                item.condition && `${conditionInfo(item.condition).label} condition`,
+                item.condition_note,
+                item.description,
+              ]
+                .filter(Boolean)
+                .map((line) => (
+                  <Text key={line} style={styles.homeText}>
+                    {line}
+                  </Text>
+                ))}
+              <Text style={styles.choiceSub}>
+                {owner} lets you look at this. Ask them if something should change.
+              </Text>
+            </View>
+          </>
+        )}
         {editable && (
           <>
             <Text style={styles.section}>About it</Text>
-            {canSuggest && item.photos.some((ph) => ph.kind !== 'door_verification') && (
+            {canSuggest && (
               <View style={{ marginBottom: 12, gap: 8 }}>
                 {suggestion ? (
                   <View accessibilityLiveRegion="polite" style={styles.homeBox}>
@@ -606,12 +690,13 @@ export default function ItemScreen() {
                       <Text style={styles.homeText}>
                         Might sell for {formatCents(suggestion.price.low)} to{' '}
                         {formatCents(suggestion.price.ask)}.
-                        {suggestion.price.ask < minPrice &&
+                        {!own &&
+                          suggestion.price.ask < minPrice &&
                           ` We sell things for ${formatCents(minPrice)} or more, so it may be better as part of a lot.`}
                       </Text>
                     )}
                     <Text style={styles.choiceSub}>
-                      This is a guess from the photo. Check it before you sell.
+                      This is a guess from the photo. Check it before you {own ? 'use it' : 'sell'}.
                       {details.description.trim() ? ' Your own notes stay as they are.' : ''}
                     </Text>
                     <Pressable
@@ -629,6 +714,8 @@ export default function ItemScreen() {
                       <Text style={styles.secondaryText}>No thanks</Text>
                     </Pressable>
                   </View>
+                ) : !ai ? (
+                  <AiQuestion />
                 ) : (
                   <>
                     <Pressable
@@ -643,8 +730,8 @@ export default function ItemScreen() {
                       </Text>
                     </Pressable>
                     <Text style={styles.choiceSub}>
-                      Fills in the price, condition and more for you to check. Sends the photos of
-                      this thing to an AI service (Anthropic).
+                      Fills in the {own ? 'brand, colour' : 'price'}, condition and more for you to
+                      check. Sends the photos of this thing to an AI service (Anthropic).
                     </Text>
                   </>
                 )}
@@ -670,7 +757,8 @@ export default function ItemScreen() {
                 <CategoryField
                   categories={categories}
                   value={details.category}
-                  onChange={(category) => details.change({ category })}
+                  kind={details.kind}
+                  onChange={details.change}
                 />
                 <View>
                   <Text style={styles.label} nativeID="brand-label">
@@ -740,7 +828,7 @@ export default function ItemScreen() {
                     ]}
                   />
                 </View>
-                {item.status !== 'for_sale' && (
+                {item.status !== 'for_sale' && !own && (
                   <View style={{ gap: 6 }}>
                     <PriceField
                       label="Asking price"
@@ -760,15 +848,17 @@ export default function ItemScreen() {
               </View>
             )}
             <Text style={[styles.label, { marginTop: 12 }]} nativeID="notes-label">
-              Notes for buyers
+              {own ? 'Notes' : 'Notes for buyers'}
             </Text>
             <TextInput
               accessibilityLabelledBy="notes-label"
-              accessibilityLabel="Notes for buyers"
+              accessibilityLabel={own ? 'Notes' : 'Notes for buyers'}
               value={details.description}
               onChangeText={(description) => details.change({ description })}
               maxLength={2000}
-              placeholder="Size, age, anything a buyer should know"
+              placeholder={
+                own ? 'Size, age, anything to remember' : 'Size, age, anything a buyer should know'
+              }
               placeholderTextColor={colors.muted}
               multiline
               style={[styles.input, { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }]}
@@ -818,8 +908,8 @@ export default function ItemScreen() {
                     style={[
                       styles.choice,
                       {
-                        borderColor: on ? c.color : colors.border,
-                        backgroundColor: on ? c.tint : colors.white,
+                        borderColor: on ? colors[c.color] : colors.border,
+                        backgroundColor: on ? colors[c.tint] : colors.white,
                       },
                     ]}
                   >
@@ -828,7 +918,7 @@ export default function ItemScreen() {
                       height={24}
                       viewBox="0 0 24 24"
                       fill="none"
-                      stroke={c.color}
+                      stroke={colors[c.color]}
                       strokeWidth={1.8}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -855,8 +945,9 @@ export default function ItemScreen() {
                 />
                 {price != null && (
                   <Text style={styles.youGet}>
-                    You get {formatCents(sellerShare(price, commissionBps))} after the{' '}
-                    {commissionBps / 100}% selling fee
+                    {owner ? `${firstName(owner)} gets` : 'You get'}{' '}
+                    {formatCents(sellerShare(price, commissionBps))} after the {commissionBps / 100}
+                    % selling fee
                   </Text>
                 )}
                 <PriceField
@@ -867,8 +958,10 @@ export default function ItemScreen() {
                   onChange={setAskedFloor}
                 />
                 <Text style={styles.choiceSub}>
-                  We never sell for less than this. Your share comes off your bill first, then goes
-                  to you.
+                  We never sell for less than this.{' '}
+                  {owner
+                    ? `The money goes to ${owner}: off their bill first, then to them.`
+                    : 'Your share comes off your bill first, then goes to you.'}
                   {minPrice > 100 &&
                     ` We sell things for ${formatCents(minPrice)} or more. Put smaller things together and sell them as one lot.`}
                 </Text>
@@ -879,7 +972,28 @@ export default function ItemScreen() {
                 <Text style={styles.choiceSub}>
                   Pick a time to collect it{where}. We have it ready on the collection shelf.
                 </Text>
-                <SlotPicker slots={slots} timeZone={timeZone} value={slot} onChange={setSlot} />
+                <TimeChoices
+                  slots={slots}
+                  timeZone={timeZone}
+                  value={slot}
+                  onChange={setSlot}
+                  none={NO_TIMES}
+                />
+                {bin && (
+                  <>
+                    <Text style={styles.choiceSub}>
+                      Or we bring all of {binTitle(bin)} to {owner ? 'their' : 'your'} door
+                      {bin.price_cents > 0 ? ` for ${formatCents(bin.price_cents)}` : ''}.
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void openDelivery(bin.id)}
+                      style={styles.secondary}
+                    >
+                      <Text style={styles.secondaryText}>Have {binTitle(bin)} delivered</Text>
+                    </Pressable>
+                  </>
+                )}
               </View>
             )}
 
@@ -919,89 +1033,47 @@ export default function ItemScreen() {
             )}
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </SlidingPage>
+      {looking !== undefined && (
+        <PhotoViewer
+          title={name}
+          photos={small}
+          load={async () => {
+            const big = await linksTo(small.map((ph) => ph.key));
+            return small.map((ph) => ({ ...ph, url: big[ph.key] }));
+          }}
+          start={looking}
+          action={
+            editable && !busy && pictures.length > 1
+              ? {
+                  label: 'Use as the main photo',
+                  hidden: (at) => at === 0,
+                  onPress: (at) =>
+                    void run(
+                      'photos',
+                      () => setMyMainPhoto(supabase, id, pictures[at]!.id),
+                      'This is the main photo now.',
+                    ),
+                }
+              : undefined
+          }
+          onClose={() => setLooking(undefined)}
+        />
+      )}
+    </>
   );
 }
 
-/** " at 601 Front St, Nelson", " in Nelson", or nothing until the site has an address. */
-function collectAt(site: ItemSite | null): string {
-  if (!site) return '';
-  const { address, city } = site;
-  if (!address) return city ? ` in ${city}` : '';
-  const named = !city || address.toLowerCase().includes(city.toLowerCase());
-  return ` at ${named ? address : `${address}, ${city}`}`;
-}
-
-function SlotPicker({
-  slots,
-  timeZone,
-  value,
-  onChange,
-  other,
-}: {
-  slots: CollectionSlot[];
-  timeZone: string;
-  value?: string;
-  onChange: (id: string) => void;
-  /** These are the times besides the one already booked. */
-  other?: boolean;
-}) {
-  if (slots.length === 0) {
-    return (
-      <Text style={styles.choiceSub}>
-        {other
-          ? 'No other times are open right now.'
-          : 'No collection times are open yet. We will let you know.'}
-      </Text>
-    );
-  }
-  return (
-    <View style={{ gap: 8 }} accessibilityRole="radiogroup">
-      {slots.map((s) => {
-        const full = s.spots_left <= 0;
-        const on = value === s.id;
-        return (
-          <Pressable
-            key={s.id}
-            accessibilityRole="radio"
-            aria-checked={on}
-            aria-disabled={full}
-            disabled={full}
-            onPress={() => onChange(s.id)}
-            style={[
-              styles.slot,
-              on && { borderColor: colors.green, backgroundColor: colors.white },
-              full && { opacity: 0.6 },
-            ]}
-          >
-            <Text style={styles.choiceLabel}>{windowLabel(s, timeZone)}</Text>
-            <Text style={styles.choiceSub}>
-              {full ? 'Full' : `${s.spots_left} ${s.spots_left === 1 ? 'spot' : 'spots'} left`}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.white,
   },
-  header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  thumb: {
-    width: 72,
-    height: 72,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
+  header: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
+  // Puts the first line of the name level with the close button.
+  heading: { flex: 1, paddingTop: (touch.min - 26) / 2 },
   h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 26, color: colors.ink },
   small: { marginTop: 4, fontFamily: type.body, fontSize: 13, color: colors.muted },
   status: { marginTop: 2, fontFamily: type.semibold, fontSize: 13 },
@@ -1035,7 +1107,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: '#E1F0E8',
+    backgroundColor: colors.greenTint,
     color: colors.greenDark,
     fontFamily: type.body,
     fontSize: 14,
@@ -1049,16 +1121,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   homeText: { color: colors.greenDark, fontFamily: type.body, fontSize: 14, lineHeight: 20 },
-  slot: {
-    minHeight: 52,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
-    justifyContent: 'center',
-  },
   section: {
     marginTop: 22,
     marginBottom: 8,
@@ -1069,7 +1131,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   photo: { overflow: 'hidden', width: 112, height: 112, borderRadius: radii.md },
-  picked: { borderWidth: 3, borderColor: colors.green },
   mainMark: {
     position: 'absolute',
     right: 6,
@@ -1145,4 +1206,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryText: { fontFamily: type.semibold, fontSize: 15, color: colors.ink },
-});
+}));

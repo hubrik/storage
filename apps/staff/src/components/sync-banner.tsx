@@ -1,10 +1,13 @@
 // Always-visible line saying whether scans are waiting to send.
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { useQueue } from '@/lib/queue';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function SyncBanner() {
+  const colors = useColors();
+  const styles = useStyles();
   const { waiting, failed, online, syncing } = useQueue();
   let text: string;
   let tone: 'ok' | 'wait' | 'bad' = 'ok';
@@ -32,10 +35,10 @@ export function SyncBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   banner: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 10 },
   ok: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   wait: { backgroundColor: colors.saleOrange },
   bad: { backgroundColor: colors.danger },
   text: { fontSize: 16, fontWeight: '600', color: colors.ink },
-});
+}));

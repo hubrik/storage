@@ -5,10 +5,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from './supabase';
 
-export async function pickAndUpload(
-  itemId: string,
-  source: 'camera' | 'library',
-): Promise<boolean> {
+/** A new or chosen picture as a small JPEG. Null when they changed their mind. */
+export async function pickPhoto(source: 'camera' | 'library'): Promise<ArrayBuffer | null> {
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) throw new Error('Allow the camera in Settings to take a photo.');
@@ -19,7 +17,7 @@ export async function pickAndUpload(
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
   const asset = result.canceled ? undefined : result.assets[0];
-  if (!asset) return false;
+  if (!asset) return null;
 
   const context = ImageManipulator.manipulate(asset.uri);
   if (Math.max(asset.width, asset.height) > 1600) {
@@ -27,7 +25,15 @@ export async function pickAndUpload(
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
-  const bytes = await (await fetch(saved.uri)).arrayBuffer();
-  await addMyPhoto(supabase, itemId, Crypto.randomUUID(), bytes);
+  return (await fetch(saved.uri)).arrayBuffer();
+}
+
+export async function pickAndUpload(
+  itemId: string,
+  source: 'camera' | 'library',
+): Promise<boolean> {
+  const jpeg = await pickPhoto(source);
+  if (!jpeg) return false;
+  await addMyPhoto(supabase, itemId, Crypto.randomUUID(), jpeg);
   return true;
 }

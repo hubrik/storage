@@ -1,5 +1,6 @@
 // The page the app stores ask for: delete a STOR.IST account without the app.
 import { getPrivacyEmail } from '@storage/api';
+import { APPLE_SUBSCRIPTIONS_URL } from '@storage/core';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { publicClient } from '@/lib/supabase/public';
@@ -27,6 +28,13 @@ export default async function DeleteAccountPage() {
           <Link href="/privacy" className="font-semibold underline">
             Privacy policy
           </Link>
+        </li>
+        <li>
+          If you pay for Unlimited in our iPhone app, cancel that yourself in{' '}
+          <a href={APPLE_SUBSCRIPTIONS_URL} className="font-semibold underline">
+            your Apple subscriptions
+          </a>
+          . We cannot do it for you, and Apple goes on charging until you do.
         </li>
       </ul>
       <DeleteForm help={email} />

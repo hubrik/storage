@@ -1,9 +1,9 @@
 // Shown until the customer accepts the storage agreement in force: once after the welcome, and
 // again when a new version is published.
 import { acceptAgreement } from '@storage/api';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LegalButton } from '@/components/legal-button';
 import { LegalText } from '@/components/legal-text';
@@ -12,8 +12,11 @@ import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export default function Agreement() {
+  const colors = useColors();
+  const styles = useStyles();
   const { agreement, refreshProfile } = useSession();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -68,7 +71,7 @@ export default function Agreement() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   page: { padding: 24, gap: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
   card: {
     backgroundColor: colors.white,
@@ -91,4 +94,4 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: colors.ink },
   tick: { color: colors.white, fontSize: 18, fontWeight: '700' },
   checkText: { flex: 1, fontFamily: type.semibold, fontSize: 16, color: colors.ink },
-});
+}));

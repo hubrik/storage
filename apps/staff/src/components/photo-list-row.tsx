@@ -1,9 +1,10 @@
 // One thing on the list made from a photo: tick it, fix its name, or send it to its own label.
-import { makeText, type ListedThing } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { formatCents, makeText, type ListedThing } from '@storage/core';
+import { radii, touch } from '@storage/ui';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button } from './primitives';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export type PhotoRow = ListedThing & {
   /** Its own piece of the photo. */
@@ -27,6 +28,8 @@ export function PhotoListRow({
   spotNext?: boolean;
   onNameAgain: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const known = makeText(row);
   const maybe = makeText(row.maybe);
   const tooBig = row.taking && row.size === 'oversized';
@@ -83,6 +86,11 @@ export function PhotoListRow({
           </Pressable>
         </View>
       )}
+      {row.estimate != null && (
+        <Text style={[styles.note, styles.worth]}>
+          {`Worth about ${formatCents(row.estimate)} second-hand`}
+        </Text>
+      )}
       {maybe !== '' && (
         <View style={styles.big}>
           <Text style={styles.note}>{`Maybe ${maybe}? This is a guess, so check it.`}</Text>
@@ -105,8 +113,8 @@ export function PhotoListRow({
             {onLabel
               ? 'Looks too big for a bin, so it needs its own label.'
               : spotNext
-                ? 'Looks too big for a bin, so it goes on a floor spot.'
-                : 'Looks too big for a bin. Untick it here, then scan a floor spot for it.'}
+                ? 'Looks too big for a bin, so it goes on a shelf or a floor spot.'
+                : 'Looks too big for a bin. Untick it here, then scan a shelf or floor spot for it.'}
           </Text>
           {onLabel && <Button label="Label it" onPress={onLabel} />}
           <Button
@@ -120,7 +128,7 @@ export function PhotoListRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   card: {
     borderRadius: radii.md,
     borderWidth: 2,
@@ -161,6 +169,7 @@ const styles = StyleSheet.create({
   big: { gap: 10, paddingLeft: 14, paddingBottom: 12 },
   make: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14 },
   known: { flex: 1 },
+  worth: { paddingLeft: 14, paddingBottom: 12 },
   wrong: { minHeight: touch.staff, minWidth: touch.staff, justifyContent: 'center' },
   wrongText: {
     fontSize: 16,
@@ -169,4 +178,4 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   note: { fontSize: 16, color: colors.ink },
-});
+}));

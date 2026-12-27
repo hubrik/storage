@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bookPickup, getPickupDates, listPickupPhoto, lookupLabel, sendQueueOp } from '../src';
+import {
+  bookPickup,
+  getPickupDates,
+  listPickupPhoto,
+  lookupLabel,
+  sendQueueOp,
+  setAiAllowed,
+} from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, newCustomer } from './customers';
-import { serviceClient, signedIn } from './setup';
+import { lastAiUses, serviceClient, signedIn } from './setup';
 
 const claude = new AnthropicStandIn();
 const SITE_ID = '10000000-0000-4000-a000-000000000002';
@@ -19,10 +26,13 @@ const code = () =>
 const noPhoto = () => Promise.reject(new Error('no photo'));
 const box = { left: 10, top: 20, right: 110, bottom: 220 };
 const unknown = { brand: null, model: null, maybe_brand: null, maybe_model: null };
+const noCategory = { category: null as string | null, kind: null as string | null };
 const seen = (name: string, booking_line: number | null, sure = true, size = 'medium') => ({
   name,
   ...unknown,
+  ...noCategory,
   size,
+  price: null as number | null,
   sure,
   booking_line,
   box,
@@ -74,11 +84,49 @@ describe('a pickup listed from one photo', () => {
     expect(claude.asked).toHaveLength(0);
   });
 
+  it('names a thing for a customer, unless their own places are switched off, but not at a pickup', async () => {
+    const own = (pickup: string | null) =>
+      listPickupPhoto(customer.db, {
+        pickupId: pickup,
+        photo: Buffer.from('gear').toString('base64'),
+        width: 1200,
+        height: 1600,
+        listed: [],
+        one: true,
+      });
+    await svc.from('profiles').update({ own_places: false }).eq('id', customer.id);
+    await expect(own(null)).rejects.toThrow('for drivers');
+    await svc.from('profiles').update({ own_places: true }).eq('id', customer.id);
+    claude.answer = { things: [seen('Hammer drill', null)] };
+    expect((await own(null)).things.map((t) => t.title)).toEqual(['Hammer drill']);
+    expect(await lastAiUses(1)).toMatchObject([
+      { kind: 'photo_of_one', asked_by: customer.id, owner_id: customer.id },
+    ]);
+    await expect(own(pickupId)).rejects.toThrow('for drivers');
+    await svc.from('profiles').update({ own_places: false }).eq('id', customer.id);
+    claude.asked.length = 0;
+  });
+
+  it('leaves out a customer who said no', async () => {
+    await setAiAllowed(customer.db, false);
+    await expect(ask()).rejects.toThrow('said no to AI');
+    await setAiAllowed(customer.db, true);
+    expect(claude.asked).toHaveLength(0);
+  });
+
   it('lists each thing, and ties it to the booking', async () => {
     claude.answer = {
       things: [
-        { ...seen(' Pink climbing rope ', 1), brand: ' Petzl ', maybe_model: 'Volta' },
-        seen('Yellow stool', null, false, 'large'),
+        {
+          ...seen(' Pink climbing rope ', 1),
+          brand: ' Petzl ',
+          maybe_model: 'Volta',
+          price: 79.6,
+          category: 'outdoors',
+          kind: 'climbing',
+        },
+        // A kind of another category is left out.
+        { ...seen('Yellow stool', null, false, 'large'), category: 'furniture', kind: 'climbing' },
         seen('Nut tool', 7, true, 'small'),
         seen('  ', null),
       ],
@@ -91,6 +139,8 @@ describe('a pickup listed from one photo', () => {
           brand: 'Petzl',
           maybe_model: 'Volta',
           size: 'medium',
+          estimate: 8000,
+          sorted: { category: 'outdoors', kind: 'climbing' },
           sure: true,
           booked_id: bunch,
           box,
@@ -99,12 +149,23 @@ describe('a pickup listed from one photo', () => {
           title: 'Yellow stool',
           ...unknown,
           size: 'large',
+          estimate: null,
+          sorted: { category: 'furniture', kind: null },
           sure: false,
           booked_id: null,
           box,
         },
         // A line that is not on the booking is left out.
-        { title: 'Nut tool', ...unknown, size: 'small', sure: true, booked_id: null, box },
+        {
+          title: 'Nut tool',
+          ...unknown,
+          size: 'small',
+          estimate: null,
+          sorted: null,
+          sure: true,
+          booked_id: null,
+          box,
+        },
       ],
     });
     const sent = JSON.stringify(claude.asked.at(-1));
@@ -112,6 +173,9 @@ describe('a pickup listed from one photo', () => {
     expect(sent).toContain('- White helmet');
     expect(sent).not.toContain('Secret Lane');
     expect(sent).not.toContain('Lee');
+    expect(await lastAiUses(1)).toMatchObject([
+      { kind: 'photo_list', asked_by: DRIVER_ID, owner_id: customer.id },
+    ]);
   });
 
   it('gives back one thing for a photo of one thing', async () => {
@@ -143,6 +207,7 @@ describe('a pickup listed from one photo', () => {
     await expect(listPickupPhoto(customer.db, one)).rejects.toThrow('for drivers');
     const { things } = await listPickupPhoto(staff, one);
     expect(things).toMatchObject([{ title: 'Blue helmet', brand: 'Petzl', booked_id: null }]);
+    expect(await lastAiUses(1)).toMatchObject([{ kind: 'photo_of_one', owner_id: null }]);
 
     const { data: site } = await svc.from('locations').select('id').eq('name', 'B1').single();
     const { data: bin } = await svc
@@ -165,15 +230,25 @@ describe('a pickup listed from one photo', () => {
       size: 'small' as const,
       title: 'Blue helmet',
       brand: 'Petzl',
+      estimate: 2500,
+      sorted: { category: 'bikes', kind: null },
     };
     expect(await sendQueueOp(staff, op, noPhoto)).toEqual({ ok: true });
     expect(await sendQueueOp(staff, op, noPhoto)).toEqual({ ok: true });
     const { data: item } = await customer.db
       .from('items')
-      .select('title, status, brand, model')
+      .select('title, status, brand, model, estimated_value, category, category_by')
       .eq('id', op.itemId)
       .single();
-    expect(item).toEqual({ title: 'Blue helmet', status: 'stored', brand: 'Petzl', model: null });
+    expect(item).toEqual({
+      title: 'Blue helmet',
+      status: 'stored',
+      brand: 'Petzl',
+      model: null,
+      estimated_value: 2500,
+      category: 'bikes',
+      category_by: 'ai',
+    });
     const { data: fees } = await svc
       .from('ledger_entries')
       .select('amount')
@@ -198,7 +273,14 @@ describe('a pickup listed from one photo', () => {
       pickupId,
       binCode: bin,
       things: [
-        { id: bunch, title: 'Pink climbing rope', size: 'medium' as const, brand: 'Petzl' },
+        {
+          id: bunch,
+          title: 'Pink climbing rope',
+          size: 'medium' as const,
+          brand: 'Petzl',
+          estimate: 8000,
+          sorted: { category: 'outdoors', kind: 'climbing' },
+        },
         { id: rope, title: 'Nut tool', size: 'small' as const },
       ],
     };
@@ -221,12 +303,18 @@ describe('a pickup listed from one photo', () => {
     expect(await sendQueueOp(staff, receive, noPhoto)).toEqual({ ok: true });
     const { data: things } = await customer.db
       .from('items')
-      .select('title, status, brand')
+      .select('title, status, brand, estimated_value, kind')
       .in('id', [bunch, rope])
       .order('title');
     expect(things).toEqual([
-      { title: 'Nut tool', status: 'stored', brand: null },
-      { title: 'Pink climbing rope', status: 'stored', brand: 'Petzl' },
+      { title: 'Nut tool', status: 'stored', brand: null, estimated_value: null, kind: null },
+      {
+        title: 'Pink climbing rope',
+        status: 'stored',
+        brand: 'Petzl',
+        estimated_value: 8000,
+        kind: 'climbing',
+      },
     ]);
     const { data: fees } = await svc
       .from('ledger_entries')
@@ -234,7 +322,7 @@ describe('a pickup listed from one photo', () => {
       .eq('customer_id', customer.id)
       .eq('type', 'intake')
       .order('amount');
-    // The helmet from the unit, and one fee for the packed bin.
-    expect(fees).toEqual([{ amount: 300 }, { amount: 1000 }]);
+    // The helmet from the unit, one fee for the packed bin, and the pickup.
+    expect(fees).toEqual([{ amount: 300 }, { amount: 1000 }, { amount: 2000 }]);
   });
 });

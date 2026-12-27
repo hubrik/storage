@@ -1,6 +1,6 @@
 // Pull one thing: make sure it has its own label, then scan the collection shelf.
 import { ActionError, pullItem } from '@storage/api';
-import { colors } from '@storage/ui';
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
@@ -9,8 +9,10 @@ import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { useFeedback } from '@/lib/feedback';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 export default function PickItem() {
+  const colors = useColors();
   const params = useLocalSearchParams<{
     itemId: string;
     title: string;

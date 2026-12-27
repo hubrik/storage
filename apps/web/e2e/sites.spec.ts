@@ -39,6 +39,7 @@ test('a second site in another time zone gets its own collection times', async (
     await form.getByLabel('Time zone').selectOption(ATLANTIC);
     await form.getByLabel('Tuesday').check();
     await form.getByLabel('Saturday').check();
+    await form.getByLabel('Price of a pickup ($)').fill('15');
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form.getByText('Saved.')).toBeVisible();
     const days = async () =>

@@ -1,80 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { wallTimeToIso } from '@storage/core';
 import { AnthropicStandIn } from '../../../packages/api/integration/anthropic-stand-in';
+import { admin, DRIVER, DRIVER_ID, newCode, newCustomer, signIn, status } from './people';
 
 /** The seeded site. */
 const SITE_ID = '10000000-0000-4000-a000-000000000002';
 
-const MAILPIT = 'http://127.0.0.1:55324';
-const DRIVER = 'driver@storage.test';
-const DRIVER_ID = '00000000-0000-4000-a000-000000000003';
-const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const newCode = () =>
-  Array.from({ length: 8 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
-
-const status = JSON.parse(
-  execSync('pnpm exec supabase status -o json', {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }),
-) as { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
-const admin = () =>
-  createClient(status.API_URL, status.SECRET_KEY, { auth: { persistSession: false } });
-
-async function latestCode(email: string): Promise<string> {
-  for (let i = 0; i < 40; i++) {
-    const list = (await (await fetch(`${MAILPIT}/api/v1/messages`)).json()) as {
-      messages: { ID: string; To: { Address: string }[] }[];
-    };
-    const msg = list.messages.find((m) => m.To.some((t) => t.Address === email));
-    if (msg) {
-      const body = (await (await fetch(`${MAILPIT}/api/v1/message/${msg.ID}`)).json()) as {
-        Text: string;
-      };
-      const code = /\b(\d{6})\b/.exec(body.Text)?.[1];
-      if (code) return code;
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('No sign-in code arrived');
-}
-
-async function signIn(page: Page, email: string) {
-  await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
-  await page.goto('/');
-  await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Send me a code' }).click();
-  await page.getByLabel('6-digit code').fill(await latestCode(email));
-  await page.getByRole('button', { name: 'Sign in' }).click();
-}
-
 /** A pickup of two things for a new customer, today, given to the driver. */
 async function todaysPickup() {
   const svc = admin();
-  const name = `Door ${Date.now().toString(36)}`;
-  const email = `${name.replace(' ', '-').toLowerCase()}@storage.test`;
-  const { error: userError } = await svc.auth.admin.createUser({
-    email,
-    password: 'password123',
-    email_confirm: true,
-    user_metadata: { full_name: name },
-  });
-  if (userError) throw userError;
-  const customer = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
-    auth: { persistSession: false },
-  });
-  await customer.auth.signInWithPassword({ email, password: 'password123' });
-  const { data: agreement, error: agreementError } = await svc
-    .from('legal_documents')
-    .select('version')
-    .eq('kind', 'agreement')
-    .order('version', { ascending: false })
-    .limit(1)
-    .single();
-  if (agreementError) throw agreementError;
-  await customer.rpc('accept_agreement', { p_version: agreement.version as number });
+  const { name, email, db: customer } = await newCustomer('Door');
   const { data: days } = await customer.rpc('pickup_dates', { p_site_id: SITE_ID, p_count: 1 });
   const pickupId = randomUUID();
   const things = [
@@ -96,6 +34,36 @@ async function todaysPickup() {
   await svc.from('labels').insert(codes.map((code) => ({ code })));
   return { pickupId, things, codes, name, email };
 }
+
+test('staff take in a drop-off at the counter', async ({ page }) => {
+  const svc = admin();
+  const { name, db: customer } = await newCustomer('Counter');
+  // The last quarter hour of today, so that it has not started yet.
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+  const time = await svc
+    .from('collection_windows')
+    .insert({
+      site_id: SITE_ID,
+      starts_at: wallTimeToIso('America/Vancouver', day, '23:45'),
+      ends_at: wallTimeToIso('America/Vancouver', day, '23:59'),
+      capacity: 1,
+    })
+    .select('id')
+    .single();
+  const { error } = await customer.rpc('book_drop_off', {
+    p_pickup_id: randomUUID(),
+    p_window_id: time.data!.id,
+    p_items: [{ id: randomUUID(), title: 'Snowshoes' }],
+  });
+  expect(error).toBeNull();
+  await signIn(page, 'staff@storage.test');
+  await page.getByRole('button', { name: "Today's pickups and drop-offs" }).click();
+  await page.getByRole('button', { name: new RegExp(`${name}.*Drop-off, .*11:45`) }).click();
+  await expect(page.getByText(/^Drop-off at our storage, .*11:45/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Photograph it all' })).toBeVisible();
+  await page.getByRole('button', { name: 'Snowshoes, label and scan' }).click();
+  await expect(page.getByRole('button', { name: 'Type the code instead' })).toBeVisible();
+});
 
 test('the driver labels, photographs and signs off a pickup at the door', async ({ page }) => {
   const { pickupId, things, codes, name } = await todaysPickup();
@@ -196,7 +164,10 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
     model: null,
     maybe_brand: null,
     maybe_model: null,
+    category: null,
+    kind: null,
     size: 'medium',
+    price: 25,
     sure: true,
     booking_line,
     box: { left, top: 100, right: left + 250, bottom: 500 },
@@ -318,7 +289,7 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
   await typeCode(page, label!.code as string);
   await page.waitForTimeout(1_000);
   await expect(saved).toBeVisible();
-  await expect(page.getByText('That is not a bin or floor spot.')).toBeHidden();
+  await expect(page.getByText('That is not a bin, shelf or floor spot.')).toBeHidden();
   await expect
     .poll(
       async () =>
@@ -345,7 +316,10 @@ const oneThing = (title: string, booking_line: number | null = null, more = {}) 
       model: null,
       maybe_brand: null,
       maybe_model: null,
+      category: null,
+      kind: null,
       size: 'medium',
+      price: 25,
       sure: true,
       booking_line,
       box: { left: 0, top: 0, right: 500, bottom: 500 },
@@ -654,6 +628,21 @@ test('one pickup goes in two bins, and the list can change after the sign-off', 
     .select('collected_count')
     .eq('pickup_id', pickupId);
   expect(past).toEqual([{ collected_count: 2 }]);
+});
+
+test('the booked things are listed, also when the booking loads slowly', async ({ page }) => {
+  const { name } = await todaysPickup();
+  await signIn(page, DRIVER);
+  await page.getByRole('button', { name: "Today's pickups" }).click();
+  await page.getByRole('button', { name: new RegExp(name) }).click();
+  await expect(page.getByText('0 OF 2 SCANNED', { exact: true })).toBeVisible();
+  await page.route(/\/rest\/v1\/pickups\?/, async (route) => {
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Photograph it all' }).click();
+  await page.getByRole('button', { name: 'Type the list instead' }).click();
+  await expect(page.getByRole('button', { name: 'Untick all' })).toBeVisible();
 });
 
 test('with photo lists switched off, the driver still packs a typed list', async ({ page }) => {

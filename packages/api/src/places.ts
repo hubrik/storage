@@ -1,8 +1,10 @@
-// What is in a bin or on a floor spot, one thing in it, and taking a thing out. For staff.
-import { itemStatusSchema } from '@storage/core';
+// What is in a bin, or on a shelf or floor spot, one thing in it, and taking a thing out. For staff.
+import { itemStatusSchema, type ContainerKind } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
+import { listLocations, type Location } from './inventory';
 import { ActionError } from './pickups';
+import { everyRow } from './rows';
 
 function fail(error: { message: string; code?: string; hint?: string | null }): never {
   throw new ActionError(error.message, error.code, error.hint ?? undefined);
@@ -39,16 +41,30 @@ export function thingPhoto(thing: Pick<StoredThing, 'photos'>) {
   )[0];
 }
 
+/** Things by name. */
+function byName(rows: unknown[]): StoredThing[] {
+  return z
+    .array(storedThingSchema)
+    .parse(rows)
+    .sort((a, b) =>
+      (a.title ?? '').localeCompare(b.title ?? '', 'en', { numeric: true, sensitivity: 'base' }),
+    );
+}
+
 export type PlaceThings = {
   things: StoredThing[];
   /** Packed into this bin at a customer's door, and not stored yet. */
   arriving: StoredThing[];
-  /** Whose bin it is now. Nobody's when it is empty. */
+  /** Whose bin it is now. Nobody's when it is empty, and customers share a shelf. */
   owner: StoredThing['owner'] | null;
 };
 
-/** Everything in a bin or on a spot, by name. */
-export async function listPlaceThings(db: StorageClient, placeId: string): Promise<PlaceThings> {
+/** Everything in a bin, or straight on a shelf or spot, by name. */
+export async function listPlaceThings(
+  db: StorageClient,
+  placeId: string,
+  kind: ContainerKind,
+): Promise<PlaceThings> {
   const [here, coming, rental] = await Promise.all([
     db.from('items').select(THING_SELECT).eq('location_id', placeId),
     db
@@ -61,27 +77,119 @@ export async function listPlaceThings(db: StorageClient, placeId: string): Promi
       .from('rentals')
       .select('customer:profiles!rentals_customer_id_fkey(id, full_name, email)')
       .eq('location_id', placeId)
+      .is('item_id', null)
       .is('ended_at', null)
       .maybeSingle(),
   ]);
   if (here.error) fail(here.error);
   if (coming.error) fail(coming.error);
   if (rental.error) fail(rental.error);
-  const byName = (rows: unknown[]) =>
-    z
-      .array(storedThingSchema)
-      .parse(rows)
-      .sort((a, b) =>
-        (a.title ?? '').localeCompare(b.title ?? '', 'en', { numeric: true, sensitivity: 'base' }),
-      );
   const things = byName(here.data);
   const arriving = byName(coming.data.map((row) => row.item));
   return {
     things,
     arriving,
-    owner: rental.data?.customer ?? things[0]?.owner ?? arriving[0]?.owner ?? null,
+    owner:
+      kind === 'shelf'
+        ? null
+        : (rental.data?.customer ?? things[0]?.owner ?? arriving[0]?.owner ?? null),
   };
 }
+
+type Place = Pick<Location, 'id' | 'parent_id' | 'kind' | 'name'>;
+
+/** A place, the places it is in (the biggest first), and every place in it at any depth. */
+export function placeBranch<P extends Place>(locations: readonly P[], id: string) {
+  const byId = new Map(locations.map((l) => [l.id, l]));
+  const place = byId.get(id);
+  if (!place) return null;
+  const path: P[] = [];
+  for (let up = byId.get(place.parent_id ?? ''); up; up = byId.get(up.parent_id ?? ''))
+    path.unshift(up);
+  const children = new Map<string | null, P[]>();
+  for (const l of locations) children.set(l.parent_id, [...(children.get(l.parent_id) ?? []), l]);
+  const within = (parentId: string): P[] =>
+    (children.get(parentId) ?? [])
+      .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
+      .flatMap((l) => [l, ...within(l.id)]);
+  return { place, path, inside: within(id) };
+}
+
+const arrivingSchema = z.object({
+  load: z.object({ bin_id: z.uuid() }),
+  item: z.looseObject({ id: z.uuid() }),
+});
+
+/** A place with everything in it, at any depth: the bins on a shelf, and the things in them. */
+export async function getPlace(db: StorageClient, id: string) {
+  const branch = placeBranch(await listLocations(db), id);
+  if (!branch) return null;
+  const ids = [id, ...branch.inside.map((l) => l.id)];
+  // A few places at a time, so that the address of the request does not get too long.
+  const groups = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) =>
+    ids.slice(i * 100, (i + 1) * 100),
+  );
+  const [here, coming, rentals, label] = await Promise.all([
+    Promise.all(
+      groups.map((group) =>
+        everyRow((from, to) =>
+          db
+            .from('items')
+            .select(THING_SELECT)
+            .in('location_id', group)
+            .order('id')
+            .range(from, to),
+        ),
+      ),
+    ),
+    Promise.all(
+      groups.map((group) =>
+        everyRow((from, to) =>
+          db
+            .from('pickup_items')
+            .select(`load:pickup_loads!inner(bin_id), item:items!inner(${THING_SELECT})`)
+            .in('load.bin_id', group)
+            .eq('item.status', 'in_transit')
+            .is('item.label_id', null)
+            .order('item_id')
+            .range(from, to),
+        ),
+      ),
+    ),
+    Promise.all(
+      groups.map((group) =>
+        db
+          .from('rentals')
+          .select('location_id, customer:profiles!rentals_customer_id_fkey(id, full_name, email)')
+          .in('location_id', group)
+          .is('item_id', null)
+          .is('ended_at', null),
+      ),
+    ),
+    db.from('labels').select('code').eq('target_id', id).is('retired_at', null).maybeSingle(),
+  ]);
+  if (label.error) fail(label.error);
+  const loads = z.array(arrivingSchema).parse(coming.flat());
+  const binOf = new Map(loads.map((row) => [row.item.id, row.load.bin_id]));
+  const renters = new Map<string, StoredThing['owner']>();
+  for (const { data, error } of rentals) {
+    if (error) fail(error);
+    for (const r of data) if (r.location_id) renters.set(r.location_id, r.customer);
+  }
+  return {
+    ...branch,
+    label: label.data?.code ?? null,
+    things: byName(here.flat()),
+    /** Packed into a bin here at a customer's door, and not stored yet. */
+    arriving: byName(loads.map((row) => row.item)).flatMap((thing) => {
+      const binId = binOf.get(thing.id);
+      return binId ? [{ ...thing, binId }] : [];
+    }),
+    /** Who rents each bin or spot. */
+    renters,
+  };
+}
+export type PlaceWithContents = NonNullable<Awaited<ReturnType<typeof getPlace>>>;
 
 /** One thing. Null when it is gone. */
 export async function getStoredThing(db: StorageClient, id: string): Promise<StoredThing | null> {

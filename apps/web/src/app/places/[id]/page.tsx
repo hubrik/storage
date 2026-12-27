@@ -1,0 +1,255 @@
+import { getSiteMap, listThingsIn, placePhotoUrls } from '@storage/api';
+import {
+  CAN_ADD,
+  canAddRoom,
+  choicesForPlace,
+  count,
+  levelOf,
+  ownPlacesIn,
+  PLACE_KIND,
+  placeLine,
+  placeNeedsLabel,
+  slotOneOnRight,
+  thingsInside,
+  wayTo,
+} from '@storage/core';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { RoomMap } from '@/app/admin/map/room-map';
+import { binStyle, ShelfFront } from '@/app/admin/map/shelf-front';
+import { floorsOf, gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
+import { PlaceDetails, PlaceThumb } from '@/components/place-details';
+import { savePlaceSize } from '../actions';
+import { AddInsideForm, FloorForm, MoveForm, RemoveForm, RenameForm } from '../forms';
+import { loadPlace } from '../load';
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: (await loadPlace((await params).id)).place.name };
+}
+
+const box = 'rounded-xl border border-line bg-white p-4';
+
+export default async function PlacePage({ params }: Props) {
+  const { supabase, places, place, canChange, plan } = await loadPlace((await params).id);
+  const way = wayTo(places, place.id);
+  const inside = ownPlacesIn(places, place.id);
+  const [map, things, photos] = await Promise.all([
+    getSiteMap(supabase, way[0]!.id),
+    listThingsIn(supabase, place.id),
+    // The page is worth showing without its pictures.
+    placePhotoUrls(
+      supabase,
+      [place, ...inside].flatMap((p) => p.photo_path ?? []),
+    ).catch((): Record<string, string> => ({})),
+  ]);
+  const drawn = map.find((p) => p.id === place.id);
+  const isRoom = ['site', 'floor', 'locker'].includes(place.kind);
+  const hasMap = drawn && (isRoom ? onPlan(map, place.id).length > 0 : place.kind === 'shelf');
+  const floors = drawn ? floorsOf(map, place.id) : [];
+  /** From the top down, when this is one of them. */
+  const order =
+    place.kind === 'floor'
+      ? ownPlacesIn(places, place.parent_id).filter((p) => p.kind === 'floor')
+      : [];
+  const level = levelOf(places, place);
+  const grid = drawn && place.kind === 'shelf' ? gridOf(map, drawn) : null;
+  const total = thingsInside(places, place.id);
+  const word = PLACE_KIND[place.kind].toLowerCase();
+  const canAdd = CAN_ADD[place.kind];
+  const kinds = canAdd.filter((k) => k !== 'locker' || canAddRoom(plan));
+  const moves = choicesForPlace(places, place).filter((c) => c.allowed);
+
+  return (
+    <>
+      <nav aria-label="Where this is" className="text-sm">
+        <ol className="flex flex-wrap gap-x-2">
+          {[{ id: '', name: 'My places' }, ...way.slice(0, -1)].map((p) => (
+            <li key={p.id} className="flex gap-x-2">
+              <Link href={`/places/${p.id}`} className="underline">
+                {p.name}
+              </Link>
+              <span aria-hidden>›</span>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold">{place.name}</h1>
+          <p className="text-muted">
+            {total === 0 ? 'Empty' : `${total} ${total === 1 ? 'thing' : 'things'}`}
+            {level && ` · level ${level}`}
+            {place.label && ` · label ${place.label.slice(0, 4)} ${place.label.slice(4)}`}
+          </p>
+        </div>
+        {canChange && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link
+              href="/places/labels"
+              className="flex min-h-11 items-center font-semibold underline"
+            >
+              Print labels
+            </Link>
+            {hasMap && (
+              <Link
+                href={mapHref(place.id, true, 'own')}
+                className="flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
+              >
+                {place.kind === 'shelf' ? 'Arrange the bins' : 'Arrange the map'}
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+      {placeNeedsLabel(place) && (
+        <p className="mt-4 rounded-xl bg-sale-tint p-3 text-sm">
+          This {word} has no label yet. Stick a blank one on it and scan it in the app, then you can
+          put things in it.
+        </p>
+      )}
+
+      <PlaceDetails
+        key={place.id}
+        id={place.id}
+        kind={place.kind}
+        name={place.name}
+        size={place}
+        hasPhoto={!!place.photo_path}
+        photo={photos[place.photo_path ?? '']}
+        canChange={canChange}
+        saveSize={savePlaceSize}
+      />
+
+      {floors.length > 0 && (
+        <section aria-label="Floors" className="mt-6 flex flex-col gap-6">
+          <p className="text-sm text-muted">Each floor, seen from above, the top one first.</p>
+          {floors.map((f) => (
+            <div key={f.id}>
+              <h2 className="font-display text-xl font-bold">
+                <Link href={`/places/${f.id}`} className="underline">
+                  {f.name}
+                </Link>
+              </h2>
+              {onPlan(map, f.id).length > 0 ? (
+                <RoomMap places={map} room={f} place={f} home="own" brief />
+              ) : (
+                <p className="text-sm text-muted">Nothing on this floor yet.</p>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+      {drawn && isRoom && hasMap && (
+        <section aria-label="Map" className="mt-6">
+          {floors.length > 0 && <h2 className="font-display text-xl font-bold">Not on a floor</h2>}
+          <RoomMap places={map} room={drawn} place={drawn} home="own" />
+        </section>
+      )}
+      {drawn && grid && (
+        <section aria-label="From the front" className={`mt-6 ${box}`}>
+          <ShelfFront
+            name={place.name}
+            grid={grid}
+            bins={placesIn(map, place.id)}
+            oneOnRight={slotOneOnRight(map, drawn)}
+            cell={(bin) =>
+              bin && (
+                <Link href={`/places/${bin.id}`} className={binStyle(bin, false)}>
+                  {bin.name}
+                </Link>
+              )
+            }
+          />
+        </section>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="inside" className={box}>
+          <h2 id="inside" className="font-display text-xl font-bold">
+            What is in it
+          </h2>
+          {inside.length + things.length === 0 && <p className="mt-2">Nothing yet.</p>}
+          <ul className="mt-2 divide-y divide-line">
+            {inside.map((p) => {
+              const n = thingsInside(places, p.id);
+              return (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+                  <span className="flex items-center gap-3">
+                    <PlaceThumb src={photos[p.photo_path ?? '']} />
+                    <Link href={`/places/${p.id}`} className="font-semibold underline">
+                      {p.name}
+                    </Link>
+                  </span>
+                  <span className="text-sm text-muted">
+                    {placeNeedsLabel(p) ? 'Needs a label · ' : ''}
+                    {levelOf(places, p) ? `Level ${levelOf(places, p)} · ` : ''}
+                    {n === 0 ? 'Empty' : `${n} ${n === 1 ? 'thing' : 'things'}`}
+                  </span>
+                </li>
+              );
+            })}
+            {things.map((t) => (
+              <li key={t.id} className="flex flex-wrap justify-between gap-x-3 py-2">
+                <Link href={`/stuff/${t.id}`} className="underline">
+                  {t.title ?? 'Unnamed item'}
+                </Link>
+                {isRoom || place.kind === 'shelf' ? (
+                  <span className="text-sm text-muted">
+                    {t.label_id ? 'Has its own label' : 'Needs a label'}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm text-muted">
+            Add things in the STOR.IST app: take a photo of each, and the names fill in.
+          </p>
+        </section>
+
+        {canChange && (
+          <div className="flex flex-col gap-6">
+            {kinds.length > 0 && (
+              <section aria-labelledby="add" className={box}>
+                <h2 id="add" className="mb-3 font-display text-xl font-bold">
+                  Add to {place.name}
+                </h2>
+                <AddInsideForm key={place.id} parentId={place.id} kinds={kinds} places={places} />
+                {kinds.length < canAdd.length && (
+                  <p className="mt-3 text-sm text-muted">
+                    The free plan has {count(plan.free_rooms, 'area')}.{' '}
+                    <Link href="/places/plan" className="underline">
+                      Get more areas
+                    </Link>
+                  </p>
+                )}
+              </section>
+            )}
+            <section aria-labelledby="change" className={`${box} flex flex-col gap-5`}>
+              <h2 id="change" className="font-display text-xl font-bold">
+                Change this {word}
+              </h2>
+              <RenameForm id={place.id} name={place.name} />
+              {order.length > 1 && place.id !== order[0]?.id && <FloorForm id={place.id} up />}
+              {order.length > 1 && place.id !== order.at(-1)?.id && (
+                <FloorForm id={place.id} up={false} />
+              )}
+              {moves.length > 0 && (
+                <MoveForm
+                  key={place.parent_id}
+                  id={place.id}
+                  choices={moves.map(({ place: p }) => ({
+                    id: p.id,
+                    name: placeLine(places, p.id),
+                  }))}
+                />
+              )}
+              <RemoveForm id={place.id} name={place.name} parentId={place.parent_id} />
+            </section>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

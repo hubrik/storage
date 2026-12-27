@@ -1,7 +1,7 @@
 -- Phase 4 checks: an item stays in_transit until scanned into a bin; the pick list matches
 -- booked items exactly; an unbooked handover is blocked. Plus who can see and do what.
 begin;
-select plan(42);
+select plan(52);
 
 \set admin  '''00000000-0000-4000-a000-000000000001'''
 \set staff  '''00000000-0000-4000-a000-000000000002'''
@@ -60,6 +60,11 @@ select is((select count(*)::int from public.pickup_items where pickup_id = :p1),
 select throws_ok(format($$ select public.book_pickup(gen_random_uuid(), '10000000-0000-4000-a000-000000000002', %L::date, '12 Baker St, Nelson', '[{"id":"%s","title":"Desk"}]') $$,
   :'day'::date, gen_random_uuid()), '23505', null, 'one open pickup at a time');
 
+-- What it costs.
+select is(public.pickup_price(:site), 2000, 'she sees what a pickup costs');
+select is((select pickup_price_cents from public.storefront_sites where id = :site), 2000, 'and so does the home page');
+select is((select price_cents from public.pickups where id = :p1), 2000, 'her pickup has that price');
+
 select tests.act_as(:jordan);
 select is((select count(*)::int from public.pickups where customer_id = :maya), 0, 'Jordan cannot see Maya''s pickup');
 
@@ -106,6 +111,21 @@ select lives_ok(format($$ select public.receive_item(%L, 'PKA22222') $$, (select
   'the skis are scanned into a bin');
 select is((select status::text || ' ' || (location_id = (select id from ids where k = 'free_bin'))::text from public.items where id = :skis),
   'stored true', 'and are stored in that bin');
+select tests.reset_role();
+select results_eq(format($$ select customer_id, type::text, amount from public.ledger_entries where ref_id = %L $$, :p1),
+  format($$ values (%L::uuid, 'intake', 2000) $$, :maya), 'now the pickup is on Maya''s bill');
+select set_eq(format($$ select amount from public.ledger_entries where ref_id = %L $$, :skis), array[300], 'next to the fee for the skis');
+select tests.act_as(:staff);
+select public.receive_item((select code from ids where k = 'free_bin'), 'PKA44444');
+select tests.reset_role();
+select is((select count(*)::int from public.ledger_entries where ref_id = :p1), 1, 'once, however much is sent');
+select tests.act_as(:staff);
+select throws_ok(format($$ update public.locations set pickup_price_cents = 100 where id = %L $$, :site), '42501', 'Only admins change the pickup price', 'staff do not set the price');
+select tests.act_as(:admin);
+select lives_ok(format($$ update public.locations set pickup_price_cents = 2500 where id = %L $$, :site), 'an admin does');
+select throws_ok(format($$ update public.locations set pickup_price_cents = 2500 where id = %L $$, (select id from ids where k = 'free_bin')), '23514', null, 'for sites only');
+select is((select price_cents from public.pickups where id = :p1), 2000, 'a booked pickup keeps its price');
+select tests.act_as(:staff);
 
 -- Collection windows: admins set them, customers book.
 select throws_ok($$ insert into public.collection_windows (site_id, starts_at, ends_at, capacity) values ('10000000-0000-4000-a000-000000000002', now() + interval '2 days', now() + interval '2 days 1 hour', 1) $$,

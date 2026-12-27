@@ -32,9 +32,11 @@ Prices were checked on December 22, 2026. The free Supabase plan is not enough: 
   - your own email sender (Resend);
   - the **Magic link** and **Confirm signup** templates show the code (`{{ .Token }}`);
   - the code is 6 digits;
-  - the site address is the real website.
+  - **Multi-Factor → TOTP (App Authenticator)** is enabled, for the team's second sign-in step;
+  - the site address is the real website;
+  - **OAuth Server** is enabled, with the authorization path `/connect` and **dynamic client registration** allowed, so customers can connect their own AI. The signing key has to be an asymmetric one (**JWT Keys**), which new projects have.
 - [ ] Deploy every edge function: `pnpm exec supabase functions deploy --project-ref <production-ref> --no-verify-jwt`. The functions check the caller themselves.
-- [ ] Your own sign-in: sign in once, then set your profile's role to `admin` in the SQL editor. Everyone else gets a role in the back office.
+- [ ] Your own sign-in: sign in once, then set your profile's role to `admin` in the SQL editor. Everyone else gets a role in the back office. Then set up your second sign-in step, under your name in the menu, and turn it on for everyone in **Settings → Signing in**.
 
 ### Secrets for the edge functions
 
@@ -46,6 +48,7 @@ Type these in Supabase (**Edge Functions → Secrets**). Never put them in the r
 | `PUBLIC_SUPABASE_URL`                                             | the production project's address                             |
 | `EMAIL_API_URL`                                                   | `https://api.resend.com/emails`                              |
 | `RESEND_API_KEY`, `EMAIL_FROM`                                    | from Resend, for a domain it has verified                    |
+| `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY`        | see step 3                                                   |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_ALLOW_LIVE` | see step 3                                                   |
 | `SENTRY_DSN`                                                      | from Sentry                                                  |
 | `ANTHROPIC_API_KEY`                                               | for suggestions and pickup lists                             |
@@ -68,7 +71,28 @@ Do not set `STRIPE_API_URL`, `ANTHROPIC_API_URL` or `EXPO_PUSH_URL`. They point 
   - `charge.dispute.closed`
   - `charge.dispute.funds_withdrawn`
   - `charge.dispute.funds_reinstated`
-- [ ] Ask your accountant about tax. **Tax on storage** is a setting. **Tax on sales** is saved but not charged yet.
+  - `customer.subscription.created`
+  - `customer.subscription.updated`
+  - `customer.subscription.deleted`
+  - `invoice.paid`
+- [ ] In Stripe, under Billing, Subscriptions and emails: when all retries of a failed payment fail, **cancel the subscription**. Then the Unlimited plan ends, and the customer can start it again.
+- [ ] Ask your accountant about tax. **Tax on storage** is a setting. **Tax on sales** is saved but not charged yet. No tax is added to the **Unlimited plan** either.
+
+The plan in the iPhone app, in [App Store Connect](https://appstoreconnect.apple.com). Real purchases and those from TestFlight go to different servers of Apple; the functions ask both.
+
+- [ ] **You:** the Paid Apps Agreement is active, and you are in the Small Business Program.
+- [ ] **You:** under Subscriptions, a group `Unlimited` with a monthly plan. Product ID: `ist.stor.customer.unlimited.monthly`. Set its price, and the countries it is sold in. Send it for review together with a new version of the app.
+- [ ] **You:** a Billing Grace Period of 16 days, for all renewals.
+- [ ] **You:** under Users and Access, Integrations, In-App Purchase: a key. Put `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID` and `APPLE_IAP_KEY` (all of the .p8 file) in the secrets of the Supabase project.
+- [ ] Under App Information, App Store Server Notifications: `https://<production-ref>.supabase.co/functions/v1/apple-webhook`, **version 2**. The Sandbox URL is the same address on staging.
+- [ ] The app's description in the App Store links to the privacy policy and to [Apple's terms of use](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). Apple asks for both when an app sells a subscription.
+
+The account for Apple's reviewers. They cannot open our emails, so `review@stor.ist` has a fixed code instead of an emailed one.
+
+- [ ] **You:** in the Supabase project, Authentication, Users, **Add user**, **Create new user**: email `review@stor.ist`, the six digits as the password, and **Auto Confirm User** on. The digits are the code. Keep them out of the repo.
+- [ ] Fill it with sample things: `REVIEW_CODE=<the six digits> node scripts/review-account.mjs <supabase-url> <publishable-key>`.
+- [ ] **You:** in App Store Connect, App Review Information: the email as the user name, the digits as the password.
+- [ ] Before each new version goes to Apple, run the script again. A reviewer may have deleted the account to try that: then make the user again first. When no version is waiting for review, the user can be deleted.
 
 ## 4. Website
 
@@ -135,12 +159,14 @@ region = ca-central-1
 
 Once before the pilot, then every three months: `pnpm db:restore-check <file>` with the newest file. It restores into a scratch database on your computer and checks that everything is there.
 
+A copy does not hold settings of database roles. After restoring into a new project, run `alter role authenticator set pgrst.db_pre_request = 'private.check_request'; notify pgrst, 'reload config';` in the SQL editor. Without it, the plan and disconnecting are not checked for customers' own AIs.
+
 ### If something goes wrong
 
 | What happened                   | What to do                                                                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Someone changed or deleted data | Stop using the apps. In Supabase, **Database → Backups**, restore the day before. The system is down while it runs, and everything since that backup is lost. |
-| Photos are missing              | `rclone copy <backup>/photos/item-photos storage-prod:item-photos --ignore-times`. Do the same for `listing-photos`.                                          |
+| Photos are missing              | `rclone copy <backup>/photos/item-photos storage-prod:item-photos --ignore-times`. Do the same for `listing-photos` and `place-photos`.                       |
 | The whole project is gone       | Create a new project, restore the newest `.dump` with `pg_restore`, copy the photos back, then redo the secrets and settings from this page.                  |
 
 After any restore, compare Stripe's payments and refunds since the backup with **Back office → Orders** and **Billing**. Stripe remembers payments that the restored database does not.

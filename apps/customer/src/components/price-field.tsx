@@ -1,24 +1,13 @@
 // A price: type it, or step it by $5. Null while what is typed is not a price.
-import { formatCents, parseDollars } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { formatCents, parsePrice, priceText } from '@storage/core';
+import { radii, touch } from '@storage/ui';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 const STEP = 500;
 const MIN_PRICE = 100;
-
-/** What someone types on a phone: "45", "45.", "1,200" or "12,50". */
-function toCents(text: string, min: number): number | null {
-  const cents = parseDollars(
-    text
-      .replace(/,(?=\d{3}(\D|$))/g, '')
-      .replace(',', '.')
-      .replace(/\.$/, ''),
-  );
-  return cents != null && cents >= min ? cents : null;
-}
-const toText = (cents: number) => formatCents(cents).replace(/[$,\s]/g, '');
 
 export function PriceField({
   label,
@@ -39,6 +28,8 @@ export function PriceField({
   /** It may be left empty. */
   optional?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   // Kept only while typing, so "45." is not rewritten under the person's fingers.
   const [typed, setTyped] = useState<string>();
 
@@ -62,10 +53,10 @@ export function PriceField({
             inputMode="decimal"
             maxLength={7}
             selectTextOnFocus
-            value={typed ?? (value != null ? toText(value) : '')}
+            value={typed ?? (value != null ? priceText(value) : '')}
             onChangeText={(text) => {
               setTyped(text);
-              onChange(toCents(text, min));
+              onChange(parsePrice(text, min));
             }}
             onBlur={() => {
               if (value != null) setTyped(undefined);
@@ -99,7 +90,7 @@ export function PriceField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   label: { marginBottom: 6, fontFamily: type.semibold, fontSize: 14, color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   field: {
@@ -137,4 +128,4 @@ const styles = StyleSheet.create({
   },
   roundText: { fontSize: 22, color: colors.ink },
   error: { marginTop: 6, fontFamily: type.body, fontSize: 14, color: colors.danger },
-});
+}));

@@ -1,12 +1,13 @@
 // What is waiting to send, and anything the server refused.
 import { scannedBy, type QueueEntry } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, Heading, Screen } from '@/components/primitives';
 import { useQueue } from '@/lib/queue';
 import { forgetScans } from '@/lib/stops';
+import { useColors } from '@/lib/theme';
 
 function describe(entry: QueueEntry): string {
   const op = entry.op;
@@ -31,6 +32,7 @@ function describe(entry: QueueEntry): string {
 }
 
 export default function QueueScreen() {
+  const colors = useColors();
   const { entries, waiting, failed, online, syncNow, retry, discard, lastError } = useQueue();
   return (
     <SafeAreaView style={{ flex: 1 }}>

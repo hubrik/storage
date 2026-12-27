@@ -3,13 +3,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@storage/ui';
+
 import { Body, Button, ErrorText, Field, Heading } from '@/components/primitives';
 import { useFeedback } from '@/lib/feedback';
 import { useQueue } from '@/lib/queue';
 import { useStops } from '@/lib/stops';
+import { useColors } from '@/lib/theme';
 
 export default function SignOff() {
+  const colors = useColors();
   const { pickupId } = useLocalSearchParams<{ pickupId: string }>();
   const { stops } = useStops();
   const stop = stops.find((s) => s.id === pickupId);

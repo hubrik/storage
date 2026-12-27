@@ -1,9 +1,10 @@
 // What are we picking up? Tap a kind of thing, then say how many.
 import { countOf, PICKUP_CHOICES, type PickupChoice, type PickupThing } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { radii, touch } from '@storage/ui';
+import { Pressable, Text, View } from 'react-native';
 import { type } from '@/lib/fonts';
 import { LineIcon } from './line-icon';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function PickupChoices({
   things,
@@ -17,6 +18,8 @@ export function PickupChoices({
   onMore: (choice: PickupChoice) => void;
   onFewer: (choice: PickupChoice) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.grid}>
       {PICKUP_CHOICES.map((choice) => {
@@ -73,7 +76,7 @@ export function PickupChoices({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // Two to a row, and the same height either way, so nothing moves under the finger.
   tile: {
@@ -113,4 +116,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   count: { fontFamily: type.bold, fontSize: 20, color: colors.ink },
-});
+}));

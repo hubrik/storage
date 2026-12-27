@@ -1,7 +1,8 @@
 // Asks before something that is hard to take back, in place, next to the button that was pressed.
-import { colors, radii, touch } from '@storage/ui';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { radii, touch } from '@storage/ui';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function Confirm({
   question,
@@ -20,6 +21,8 @@ export function Confirm({
   onYes: () => void;
   onNo: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.box}>
       <Text accessibilityRole="alert" style={styles.question}>
@@ -52,7 +55,7 @@ export function Confirm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   box: {
     marginTop: 18,
     padding: 14,
@@ -74,4 +77,4 @@ const styles = StyleSheet.create({
   yes: { backgroundColor: colors.ink },
   no: { borderWidth: 1, borderColor: colors.borderStrong },
   text: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
-});
+}));

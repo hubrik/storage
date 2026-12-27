@@ -11,7 +11,7 @@ grant all on ids to authenticated;
 insert into ids select 'bin', l.id, lb.code from public.locations l
   join public.labels lb on lb.target_id = l.id and lb.retired_at is null where l.name = 'B-30';
 insert into ids select 'shelf', l.id, lb.code from public.locations l
-  join public.labels lb on lb.target_id = l.id and lb.retired_at is null where l.name = 'A2 collection';
+  join public.labels lb on lb.target_id = l.id and lb.retired_at is null where l.name = 'A1 front pick';
 insert into ids select 'thing' || row_number() over (order by i.id), i.id, null
   from public.items i where i.location_id = (select id from ids where k = 'bin');
 insert into ids select 'maya', i.id, null from public.items i

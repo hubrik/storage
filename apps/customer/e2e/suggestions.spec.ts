@@ -125,3 +125,80 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   await page.getByRole('radio', { name: /Sell it/ }).click();
   await expect(page.getByRole('button', { name: 'Sell it for $600' })).toBeVisible();
 });
+
+// A thing at home whose only photo is from when it was listed, and then one with no photo at all.
+for (const { photos, says } of [
+  { photos: 1, says: 'Might sell for $20 to $30.' },
+  { photos: 0, says: 'Add a photo first. Then we can fill this in from it.' },
+])
+  test(`the button is there for a thing at home with ${photos} photos`, async ({ page }) => {
+    await page.route('**/rest/v1/settings*', async (route) => {
+      const response = await route.fetch();
+      const body: unknown = await response.json();
+      if (response.ok() && body && typeof body === 'object' && 'minimum_price_cents' in body)
+        await route.fulfill({ response, json: { ...body, photo_suggestions: true } });
+      else await route.fulfill({ response });
+    });
+    await page.route('**/rest/v1/items*', async (route) => {
+      const response = await route.fetch();
+      const body: unknown = await response.json();
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        await route.fulfill({ response });
+        return;
+      }
+      const door = {
+        id: '00000000-0000-4000-b000-0000000000ab',
+        storage_path: 'none/none.jpg',
+        thumb_path: null,
+        is_main: false,
+        kind: 'door_verification',
+        created_at: '2026-12-01T00:00:00Z',
+      };
+      await route.fulfill({
+        response,
+        json: { ...body, in_own_place: true, list_price: null, photos: photos ? [door] : [] },
+      });
+    });
+    let sale: unknown;
+    for (const name of ['update_my_item', 'set_my_item_kind', 'set_my_sale_details'])
+      await page.route(`**/rest/v1/rpc/${name}*`, (route) => {
+        if (name === 'set_my_sale_details' && route.request().method() === 'POST')
+          sale = route.request().postDataJSON();
+        return route.fulfill({ status: 200, headers: cors, json: null });
+      });
+    await page.route('**/functions/v1/suggest-details', (route) =>
+      photos
+        ? route.fulfill({
+            status: 200,
+            headers: cors,
+            json: {
+              title: 'Set of climbing nuts',
+              description: 'Six nuts on a carabiner.',
+              price: { low: 2000, ask: 3000 },
+              category: null,
+              brand: 'Wild Country',
+              model: null,
+              maybe_brand: null,
+              maybe_model: null,
+              color: 'Silver and blue',
+              condition: 'good',
+              marks: null,
+            },
+          })
+        : route.fulfill({ status: 409, headers: cors, json: { error: says } }),
+    );
+
+    await openApp(page);
+    await page.getByRole('button', { name: /Sea kayak/ }).click();
+    await page.getByRole('button', { name: 'Suggest from the photo' }).click();
+    await expect(page.getByText(says)).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    if (!photos) return;
+    // At home nothing is for sale, so there is no asking price to fill in.
+    await expect(page.getByText(/We sell things for/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Use this' }).click();
+    await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('Wild Country');
+    await expect
+      .poll(() => sale)
+      .toMatchObject({ p_condition: 'good', p_color: 'Silver and blue', p_asking_price: null });
+  });

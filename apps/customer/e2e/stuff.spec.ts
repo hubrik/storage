@@ -8,7 +8,7 @@ const thing = (page: Page, name: RegExp) => page.getByRole('button', { name });
 test('search, filters and order work together, and the view is remembered', async ({ page }) => {
   await openApp(page);
   await expect(page.getByText(/^\d+ things in \d+ bins/)).toBeVisible();
-  const search = page.getByLabel('Search your stuff');
+  const search = page.getByLabel('Search my stuff');
 
   // The shop's words for the same thing, a bin by its name, and a slip of the finger.
   await search.fill('bicycle');
@@ -21,7 +21,7 @@ test('search, filters and order work together, and the view is remembered', asyn
   await expect(page.getByText(/^No exact match. Close: 1 of/)).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
 
-  await page.getByRole('button', { name: 'Filter your stuff', exact: true }).click();
+  await page.getByRole('button', { name: 'Filter my stuff', exact: true }).click();
   await page.getByRole('button', { name: /^In an oversized spot \(1\)/ }).click();
   await page.getByRole('button', { name: /^Oversized \(1\)/ }).click();
   expect(await axe(page)).toEqual([]);
@@ -29,14 +29,14 @@ test('search, filters and order work together, and the view is remembered', asyn
   await page.getByRole('button', { name: 'Show 1 thing' }).click();
   await expect(thing(page, /Sea kayak/)).toBeVisible();
   await expect(thing(page, /Winter tires/)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Filter your stuff, 2 on' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filter my stuff, 2 on' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await search.fill('tires');
   await expect(page.getByText('Nothing here matches “tires” with these filters.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
   await page.getByRole('button', { name: 'Remove filter: Oversized', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Filter your stuff, 1 on' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filter my stuff, 1 on' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   await expect(thing(page, /Winter tires/)).toBeVisible();
 
@@ -71,10 +71,10 @@ test('the owner says what kind of thing it is, and finds it by that', async ({ p
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
 
-  await page.getByLabel('Search your stuff').fill('twinkly decor');
+  await page.getByLabel('Search my stuff').fill('twinkly decor');
   await expect(thing(page, /Holiday decorations/)).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
-  await page.getByRole('button', { name: 'Filter your stuff', exact: true }).click();
+  await page.getByRole('button', { name: 'Filter my stuff', exact: true }).click();
   await page.getByRole('button', { name: /^Home and decor \(1\)/ }).click();
   await page.getByRole('button', { name: 'Show 1 thing' }).click();
   await thing(page, /Holiday decorations/).click();
@@ -89,19 +89,47 @@ test('the owner says what kind of thing it is, and finds it by that', async ({ p
   await expect(thing(page, /Holiday decorations/)).toBeVisible();
 });
 
-test('the owner picks the main photo', async ({ page }) => {
+test('the owner swipes through the photos and picks the main one', async ({ page }) => {
   const photos = await withPhotos('Box of books');
   try {
     await openApp(page);
-    await thing(page, /Box of books/).click();
+    // A tap on the photo opens both; the rest of the card opens the thing.
+    await page.getByRole('button', { name: 'Look at 2 photos of Box of books' }).click();
+    const viewer = page.getByRole('dialog', { name: 'Photos of Box of books' });
+    await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
+    await expect(viewer.getByRole('img', { name: /photo 1 of 2/ })).toBeVisible();
+    await expect(viewer.getByRole('button', { name: 'Previous photo' })).toBeDisabled();
+    // As a swipe does.
+    await viewer.getByRole('img', { name: /photo 1 of 2/ }).hover();
+    await page.mouse.wheel(390, 0);
+    await expect(viewer.getByText('Photo 2 of 2')).toBeVisible();
+    await viewer.getByRole('button', { name: 'Previous photo' }).click();
+    await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    expect(await smallTargets(page)).toEqual([]);
+    await viewer.getByRole('button', { name: 'Close the photos' }).click();
+    await expect(viewer).toHaveCount(0);
+    await page.getByRole('button', { name: 'Look at 2 photos of Box of books' }).click();
+    await viewer.getByRole('button', { name: 'See details' }).click();
+    // The photos show once, under the name, and the close button is level with its first line.
+    const heading = page.getByRole('heading', { name: 'Box of books' });
+    const [name, close] = await Promise.all([
+      heading.boundingBox(),
+      page.getByRole('button', { name: 'Close', exact: true }).boundingBox(),
+    ]);
+    expect(name!.x).toBeLessThan(30);
+    expect(Math.abs(close!.y + close!.height / 2 - (name!.y + 13))).toBeLessThan(2);
     // Staff's photo stands for it, not the one from the door.
     await expect(page.getByRole('button', { name: 'Main photo of Box of books' })).toBeVisible();
     // Once the photos have loaded, screen readers are told to skip them: the name is next to them.
     await expect(page.locator('img[alt=""]').first()).toBeAttached();
     await expect(page.locator('img:not([alt])')).toHaveCount(0);
     await page.getByRole('button', { name: 'Photo of Box of books', exact: true }).click();
+    await expect(viewer.getByText('Photo 2 of 2')).toBeVisible();
+    // It has faded in.
+    await expect(viewer).toHaveCSS('opacity', '1');
     expect(await axe(page)).toEqual([]);
-    await page.getByRole('button', { name: 'Use as the main photo' }).click();
+    await viewer.getByRole('button', { name: 'Use as the main photo' }).click();
     await expect(page.getByText('This is the main photo now.')).toBeVisible();
     expect(await photos.main()).toEqual([{ kind: 'door_verification' }]);
   } finally {
@@ -120,14 +148,14 @@ test('three hundred things stay quick to search', async ({ page }) => {
       id: randomUUID(),
       title: `${['Lamp', 'Box of books', 'Ski boots', 'Blue chair'][i % 4]} ${i + 1}`,
       status: 'stored',
-      location: { name: `B-${1 + (i % 40)}`, kind: 'bin' },
+      location: { id: randomUUID(), name: `B-${1 + (i % 40)}`, kind: 'bin' },
       photos: [],
     }));
     return route.fulfill({ response, json: many });
   });
   await openApp(page);
   await expect(page.getByText('300 things in 40 bins')).toBeVisible();
-  const search = page.getByLabel('Search your stuff');
+  const search = page.getByLabel('Search my stuff');
   const start = Date.now();
   await search.pressSequentially('blue chair 300');
   await expect(page.getByText('1 of 300 things')).toBeVisible();

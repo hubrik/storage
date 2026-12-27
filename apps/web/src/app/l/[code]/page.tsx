@@ -1,8 +1,9 @@
 import { lookupLabel, parseLabelCode } from '@storage/api';
-import { CUSTOMER_STATUS_LABELS, isStaffRole } from '@storage/core';
+import { isStaffRole } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { SiteHeader } from '@/components/site-header';
 import { currentUser } from '@/lib/auth';
 
 export const metadata: Metadata = { title: 'STOR.IST label', robots: { index: false } };
@@ -54,15 +55,10 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
         </Shell>
       );
     }
-    if (info.found && info.item_id) {
-      return (
-        <Shell>
-          <h1 className="font-display text-3xl font-bold">{info.title ?? 'Your item'}</h1>
-          {info.status && <p className="mt-2">{CUSTOMER_STATUS_LABELS[info.status]}</p>}
-          <p className="mt-4 text-muted">Open the STOR.IST app to sell it or bring it home.</p>
-        </Shell>
-      );
+    if (info.found && info.own_place && info.target_id && info.target_type !== 'item') {
+      redirect(`/places/${info.target_id}`);
     }
+    if (info.found && info.item_id) redirect(`/stuff/${info.item_id}`);
   }
 
   return (
@@ -72,7 +68,7 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
         {code ? `Label ${code}. ` : ''}It belongs to something kept at STOR.IST.
       </p>
       <p className="mt-4">
-        Found this item? Contact STOR.IST. Team members can{' '}
+        Found this item? Contact STOR.IST. If it is yours, or you are on the team,{' '}
         <Link href={`/sign-in?next=/l/${code ?? ''}`} className="underline">
           sign in
         </Link>{' '}
@@ -83,5 +79,10 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-md px-5 py-16">{children}</main>;
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-md px-5 py-16">{children}</main>
+    </>
+  );
 }

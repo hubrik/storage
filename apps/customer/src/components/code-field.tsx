@@ -1,11 +1,13 @@
 import { CODE_LENGTH, nextCode } from '@storage/core';
-import { colors, radii } from '@storage/ui';
-import { useState } from 'react';
+import { radii } from '@storage/ui';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { themedStyles } from '@/lib/theme';
 
 /**
  * The emailed code, shown as six boxes. Underneath is one ordinary field, so pasting, the
- * keyboard's code suggestion and screen readers work as they do anywhere else.
+ * keyboard's code suggestion and screen readers work as they do anywhere else. The sixth digit
+ * submits it.
  */
 export function CodeField({
   label,
@@ -18,7 +20,14 @@ export function CodeField({
   onChange: (code: string) => void;
   onSubmit: () => void;
 }) {
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
+  const seen = useRef(value);
+  useEffect(() => {
+    if (value === seen.current) return;
+    seen.current = value;
+    if (value.length === CODE_LENGTH) onSubmit();
+  }, [value, onSubmit]);
   const active = Math.min(value.length, CODE_LENGTH - 1);
   return (
     <View style={{ gap: 6 }}>
@@ -56,7 +65,7 @@ export function CodeField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   label: { fontSize: 14, fontWeight: '600', color: colors.ink },
   field: { height: 56, maxWidth: 376 },
   // Tiny, see-through text, so a tap anywhere puts the cursor after the last digit.
@@ -80,4 +89,4 @@ const styles = StyleSheet.create({
   },
   boxActive: { borderWidth: 2, borderColor: colors.green },
   digit: { fontSize: 26, fontWeight: '600', color: colors.ink },
-});
+}));

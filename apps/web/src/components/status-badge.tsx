@@ -1,5 +1,5 @@
 import { CUSTOMER_STATUS_LABELS, customerGroup, type ItemStatus } from '@storage/core';
-import { statusColors } from '@storage/ui';
+import { statusColors } from '@/lib/status-colors';
 
 /** Back-office badge: shows the internal status name and the customer-facing colour. */
 export function StatusBadge({ status }: { status: ItemStatus }) {

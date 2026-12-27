@@ -1,9 +1,41 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
-import { Logo } from '@/components/logo';
-import { env } from '@/lib/env';
-import { FooterReturns } from './returns';
-import { SearchBox, SearchBoxWithWords } from './search-box';
+import { SiteHeader } from '@/components/site-header';
+
+const FOOTER = [
+  {
+    title: 'Discover',
+    links: [
+      { href: '/how-it-works', label: 'How it works' },
+      { href: '/shop', label: 'Shop' },
+      { href: '/get-the-app', label: 'Get the app' },
+    ],
+  },
+  {
+    title: 'About',
+    links: [
+      { href: '/about', label: 'About us' },
+      { href: '/sustainability', label: 'Sustainability' },
+      { href: '/founder-letter', label: 'Founder’s letter' },
+      { href: '/investors', label: 'Investors' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { href: '/contact', label: 'Contact' },
+      { href: '/returns', label: 'Returns' },
+      { href: '/delete-account', label: 'Delete your account' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { href: '/buyer-terms', label: 'Buyer terms' },
+      { href: '/terms', label: 'Storage agreement' },
+      { href: '/privacy', label: 'Privacy policy' },
+    ],
+  },
+];
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -14,52 +46,36 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
       >
         Skip to the page
       </a>
-      {env.NEXT_PUBLIC_TEST_SITE === 'yes' && (
-        <p className="bg-sale-tint px-5 py-2 text-center text-sm font-semibold text-sale">
-          We are still testing this shop. Please do not use a real card: no payment here is real.
-        </p>
-      )}
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 px-5 py-2">
-          <Link href="/" className="flex min-h-11 items-center">
-            <Logo className="h-9 w-auto" label="STOR.IST shop" />
-          </Link>
-          <div className="order-last w-full pb-2 lg:order-none lg:w-auto lg:flex-1 lg:pb-0">
-            <Suspense fallback={<SearchBox />}>
-              <SearchBoxWithWords />
-            </Suspense>
-          </div>
-          <nav aria-label="Shop" className="flex gap-x-5 text-sm font-semibold">
-            <Link href="/about" className="flex min-h-11 items-center hover:underline">
-              How it works
-            </Link>
-            <Link href="/contact" className="flex min-h-11 items-center hover:underline">
-              Contact
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
       <div id="content" tabIndex={-1} className="outline-none">
         {children}
       </div>
       <footer className="mx-auto max-w-5xl px-5 py-10 text-sm text-muted">
-        Everything here is stored with us. Pay online, then pick it up at a time you choose.
-        <Suspense>
-          <FooterReturns />
-        </Suspense>
-        <nav aria-label="About STOR.IST" className="mt-3 flex flex-wrap gap-x-5">
-          {[
-            { href: '/about', label: 'How it works' },
-            { href: '/returns', label: 'Returns' },
-            { href: '/contact', label: 'Contact' },
-            { href: '/buyer-terms', label: 'Buyer terms' },
-            { href: '/terms', label: 'Storage agreement' },
-            { href: '/privacy', label: 'Privacy policy' },
-            { href: '/delete-account', label: 'Delete your account' },
-          ].map((l) => (
-            <Link key={l.href} href={l.href} className="flex min-h-11 items-center underline">
-              {l.label}
-            </Link>
+        <p>
+          <strong className="text-ink">STOR.IST</strong> — The art of keeping things.
+        </p>
+        <nav
+          aria-label="Footer"
+          className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-line pt-8 md:grid-cols-4"
+        >
+          {FOOTER.map(({ title, links }) => (
+            <div key={title}>
+              <p id={`footer-${title}`} className="mb-1 font-semibold text-ink">
+                {title}
+              </p>
+              <ul aria-labelledby={`footer-${title}`}>
+                {links.map((l) => (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      className="flex min-h-11 items-center underline-offset-4 hover:underline"
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </nav>
       </footer>

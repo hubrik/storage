@@ -1,22 +1,33 @@
 // Account: who they are, feedback, the agreement, and leaving.
-import { colors } from '@storage/ui';
+
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { AiSetting } from '@/components/ai-help';
 import { LegalButton } from '@/components/legal-button';
-import { Body, Button, Screen } from '@/components/primitives';
+import { Body, Button } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { themedStyles } from '@/lib/theme';
 
 export default function Account() {
+  const styles = useStyles();
   const { profile, session } = useSession();
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView>
-        <Screen>
-          <ScreenTitle>Account</ScreenTitle>
+    <SlidingScreen header={<ScreenTitle>Account</ScreenTitle>}>
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          contentContainerStyle={{
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 20,
+            gap: 16,
+          }}
+        >
           <Text style={styles.name}>{profile?.full_name ?? 'You'}</Text>
           <Body muted>{profile?.email ?? session?.user.email}</Body>
           {profile?.phone && <Body muted>{profile.phone}</Body>}
@@ -25,6 +36,7 @@ export default function Account() {
             variant="secondary"
             onPress={() => router.push('/edit-account')}
           />
+          <Button label="Your team" variant="secondary" onPress={() => router.push('/team')} />
           <Body muted>
             We send a notification when something arrives, sells or is ready to collect. Your bill
             comes by email too.
@@ -34,6 +46,7 @@ export default function Account() {
             variant="secondary"
             onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
           />
+          <AiSetting />
           <LegalButton kind="agreement" label="Storage agreement" />
           <LegalButton kind="privacy" label="Privacy policy" />
           <Button
@@ -46,12 +59,12 @@ export default function Account() {
             variant="secondary"
             onPress={() => router.push('/delete-account')}
           />
-        </Screen>
-      </ScrollView>
-    </SafeAreaView>
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   name: { fontFamily: type.semibold, fontSize: 17, color: colors.ink },
-});
+}));

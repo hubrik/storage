@@ -1,6 +1,7 @@
-import { itemStatusSchema, type ItemStatus } from '@storage/core';
+import { itemStatusSchema, type ContainerKind, type ItemStatus } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
+import { ActionError } from './pickups';
 import type { Database, Tables } from './database.types';
 
 export type InventoryRow = Database['public']['Views']['inventory']['Row'];
@@ -13,6 +14,7 @@ export const inventoryQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   status: itemStatusSchema.optional(),
   ownerId: z.string().uuid().optional(),
+  category: z.string().max(60).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });
@@ -20,7 +22,7 @@ export type InventoryQuery = z.input<typeof inventoryQuerySchema>;
 
 /** Search the inventory. Matches title, description, owner, location and label codes. */
 export async function listInventory(db: StorageClient, query: InventoryQuery = {}) {
-  const { q, status, ownerId, page, pageSize } = inventoryQuerySchema.parse(query);
+  const { q, status, ownerId, category, page, pageSize } = inventoryQuerySchema.parse(query);
   let req = db
     .from('inventory')
     .select('*', { count: 'exact' })
@@ -32,6 +34,7 @@ export async function listInventory(db: StorageClient, query: InventoryQuery = {
     }
   }
   if (status) req = req.eq('status', status);
+  if (category) req = req.eq('category', category);
   if (ownerId) req = req.eq('owner_id', ownerId);
   const { data, error, count } = await req;
   if (error) throw error;
@@ -82,6 +85,12 @@ export async function updateItemDetails(
   if (error) throw error;
 }
 
+/** Say which floor of its site a locker or floor spot is on. The site's own id: on none. */
+export async function setFloor(db: StorageClient, locationId: string, floorId: string) {
+  const { error } = await db.rpc('set_floor', { p_location_id: locationId, p_floor_id: floorId });
+  if (error) throw error;
+}
+
 /** The whole location tree, flat; build the tree with `buildLocationTree`. */
 export async function listLocations(db: StorageClient) {
   const { data, error } = await db.from('locations').select('*').order('name');
@@ -101,7 +110,12 @@ export function buildLocationTree(rows: Location[]): LocationNode[] {
     else roots.push(node);
   }
   const sort = (nodes: LocationNode[]) => {
-    nodes.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    // Floors as in the building, the top one first.
+    nodes.sort(
+      (a, b) =>
+        (b.floor_number ?? -Infinity) - (a.floor_number ?? -Infinity) ||
+        a.name.localeCompare(b.name, 'en', { numeric: true }),
+    );
     for (const n of nodes) sort(n.children);
   };
   sort(roots);
@@ -212,6 +226,48 @@ export async function listLabelPlaces(db: StorageClient): Promise<LabelPlace[]> 
   return labelPlaces(locations, labels.data);
 }
 
+export type MoveTarget = Pick<LabelPlace, 'id' | 'name' | 'within'> & {
+  kind: ContainerKind;
+  /** Nobody rents it now, so putting something in it starts a rental. Never so for a shelf. */
+  empty: boolean;
+};
+
+/** Where a thing may move to: shelves, and bins and spots that are empty or its owner's. */
+export function moveTargets(
+  places: LabelPlace[],
+  rentals: { location_id: string; customer_id: string }[],
+  thing: { ownerId: string; locationId: string | null; oversized: boolean },
+): MoveTarget[] {
+  const renter = new Map(rentals.map((r) => [r.location_id, r.customer_id]));
+  return places
+    .flatMap(({ id, kind, name, within }): MoveTarget[] => {
+      const rentedBy = renter.get(id);
+      if (id === thing.locationId) return [];
+      // Customers share shelves: each pays for their own things on one.
+      if (kind === 'shelf') return [{ id, kind, name, within, empty: false }];
+      if (kind === 'bin' && thing.oversized) return [];
+      if (rentedBy && rentedBy !== thing.ownerId) return [];
+      return [{ id, kind, name, within, empty: !rentedBy }];
+    })
+    .sort(
+      (a, b) =>
+        a.within.localeCompare(b.within, 'en', { numeric: true }) ||
+        a.name.localeCompare(b.name, 'en', { numeric: true }),
+    );
+}
+
+export async function listMoveTargets(
+  db: StorageClient,
+  thing: Parameters<typeof moveTargets>[2],
+): Promise<MoveTarget[]> {
+  const [places, rentals] = await Promise.all([
+    listLabelPlaces(db),
+    db.from('rentals').select('location_id, customer_id').is('item_id', null).is('ended_at', null),
+  ]);
+  if (rentals.error) throw rentals.error;
+  return moveTargets(places, rentals.data, thing);
+}
+
 export async function scanItemIntoBin(db: StorageClient, binCode: string, itemId: string) {
   const { data, error } = await db.rpc('scan_item_into_bin', {
     p_bin_code: binCode,
@@ -241,11 +297,11 @@ export async function moveItem(
     p_to_location_id: toLocationId,
     p_new_label_code: newLabelCode,
   });
-  if (error) throw error;
+  if (error) throw new ActionError(error.message, error.code, error.hint ?? undefined);
   return data;
 }
 
-const locationKindSchema = z.enum(['region', 'site', 'locker', 'shelf', 'bin', 'spot']);
+const locationKindSchema = z.enum(['region', 'site', 'floor', 'locker', 'shelf', 'bin', 'spot']);
 
 export const labelLookupSchema = z.object({
   found: z.boolean(),
@@ -262,6 +318,8 @@ export const labelLookupSchema = z.object({
   title: z.string().nullable().optional(),
   status: itemStatusSchema.nullable().optional(),
   owner_name: z.string().nullable().optional(),
+  /** In a place of the customer's own, which only they and their team are told. */
+  own_place: z.boolean().optional(),
   /** Where it is, nearest place first, up to its site. */
   path: z.array(z.object({ kind: locationKindSchema, name: z.string() })).optional(),
 });
@@ -298,7 +356,7 @@ export function parseLabelCode(scanned: string): string | null {
 
 export type { ItemStatus };
 
-/** Put a returned thing (stored, no place, no label) into a bin or spot; a spot needs a new label. */
+/** Put a returned thing (stored, no place, no label) into a bin, or onto a shelf or spot with a new label. */
 export async function putBackItem(
   db: StorageClient,
   itemId: string,

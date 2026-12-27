@@ -7,12 +7,25 @@ export const otpSchema = z
   .trim()
   .regex(/^\d{6}$/, 'Enter the 6-digit code');
 
-/** Customers sign in with an email one-time code. */
-export async function sendEmailCode(db: StorageClient, email: string, allowSignup = true) {
+/**
+ * The account for Apple's reviewers, who cannot open the email with a code. It has a fixed code
+ * instead, which is its password: nobody else has one, so a fixed code opens no other account.
+ * Making it and filling it: docs/production.md.
+ */
+export const REVIEW_EMAIL = 'review@stor.ist';
+
+/** Customers sign in with an email one-time code. `name` is kept only if this makes a new account. */
+export async function sendEmailCode(
+  db: StorageClient,
+  email: string,
+  allowSignup = true,
+  name?: string,
+) {
   const parsed = emailSchema.parse(email);
+  if (parsed === REVIEW_EMAIL) return;
   const { error } = await db.auth.signInWithOtp({
     email: parsed,
-    options: { shouldCreateUser: allowSignup },
+    options: { shouldCreateUser: allowSignup, data: name ? { full_name: name } : undefined },
   });
   // The database refuses a new account for an email that is an extra one on another account
   // (private.check_auth_email); the auth server only passes on that the account was not saved.
@@ -24,11 +37,12 @@ export async function sendEmailCode(db: StorageClient, email: string, allowSignu
 }
 
 export async function verifyEmailCode(db: StorageClient, email: string, code: string) {
-  const { data, error } = await db.auth.verifyOtp({
-    email: emailSchema.parse(email),
-    token: otpSchema.parse(code),
-    type: 'email',
-  });
+  const parsed = emailSchema.parse(email);
+  const token = otpSchema.parse(code);
+  const { data, error } =
+    parsed === REVIEW_EMAIL
+      ? await db.auth.signInWithPassword({ email: parsed, password: token })
+      : await db.auth.verifyOtp({ email: parsed, token, type: 'email' });
   if (error) throw error;
   return data.session;
 }

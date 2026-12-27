@@ -1,20 +1,23 @@
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   type TextInputProps,
   View,
 } from 'react-native';
+import { LineIcon } from '@/components/line-icon';
+import { themedStyles, useColors } from '@/lib/theme';
 
 export function Screen({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return <View style={styles.screen}>{children}</View>;
 }
 
 export function Heading({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="header" style={styles.heading}>
       {children}
@@ -23,10 +26,12 @@ export function Heading({ children }: { children: ReactNode }) {
 }
 
 export function Body({ children, muted }: { children: ReactNode; muted?: boolean }) {
+  const styles = useStyles();
   return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="alert" style={styles.error}>
       {children}
@@ -36,6 +41,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 /** What came of pressing a button, in a box right under it. */
 export function Outcome({ text, ok }: { text: string; ok?: boolean }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="alert" style={[styles.outcome, ok && styles.outcomeOk]}>
       {text}
@@ -47,52 +53,73 @@ export function Button({
   label,
   onPress,
   busy,
+  disabled,
   variant = 'primary',
+  expanded,
 }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
+  /** Greyed out: it is there, but cannot be pressed now. */
+  disabled?: boolean;
   variant?: 'primary' | 'secondary';
+  /** It opens a menu right under it, with an arrow that says so, and this is whether it is open. */
+  expanded?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ busy: !!busy, disabled: !!busy }}
-      disabled={busy}
+      accessibilityState={{ busy: !!busy, disabled: !!busy || !!disabled }}
+      aria-expanded={expanded}
+      disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         primary ? styles.buttonPrimary : styles.buttonSecondary,
+        disabled && styles.buttonDisabled,
         pressed && { opacity: 0.85 },
       ]}
     >
       {busy ? (
         <ActivityIndicator color={primary ? colors.white : colors.ink} />
       ) : (
-        <Text style={[styles.buttonText, !primary && { color: colors.ink }]}>{label}</Text>
+        <View style={styles.buttonRow}>
+          <Text
+            style={[styles.buttonText, !primary && { color: colors.ink }, disabled && styles.muted]}
+          >
+            {label}
+          </Text>
+          {expanded !== undefined && (
+            <LineIcon name={expanded ? 'up' : 'down'} color={primary ? colors.white : colors.ink} />
+          )}
+        </View>
       )}
     </Pressable>
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
-        style={styles.input}
+        style={[styles.input, style]}
         {...props}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.paper, padding: 20, gap: 16 },
-  heading: { fontSize: 32, fontWeight: '700', color: colors.ink },
+  heading: { fontSize: 24, fontWeight: '700', color: colors.ink },
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
   muted: { color: colors.muted },
   error: { fontSize: 15, color: colors.danger },
@@ -132,11 +159,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 10,
   },
+  buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   buttonPrimary: { backgroundColor: colors.ink },
   buttonSecondary: {
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center', color: colors.white },
-});
+  buttonDisabled: { backgroundColor: colors.border, borderWidth: 0 },
+  buttonText: {
+    flexShrink: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    color: colors.white,
+  },
+}));

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { sellItem, withdrawItem } from '@storage/api';
-import { axe, openApp as signIn, smallTargets } from './helpers';
+import { axe, openApp as signIn, smallTargets, openFromMenu } from './helpers';
 import { asJordan, putInShop } from './jordan';
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -9,7 +9,8 @@ test('Maya sees her own things, finds them by typing; the screens pass contrast 
   page,
 }) => {
   await signIn(page);
-  await expect(page.getByText('Hi Maya,')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My stuff', exact: true })).toBeVisible();
+  await expect(page.getByText('Hi Maya,')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toBeVisible();
   // Jordan's things are not here.
   await expect(page.getByText('Camping stove')).toHaveCount(0);
@@ -19,7 +20,7 @@ test('Maya sees her own things, finds them by typing; the screens pass contrast 
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toHaveCount(0);
   await page.getByRole('button', { name: /^All · / }).click();
 
-  const search = page.getByLabel('Search your stuff');
+  const search = page.getByLabel('Search my stuff');
   await search.fill('KAYAK');
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Winter tires/ })).toHaveCount(0);
@@ -72,7 +73,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: `Sell it for $${price}` }).click();
 
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible();
   const tent = page.getByRole('button', { name: /4-person tent/ });
   await expect(tent).toContainText(`$${price} · we are checking it`);
 
@@ -85,6 +86,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
 test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) => {
   await signIn(page);
   await page.getByRole('tab', { name: 'Pickup' }).click();
+  await page.getByRole('button', { name: /^Pick up/ }).click();
   const heading = page.getByRole('heading', { name: /Book a pickup|Your pickup/ });
   await expect(heading).toBeVisible();
   if ((await heading.textContent()) === 'Your pickup') {
@@ -92,7 +94,8 @@ test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) =
     await page.getByRole('button', { name: 'Yes, cancel it' }).click();
     await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible();
   }
-  // Things kept from an earlier run.
+  // Things kept from an earlier run, once they have loaded.
+  await expect(page.getByRole('button', { name: /^(Add |One more: )Boxes$/ })).toBeVisible();
   const remove = page.getByRole('button', { name: /^(Remove |One fewer: )/ });
   while (await remove.count()) await remove.first().click();
   await page.getByLabel('Street address').fill('12 Baker St, Nelson');
@@ -105,6 +108,7 @@ test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) =
   await page.getByRole('button', { name: 'Add Bikes' }).click();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+  await expect(page.getByText('The pickup is $20, however much you send.')).toBeVisible();
   await page.getByRole('button', { name: 'Book pickup of 3 things' }).click();
   await expect(page.getByText('Pick a day.')).toBeInViewport();
   await page.getByRole('radio').first().click();
@@ -145,7 +149,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: 'Book this time' }).click();
   await page.getByRole('button', { name: 'Yes, book it' }).click();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible();
   await page.getByRole('button', { name: /^Coming home · / }).click();
   await page.getByRole('button', { name }).click(); // A name can hold brackets.
 
@@ -164,7 +168,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
 
 test('money: this month, card, money from sales and past bills', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('tab', { name: 'Money' }).click();
+  await openFromMenu(page, 'Money');
   await expect(page.getByText(/^to pay/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Card for your bill' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Add a card|Change card/ })).toBeVisible();
@@ -173,6 +177,31 @@ test('money: this month, card, money from sales and past bills', async ({ page }
   await expect(page.getByRole('heading', { name: 'Past bills' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+});
+
+test('money: what was paid for the Unlimited plan', async ({ page }) => {
+  const paid = { amount_cents: 1500, currency: 'CAD', refunded_cents: 0, dispute: null };
+  await page.route('**/rest/v1/home_plan_payments*', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: cors,
+      json: [
+        { ...paid, id: '7d1f7c1e-3f0a-4d0e-9a53-0f1b1a2c3d4e', paid_at: '2027-01-01T20:00:00Z' },
+        {
+          ...paid,
+          id: '7d1f7c1e-3f0a-4d0e-9a53-0f1b1a2c3d4f',
+          paid_at: '2026-12-01T20:00:00Z',
+          refunded_cents: 1500,
+        },
+      ],
+    }),
+  );
+  await signIn(page);
+  await openFromMenu(page, 'Money');
+  await expect(page.getByRole('heading', { name: 'Unlimited plan' })).toBeVisible();
+  await expect(page.getByText('January 1, 2027')).toBeVisible();
+  await expect(page.getByText('Paid back to you')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
 });
 
 test('money: a payout that fails says so right under its button', async ({ page }) => {
@@ -197,7 +226,7 @@ test('money: a payout that fails says so right under its button', async ({ page 
     route.fulfill({ status: 502, headers: cors, json: { error: said } }),
   );
   await signIn(page);
-  await page.getByRole('tab', { name: 'Money' }).click();
+  await openFromMenu(page, 'Money');
   const button = page.getByRole('button', { name: 'Add your bank account' });
   await button.click();
   const message = page.getByRole('alert').filter({ hasText: said });
@@ -223,6 +252,7 @@ test('shop: things other customers sell, never your own', async ({ page }) => {
       title: 'Camping stove',
       description: '',
       category: 'outdoors',
+      kind: null,
       brand: '',
       model: '',
       color: 'Green',

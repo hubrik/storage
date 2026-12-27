@@ -1,12 +1,13 @@
 // At the unit: snap each thing for a bin, check the names, and add them all at once.
 import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
-import { colors } from '@storage/ui';
+
 import { useBinList } from '@/lib/bin-list';
 import { useFeedback } from '@/lib/feedback';
 import { PhotoListRow } from './photo-list-row';
 import { Body, Button, ErrorText, Heading } from './primitives';
 import { SnapEach } from './snap-each';
+import { useColors } from '@/lib/theme';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
@@ -34,6 +35,7 @@ export function SnapIntoBin({
   doneLabel?: string;
   onDone: () => void;
 }) {
+  const colors = useColors();
   const list = useBinList();
   const [checking, setChecking] = useState(false);
   const feedback = useFeedback();

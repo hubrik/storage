@@ -1,7 +1,7 @@
 // What Stuff shows when there is nothing to list: still loading, nothing stored yet, or nothing found.
-import { colors } from '@storage/ui';
+
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -12,9 +12,11 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 import { Button } from '@/components/primitives';
 import { type } from '@/lib/fonts';
+import { themedStyles, useColors } from '@/lib/theme';
 
 /** Tiles where the things will be. */
 export function StuffLoading({ list }: { list: boolean }) {
+  const styles = useStyles();
   const still = useReducedMotion();
   const opacity = useSharedValue(1);
   useEffect(() => {
@@ -31,6 +33,8 @@ export function StuffLoading({ list }: { list: boolean }) {
 }
 
 export function NothingStored({ onBook }: { onBook: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.nothing}>
       <Svg width={200} height={130} viewBox="0 0 200 130" aria-hidden>
@@ -73,6 +77,7 @@ export function NothingFound({
   onClearSearch: () => void;
   onClearFilters: () => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.nothing, { marginTop: 24 }]}>
       <Text style={styles.text}>
@@ -91,7 +96,7 @@ export function NothingFound({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {
     height: 176,
@@ -110,4 +115,4 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.muted,
   },
-});
+}));

@@ -1,5 +1,6 @@
 // What an item is and what buyers read about it, saved as they are typed so that nothing on the screen can lose them.
 import {
+  setItemCategory,
   setMyItemKind,
   setMySaleDetails,
   updateMyItem,
@@ -14,6 +15,7 @@ type Details = {
   title: string;
   description: string;
   category: string | null;
+  kind: string | null;
   brand: string;
   model: string;
 } & SaleDetails;
@@ -21,6 +23,7 @@ const EMPTY: Details = {
   title: '',
   description: '',
   category: null,
+  kind: null,
   brand: '',
   model: '',
   condition: null,
@@ -46,6 +49,7 @@ export function useItemDetails(id: string) {
       title: item.title ?? '',
       description: item.description ?? '',
       category: item.category,
+      kind: item.kind,
       brand: item.brand ?? '',
       model: item.model ?? '',
       condition: item.condition,
@@ -70,6 +74,7 @@ export function useItemDetails(id: string) {
           title: latest.current.title.trim() || saved.current.title,
           description: latest.current.description.trim(),
           category: latest.current.category,
+          kind: latest.current.kind,
           brand: latest.current.brand.trim(),
           model: latest.current.model.trim(),
           condition: latest.current.condition,
@@ -80,23 +85,29 @@ export function useItemDetails(id: string) {
         };
         const was = saved.current;
         const words = next.title !== was.title || next.description !== was.description;
-        const kind =
+        const make =
           next.category !== was.category || next.brand !== was.brand || next.model !== was.model;
+        const kind = next.kind !== was.kind;
         const sale =
           next.condition !== was.condition ||
           next.conditionNote !== was.conditionNote ||
           next.color !== was.color ||
           next.askingPrice !== was.askingPrice ||
           next.lowestPrice !== was.lowestPrice;
-        if (!words && !kind && !sale) return;
+        if (!words && !make && !kind && !sale) return;
         setError(undefined);
         try {
           setStatus('saving');
           // Apart, because a thing without a name can still be given a category.
-          if (kind) {
+          if (make) {
             await setMyItemKind(supabase, id, next);
             const { category, brand, model } = next;
             saved.current = { ...saved.current, category, brand, model };
+          }
+          // After the category, because a kind belongs to one.
+          if (kind) {
+            await setItemCategory(supabase, id, next.category, next.kind);
+            saved.current = { ...saved.current, kind: next.kind };
           }
           if (sale) {
             await setMySaleDetails(supabase, id, next);

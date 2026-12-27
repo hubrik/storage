@@ -15,7 +15,7 @@ The pilot serves 10–15 households in Nelson, BC, from one sublet unit. The bus
 - Customer app: see items, add details, move items between Stored, For sale and Coming home, book pickups and collection windows, see the bill and credit
 - Back-office dashboard: customers, inventory, locations, label printing, pick lists, orders, billing, payouts
 - Storefront: public listings with Stripe checkout and local pickup
-- Billing at $15 per bin, $30 per oversized spot, $3 intake per item, 30% commission; credit against the bill; payouts above a minimum
+- Billing at $15 per bin, $15 per thing straight on a shelf, $30 per oversized spot, $3 intake per item, 30% commission; credit against the bill; payouts above a minimum
 - Cross-listing to eBay and Facebook Marketplace, with one inventory record as the source of truth
 
 **Left out of the pilot**
@@ -53,7 +53,7 @@ Every item is its own row that belongs to a customer and points at a location, a
 | Table | Holds | Key fields |
 | --- | --- | --- |
 | `profiles` | One row per signed-in person | `role` (customer, staff, driver, admin), name, phone, `stripe_customer_id`, `stripe_connect_account_id` |
-| `locations` | The location tree | `parent_id`, `kind` (region, site, locker, shelf, bin, spot), `name`, `zone` (front pick shelf or back) |
+| `locations` | The location tree | `parent_id`, `kind` (region, site, floor, locker, shelf, bin, spot), `name`, `zone` (front pick shelf or back) |
 | `labels` | Every printed QR label | `code` (short random string), `target_type` (bin, item, bag), `target_id`, `assigned_at` |
 | `rentals` | What a customer is billed for | `customer_id`, `location_id`, `kind` (bin, oversized), `started_at`, `ended_at` |
 | `items` | Every stored thing | `owner_id`, `location_id`, `label_id` (null while it shares a bin label), `status`, `size_category`, `title`, `description`, `floor_price`, `list_price` |
@@ -70,7 +70,7 @@ Every item is its own row that belongs to a customer and points at a location, a
 
 Notes for the build:
 
-- A bin is a `locations` row of kind `bin` with a label. An oversized item occupies a `spot`. A customer’s bill is the sum of their open `rentals`.
+- A bin is a `locations` row of kind `bin` with a label. An oversized item occupies a `spot`. An item about as big as a bin can stand on a `shelf` by itself, and then has its own rental (`rentals.item_id`). A customer’s bill is the sum of their open `rentals`.
 - A customer’s balance is always the sum of their `ledger_entries`; never store a running balance.
 - Labels are printed in batches before they are used. A label is bound to its bin, item or bag the first time it is scanned.
 - A label’s QR code encodes a URL of the form `https://<domain>/l/<code>`, so any phone camera opens a useful page and the staff app reads the same code.
@@ -95,6 +95,7 @@ An item has exactly one status, and only the transitions below are allowed. Enfo
 | `return_requested` | `stored` | Customer keeps it after all, before staff pull it (added after the UI review, see decisions.md) | Stored |
 | `return_requested` | `ready` | Staff pull it on a retrieval day and scan it to the collection shelf | Ready to collect |
 | `ready` | `returned` | Staff scan it out to the customer | Returned |
+| `ready` | `stored` | A delivery that could not be handed over goes back | Stored |
 | `stored`, `return_requested` | `returned` | Staff take it out of its bin for good: it went home there and then, or it was listed by mistake (then it is also hidden) | Returned |
 
 Scan rules:
@@ -202,7 +203,7 @@ The ledger in Postgres decides what each customer owes; Stripe only moves the mo
 **Charges**
 
 - Intake: $3 per item, posted when the item first reaches `stored`. A per-customer flag waives it for pilot households.
-- Storage: $15 per bin and $30 per oversized spot per month, from open `rentals`. Whether part months are prorated is an open decision below.
+- Storage: $15 per bin, $15 per thing straight on a shelf and $30 per oversized spot per month, from open `rentals`. Whether part months are prorated is an open decision below.
 - Prices come from `settings`, never from constants in code.
 
 **Sales**

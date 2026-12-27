@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import {
+  aPlace,
+  levelOf,
+  mainPlaces,
+  nestedPlaces,
+  choicesForAdding,
+  choicesForPlace,
+  choicesForThing,
+  nextName,
+  onMap,
+  ownPlacesIn,
+  placeLine,
+  placeNeedsLabel,
+  thingNeedsLabel,
+  thingsInside,
+  type OwnPlace,
+} from './own-places';
+
+const place = (
+  id: string,
+  kind: OwnPlace['kind'],
+  parent_id: string | null,
+  name: string,
+  more: Partial<OwnPlace> = {},
+): OwnPlace => ({
+  id,
+  kind,
+  parent_id,
+  name,
+  label: null,
+  things: 0,
+  width: null,
+  depth: null,
+  height: null,
+  photo_path: null,
+  floor: null,
+  levels: null,
+  slots: null,
+  level: null,
+  slot: null,
+  ...more,
+});
+
+const places = [
+  place('bin10', 'bin', 'shelf', 'Bin 10', { label: 'PKAAAAAA', things: 3 }),
+  place('bin2', 'bin', 'shelf', 'Bin 2'),
+  place('shelf', 'shelf', 'crawl', 'Left shelf', { things: 1 }),
+  place('crawl', 'locker', 'home', 'Crawlspace'),
+  place('den', 'locker', 'home', 'Den'),
+  place('home', 'site', null, 'Home'),
+  place('cabin', 'site', null, 'Cabin'),
+];
+const the = (id: string): OwnPlace => {
+  const found = places.find((p) => p.id === id);
+  if (!found) throw new Error(`No ${id}`);
+  return found;
+};
+const names = (all: { place: OwnPlace; allowed: boolean }[]) =>
+  all.map((c) => (c.allowed ? c.place.name : `(${c.place.name})`));
+
+describe('own places', () => {
+  it('lists what is in a place, by kind and then by name', () => {
+    expect(ownPlacesIn(places, null).map((p) => p.name)).toEqual(['Cabin', 'Home']);
+    expect(ownPlacesIn(places, 'shelf').map((p) => p.name)).toEqual(['Bin 2', 'Bin 10']);
+  });
+  it('lists every place under what it is in', () => {
+    const all = [...places, place('spot', 'spot', 'crawl', 'By the hatch')];
+    expect(nestedPlaces(all).map((p) => `${p.depth} ${p.place.name}`)).toEqual([
+      '0 Cabin',
+      '0 Home',
+      '1 Crawlspace',
+      '2 Left shelf',
+      '3 Bin 2',
+      '3 Bin 10',
+      '2 By the hatch',
+      '1 Den',
+    ]);
+    // A shared shelf without its room starts the list.
+    expect(nestedPlaces([the('shelf'), the('bin2')]).map((p) => p.depth)).toEqual([0, 1]);
+  });
+  it('names an area as one', () => {
+    expect([aPlace('bin'), aPlace('locker')]).toEqual(['a bin', 'an area']);
+    expect(nextName(places, 'locker')).toBe('Area 1');
+  });
+  it('shows the whole places with their floors and areas', () => {
+    expect(mainPlaces(places).map((p) => `${p.depth} ${p.place.name}`)).toEqual([
+      '0 Cabin',
+      '0 Home',
+      '1 Crawlspace',
+      '1 Den',
+    ]);
+    expect(mainPlaces([the('bin2')]).map((p) => p.place.name)).toEqual(['Bin 2']);
+  });
+  it('goes from the top down where things are above each other', () => {
+    const floors = [
+      place('low', 'floor', 'home', 'Basement', { floor: 1 }),
+      place('mid', 'floor', 'home', 'Main', { floor: 2 }),
+      place('up', 'floor', 'home', 'Upstairs', { floor: 3 }),
+    ];
+    expect(ownPlacesIn(floors.concat(the('home')), 'home').map((p) => p.name)).toEqual([
+      'Upstairs',
+      'Main',
+      'Basement',
+    ]);
+    const shelf = place('s', 'shelf', 'crawl', 'Rack', { levels: 2, slots: 2 });
+    const rack = [
+      shelf,
+      place('a', 'bin', 's', 'Bin 1', { level: 1, slot: 2 }),
+      place('b', 'bin', 's', 'Bin 2', { level: 2, slot: 1 }),
+      // Nobody has said where this one is: it gets the first free place from the bottom.
+      place('c', 'bin', 's', 'Bin 3'),
+    ];
+    expect(ownPlacesIn(rack, 's').map((p) => [p.name, levelOf(rack, p)])).toEqual([
+      ['Bin 2', 2],
+      ['Bin 3', 1],
+      ['Bin 1', 1],
+    ]);
+    expect(levelOf(places, the('bin2'))).toBeNull();
+  });
+  it('shows a shared bin whose room is not shared', () => {
+    expect(ownPlacesIn([the('bin10')], null).map((p) => p.name)).toEqual(['Bin 10']);
+    expect(placeLine([the('bin10')], 'bin10')).toBe('Bin 10');
+  });
+  it('finds a place on the map of the room around it', () => {
+    const at = (all: OwnPlace[], id: string) => {
+      const found = onMap(all, id);
+      return found && [found.room.name, found.drawn.name];
+    };
+    expect(at(places, 'shelf')).toEqual(['Crawlspace', 'Left shelf']);
+    expect(at(places, 'bin10')).toEqual(['Crawlspace', 'Left shelf']);
+    expect(at(places, 'crawl')).toEqual(['Home', 'Crawlspace']);
+    expect(at(places, 'home')).toBeNull();
+    // Shared without the room it is in.
+    expect(at([the('bin10'), the('shelf')], 'bin10')).toBeNull();
+    const floors = [
+      place('up', 'floor', 'home', 'Upstairs'),
+      place('attic', 'locker', 'up', 'Attic'),
+      the('home'),
+    ];
+    expect(at(floors, 'attic')).toEqual(['Upstairs', 'Attic']);
+    expect(at(floors, 'up')).toBeNull();
+  });
+  it('counts everything inside, and says where a place is', () => {
+    expect(thingsInside(places, 'home')).toBe(4);
+    expect(placeLine(places, 'bin10')).toBe('Bin 10, Left shelf, Crawlspace, Home');
+    expect(placeLine(places, null)).toBe('');
+  });
+  it('offers a thing every place but its own, and no bin when it is too big', () => {
+    expect(names(choicesForThing(places, { location_id: 'bin2', oversized: false }))).toEqual([
+      'Cabin',
+      'Home',
+      'Crawlspace',
+      'Left shelf',
+      'Bin 10',
+      'Den',
+    ]);
+    expect(names(choicesForThing(places, { location_id: null, oversized: true }))).not.toContain(
+      'Bin 2',
+    );
+  });
+  it('offers new things every place but a bin without a label', () => {
+    expect(names(choicesForAdding(places))).toEqual([
+      'Cabin',
+      'Home',
+      'Crawlspace',
+      'Left shelf',
+      'Bin 10',
+      'Den',
+    ]);
+  });
+  it('offers a shelf other rooms only', () => {
+    expect(names(choicesForPlace(places, the('shelf')))).toEqual(['(Home)', 'Den']);
+    expect(names(choicesForPlace(places, the('bin10')))).toEqual([
+      'Cabin',
+      'Home',
+      'Crawlspace',
+      'Den',
+    ]);
+    expect(choicesForPlace(places, the('home'))).toEqual([]);
+  });
+  it('knows what still needs a label', () => {
+    expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);
+    const thing = (kind: string, label_id: string | null = null, in_own_place = true) =>
+      thingNeedsLabel({ label_id, in_own_place, location: { kind } });
+    expect(thing('locker')).toBe(true);
+    expect(thing('locker', 'x')).toBe(false);
+    expect(thing('bin')).toBe(false);
+    expect(thing('shelf', null, false)).toBe(false);
+  });
+  it('counts on from the highest number', () => {
+    expect(nextName(places, 'bin')).toBe('Bin 11');
+    expect(nextName(places, 'shelf')).toBe('Shelf 1');
+  });
+});

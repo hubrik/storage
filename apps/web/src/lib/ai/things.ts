@@ -1,0 +1,461 @@
+import 'server-only';
+import {
+  bookCollection,
+  bringHome,
+  cancelCollection,
+  categoryName,
+  closeSort,
+  describeItem,
+  factsOf,
+  galleryPhotos,
+  HERE,
+  getCollectionSlots,
+  getItemSite,
+  getMyBookings,
+  getMyItem,
+  getSaleRules,
+  getSorting,
+  getThingsToRetrieve,
+  itemName,
+  keepStored,
+  listCategories,
+  listMyItems,
+  listOwnPlaces,
+  listPhoto,
+  listSameWords,
+  listSites,
+  moveCollection,
+  photoUrls,
+  placeName,
+  saveThingDetails,
+  sellerShare,
+  sellItem,
+  setMyMainPhoto,
+  sortMyThings,
+  sortNews,
+  STUFF_GROUPS,
+  suggestDetails,
+  thingDetailsSchema,
+  withdrawItem,
+  wordsOf,
+  type Category,
+  type MyItem,
+} from '@storage/api';
+import {
+  ALL_STUFF,
+  filterStuff,
+  findThings,
+  formatCents,
+  itemConditionSchema,
+  OFFICE_TZ,
+  placeLine,
+  searchable,
+  sortStuff,
+  STUFF_SORTS,
+  totalWorth,
+  windowLabel,
+  type OwnPlace,
+} from '@storage/core';
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import { addTool, dollars, OF, ownerOf, page, toCents, WithImage, type Asker } from './tool';
+
+const id = z.uuid().describe('The id of the thing, from find_things');
+const size = z.enum(['small', 'medium', 'large', 'oversized']);
+
+/** A thing the way its owner sees it in a list. */
+const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
+  id: item.id,
+  name: itemName(item),
+  how_it_is: describeItem(item).label,
+  where: item.in_own_place ? placeLine(places, item.location?.id ?? null) : placeName(item),
+  at_home: item.in_own_place || undefined,
+  on_the_pickup_list: item.to_storage_at !== null || undefined,
+  category: categoryName(categories, item.category, item.kind),
+  size: item.size_category ?? undefined,
+  price: item.list_price === null ? undefined : formatCents(item.list_price),
+  estimated_value: item.estimated_value === null ? undefined : formatCents(item.estimated_value),
+});
+
+const load = async (me: Asker, owner: string) =>
+  Promise.all([
+    listMyItems(me.db, owner),
+    listCategories(me.db),
+    // The list works without them.
+    listOwnPlaces(me.db, owner).catch(() => []),
+  ]);
+
+/** The small copy of its main photo, for the AI to look at. */
+async function picture(me: Asker, item: MyItem): Promise<Buffer | null> {
+  const path = listPhoto(item);
+  if (!path) return null;
+  const url = (await photoUrls(me.db, [path], 60))[path];
+  const file = url ? await fetch(url).catch(() => null) : null;
+  if (!file?.ok) return null;
+  const jpeg = Buffer.from(await file.arrayBuffer());
+  return jpeg.length <= 1_500_000 ? jpeg : null;
+}
+
+export function thingTools(server: McpServer, me: Asker) {
+  addTool(server, me, 'find_things', {
+    title: 'Find things',
+    description:
+      'Searches and lists the things the person owns: what STOR.IST stores for them and what they listed at home. Without a query it lists everything. Start here to get the id of a thing.',
+    kind: 'look',
+    input: {
+      query: z.string().max(200).optional().describe('Words such as "blue tent" or "bin 14"'),
+      how_it_is: z
+        .enum(STUFF_GROUPS.map((g) => g.key))
+        .optional()
+        .describe(
+          'stored: STOR.IST keeps it and it is not for sale or coming home. Never what is at home. other: on its way to us.',
+        ),
+      where: z
+        .enum(['with_us', 'bin', 'shelf', 'spot', 'own', 'not_here'])
+        .optional()
+        .describe(
+          'with_us: everything in storage with STOR.IST now, also what is for sale; use it for "what do I have in storage?". own: in a place at home. not_here: on its way to us.',
+        ),
+      category: z.string().optional().describe('The slug of a category, from list_categories'),
+      size: size.optional(),
+      worth_a_look: z
+        .enum(['details', 'long_stored'])
+        .optional()
+        .describe(
+          'details: something about it is missing. long_stored: with STOR.IST for over 6 months.',
+        ),
+      place_id: z.uuid().optional().describe('Only what is straight in this place at home'),
+      sort: z.enum(STUFF_SORTS.map((s) => s.key)).optional(),
+      page: z.number().int().min(1).default(1),
+      ...OF,
+    },
+    run: async (_, a) => {
+      const [items, categories, places] = await load(me, await ownerOf(me, a.of));
+      // Things at home have the status "stored" too, and an AI would say that we have them.
+      const notHome =
+        a.where === 'with_us' || a.how_it_is === 'stored' || a.worth_a_look === 'long_stored';
+      const kept = items
+        .filter((i) => i.status !== 'returned')
+        .filter((i) => !notHome || !i.in_own_place)
+        .filter((i) => a.where !== 'with_us' || HERE.includes(i.status))
+        .filter((i) => !a.place_id || i.location?.id === a.place_id)
+        .map((item) => ({ ...factsOf(item), item, find: searchable(wordsOf(item, categories)) }));
+      const fitting = filterStuff(kept, {
+        ...ALL_STUFF,
+        group: a.how_it_is ?? 'all',
+        places: a.where && a.where !== 'with_us' ? [a.where] : [],
+        kinds: a.category === undefined ? [] : [a.category],
+        sizes: a.size ? [a.size] : [],
+        needs: a.worth_a_look ? [a.worth_a_look] : [],
+      });
+      const { found, close } = a.query
+        ? findThings(a.query, fitting, await listSameWords(me.db))
+        : { found: fitting, close: false };
+      const sorted = sortStuff(found, a.sort ?? 'newest');
+      const worth = totalWorth(found);
+      const [from, to] = [(a.page - 1) * 50, a.page * 50];
+      return {
+        total: found.length,
+        worth_together: worth.priced ? formatCents(worth.cents) : undefined,
+        spelled_differently: close || undefined,
+        next_page: to < found.length ? a.page + 1 : undefined,
+        things: sorted.slice(from, to).map((t) => inList(t.item, places, categories)),
+      };
+    },
+  });
+
+  addTool(server, me, 'get_thing', {
+    title: 'Look at a thing',
+    description: 'Everything about one thing, with its main photo.',
+    kind: 'look',
+    input: { id },
+    run: async (_, a) => {
+      const item = await getMyItem(me.db, a.id);
+      const photos = galleryPhotos(item);
+      const [categories, places, urls, bookings, site, jpeg] = await Promise.all([
+        listCategories(me.db),
+        listOwnPlaces(me.db, item.owner_id).catch(() => []),
+        photoUrls(
+          me.db,
+          photos.map((p) => p.storage_path),
+        ).catch((): Record<string, string> => ({})),
+        getMyBookings(me.db),
+        getItemSite(me.db, a.id).catch(() => null),
+        picture(me, item).catch(() => null),
+      ]);
+      const booking = bookings.find((b) => b.items.some((i) => i.item_id === a.id));
+      return new WithImage(
+        {
+          ...inList(item, places, categories),
+          detail: describeItem(item).meta,
+          place_id: item.location?.id,
+          notes: item.description,
+          category_slug: item.category,
+          kind_slug: item.kind,
+          brand: item.brand,
+          model: item.model,
+          color: item.color,
+          condition: item.condition,
+          condition_note: item.condition_note,
+          lowest_price: item.floor_price === null ? undefined : formatCents(item.floor_price),
+          checked_for_the_shop: item.listed_at !== null,
+          kept_at: site && { name: site.name, address: site.address, city: site.city },
+          collection: booking && {
+            booking_id: booking.id,
+            when: windowLabel(booking.window, site?.timezone ?? OFFICE_TZ),
+          },
+          photos: photos.map((p) => ({ id: p.id, main: p.is_main, link: urls[p.storage_path] })),
+          page: page(`/stuff/${a.id}`),
+        },
+        jpeg,
+      );
+    },
+  });
+
+  addTool(server, me, 'edit_thing', {
+    title: 'Change the details of a thing',
+    description:
+      'Changes the name, notes, category, brand, model, color, condition or price that is noted for a thing. Send only what changes; an empty text clears it. Once we have checked a thing for the shop, only its name and notes can change. This does not put it up for sale.',
+    kind: 'change',
+    input: {
+      id,
+      name: z.string().optional(),
+      notes: z.string().optional(),
+      category: z.string().nullable().optional().describe('A category slug from list_categories'),
+      kind: z.string().nullable().optional().describe('A kind slug within that category'),
+      brand: z.string().optional(),
+      model: z.string().optional(),
+      color: z.string().optional(),
+      condition: itemConditionSchema.nullable().optional(),
+      condition_note: z.string().optional().describe('Marks, faults and missing parts'),
+      asking_price: dollars.optional().describe('In dollars'),
+      lowest_price: dollars.optional().describe('In dollars'),
+    },
+    run: async (_, a) => {
+      const was = await getMyItem(me.db, a.id);
+      const category = a.category === undefined ? was.category : a.category || null;
+      const sameCategory = category === was.category;
+      await saveThingDetails(
+        me.db,
+        thingDetailsSchema.parse({
+          id: a.id,
+          title: a.name ?? was.title ?? '',
+          description: a.notes ?? was.description ?? '',
+          category,
+          // A kind belongs to one category.
+          kind: a.kind === undefined ? (sameCategory ? was.kind : null) : a.kind || null,
+          brand: a.brand ?? was.brand ?? '',
+          model: a.model ?? was.model ?? '',
+          color: a.color ?? was.color ?? '',
+          condition: a.condition === undefined ? was.condition : a.condition,
+          conditionNote: a.condition_note ?? was.condition_note ?? '',
+          askingPrice: a.asking_price === undefined ? undefined : toCents(a.asking_price),
+          lowestPrice: a.lowest_price === undefined ? undefined : toCents(a.lowest_price),
+        }),
+      );
+      const [now, categories] = await Promise.all([getMyItem(me.db, a.id), listCategories(me.db)]);
+      const onlyNameAndNotes =
+        was.listed_at !== null &&
+        Object.keys(a).some((k) => !['id', 'newId', 'name', 'notes'].includes(k));
+      return {
+        done: true,
+        note: onlyNameAndNotes
+          ? 'We have checked this one for the shop, so only its name and notes were changed.'
+          : undefined,
+        thing: inList(now, [], categories),
+      };
+    },
+  });
+
+  addTool(server, me, 'set_main_photo', {
+    title: 'Choose the main photo of a thing',
+    description: 'Picks which of its photos stands for a thing in lists.',
+    kind: 'change',
+    input: { id, photo_id: z.uuid().describe('From get_thing') },
+    run: async (_, a) => {
+      await setMyMainPhoto(me.db, a.id, a.photo_id);
+      return 'Done.';
+    },
+  });
+
+  addTool(server, me, 'suggest_details', {
+    title: 'Suggest details from the photos',
+    description:
+      'Asks STOR.IST to read the photos of a thing and suggest a name, description, category, condition and price. Changes nothing: save what the person likes with edit_thing. There is a daily limit.',
+    kind: 'look',
+    input: { id },
+    run: async (_, a) => {
+      const { price, ...rest } = await suggestDetails(me.db, a.id);
+      return {
+        ...rest,
+        price: price && { low: formatCents(price.low), ask: formatCents(price.ask) },
+      };
+    },
+  });
+
+  addTool(server, me, 'list_categories', {
+    title: 'List categories',
+    description:
+      'The categories things are sorted in, and the kinds within each, with their slugs.',
+    kind: 'look',
+    input: {},
+    run: () => listCategories(me.db),
+  });
+
+  addTool(server, me, 'sort_things', {
+    title: 'Sort things into categories',
+    description:
+      'STOR.IST sorts things into categories by itself. status: how that is going, and what it was unsure about (file those with edit_thing). start: sort everything without a category. keep: the last sorting is good. undo: take the last sorting back.',
+    kind: 'change',
+    input: { action: z.enum(['status', 'start', 'keep', 'undo']), ...OF },
+    run: async (_, a) => {
+      const owner = await ownerOf(me, a.of);
+      if (a.action === 'start')
+        return { done: true, things_in_line: await sortMyThings(me.db, owner) };
+      const sorting = await getSorting(me.db, owner);
+      if (a.action !== 'status') {
+        if (!sorting.sort_id) throw new Error('There is no sorting to keep or take back.');
+        await closeSort(me.db, sorting.sort_id, a.action === 'undo');
+        return a.action === 'undo' ? 'Taken back.' : 'Kept.';
+      }
+      const news = sortNews(sorting, await listMyItems(me.db, owner));
+      return {
+        still_sorting: news.waiting,
+        sorted_last: news.sorted.length,
+        unsure: news.toCheck.map((i) => ({
+          id: i.id,
+          name: itemName(i),
+          guesses: i.sort_guesses,
+        })),
+      };
+    },
+  });
+
+  addTool(server, me, 'sell_thing', {
+    title: 'Put a thing up for sale',
+    description:
+      'Puts a stored thing in the STOR.IST shop, or changes the price of one that is for sale. Only for things STOR.IST stores, not things at home.',
+    kind: 'change',
+    input: {
+      id,
+      price: dollars.describe('The asking price, in dollars'),
+      lowest_price: dollars.describe('The least they accept, in dollars. Buyers never see it.'),
+    },
+    ask: async (_, a) => {
+      const [item, rules] = await Promise.all([getMyItem(me.db, a.id), getSaleRules(me.db)]);
+      const price = toCents(a.price);
+      const keep = (cents: number) => formatCents(sellerShare(cents, rules.commissionBps));
+      return `${item.status === 'for_sale' ? 'Change the price of' : 'Put up for sale:'} ${itemName(item)}, for ${formatCents(price)}, or at least ${formatCents(toCents(a.lowest_price))}. After our ${rules.commissionBps / 100}% fee they keep ${keep(price)}, or at least ${keep(toCents(a.lowest_price))}. Once someone buys it, it is sold.`;
+    },
+    run: async (_, a) => {
+      await sellItem(me.db, a.id, {
+        listPrice: toCents(a.price),
+        floorPrice: toCents(a.lowest_price),
+      });
+      return 'Done. Staff check a new thing before it shows in the shop.';
+    },
+  });
+
+  addTool(server, me, 'stop_selling', {
+    title: 'Take a thing off sale',
+    description: 'Takes a thing out of the shop. It stays stored.',
+    kind: 'change',
+    input: { id },
+    run: async (_, a) => {
+      await withdrawItem(me.db, a.id);
+      return 'It is off sale and stays stored.';
+    },
+  });
+
+  addTool(server, me, 'list_collection_times', {
+    title: 'List times to collect a thing',
+    description:
+      'When the person can come to collect a stored thing, and which other things are waiting to be collected.',
+    kind: 'look',
+    input: { id, ...OF },
+    run: async (_, a) => {
+      const [slots, site, waiting, sites, bookings] = await Promise.all([
+        getCollectionSlots(me.db, a.id),
+        getItemSite(me.db, a.id),
+        getThingsToRetrieve(me.db, a.of),
+        listSites(me.db),
+        getMyBookings(me.db),
+      ]);
+      const zone = (siteId: string) => sites.find((s) => s.id === siteId)?.timezone ?? OFFICE_TZ;
+      return {
+        at: site,
+        times: slots.map((s) => ({
+          time_id: s.id,
+          when: windowLabel(s, site?.timezone ?? OFFICE_TZ),
+          spots_left: s.spots_left,
+        })),
+        things_without_a_time: waiting.map((w) => w.item_id),
+        booked: bookings.map((b) => ({
+          booking_id: b.id,
+          when: windowLabel(b.window, zone(b.window.site_id)),
+          things: b.items.map((i) => i.item_id),
+        })),
+      };
+    },
+  });
+
+  addTool(server, me, 'bring_things_home', {
+    title: 'Collect stored things',
+    description:
+      'The person collects stored things from us, which is free. With time_id it books that time for all of them. Without one we get them ready, and they pick a time later. To have whole bins brought to their door instead, use book_delivery.',
+    kind: 'change',
+    input: {
+      ids: z.array(z.uuid()).min(1).max(100),
+      time_id: z.uuid().optional().describe('From list_collection_times'),
+    },
+    run: async (_, a) => {
+      if (a.time_id) {
+        await bookCollection(me.db, { bookingId: a.newId, windowId: a.time_id, itemIds: a.ids });
+        return { done: true, booking_id: a.newId };
+      }
+      for (const [n, thing] of a.ids.entries()) {
+        try {
+          await bringHome(me.db, thing);
+        } catch (e) {
+          if (n === 0) throw e;
+          const why = e instanceof Error ? e.message : 'It did not work.';
+          throw new Error(
+            `The first ${n} are coming home. The next one, ${thing}, is not: ${why}`,
+            {
+              cause: e,
+            },
+          );
+        }
+      }
+      return 'We are getting them ready.';
+    },
+  });
+
+  addTool(server, me, 'change_collection', {
+    title: 'Move or cancel a collection time',
+    description:
+      'Moves a booked collection to another time, or cancels it. After cancelling, the things still wait for a time: use keep_stored to leave them with us.',
+    kind: 'change',
+    input: {
+      booking_id: z.uuid(),
+      new_time_id: z.uuid().optional().describe('Leave out to cancel'),
+    },
+    run: async (_, a) => {
+      if (a.new_time_id) await moveCollection(me.db, a.booking_id, a.new_time_id);
+      else await cancelCollection(me.db, a.booking_id);
+      return a.new_time_id ? 'The time is changed.' : 'Cancelled.';
+    },
+  });
+
+  addTool(server, me, 'keep_stored', {
+    title: 'Keep a thing stored after all',
+    description:
+      'For something that was coming home: it stays with us, and loses its collection time.',
+    kind: 'change',
+    input: { id },
+    run: async (_, a) => {
+      await keepStored(me.db, a.id);
+      return 'It stays stored.';
+    },
+  });
+}

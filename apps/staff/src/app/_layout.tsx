@@ -1,15 +1,19 @@
 import { Sentry } from '@/lib/sentry';
 import { serverConfigured } from '@/lib/supabase';
-import { colors } from '@storage/ui';
+import { mustDoSecondStep } from '@storage/api';
+
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { LoadingScreen } from '@/components/loading-screen';
 import { FeedbackProvider } from '@/lib/feedback';
 import { QueueProvider } from '@/lib/queue';
 import { SessionProvider, useSession } from '@/lib/session';
+import { ThemeProvider, useColors } from '@/lib/theme';
 
 function RootStack() {
-  const { loading, session } = useSession();
+  const colors = useColors();
+  const { loading, session, secondStep } = useSession();
+  const open = !!session && !(secondStep && mustDoSecondStep(secondStep));
   if (loading) {
     return (
       <View
@@ -26,19 +30,25 @@ function RootStack() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
-      <Stack.Protected guard={!!session}>
+      {/* List every screen here. One that is left out stays open to anyone, and is shown when the rest close. */}
+      <Stack.Protected guard={open}>
         <Stack.Screen name="index" />
         <Stack.Screen name="add" options={{ gestureEnabled: false }} />
         <Stack.Screen name="intake/index" />
         <Stack.Screen name="intake/new-customer" />
         <Stack.Screen name="intake/session" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="label-place" />
         <Stack.Screen name="lookup" />
         <Stack.Screen name="thing" />
         <Stack.Screen name="queue" />
         <Stack.Screen name="pickups/index" />
         <Stack.Screen name="pickups/[id]" />
         <Stack.Screen name="pickups/label" />
+        <Stack.Screen name="pickups/photo" />
+        <Stack.Screen name="pickups/thing" />
         <Stack.Screen name="pickups/sign-off" />
+        <Stack.Screen name="deliveries/index" />
+        <Stack.Screen name="deliveries/[id]" />
         <Stack.Screen name="receive" />
         <Stack.Screen name="pick" />
         <Stack.Screen name="pick-item" />
@@ -48,6 +58,9 @@ function RootStack() {
         <Stack.Screen name="account/work" />
         <Stack.Screen name="account/pay" />
       </Stack.Protected>
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="second-step" />
+      </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
@@ -56,6 +69,7 @@ function RootStack() {
 }
 
 function NotConfigured() {
+  const colors = useColors();
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: colors.paper }}>
       <Text
@@ -71,17 +85,29 @@ function NotConfigured() {
   );
 }
 
+function Loading() {
+  const { loading } = useSession();
+  return <LoadingScreen ready={!loading} />;
+}
+
 function RootLayout() {
-  if (!serverConfigured) return <NotConfigured />;
+  if (!serverConfigured)
+    return (
+      <ThemeProvider>
+        <NotConfigured />
+      </ThemeProvider>
+    );
   return (
-    <SessionProvider>
-      <FeedbackProvider>
-        <QueueProvider>
-          <StatusBar style="dark" />
-          <RootStack />
-        </QueueProvider>
-      </FeedbackProvider>
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <FeedbackProvider>
+          <QueueProvider>
+            <RootStack />
+            <Loading />
+          </QueueProvider>
+        </FeedbackProvider>
+      </SessionProvider>
+    </ThemeProvider>
   );
 }
 

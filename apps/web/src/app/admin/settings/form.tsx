@@ -51,6 +51,17 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <Field
+          label="Thing on a shelf, per month ($)"
+          hint="For each thing that stands on a shelf by itself. The front pick shelf is free."
+        >
+          <input
+            name="shelf_price"
+            defaultValue={dollars(s.shelf_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
         <Field label="Intake, per item ($)">
           <input
             name="intake_fee"
@@ -79,6 +90,42 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
           />
           Charge part months by the day
         </label>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Organizing at home</legend>
+        <Field
+          label="Unlimited plan, per month ($)"
+          hint="On the website. Those who pay already keep the price they started with. In the iPhone app Apple sets it: change it in App Store Connect too."
+        >
+          <input
+            name="home_plan_price"
+            defaultValue={dollars(s.home_plan_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Free rooms">
+          <input
+            name="free_rooms"
+            defaultValue={s.free_rooms}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <Field
+          label="Free things"
+          hint="Lowering this takes nothing away. People over it cannot add more."
+        >
+          <input
+            name="free_things"
+            defaultValue={s.free_things}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
       </fieldset>
       <fieldset
         disabled={!editable}
@@ -203,6 +250,19 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             </span>
           </span>
         </label>
+        <div className="sm:col-span-3">
+          <Field
+            label="Suggestions a day for each person"
+            hint="Lift it for one customer on their page, under Customers."
+          >
+            <input
+              name="suggestions_per_day"
+              defaultValue={s.ai_suggestions_per_day}
+              inputMode="numeric"
+              className={input}
+            />
+          </Field>
+        </div>
         <label className="flex items-start gap-2 text-sm font-semibold sm:col-span-3">
           <input
             type="checkbox"
@@ -211,11 +271,14 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className="size-5"
           />
           <span>
-            List a pickup from one photo
+            List and price things from photos
             <span className="block font-normal text-muted">
               Sends the driver&apos;s photo to Anthropic, for a few cents each time. It can show the
-              inside of a customer&apos;s home. Needs the same ANTHROPIC_API_KEY secret, and your
-              privacy policy has to say so. When this is off, drivers type the list.
+              inside of a customer&apos;s home. Also sends the names of new things, to estimate what
+              they are worth and to sort them into categories, and a photo of a thing when its name
+              is not enough to sort it. Needs the same ANTHROPIC_API_KEY secret, and your privacy
+              policy has to say so. When this is off, drivers type the list and new things get no
+              estimate or category.
             </span>
           </span>
         </label>
@@ -230,6 +293,28 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={`${input} w-64`}
           />
         </Field>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Signing in</legend>
+        <label className="flex items-start gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="second_step_required"
+            defaultChecked={s.second_step_required}
+            className="size-5"
+          />
+          <span>
+            Everyone on the team uses a second sign-in step
+            <span className="block font-normal text-muted">
+              Staff, drivers and admins type a code from an app on their phone after the emailed
+              one. Set up your own first, under your name in the menu. Anyone who has not is asked
+              to the next time they open the back office or the staff app.
+            </span>
+          </span>
+        </label>
       </fieldset>
       {editable && (
         <div className="flex items-center gap-3">

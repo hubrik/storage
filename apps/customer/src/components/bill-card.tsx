@@ -1,40 +1,23 @@
 // This month's bill: what storage costs, what sales took off, what is left to pay.
-import type { BillPreview } from '@storage/api';
-import { formatCents, OFFICE_TZ } from '@storage/core';
-import { colors, radii } from '@storage/ui';
-import { StyleSheet, Text, View } from 'react-native';
+import { billMonth, describeBill, type BillPreview } from '@storage/api';
+import { formatCents } from '@storage/core';
+import { radii } from '@storage/ui';
+import { Text, View } from 'react-native';
 import { type } from '@/lib/fonts';
-
-const monthName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-CA', { month: 'long', timeZone: OFFICE_TZ });
+import { themedStyles } from '@/lib/theme';
 
 export function BillCard({ bill }: { bill: BillPreview }) {
-  const parts: string[] = [];
-  if (bill.bins)
-    parts.push(`${bill.bins} ${bill.bins === 1 ? 'bin' : 'bins'} × ${formatCents(bill.bin_price)}`);
-  if (bill.oversized_spots)
-    parts.push(`${bill.oversized_spots} oversized × ${formatCents(bill.oversized_price)}`);
-  const covered =
-    bill.charges > 0
-      ? Math.min(100, Math.round((bill.credit / bill.charges) * 100))
-      : bill.credit > 0
-        ? 100
-        : 0;
-  const coverLine =
-    bill.left_over > 0
-      ? `Your sales cover the whole bill. ${formatCents(bill.left_over)} extra is yours.`
-      : bill.credit > 0
-        ? `Your sales cover ${covered}% of this month. Sell more to pay less.`
-        : 'Put things up for sale and your share comes off this bill.';
+  const styles = useStyles();
+  const { parts, covered, coverLine } = describeBill(bill);
   return (
     <View
       style={styles.card}
       accessible
-      accessibilityLabel={`${monthName(bill.month_start)} bill. ${formatCents(bill.due)} to pay. ${coverLine}`}
+      accessibilityLabel={`${billMonth(bill.month_start)} bill. ${formatCents(bill.due)} to pay. ${coverLine}`}
     >
       <View style={styles.row}>
-        <Text style={styles.small}>{monthName(bill.month_start)} bill</Text>
-        <Text style={styles.small}>{parts.join(' + ')}</Text>
+        <Text style={styles.small}>{billMonth(bill.month_start)} bill</Text>
+        <Text style={styles.small}>{parts}</Text>
       </View>
       <View style={[styles.row, { justifyContent: 'flex-start', gap: 8, marginTop: 6 }]}>
         <Text style={styles.due}>{formatCents(bill.due)}</Text>
@@ -52,33 +35,41 @@ export function BillCard({ bill }: { bill: BillPreview }) {
       </View>
       <Text style={styles.cover}>{coverLine}</Text>
       {bill.intake > 0 && (
-        <Text style={styles.note}>Includes {formatCents(bill.intake)} one-time intake</Text>
+        <Text style={styles.note}>
+          Includes {formatCents(bill.intake)} for intake, pickups and deliveries
+        </Text>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.ink, borderRadius: radii.lg, padding: 18 },
+const useStyles = themedStyles((colors) => ({
+  card: { backgroundColor: colors.panel, borderRadius: radii.lg, padding: 18 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  small: { fontFamily: type.body, fontSize: 13, color: colors.mutedOnInk, flexShrink: 1 },
-  due: { fontFamily: type.heading, fontSize: 34, color: colors.white },
-  sub: { fontFamily: type.body, fontSize: 14, color: colors.mutedOnInk },
+  small: { fontFamily: type.body, fontSize: 13, color: colors.mutedOnPanel, flexShrink: 1 },
+  due: { fontFamily: type.heading, fontSize: 34, color: colors.onPanel },
+  sub: { fontFamily: type.body, fontSize: 14, color: colors.mutedOnPanel },
   track: {
     marginTop: 12,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.inkSoft,
+    backgroundColor: colors.trackOnPanel,
     overflow: 'hidden',
   },
-  fill: { height: 10, borderRadius: 5, backgroundColor: colors.greenLight },
-  credit: { fontFamily: type.semibold, fontSize: 13, color: colors.greenLight },
-  cover: { marginTop: 8, fontFamily: type.body, fontSize: 13, lineHeight: 18, color: '#E4E7E4' },
+  fill: { height: 10, borderRadius: 5, backgroundColor: colors.greenOnPanel },
+  credit: { fontFamily: type.semibold, fontSize: 13, color: colors.greenOnPanel },
+  cover: {
+    marginTop: 8,
+    fontFamily: type.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.mutedOnPanel,
+  },
   note: {
     marginTop: 6,
     fontFamily: type.body,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.mutedOnInk,
+    color: colors.mutedOnPanel,
   },
-});
+}));

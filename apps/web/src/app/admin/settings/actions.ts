@@ -26,6 +26,7 @@ const percent = (label: string) =>
 const formSchema = z.object({
   bin_price: dollars('Bin price'),
   oversized_price: dollars('Oversized price'),
+  shelf_price: dollars('Shelf price'),
   intake_fee: dollars('Intake fee'),
   bin_intake_fee: dollars('Intake fee for a packed bin'),
   commission: percent('Commission'),
@@ -35,6 +36,14 @@ const formSchema = z.object({
     .transform((v) => v || null),
   minimum_price: dollars('Lowest price').refine((c) => c >= 100, 'Lowest price: at least $1'),
   return_window_days: z.coerce.number().int().min(0).max(365),
+  home_plan_price: dollars('Unlimited plan').refine((c) => c >= 100, 'Unlimited plan: at least $1'),
+  free_rooms: z.coerce.number().int().min(0, 'Free rooms: a whole number').max(1000),
+  free_things: z.coerce.number().int().min(0, 'Free things: a whole number').max(100000),
+  suggestions_per_day: z.coerce
+    .number()
+    .int()
+    .min(1, 'Suggestions a day: at least 1')
+    .max(10000, 'Suggestions a day: at most 10000'),
   storage_tax: percent('Tax on storage'),
   sales_tax: percent('Tax on sales'),
   retry_days: z.string().transform((v, ctx) => {
@@ -64,6 +73,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
     await updateSettings(supabase, {
       bin_price_cents: f.bin_price,
       oversized_price_cents: f.oversized_price,
+      shelf_price_cents: f.shelf_price,
       intake_fee_cents: f.intake_fee,
       bin_intake_fee_cents: f.bin_intake_fee,
       commission_rate_bps: f.commission,
@@ -76,10 +86,15 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       sales_tax_rate_bps: f.sales_tax,
       payment_retry_days: f.retry_days,
       minimum_price_cents: f.minimum_price,
+      home_plan_price_cents: f.home_plan_price,
+      free_rooms: f.free_rooms,
+      free_things: f.free_things,
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',
+      ai_suggestions_per_day: f.suggestions_per_day,
       pickup_photo_lists: form.get('pickup_photo_lists') === 'on',
+      second_step_required: form.get('second_step_required') === 'on',
     });
   } catch (e) {
     return { ok: false, message: errorMessage(e) };

@@ -1,0 +1,157 @@
+// The places of whoever is chosen, and the things in them, loaded again when the screen comes into view.
+import {
+  ActionError,
+  getHomePlan,
+  listMyItems,
+  listOwnPlaces,
+  listPhoto,
+  mayChangeOwnPlaces,
+  placePhotoUrls,
+  type MyItem,
+} from '@storage/api';
+import {
+  placeNeedsLabel,
+  thingNeedsLabel,
+  thingsInside,
+  type HomePlan,
+  type MapKind,
+  type OwnPlace,
+} from '@storage/core';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { plainError } from './plain-error';
+import { linksTo } from './stuff';
+import { supabase } from './supabase';
+import { useTeams } from './teams';
+
+/** Where labels are printed and maps are drawn. */
+export const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL || 'https://stor.ist';
+
+type Loaded = {
+  for: string;
+  places: OwnPlace[];
+  things: MyItem[];
+  /** Booked for a pickup or on its way to us, and gone from its place. */
+  leaving: MyItem[];
+  /** It is switched on for the owner. */
+  on: boolean;
+  plan: HomePlan;
+};
+
+/** Of whoever is chosen, or of the one a thing belongs to. */
+export function useOwnPlaces(of?: string) {
+  const { current, accessTo } = useTeams();
+  const { ownerId, name, canManage, everything } = of ? accessTo(of) : current;
+  const [loaded, setLoaded] = useState<Loaded>();
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [problem, setProblem] = useState<string>();
+
+  const reload = useCallback(async () => {
+    if (!ownerId) return;
+    try {
+      const [places, items, on, plan] = await Promise.all([
+        listOwnPlaces(supabase, ownerId),
+        listMyItems(supabase, ownerId),
+        // Of someone else's account only what is in it can be read.
+        name === null ? mayChangeOwnPlaces(supabase, ownerId) : true,
+        getHomePlan(supabase, ownerId),
+      ]);
+      const things = items.filter((i) => i.in_own_place && i.location);
+      const leaving = items.filter((i) => i.home_location_id);
+      setLoaded({ for: ownerId, places, things, leaving, on, plan });
+      setProblem(undefined);
+      const [ofThings, ofPlaces] = await Promise.all([
+        linksTo(things.flatMap((i) => listPhoto(i) ?? [])),
+        linksTo(
+          places.flatMap((p) => p.photo_path ?? []),
+          placePhotoUrls,
+        ),
+      ]);
+      setPhotos({ ...ofThings, ...ofPlaces });
+    } catch {
+      setProblem('Could not load the places. Check your connection.');
+    }
+  }, [ownerId, name]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+
+  const mine = loaded?.for === ownerId ? loaded : undefined;
+  const places = mine?.places ?? [];
+  const things = mine?.things ?? [];
+  const canThings = !!mine?.on && canManage;
+  return {
+    ownerId,
+    /** Whose they are. Null for their own. */
+    owner: name,
+    places,
+    things,
+    leaving: mine?.leaving ?? [],
+    photoOf: (item: MyItem) => {
+      const path = listPhoto(item);
+      const url = path && photos[path];
+      return url ? { url, path } : null;
+    },
+    /** Of a room, shelf or bin. Undefined when it has none. */
+    placePhoto: (place: OwnPlace) => {
+      const path = place.photo_path;
+      const url = path && photos[path];
+      return url ? { url, path } : undefined;
+    },
+    /** Add, move and take off things. */
+    canThings,
+    /** Add, rename, move and remove places too. */
+    canPlaces: canThings && everything,
+    /** What is free and how much of it is used. Unknown until it is loaded. */
+    plan: mine?.plan,
+    unlabelled: {
+      places: places.filter(placeNeedsLabel),
+      things: things.filter(thingNeedsLabel),
+    },
+    loading: !mine,
+    // What was loaded before stays on screen when the connection goes.
+    problem: mine ? undefined : problem,
+    reload,
+  };
+}
+
+/** "Room · 12 things" */
+export function placeDetail(places: OwnPlace[], place: OwnPlace, kindWord?: string): string {
+  const n = thingsInside(places, place.id);
+  const count = n === 0 ? 'Empty' : `${n} ${n === 1 ? 'thing' : 'things'}`;
+  return kindWord ? `${kindWord} · ${count}` : count;
+}
+
+export type LabelTarget = { kind: 'bin' | 'shelf' | 'spot' | 'item'; id: string };
+/** What a label can go on, besides a thing. */
+export const labelKind = (kind: MapKind): LabelTarget['kind'] | null =>
+  kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
+
+/** What went wrong with a label, for someone who has never heard of a label being "bound". */
+export function labelError(e: unknown): string {
+  if (e instanceof ActionError && e.code === '23505')
+    return 'That label is already on something else. Use another one.';
+  return plainError(e);
+}
+
+/** Whether whoever is chosen has places of their own, or may add them. For links to them. */
+export function useHasOwnPlaces(): boolean {
+  const { ownerId } = useTeams().current;
+  const [has, setHas] = useState<string>();
+  useEffect(() => {
+    if (!ownerId) return;
+    let gone = false;
+    Promise.all([mayChangeOwnPlaces(supabase, ownerId), listOwnPlaces(supabase, ownerId)])
+      .then(([on, places]) => {
+        if (!gone && (on || places.length > 0)) setHas(ownerId);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [ownerId]);
+  return !!ownerId && has === ownerId;
+}

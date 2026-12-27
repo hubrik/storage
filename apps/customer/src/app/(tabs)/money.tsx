@@ -1,72 +1,55 @@
 // Money: this month's bill, the card it is charged to, money from sales, and past bills.
 import {
   ActionError,
+  cardLine,
+  describePlanPayment,
+  describeStatement,
   getMyBill,
   getMyCard,
   getPayoutSummary,
   listMyStatements,
+  listPlanPayments,
+  moneyDay,
+  paymentDay,
   requestPayout,
   startCardSetup,
   startPayoutOnboarding,
+  statementMonth,
   type BillPreview,
   type Card,
   type PayoutSummary,
+  type PlanPayment,
   type Statement,
 } from '@storage/api';
-import { formatCents, OFFICE_TZ } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { formatCents, formatPrice } from '@storage/core';
+import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { RefreshControl, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { BillCard } from '@/components/bill-card';
-import { Body, Button, ErrorText, Outcome, Screen } from '@/components/primitives';
+import { Body, Button, ErrorText, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { openStripe } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
-
-const monthName = (period: string) =>
-  new Date(`${period}T12:00:00Z`).toLocaleDateString('en-CA', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-const dayName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: OFFICE_TZ });
-const brandName = (brand: string) => brand.charAt(0).toUpperCase() + brand.slice(1);
-
-const BILL_STATUS: Record<Statement['status'], string> = {
-  settled: 'Nothing to pay',
-  due: 'Being charged',
-  processing: 'Being charged',
-  paid: 'Paid',
-  failed: 'Card payment failed',
-  carried_over: 'Moved to the next bill',
-};
-
-function billLine(s: Statement): string {
-  const parts = [`Storage ${formatCents(s.storage)}`];
-  if (s.intake) parts.push(`intake ${formatCents(s.intake)}`);
-  if (s.tax) parts.push(`tax ${formatCents(s.tax)}`);
-  if (s.adjustments)
-    parts.push(`${s.adjustments < 0 ? 'credit' : 'other'} ${formatCents(Math.abs(s.adjustments))}`);
-  if (s.carried_in) parts.push(`unpaid before ${formatCents(s.carried_in)}`);
-  if (s.credit_applied) parts.push(`paid by your sales ${formatCents(s.credit_applied)}`);
-  return parts.join(', ');
-}
+import { themedStyles, useColors } from '@/lib/theme';
 
 type Result = { of: 'card' | 'payout'; text: string; ok?: boolean };
 
 export default function Money() {
+  const colors = useColors();
+  const styles = useStyles();
   const userId = useSession().session?.user.id;
   const [bill, setBill] = useState<BillPreview | null>(null);
   const [card, setCard] = useState<Card>(null);
   const [payouts, setPayouts] = useState<PayoutSummary | null>(null);
   const [bills, setBills] = useState<Statement[]>([]);
+  const [plan, setPlan] = useState<PlanPayment[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<'card' | 'payout' | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -76,16 +59,18 @@ export default function Money() {
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      const [now, c, p, b] = await Promise.all([
+      const [now, c, p, b, paid] = await Promise.all([
         getMyBill(supabase),
         getMyCard(supabase, userId),
         getPayoutSummary(supabase),
         listMyStatements(supabase, userId),
+        listPlanPayments(supabase, userId),
       ]);
       setBill(now);
       setCard(c);
       setPayouts(p);
       setBills(b);
+      setPlan(paid);
       setLoadError(null);
     } catch {
       setLoadError('Could not load your bill. Pull down to try again.');
@@ -167,18 +152,25 @@ export default function Money() {
     !!payouts && !payouts.open_request && payouts.payable >= payouts.minimum && payouts.payable > 0;
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <ScrollView
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void refresh()}
-            tintColor={colors.green}
-          />
-        }
-      >
-        <Screen>
-          <ScreenTitle>Money</ScreenTitle>
+    <SlidingScreen header={<ScreenTitle>Money</ScreenTitle>}>
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          contentContainerStyle={{
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 20,
+            gap: 16,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading}
+              progressViewOffset={top}
+              onRefresh={() => void refresh()}
+              tintColor={colors.green}
+            />
+          }
+        >
           {bill && <BillCard bill={bill} />}
           {loadError && <ErrorText>{loadError}</ErrorText>}
 
@@ -186,11 +178,7 @@ export default function Money() {
             <Text accessibilityRole="header" style={styles.sectionTitle}>
               Card for your bill
             </Text>
-            <Body muted>
-              {card
-                ? `${brandName(card.brand)} ending ${card.last4}. Your monthly bill is charged here after your sales credit is used.`
-                : 'No card yet. On the first of each month, what your sales do not cover is charged to your card.'}
-            </Body>
+            <Body muted>{cardLine(card)}</Body>
             <Button
               label={card ? 'Change card' : 'Add a card'}
               variant={card ? 'secondary' : 'primary'}
@@ -212,7 +200,7 @@ export default function Money() {
               {payouts.pending_credit > 0 && (
                 <Body muted>
                   {formatCents(payouts.pending_credit)} more from recent sales
-                  {payouts.next_available_at ? ` from ${dayName(payouts.next_available_at)}` : ''},
+                  {payouts.next_available_at ? ` from ${moneyDay(payouts.next_available_at)}` : ''},
                   once buyers can no longer return them. It already counts toward your bill.
                 </Body>
               )}
@@ -222,7 +210,7 @@ export default function Money() {
               {payouts.open_request ? (
                 <Body>
                   You asked for {formatCents(payouts.open_request.amount)} on{' '}
-                  {dayName(payouts.open_request.created_at)}. It is on its way.
+                  {moneyDay(payouts.open_request.created_at)}. It is on its way.
                 </Body>
               ) : canPayOut ? (
                 <Button
@@ -253,26 +241,40 @@ export default function Money() {
             {bills.map((s) => (
               <View key={s.id} style={styles.bill}>
                 <View style={styles.row}>
-                  <Text style={styles.label}>{monthName(s.period)}</Text>
+                  <Text style={styles.label}>{statementMonth(s.period)}</Text>
                   <Text style={styles.amount}>{formatCents(s.amount_due)}</Text>
                 </View>
                 <Text style={[styles.small, s.status === 'failed' && { color: colors.danger }]}>
-                  {BILL_STATUS[s.status]}
-                  {s.status === 'failed' && s.next_attempt_at
-                    ? `. We try again on ${dayName(s.next_attempt_at)}.`
-                    : ''}
+                  {describeStatement(s).status}
                 </Text>
-                <Text style={styles.small}>{billLine(s)}</Text>
+                <Text style={styles.small}>{describeStatement(s).line}</Text>
               </View>
             ))}
           </View>
-        </Screen>
-      </ScrollView>
-    </SafeAreaView>
+
+          {plan.length > 0 && (
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Unlimited plan
+              </Text>
+              {plan.map((p) => (
+                <View key={p.id} style={styles.bill}>
+                  <View style={styles.row}>
+                    <Text style={styles.label}>{paymentDay(p.paid_at)}</Text>
+                    <Text style={styles.amount}>{formatPrice(p.amount_cents, p.currency)}</Text>
+                  </View>
+                  <Text style={styles.small}>{describePlanPayment(p)}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   section: {
     gap: 10,
     padding: 16,
@@ -287,4 +289,4 @@ const styles = StyleSheet.create({
   amount: { fontFamily: type.bold, fontSize: 17, color: colors.ink },
   small: { fontFamily: type.body, fontSize: 14, color: colors.muted },
   bill: { gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border },
-});
+}));

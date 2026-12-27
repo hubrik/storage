@@ -1,21 +1,29 @@
-// Lists what is in one photo taken at a customer's door or at the unit, so staff check a list instead of
-// labelling and typing each thing. Nothing is saved here. What leaves: the photo, the names of
-// things on the booking, and names already listed. Never the customer's name or address.
+// Lists what is in one photo taken at a customer's door, at the unit, or by a customer in a place of
+// their own, so they check a list instead of labelling and typing each thing. Nothing is saved here.
+// What leaves: the photo, the names of things on the booking, and names already listed. Never the
+// customer's name or address.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { z } from 'npm:zod@4';
+import { aiRefused } from '../_shared/ai-allowed.ts';
+import { overAiLimit } from '../_shared/ai-limit.ts';
+import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller, type Caller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
+import { readPlace, readShelves, shelvesText, SORT_RULES } from '../_shared/sorting.ts';
+import { readWorth, WORTH_RULES, worthField } from '../_shared/worth.ts';
 
 const PER_DAY = 150;
 // One photo for each thing takes many more of them, and each costs far less.
 const PER_DAY_EACH = 600;
+// Customers, at home.
+const PER_DAY_OWN = 40;
+const PER_DAY_EACH_OWN = 200;
 const MAX_THINGS = 80;
 
 const bodySchema = z.object({
-  // Null at the unit, where staff add things to a bin without a pickup.
+  // Null without a pickup: staff at the unit, or a customer in a place of their own.
   pickup_id: z.uuid().nullable(),
   // About 6 MB of photo. The app sends around 1 MB.
   photo: z.string().min(1).max(8_000_000),
@@ -38,6 +46,17 @@ const listSchema = z.object({
         .describe(
           'small: fits in a shoebox. medium: fits in a backpack. large: fills most of a storage bin of about 100 litres. oversized: does not fit in that bin',
         ),
+      price: worthField,
+      category: z
+        .string()
+        .nullable()
+        .describe(
+          'A category id from the list. Null when you cannot tell what kind of thing it is',
+        ),
+      kind: z
+        .string()
+        .nullable()
+        .describe('A kind id of that category. Null when none fits or there is no category'),
       sure: z
         .boolean()
         .describe('True when it is clearly laid out to be taken. False when it may be staying'),
@@ -60,6 +79,9 @@ List every thing in the photo once.
 - One entry is what a person would ask for by name. A pair of shoes is one. A set or bundle that is tied, clipped or racked together is one, named as such ("Set of nuts on a carabiner"). Loose small things of the same kind lying together are one, with the count ("3 loose carabiners"). Two ropes are two entries, and so are two helmets.
 - When several entries are the same kind of thing, tell them apart by colour or by a brand you can read ("Pink climbing rope", "Olive climbing rope").
 ${MAKE_RULES}
+${WORTH_RULES}
+- Give each thing a category and a kind from the list below.
+${SORT_RULES}
 - Look over the whole photo, edges and background too, before you finish. A missed thing is worse than a doubtful one, because the customer relies on this list.
 - Set sure to false for things that may belong to the room: furniture, cushions, books on a shelf, shoes by the door. Leave out the building itself, pets, and people.
 - Name only what you can see. If you cannot tell what something is, describe it ("Blue fabric bag").
@@ -71,26 +93,34 @@ ${MAKE_RULES}
 const ONE = `This photo was taken of one thing, and other photos cover the rest. Return exactly one entry: the thing the photo is of, usually the biggest or nearest the middle. Leave out whatever is behind or beside it. A box or bag with its contents showing is one thing, named for what is in it. Put its colour in the name when that tells it from another thing of the same kind. Set sure to true.`;
 
 type Booked = { id: string; title: string | null; status: string };
+type Pickup = { customerId: string; booked: Booked[] };
 
 /** What is still to be picked up at a pickup this person works on, or why they cannot list it. */
 async function openPickup(
   db: ReturnType<typeof adminClient>,
   id: string,
   caller: Caller,
-): Promise<Booked[] | Response> {
+): Promise<Pickup | Response> {
   const pickup = await db
     .from('pickups')
-    .select('id, driver_id, status, pickup_items(item:items(id, title, status))')
+    .select(
+      'id, customer_id, site_id, driver_id, status, pickup_items(item:items(id, title, status))',
+    )
     .eq('id', id)
     .maybeSingle();
   if (pickup.error) throw new Error(pickup.error.message);
-  // The same rule as private.works_pickup: staff always, a driver when it is theirs.
-  if (!pickup.data || (caller.role === 'driver' && pickup.data.driver_id !== caller.id))
+  // The same rule as private.works_pickup: staff of the site, and a driver when it is theirs.
+  if (
+    !pickup.data ||
+    !caller.siteIds.includes(pickup.data.site_id) ||
+    (caller.role === 'driver' && pickup.data.driver_id !== caller.id)
+  )
     return errorResponse('This pickup is not yours', 404);
   if (pickup.data.status !== 'booked') return errorResponse('This pickup is closed', 409);
-  return (pickup.data.pickup_items as unknown as { item: Booked }[])
+  const booked = (pickup.data.pickup_items as unknown as { item: Booked }[])
     .map((p) => p.item)
     .filter((i) => i.status === 'expected');
+  return { customerId: pickup.data.customer_id, booked };
 }
 
 serve('list-pickup-photo', async (req) => {
@@ -100,7 +130,6 @@ serve('list-pickup-photo', async (req) => {
   const db = adminClient();
   const caller = await getCaller(req, db);
   if (!caller) return errorResponse('Sign in first', 401);
-  if (caller.role === 'customer') return errorResponse('This is for drivers', 403);
   const body = bodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return errorResponse('That photo cannot be used. Take it again.', 400);
 
@@ -109,23 +138,38 @@ serve('list-pickup-photo', async (req) => {
   if (!settings.data.pickup_photo_lists)
     return errorResponse('Lists from photos are switched off.', 403);
 
+  const own = caller.role === 'customer';
+  if (own) {
+    // Only for things in a place of their own: at a pickup the driver makes the list.
+    const has = await db.rpc('has_own_places', { p_person_id: caller.id });
+    if (has.error) throw new Error(has.error.message);
+    if (body.data.pickup_id || !has.data) return errorResponse('This is for drivers', 403);
+  }
   if (!body.data.pickup_id && caller.role === 'driver')
     return errorResponse('This is for staff at the unit', 403);
   const pickup = body.data.pickup_id ? await openPickup(db, body.data.pickup_id, caller) : null;
   if (pickup instanceof Response) return pickup;
 
+  // At the unit nobody has said yet whose things these are.
+  let ownerId = pickup?.customerId ?? null;
+  if (own) {
+    const owner = await db.rpc('own_places_owner', { p_person_id: caller.id });
+    if (owner.error) throw new Error(owner.error.message);
+    ownerId = owner.data;
+  }
+  const refused = await aiRefused(db, caller, ownerId);
+  if (refused) return refused;
+
   const { photo, width, height, listed, one } = body.data;
-  // Each list costs money. If the count fails, stop rather than spend without a limit.
-  const limited = await db.rpc('hit_rate_limit', {
-    p_key: `list-pickup-photo${one ? '-one' : ''}:${caller.id}`,
-    p_max: one ? PER_DAY_EACH : PER_DAY,
-    p_seconds: 86_400,
-  });
-  if (limited.error) throw new Error(limited.error.message);
-  if (limited.data === true)
+  const perDay = own ? (one ? PER_DAY_EACH_OWN : PER_DAY_OWN) : one ? PER_DAY_EACH : PER_DAY;
+  if (await overAiLimit(db, caller.id, `list-pickup-photo${one ? '-one' : ''}`, perDay))
     return errorResponse('That is all the photo lists for today. Type the list instead.', 429);
 
-  const booked = pickup ?? [];
+  const kind = one ? ('photo_of_one' as const) : ('photo_list' as const);
+  const use = { kind, askedBy: caller.id, ownerId };
+
+  const shelves = await readShelves(db);
+  const booked = pickup?.booked ?? [];
   const lines = booked.map((b, i) => `${i + 1}. ${b.title ?? 'Unnamed thing'}`).join('\n');
 
   const client = new Anthropic({
@@ -137,13 +181,9 @@ serve('list-pickup-photo', async (req) => {
     maxRetries: 0,
   });
   try {
-    const answer = await client.beta.messages.parse({
-      model: 'claude-opus-5-6',
+    const found = await askClaude(db, client, use, listSchema, {
       max_tokens: 16_000,
-      // If the safety checks decline a harmless photo, another model answers in the same call.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      system: SYSTEM,
+      system: `${SYSTEM}\n\nThe categories, each with its kinds, as id (name):\n${shelvesText(shelves)}`,
       messages: [
         {
           role: 'user',
@@ -164,9 +204,8 @@ ${one ? ONE : 'List the things in this photo.'}`,
           ],
         },
       ],
-      output_config: { effort: one ? 'low' : 'medium', format: betaZodOutputFormat(listSchema) },
+      effort: one ? 'low' : 'medium',
     });
-    const found = answer.stop_reason === 'end_turn' ? answer.parsed_output : null;
     if (!found) return errorResponse('The photo could not be read. Try another one.', 422);
     return json({
       things: found.things
@@ -174,6 +213,8 @@ ${one ? ONE : 'List the things in this photo.'}`,
           title: t.name.trim().slice(0, 120),
           ...readMake(t),
           size: t.size,
+          estimate: readWorth(t.price),
+          sorted: readPlace(shelves, t),
           sure: t.sure,
           booked_id: (t.booking_line && booked[t.booking_line - 1]?.id) || null,
           box: t.box,

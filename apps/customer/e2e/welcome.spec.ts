@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
-import { axe, MAILPIT, smallTargets } from './helpers';
+import { axe, MAILPIT, openFromMenu, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -57,7 +57,6 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(email));
-  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toBeVisible({
     timeout: 20_000,
@@ -81,15 +80,15 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   await expect(page.getByText('Tick the box to accept first.')).toBeVisible();
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Accept and continue' }).click();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
 
   // Once only.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toHaveCount(0);
 
   // Feedback from Account.
-  await page.getByRole('tab', { name: /Account/ }).click();
+  await openFromMenu(page, 'Account');
   await page.getByRole('button', { name: 'Send us feedback' }).click();
   await expect(page.getByRole('heading', { name: 'Send us feedback' })).toBeVisible();
   expect(await axe(page)).toEqual([]);

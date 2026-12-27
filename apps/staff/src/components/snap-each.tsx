@@ -1,13 +1,14 @@
 // The camera for one photo of each thing: it stays open, and shows how many there are so far.
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useFeedback } from '@/lib/feedback';
 import type { Shot } from '@/lib/snaps';
 import type { PhotoRow } from './photo-list-row';
 import { PhotoStep } from './photo-step';
 import { Body, Button, ErrorText, Heading } from './primitives';
+import { themedStyles } from '@/lib/theme';
 
 export function SnapEach({
   list,
@@ -22,6 +23,7 @@ export function SnapEach({
   };
   onCheck: () => void;
 }) {
+  const styles = useStyles();
   const feedback = useFeedback();
   const last = list.rows.at(-1)?.picture;
 
@@ -77,8 +79,8 @@ export function SnapEach({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   last: { width: 64, height: 64, borderRadius: radii.sm },
   count: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink },
-});
+}));

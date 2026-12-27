@@ -1,9 +1,17 @@
 // The one endpoint Stripe sends events to. Verifies the signature, stores each event id and
-// ignores repeats; every handler is also safe to run twice.
+// ignores repeats of one that is done; every handler is also safe to run twice. Events can arrive
+// late or in another order, so for a plan what counts is what Stripe says now.
 import { adminClient } from '../_shared/auth.ts';
+import {
+  isHomePlan,
+  LIVE,
+  planMoneyBack,
+  refreshPlan,
+  subscriptionOf,
+} from '../_shared/home-plan.ts';
 import { errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { STOREFRONT, storefrontPaid } from '../_shared/storefront.ts';
-import { cryptoProvider, Stripe, stripeClient } from '../_shared/stripe.ts';
+import { cryptoProvider, isStripeError, Stripe, stripeClient } from '../_shared/stripe.ts';
 import { serve } from '../_shared/sentry.ts';
 
 type Db = ReturnType<typeof adminClient>;
@@ -24,13 +32,22 @@ async function cardSaved(stripe: Stripe, db: Db, session: Stripe.Checkout.Sessio
   });
   const pm = setupIntent.payment_method;
   if (!pm || typeof pm === 'string') throw new Error('The setup gave no card');
+  if (await useCard(stripe, db, customerId, pm)) await cardForPlan(stripe, db, customerId, pm.id);
+}
+
+/** Future bills use this card. */
+async function useCard(
+  stripe: Stripe,
+  db: Db,
+  customerId: string,
+  pm: Stripe.PaymentMethod,
+): Promise<boolean> {
   // The card page takes only cards. Anything else would be charged but look like no card in the
   // app, so keep the card already on file. Not an error: a retry would bring the same thing.
   if (!pm.card) {
     console.error('stripe-webhook: a setup saved something other than a card', pm.type);
-    return;
+    return false;
   }
-  // Future bills use this card.
   await stripe.customers.update(customerId, {
     invoice_settings: { default_payment_method: pm.id },
   });
@@ -40,6 +57,39 @@ async function cardSaved(stripe: Stripe, db: Db, session: Stripe.Checkout.Sessio
     p_brand: pm.card.brand,
     p_last4: pm.card.last4,
   });
+  return true;
+}
+
+/** The plan for home goes on a new card too. A payment that failed is tried again at once. */
+async function cardForPlan(stripe: Stripe, db: Db, customerId: string, card: string) {
+  const { data, error } = await db
+    .from('home_plans')
+    .select('external_id, profiles!inner(stripe_customer_id)')
+    .eq('profiles.stripe_customer_id', customerId)
+    .eq('source', 'web')
+    .in('status', LIVE);
+  if (error) throw new Error(error.message);
+  for (const { external_id } of data) {
+    const plan = await stripe.subscriptions.update(external_id as string, {
+      default_payment_method: card,
+    });
+    const invoice = idOf(plan.latest_invoice);
+    if (plan.status !== 'past_due' || !invoice) continue;
+    try {
+      await stripe.invoices.pay(invoice);
+    } catch (e) {
+      // This card was refused as well. Stripe goes on trying, and tells us how it ends.
+      if (!isStripeError(e) || e.type !== 'StripeCardError') throw e;
+    }
+  }
+}
+
+async function planStarted(stripe: Stripe, db: Db, session: Stripe.Checkout.Session) {
+  const id = idOf(session.subscription);
+  const customerId = idOf(session.customer);
+  if (!id || !customerId) return;
+  const card = (await refreshPlan(stripe, db, id))?.default_payment_method;
+  if (card && typeof card !== 'string') await useCard(stripe, db, customerId, card);
 }
 
 /** The statement a PaymentIntent was made for, if it really is that customer's. */
@@ -104,6 +154,9 @@ async function disputed(stripe: Stripe, db: Db, dispute: Stripe.Dispute) {
     p_due_at: due ? new Date(due * 1000).toISOString() : null,
   });
   if (shop) return;
+  // An inquiry (warning_...) takes nothing, so on a plan's payment there is nothing to keep.
+  if (!status.startsWith('warning_') && (await planMoneyBack(stripe, db, paymentIntent, state)))
+    return;
 
   // A bill: Stripe takes the money when a dispute opens and gives it back if we win. An inquiry
   // (warning_...) takes nothing.
@@ -134,9 +187,21 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
     case 'checkout.session.completed':
       if (event.data.object.mode === 'payment')
         return storefrontPaid(stripe, db, event.data.object);
+      if (event.data.object.mode === 'subscription')
+        return planStarted(stripe, db, event.data.object);
       return cardSaved(stripe, db, event.data.object);
     case 'checkout.session.async_payment_succeeded':
       return storefrontPaid(stripe, db, event.data.object);
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      if (isHomePlan(event.data.object)) await refreshPlan(stripe, db, event.data.object.id);
+      return;
+    case 'invoice.paid': {
+      const subscription = subscriptionOf(event.data.object);
+      if (subscription) await refreshPlan(stripe, db, subscription);
+      return;
+    }
     case 'payment_intent.succeeded': {
       const pi = event.data.object;
       const statementId = await statementFor(db, pi);
@@ -171,6 +236,7 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
         p_amount: refund.amount,
       });
       if (shop) return;
+      if (await planMoneyBack(stripe, db, paymentIntent)) return;
       return reversed(
         stripe,
         db,
@@ -216,6 +282,7 @@ serve('stripe-webhook', async (req) => {
     p_event_id: event.id,
     p_type: event.type,
   });
+  // Also while an earlier try may still be running. Stripe sends it again later.
   if (first.error) return errorResponse('Could not record the event', 500);
   if (first.data === false) return json({ received: true, duplicate: true });
 
@@ -227,5 +294,8 @@ serve('stripe-webhook', async (req) => {
     await db.rpc('forget_stripe_event', { p_event_id: event.id });
     return errorResponse('Handler failed', 500);
   }
+  const done = await db.rpc('stripe_event_handled', { p_event_id: event.id });
+  // Not marked as done, a repeat of it is handled once more, which does no harm.
+  if (done.error) console.error('stripe_event_handled', done.error);
   return json({ received: true });
 });

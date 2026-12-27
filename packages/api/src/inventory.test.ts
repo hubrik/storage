@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildLocationTree,
   labelPlaces,
+  moveTargets,
   parseLabelCode,
   placePath,
   type Location,
@@ -18,9 +19,28 @@ const loc = (id: string, parent_id: string | null, name: string): Location => ({
   phone: null,
   email: null,
   timezone: null,
+  owner_id: null,
+  removed_at: null,
   pickup_weekdays: [],
+  delivery_price_cents: null,
   pickup_notice_days: null,
+  pickup_price_cents: null,
   ebay_location_key: null,
+  map_x: null,
+  map_y: null,
+  map_width: null,
+  map_depth: null,
+  map_door: null,
+  map_cutouts: null,
+  floor_number: null,
+  shelf_levels: null,
+  shelf_slots: null,
+  bin_level: null,
+  bin_slot: null,
+  size_width: null,
+  size_depth: null,
+  size_height: null,
+  photo_path: null,
   created_at: '',
   updated_at: '',
 });
@@ -87,5 +107,40 @@ describe('placePath', () => {
   it('is null when a thing has no place', () => {
     expect(placePath([])).toBeNull();
     expect(placePath(undefined)).toBeNull();
+  });
+});
+
+describe('moveTargets', () => {
+  const place = (id: string, kind: 'bin' | 'shelf' | 'spot') => ({
+    id,
+    kind,
+    name: id,
+    within: 'Unit',
+    code: null,
+  });
+  const places = [
+    place('B-10', 'bin'),
+    place('B-2', 'bin'),
+    place('A', 'shelf'),
+    place('F', 'spot'),
+  ];
+  const rentals = [
+    { location_id: 'B-2', customer_id: 'maya' },
+    { location_id: 'F', customer_id: 'jordan' },
+  ];
+
+  it('leaves out the place it is in, and other customers’ places', () => {
+    const thing = { ownerId: 'maya', locationId: null, oversized: false };
+    expect(moveTargets(places, rentals, thing).map((t) => [t.id, t.empty])).toEqual([
+      ['A', false],
+      ['B-2', false],
+      ['B-10', true],
+    ]);
+    expect(moveTargets(places, rentals, { ...thing, locationId: 'B-2' })).toHaveLength(2);
+  });
+
+  it('offers an oversized thing shelves and spots only', () => {
+    const thing = { ownerId: 'jordan', locationId: null, oversized: true };
+    expect(moveTargets(places, rentals, thing).map((t) => t.id)).toEqual(['A', 'F']);
   });
 });

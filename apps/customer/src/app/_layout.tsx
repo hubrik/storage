@@ -1,15 +1,19 @@
 import { Sentry } from '@/lib/sentry';
 import { serverConfigured } from '@/lib/supabase';
-import { colors } from '@storage/ui';
+
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { fontAssets } from '@/lib/fonts';
+import { LoadingScreen } from '@/components/loading-screen';
 import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
+import { TeamsProvider } from '@/lib/teams';
+import { ThemeProvider, useColors } from '@/lib/theme';
 
 function RootStack() {
+  const colors = useColors();
   const { loading, session, profile, agreement } = useSession();
   const needsWelcome = !!session && !!profile && !profile.onboarded_at;
   const needsAgreement = !!session && !needsWelcome && !!agreement;
@@ -40,7 +44,19 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="shop/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sorting" />
+        <Stack.Screen name="places/[id]" />
+        <Stack.Screen name="places/add" />
+        <Stack.Screen name="places/add-things" />
+        <Stack.Screen name="places/needs-label" />
+        <Stack.Screen name="places/scan" />
+        <Stack.Screen name="places/map" />
         <Stack.Screen name="edit-account" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="book-pickup" />
+        <Stack.Screen name="drop-off" />
+        <Stack.Screen name="retrieve" />
+        <Stack.Screen name="delivery" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="team" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
       </Stack.Protected>
@@ -52,6 +68,7 @@ function RootStack() {
 }
 
 function NotConfigured() {
+  const colors = useColors();
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: colors.paper }}>
       <Text
@@ -67,15 +84,28 @@ function NotConfigured() {
   );
 }
 
+function Loading({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const { loading } = useSession();
+  return <LoadingScreen ready={fontsLoaded && !loading} />;
+}
+
 function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
-  if (!serverConfigured) return <NotConfigured />;
-  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
+  if (!serverConfigured)
+    return (
+      <ThemeProvider>
+        <NotConfigured />
+      </ThemeProvider>
+    );
   return (
-    <SessionProvider>
-      <StatusBar style="dark" />
-      <RootStack />
-    </SessionProvider>
+    <ThemeProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SessionProvider>
+          <TeamsProvider>{fontsLoaded && <RootStack />}</TeamsProvider>
+          <Loading fontsLoaded={fontsLoaded} />
+        </SessionProvider>
+      </GestureHandlerRootView>
+    </ThemeProvider>
   );
 }
 

@@ -2,16 +2,17 @@
 // category, brand, model, colour, condition and marks. The customer asks for it and decides what to
 // use; nothing is saved here. Only the photos leave: no name, no notes.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { betaZodOutputFormat } from 'npm:@anthropic-ai/sdk@1.23.0/helpers/beta/zod';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
+import { aiRefused } from '../_shared/ai-allowed.ts';
+import { overAiLimit } from '../_shared/ai-limit.ts';
+import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
 
 const MAX_PHOTOS = 3;
-const PER_DAY = 30;
 
 const bodySchema = z.object({ item_id: z.uuid() });
 const CONDITIONS = ['like_new', 'very_good', 'good', 'worn'] as const;
@@ -74,46 +75,51 @@ serve('suggest-details', async (req) => {
   const body = bodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return errorResponse('Say which thing this is for', 400);
 
-  const settings = await db.from('settings').select('photo_suggestions').single();
+  const settings = await db
+    .from('settings')
+    .select('photo_suggestions, ai_suggestions_per_day')
+    .single();
   if (settings.error) throw new Error(settings.error.message);
   if (!settings.data.photo_suggestions) return errorResponse('Suggestions are switched off', 403);
 
-  const item = await db
-    .from('items')
-    .select('id')
-    .eq('id', body.data.item_id)
-    .eq('owner_id', caller.id)
-    .maybeSingle();
-  if (item.error) throw new Error(item.error.message);
-  if (!item.data) return errorResponse('That is not one of your things', 404);
+  const allowed = await db.rpc('can_manage_item', {
+    p_person_id: caller.id,
+    p_item_id: body.data.item_id,
+  });
+  if (allowed.error) throw new Error(allowed.error.message);
+  if (allowed.data !== true) return errorResponse('That is not one of your things', 404);
 
-  // Door photos can show someone's home, so they are never sent.
+  const item = await db.from('items').select('owner_id').eq('id', body.data.item_id).single();
+  if (item.error) throw new Error(item.error.message);
+  const refused = await aiRefused(db, caller, item.data.owner_id);
+  if (refused) return refused;
+
+  // A photo taken at the door can show someone's home, so it is sent only when there is no other.
   const photos = await db
     .from('item_photos')
-    .select('storage_path')
-    .eq('item_id', item.data.id)
-    .neq('kind', 'door_verification')
-    .order('created_at', { ascending: false })
-    .limit(MAX_PHOTOS);
+    .select('storage_path, kind')
+    .eq('item_id', body.data.item_id)
+    .order('created_at', { ascending: false });
   if (photos.error) throw new Error(photos.error.message);
-  if (photos.data.length === 0) return errorResponse('Add a photo first', 409);
+  const others = photos.data.filter((p) => p.kind !== 'door_verification');
+  const sent = (others.length > 0 ? others : photos.data).slice(0, MAX_PHOTOS);
+  if (sent.length === 0)
+    return errorResponse('Add a photo first. Then we can fill this in from it.', 409);
 
-  // Each suggestion costs money. If the count fails, stop rather than spend without a limit.
-  const limited = await db.rpc('hit_rate_limit', {
-    p_key: `suggest-details:${caller.id}`,
-    p_max: PER_DAY,
-    p_seconds: 86_400,
-  });
-  if (limited.error) throw new Error(limited.error.message);
-  if (limited.data === true)
+  if (await overAiLimit(db, caller.id, 'suggest-details', settings.data.ai_suggestions_per_day))
     return errorResponse('That is all the suggestions for today. Try again tomorrow.', 429);
 
+  const use = {
+    kind: 'suggestion' as const,
+    askedBy: caller.id,
+    ownerId: item.data.owner_id as string,
+  };
   const categories = await db.from('categories').select('slug, name').order('position');
   if (categories.error) throw new Error(categories.error.message);
   const choices = categories.data.map((c) => `${c.slug}: ${c.name}`).join('\n');
 
   const images = await Promise.all(
-    photos.data.map(async (p) => {
+    sent.map(async (p) => {
       const file = await db.storage.from('item-photos').download(p.storage_path);
       if (file.error) throw file.error;
       return {
@@ -135,12 +141,8 @@ serve('suggest-details', async (req) => {
     maxRetries: 1,
   });
   try {
-    const answer = await client.beta.messages.parse({
-      model: 'claude-opus-5-6',
+    const s = await askClaude(db, client, use, suggestionSchema, {
       max_tokens: 4000,
-      // If the safety checks decline a harmless photo, another model answers in the same call.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       system: SYSTEM,
       messages: [
         {
@@ -151,9 +153,8 @@ serve('suggest-details', async (req) => {
           ],
         },
       ],
-      output_config: { effort: 'low', format: betaZodOutputFormat(suggestionSchema) },
+      effort: 'low',
     });
-    const s = answer.stop_reason === 'end_turn' ? answer.parsed_output : null;
     const name = s?.name.trim().slice(0, 120);
     if (!s?.recognized || !name)
       return errorResponse('We could not tell what this is. Try a clearer photo.', 422);

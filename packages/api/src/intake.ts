@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { QueueOp, SendResult } from '@storage/core';
+import type { QueueOp, SendResult, Sorted } from '@storage/core';
 import { invoke } from './billing';
 import type { StorageClient } from './client';
 import type { Tables } from './database.types';
@@ -91,7 +91,10 @@ export async function sendQueueOp(
           p_item_label_code: op.itemLabelCode ?? undefined,
         });
         if (error) return classify(status, error.message, error.code);
-        return sendMake(op, (make) => db.rpc('set_intake_make', { p_item_id: op.itemId, ...make }));
+        const make = await sendMake(op, (make) =>
+          db.rpc('set_intake_make', { p_item_id: op.itemId, ...make }),
+        );
+        return make.ok ? sendFromPhoto(db, op) : make;
       }
       case 'move_bin': {
         const { error, status } = await db.rpc('move_bin_to_shelf', {
@@ -117,20 +120,21 @@ export async function sendQueueOp(
           p_size: op.size,
         });
         if (error) return classify(status, error.message, error.code);
-        return sendMake(op, (make) =>
+        const make = await sendMake(op, (make) =>
           db.rpc('set_pickup_thing_make', {
             p_pickup_id: op.pickupId,
             p_item_id: op.itemId,
             ...make,
           }),
         );
+        return make.ok ? sendFromPhoto(db, op) : make;
       }
       case 'load_bin': {
         const { error, status } = await db.rpc('load_bin', {
           p_load_id: op.loadId,
           p_pickup_id: op.pickupId,
           p_bin_code: op.binCode,
-          p_things: op.things,
+          p_things: op.things.map(({ sorted, ...thing }) => ({ ...thing, ...sorted })),
         });
         return error ? classify(status, error.message, error.code) : { ok: true };
       }
@@ -196,6 +200,34 @@ async function sendMake(
   return !sent.ok && sent.retry ? sent : { ok: true };
 }
 
+/**
+ * What it is worth and where it belongs, sent last: a change of name or brand asks for both again.
+ * Only a lost signal is worth another try.
+ */
+async function sendFromPhoto(
+  db: StorageClient,
+  op: { itemId: string; estimate?: number; sorted?: Sorted },
+): Promise<SendResult> {
+  const sent: SendResult[] = [];
+  if (op.estimate !== undefined) {
+    const { error, status } = await db.rpc('set_thing_estimate', {
+      p_item_id: op.itemId,
+      p_cents: op.estimate,
+    });
+    if (error) sent.push(classify(status, error.message, error.code));
+  }
+  if (op.sorted) {
+    const { error, status } = await db.rpc('set_thing_sorted', {
+      p_item_id: op.itemId,
+      p_category: op.sorted.category,
+      // Null is allowed; the generated types cannot say so.
+      p_kind: op.sorted.kind as string,
+    });
+    if (error) sent.push(classify(status, error.message, error.code));
+  }
+  return sent.find((s) => !s.ok && s.retry) ?? { ok: true };
+}
+
 function isAlreadyThere(error: { message: string }) {
   const e = error as { status?: number; statusCode?: string; message: string };
   return e.status === 409 || e.statusCode === '409' || /already exists/i.test(e.message);
@@ -209,8 +241,8 @@ function isAlreadyThere(error: { message: string }) {
  */
 export function classify(status: number, message: string, code?: string | null): SendResult {
   let retry: boolean;
-  if (code && /^PGRST3/.test(code))
-    retry = true; // sign-in expired or invalid: refresh, then retry
+  if (code && /^(PGRST3|PT401)/.test(code))
+    retry = true; // sign-in expired, or the second step is not done: it goes through after that
   else if (code && /^PGRST/.test(code)) retry = status >= 500;
   else if (code && /^[0-9A-Z]{5}$/.test(code)) retry = /^(08|40|53|57|58)/.test(code);
   else retry = status === 0 || status === 401 || status === 408 || status === 429 || status >= 500;

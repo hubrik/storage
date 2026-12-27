@@ -14,6 +14,12 @@ const makeShape = {
   brand: z.string().max(60).optional(),
   model: z.string().max(80).optional(),
 };
+/** What it would sell for second-hand, in cents, as estimated from its photo. */
+const estimate = z.number().int().min(0).max(10_000_000).optional();
+/** The category and kind read from its photo. */
+const sorted = z
+  .object({ category: z.string().max(60), kind: z.string().max(60).nullable() })
+  .optional();
 
 export const intakeOpSchema = z.object({
   kind: z.literal('intake'),
@@ -24,6 +30,8 @@ export const intakeOpSchema = z.object({
   title: z.string().max(200).optional(),
   itemLabelCode: z.string().optional(),
   ...makeShape,
+  estimate,
+  sorted,
 });
 
 export const photoOpSchema = z.object({
@@ -51,6 +59,8 @@ export const doorScanOpSchema = z.object({
   title: z.string().max(120).optional(),
   size: sizeSchema.optional(),
   ...makeShape,
+  estimate,
+  sorted,
 });
 
 /** At a customer's door: everything on a list goes into one bin. */
@@ -66,6 +76,8 @@ export const loadBinOpSchema = z.object({
         title: z.string().min(1).max(120),
         size: sizeSchema,
         ...makeShape,
+        estimate,
+        sorted,
       }),
     )
     .min(1)
@@ -87,7 +99,7 @@ export const signOffOpSchema = z.object({
   count: z.number().int().min(1),
 });
 
-/** At the unit: an arriving thing is scanned into a bin or floor spot. */
+/** At the unit: an arriving thing is scanned into a bin, or onto a shelf or floor spot. */
 export const receiveOpSchema = z.object({
   kind: z.literal('receive'),
   containerCode: z.string().min(1),

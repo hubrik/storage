@@ -39,7 +39,7 @@ mv "$dump.part" "$dump"
 echo "Photos…"
 # A photo removed from the project moves aside here, and goes for good after 30 days. A run that
 # would remove more than 200 stops instead: that looks like an accident, not an account deletion.
-for bucket in item-photos listing-photos; do
+for bucket in item-photos listing-photos place-photos; do
   rclone sync "$REMOTE:$bucket" "$BACKUP_DIR/photos/$bucket" \
     --backup-dir "$BACKUP_DIR/removed-photos/$stamp/$bucket" --max-delete 200
 done

@@ -9,7 +9,7 @@ export function Logo({ className, label = APP_NAME }: { className?: string; labe
       viewBox={`0 0 ${logo.width} ${logo.height}`}
       className={className}
     >
-      <path d={logo.letters} fill={logoColors.letters} fillRule="evenodd" />
+      <path d={logo.letters} fill="var(--color-logo)" fillRule="evenodd" />
       <path d={logo.cube} fill={logoColors.cube} fillRule="evenodd" />
     </svg>
   );

@@ -8,7 +8,7 @@ import {
   type HandoverCheck,
 } from '@storage/api';
 import { formatCents, timeIn } from '@storage/core';
-import { colors, radii } from '@storage/ui';
+import { radii } from '@storage/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
@@ -17,6 +17,7 @@ import { Body, Button, ErrorText, Heading, Screen } from '@/components/primitive
 import { Scanner } from '@/components/scanner';
 import { useFeedback } from '@/lib/feedback';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 type Result = { ok: boolean; text: string };
 type Checking = { code: string; thing: HandoverCheck; unpaid: number; photo?: string };
@@ -38,6 +39,7 @@ function bookedFor(thing: HandoverCheck): string {
 }
 
 export default function HandOver() {
+  const colors = useColors();
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState<Checking>();
   const [result, setResult] = useState<Result>();

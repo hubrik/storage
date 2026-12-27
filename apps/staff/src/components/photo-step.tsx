@@ -1,5 +1,5 @@
 // Take one photo with the back camera and keep it on the phone until it uploads.
-import { colors, radii } from '@storage/ui';
+import { photoColors, radii } from '@storage/ui';
 import { CameraView } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useRef, useState } from 'react';
@@ -73,5 +73,10 @@ export function PhotoStep({
 
 const styles = StyleSheet.create({
   tall: { height: 460 },
-  box: { height: 320, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.ink },
+  box: {
+    height: 320,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+    backgroundColor: photoColors.back,
+  },
 });

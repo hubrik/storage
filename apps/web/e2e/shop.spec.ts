@@ -113,6 +113,7 @@ async function putInShop(
     title,
     description: 'Light and sturdy.',
     category: 'outdoors',
+    kind: null,
     brand: '',
     model: '',
     color: '',
@@ -168,6 +169,7 @@ test.describe('the shop', () => {
     page,
     browser,
   }) => {
+    test.slow();
     const title = `Camp table ${Date.now().toString(36)}`;
     const itemId = await thingForSale(title);
     await page.goto(`/items/${itemId}`);
@@ -198,7 +200,7 @@ test.describe('the shop', () => {
     await office.getByRole('button', { name: 'Put it in the shop' }).click();
     await expect(office.getByText('It is in the shop. See it')).toBeVisible();
 
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('link', { name: new RegExp(title) })).toContainText('Good');
     await page.getByRole('link', { name: new RegExp(title) }).click();
     await expect(page.getByText('Condition: good')).toBeVisible();
@@ -243,7 +245,10 @@ test.describe('the shop', () => {
     await asked.getByLabel('Question').fill('Does it fold?');
     await asked.getByLabel('Our answer').fill('Yes, it folds in half.');
     await asked.getByRole('button', { name: 'Publish the answer' }).click();
-    await expect(office.getByRole('heading', { name: 'Answered' })).toBeVisible();
+    // Other answers may be on the page already, so wait for this one.
+    await expect(
+      office.getByRole('region', { name: 'Answered' }).getByText(`${title}:`),
+    ).toBeVisible();
     await page.reload();
     await expect(page.getByText('Yes, it folds in half.')).toBeVisible();
     await expect(page.getByText('250-555-0100')).toHaveCount(0);
@@ -272,7 +277,7 @@ test.describe('the shop', () => {
     const link = (title: string) => page.getByRole('link', { name: new RegExp(title) });
     const things = page.getByRole('link', { name: new RegExp(word) });
 
-    await page.goto('/');
+    await page.goto('/shop');
     await page.getByRole('searchbox', { name: 'Search the shop' }).fill(word);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('heading', { name: `Results for “${word}”` })).toBeVisible();
@@ -310,7 +315,7 @@ test.describe('the shop', () => {
     await expect(page.getByRole('heading', { name: 'We don’t have that right now' })).toBeVisible();
 
     // Lists never load the full photo once the small one is made, a couple at a time.
-    const photo = link(red).locator('img');
+    const photo = page.getByRole('button', { name: `Look at the photo of ${red}` }).locator('img');
     await expect(async () => {
       await fetch(`${status.API_URL}/functions/v1/publish-listing-photos`, {
         method: 'POST',
@@ -320,6 +325,13 @@ test.describe('the shop', () => {
       await expect(photo).toHaveAttribute('src', /\.small\.jpg$/, { timeout: 2_000 });
     }).toPass({ timeout: 60_000 });
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
+
+    // Tapping the photo opens it large, with a way to the thing's own page.
+    await photo.click();
+    const viewer = page.getByRole('dialog', { name: `Photos of ${red}` });
+    await expect(viewer).toBeVisible();
+    await viewer.getByRole('link', { name: 'See details' }).click();
+    await expect(page.getByRole('heading', { name: red, level: 1 })).toBeVisible();
   });
 
   test('a visitor buys a thing, it leaves the shop, they book a collection time', async ({
@@ -337,7 +349,7 @@ test.describe('the shop', () => {
       }),
     );
 
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('heading', { name: 'Local finds from Nelson' })).toBeVisible();
     await page.getByRole('link', { name: new RegExp(title) }).click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
@@ -375,7 +387,7 @@ test.describe('the shop', () => {
     await expect(page.getByText(/^Booked: /)).toBeVisible();
 
     // Gone from the shop at once.
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
     await page.goto(`/items/${itemId}`);
     await expect(page.getByRole('heading', { name: 'This one has sold' })).toBeVisible();
@@ -468,15 +480,17 @@ test.describe('the shop', () => {
     await row.getByRole('link', { name: /Put it back in storage/ }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/inventory/${itemId}$`));
     await expect(page.getByRole('heading', { name: 'Put back in storage' })).toBeVisible();
-    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
-    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await page.getByLabel('Bin, shelf or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a shelf or spot)').fill(await newLabel());
     await page.getByLabel('New photo of it').setInputFiles(await picture(page));
     // A wrong code after the photo went up: the second try does not add it twice.
-    await page.getByLabel('Bin or spot label').fill('22222222');
+    await page.getByLabel('Bin, shelf or spot label').fill('22222222');
     await page.getByRole('button', { name: 'Put back' }).click();
-    await expect(page.getByText('Scan a bin or spot label. The photo is saved.')).toBeVisible();
-    await page.getByLabel('Bin or spot label').fill(spotLabel!.code.toLowerCase());
-    await page.getByLabel('New label for the thing (for a spot)').fill(await newLabel());
+    await expect(
+      page.getByText('Scan a bin, shelf or spot label. The photo is saved.'),
+    ).toBeVisible();
+    await page.getByLabel('Bin, shelf or spot label').fill(spotLabel!.code.toLowerCase());
+    await page.getByLabel('New label for the thing (for a shelf or spot)').fill(await newLabel());
     await page.getByRole('button', { name: 'Put back' }).click();
     await expect(page.getByText(/on Locker C · label [A-Z0-9]{8}/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Put back in storage' })).toHaveCount(0);

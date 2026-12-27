@@ -1,11 +1,12 @@
 // Whose things are these? Search, or pick one of the last customers.
 import { searchCustomers } from '@storage/api';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { useEffect, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { loadRecent, rememberCustomer, type RecentCustomer } from '@/lib/recent-customers';
 import { supabase } from '@/lib/supabase';
 import { Body, Button, ErrorText, Field, Heading } from './primitives';
+import { useColors } from '@/lib/theme';
 
 export function CustomerPicker({
   onPick,
@@ -14,6 +15,7 @@ export function CustomerPicker({
   onPick: (customer: RecentCustomer) => void;
   onNew: () => void;
 }) {
+  const colors = useColors();
   const [text, setText] = useState('');
   const [results, setResults] = useState<RecentCustomer[]>([]);
   const [error, setError] = useState<string>();
@@ -53,7 +55,12 @@ export function CustomerPicker({
       />
       {error && <ErrorText>{error}</ErrorText>}
       {!searched && results.length > 0 && <Body muted>Recent customers</Body>}
-      {searched && results.length === 0 && <Body muted>No customer found.</Body>}
+      {searched && results.length === 0 && (
+        <Body muted>
+          No customer of your site found. If they use STOR.IST already, add them with the same email
+          and their account opens.
+        </Body>
+      )}
       {results.map((c) => (
         <Pressable
           key={c.id}

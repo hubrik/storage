@@ -3,18 +3,10 @@ import { itemConditionSchema } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { ActionError } from './pickups';
+import { setItemCategory } from './sorting';
 
 function fail(error: { message: string; code?: string; hint?: string | null }): never {
   throw new ActionError(error.message, error.code, error.hint ?? undefined);
-}
-
-export const categorySchema = z.object({ slug: z.string(), name: z.string() });
-export type Category = z.infer<typeof categorySchema>;
-
-export async function listCategories(db: StorageClient): Promise<Category[]> {
-  const { data, error } = await db.from('categories').select('slug, name').order('position');
-  if (error) fail(error);
-  return z.array(categorySchema).parse(data);
 }
 
 export const listingDraftSchema = z.object({
@@ -24,6 +16,7 @@ export const listingDraftSchema = z.object({
   status: z.string(),
   list_price: z.number().int().nullable(),
   category: z.string().nullable(),
+  kind: z.string().nullable(),
   brand: z.string().nullable(),
   model: z.string().nullable(),
   color: z.string().nullable(),
@@ -40,7 +33,7 @@ export const listingDraftSchema = z.object({
 export type ListingDraft = z.infer<typeof listingDraftSchema>;
 
 const DRAFT_SELECT =
-  'id, title, description, status, list_price, category, brand, model, color, condition, condition_note, width_cm, depth_cm, height_cm, listed_at, updated_at, location:locations!items_location_id_fkey(name, kind), photos:item_photos(id, storage_path, kind)';
+  'id, title, description, status, list_price, category, kind, brand, model, color, condition, condition_note, width_cm, depth_cm, height_cm, listed_at, updated_at, location:locations!items_location_id_fkey(name, kind), photos:item_photos(id, storage_path, kind)';
 
 /** What owners want to sell and staff still have to check, longest waiting first. */
 export async function listThingsToList(db: StorageClient): Promise<ListingDraft[]> {
@@ -89,6 +82,7 @@ export const listingDetailsSchema = z.object({
   title: optional(120),
   description: optional(4000),
   category: z.string().transform((v) => v || null),
+  kind: z.string().transform((v) => v || null),
   brand: optional(60),
   model: optional(80),
   color: optional(60),
@@ -117,6 +111,7 @@ export async function saveListingDetails(db: StorageClient, id: string, d: Listi
     p_color: d.color,
   });
   if (error) fail(error);
+  if (d.category) await setItemCategory(db, id, d.category, d.kind);
 }
 
 /** Put a checked thing in the shop, and on the other channels. */

@@ -37,9 +37,14 @@ where u.email like '%@storage.test';
 insert into public.locations (id, parent_id, kind, name) values
   ('10000000-0000-4000-a000-000000000001', null, 'region', 'Kootenays');
 insert into public.locations
-  (id, parent_id, kind, name, city, timezone, pickup_weekdays, pickup_notice_days, ebay_location_key) values
+  (id, parent_id, kind, name, city, timezone, pickup_weekdays, pickup_notice_days, ebay_location_key,
+   pickup_price_cents, delivery_price_cents) values
   ('10000000-0000-4000-a000-000000000002', '10000000-0000-4000-a000-000000000001', 'site', 'Nelson unit',
-   'Nelson', 'America/Vancouver', '{6}', 1, 'nelson-unit');
+   'Nelson', 'America/Vancouver', '{6}', 1, 'nelson-unit', 2000, 2000);
+
+-- Sam and Dee work at the Nelson unit. Avery, an admin, works everywhere.
+update public.staff_members set site_id = '10000000-0000-4000-a000-000000000002'
+where profile_id in ('00000000-0000-4000-a000-000000000002', '00000000-0000-4000-a000-000000000003');
 
 -- Locker A holds the front pick shelf and the collection shelf; B and C are back storage.
 insert into public.locations (id, parent_id, kind, name) values
@@ -152,4 +157,5 @@ insert into public.pickup_items (pickup_id, item_id) values
   ('30000000-0000-4000-a000-0000000000aa', '20000000-0000-4000-a000-0000000000a2');
 
 -- Phase 8: seeded people have already seen the customer app welcome.
-update public.profiles set onboarded_at = now();
+-- They also said yes to AI, which is asked in the app and on the website.
+update public.profiles set onboarded_at = now(), ai_allowed = true, ai_answered_at = now();

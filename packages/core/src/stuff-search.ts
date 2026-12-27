@@ -148,13 +148,15 @@ export function findThings<T extends { find: Searchable }>(
 // ---------------------------------------------------------------------------
 // Filters
 // ---------------------------------------------------------------------------
-export type StuffPlace = 'bin' | 'spot' | 'not_here';
+export type StuffPlace = 'bin' | 'shelf' | 'spot' | 'own' | 'not_here';
 export type StuffNeed = 'details' | 'long_stored';
 
 export type StuffFilters = {
   group: 'all' | CustomerGroup;
   /** Category slugs; '' is "no category yet". */
   kinds: string[];
+  /** Slugs of the kinds within those categories, such as Climbing. */
+  types: string[];
   places: StuffPlace[];
   sizes: SizeCategory[];
   needs: StuffNeed[];
@@ -162,6 +164,7 @@ export type StuffFilters = {
 export const ALL_STUFF: StuffFilters = {
   group: 'all',
   kinds: [],
+  types: [],
   places: [],
   sizes: [],
   needs: [],
@@ -173,14 +176,22 @@ export type StuffFacts = {
   name: string | null;
   status: ItemStatus;
   category: string | null;
+  /** What sort of thing it is within its category. */
+  kind: string | null;
   size: SizeCategory | null;
   place: { name: string; kind: string } | null;
+  /** In a place of their own, not with us. */
+  own?: boolean;
   hasPhoto: boolean;
+  /** Its owner's own price, or else what we estimate, in cents. Null until there is one. */
+  worth: number | null;
   /** When it was added, as an ISO time. */
   since: string;
 };
 
 const LONG_STORED_MONTHS = 6;
+/** Photos, letters and documents: we never nudge anyone to part with those. */
+const KEEPSAKES = 'papers';
 
 export function needsOf(t: StuffFacts, now: Date): StuffNeed[] {
   const needs: StuffNeed[] = [];
@@ -188,22 +199,25 @@ export function needsOf(t: StuffFacts, now: Date): StuffNeed[] {
   if (open && (!t.name?.trim() || !t.category || !t.hasPhoto)) needs.push('details');
   const then = new Date(now);
   then.setMonth(then.getMonth() - LONG_STORED_MONTHS);
-  if (t.status === 'stored' && Date.parse(t.since) <= then.getTime()) needs.push('long_stored');
+  if (t.status === 'stored' && t.category !== KEEPSAKES && Date.parse(t.since) <= then.getTime())
+    needs.push('long_stored');
   return needs;
 }
 
 const placeOf = (t: StuffFacts): StuffPlace | null => {
   if (t.status === 'expected' || t.status === 'in_transit') return 'not_here';
-  return t.place?.kind === 'bin' || t.place?.kind === 'spot' ? t.place.kind : null;
+  if (t.own) return 'own';
+  const kind = t.place?.kind;
+  return kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
 };
 
 /** One part of the filters: which of its choices a thing fits, and which are on. */
 type Part = Exclude<keyof StuffFilters, 'group'>;
-const PARTS: Part[] = ['kinds', 'places', 'sizes', 'needs'];
+const PARTS: Part[] = ['kinds', 'types', 'places', 'sizes', 'needs'];
 function fitsOf(t: StuffFacts, part: Part, now: Date): string[] {
   if (part === 'kinds') return [t.category ?? ''];
   if (part === 'needs') return needsOf(t, now);
-  const one = part === 'places' ? placeOf(t) : t.size;
+  const one = part === 'types' ? t.kind : part === 'places' ? placeOf(t) : t.size;
   return one ? [one] : [];
 }
 
@@ -223,7 +237,15 @@ export type StuffCounts = Record<keyof StuffFilters, Record<string, number>> & {
 
 /** How many things each choice has, with the other parts of the filters as they are. */
 export function countStuff(things: StuffFacts[], f: StuffFilters, now = new Date()): StuffCounts {
-  const counts: StuffCounts = { all: 0, group: {}, kinds: {}, places: {}, sizes: {}, needs: {} };
+  const counts: StuffCounts = {
+    all: 0,
+    group: {},
+    kinds: {},
+    types: {},
+    places: {},
+    sizes: {},
+    needs: {},
+  };
   const add = (part: keyof StuffFilters, key: string) =>
     (counts[part][key] = (counts[part][key] ?? 0) + 1);
   for (const t of things) {
@@ -242,14 +264,38 @@ export const stuffFilterCount = (f: StuffFilters) =>
   PARTS.reduce((n, part) => n + f[part].length, 0);
 
 // ---------------------------------------------------------------------------
+// Worth
+// ---------------------------------------------------------------------------
+/** What a thing counts for: the price its owner set, or else the estimate. */
+export const worthOf = (t: { list_price: number | null; estimated_value: number | null }) =>
+  t.list_price ?? t.estimated_value;
+
+/** Everything still theirs added up, and how many of those have no price yet. */
+export function totalWorth(things: Pick<StuffFacts, 'status' | 'worth'>[]): {
+  cents: number;
+  priced: number;
+  waiting: number;
+} {
+  const theirs = things.filter((t) => !['sold', 'handed_over', 'returned'].includes(t.status));
+  const priced = theirs.flatMap((t) => (t.worth == null ? [] : [t.worth]));
+  return {
+    cents: priced.reduce((sum, w) => sum + w, 0),
+    priced: priced.length,
+    waiting: theirs.length - priced.length,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Order
 // ---------------------------------------------------------------------------
 export const STUFF_SORTS = [
+  { key: 'category', label: 'By category' },
   { key: 'newest', label: 'Newest first' },
   { key: 'oldest', label: 'Longest stored' },
   { key: 'name', label: 'Name, A to Z' },
   { key: 'place', label: 'Where it is' },
   { key: 'size', label: 'Largest first' },
+  { key: 'worth', label: 'Worth the most' },
 ] as const;
 export type StuffSort = (typeof STUFF_SORTS)[number]['key'];
 
@@ -262,11 +308,14 @@ const text = (a: string | null | undefined, b: string | null | undefined) =>
 export function sortStuff<T extends StuffFacts>(things: T[], sort: StuffSort): T[] {
   const newest = (a: T, b: T) => b.since.localeCompare(a.since) || a.id.localeCompare(b.id);
   const order: Record<StuffSort, (a: T, b: T) => number> = {
+    category: (a, b) =>
+      text(a.category, b.category) || text(a.kind, b.kind) || text(a.name?.trim(), b.name?.trim()),
     newest,
     oldest: (a, b) => -newest(a, b),
     name: (a, b) => text(a.name?.trim(), b.name?.trim()),
     place: (a, b) => text(a.place?.name, b.place?.name) || text(a.name?.trim(), b.name?.trim()),
     size: (a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size),
+    worth: (a, b) => (b.worth ?? -1) - (a.worth ?? -1),
   };
   return [...things].sort((a, b) => order[sort](a, b) || newest(a, b));
 }

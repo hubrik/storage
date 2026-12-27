@@ -28,6 +28,9 @@ export function siteLabel(site: Site, sites: readonly Site[]): string {
   return sameCity > 1 ? `${site.city}, ${site.name}` : site.city;
 }
 
+/** How many pickup days to choose from: a month ahead for one or two days a week. */
+export const pickupDaysToOffer = (site: Site) => (site.pickup_weekdays.length > 1 ? 8 : 4);
+
 /** Where a thing is kept, so where to collect it. */
 export const itemSiteSchema = z.object({
   name: z.string(),
@@ -44,6 +47,15 @@ export async function getItemSite(db: StorageClient, itemId: string): Promise<It
   const { data, error } = await db.rpc('item_site', { p_item_id: itemId });
   if (error) throw error;
   return itemSiteSchema.nullable().parse(data);
+}
+
+/** " at 601 Front St, Nelson", " in Nelson", or nothing until the site has an address. */
+export function collectAt(site: Pick<ItemSite, 'address' | 'city'> | null): string {
+  if (!site) return '';
+  const { address, city } = site;
+  if (!address) return city ? ` in ${city}` : '';
+  const named = !city || address.toLowerCase().includes(city.toLowerCase());
+  return ` at ${named ? address : `${address}, ${city}`}`;
 }
 
 /** The site a location is in, from the flat location list. */

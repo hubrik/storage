@@ -21,7 +21,7 @@ Run from the repo root.
 | `pnpm env:local`                              | Write `apps/*/.env.local` from the running local stack                                                                          |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test`  | Across every workspace, through Turborepo                                                                                       |
 | `pnpm format`                                 | Prettier                                                                                                                        |
-| `pnpm --filter @storage/web dev`              | Back office at http://localhost:3000/admin, storefront at /                                                                     |
+| `pnpm --filter @storage/web dev`              | Back office at http://localhost:3000/admin, shop at /shop                                                                       |
 | `pnpm --filter @storage/web test:e2e`         | Playwright end-to-end tests (needs the local stack)                                                                             |
 | `pnpm --filter @storage/api test:integration` | Edge functions and the offline queue against the local stack                                                                    |
 | `pnpm --filter @storage/staff test:e2e`       | Staff app in a browser with a fake camera showing real labels: intake, and a driver's pickup (needs the local stack and ffmpeg) |
@@ -32,10 +32,11 @@ Run from the repo root.
 
 The Supabase CLI is pinned as a dev dependency (`pnpm exec supabase …`); its config is `supabase/config.jsonc` (CLI 3 format).
 
-Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes, and order emails from `send-emails`) http://127.0.0.1:55324. The shop is at http://localhost:3000/.
+Local URLs: Studio http://127.0.0.1:55323, Mailpit (sign-in codes, and order emails from `send-emails`) http://127.0.0.1:55324. The shop is at http://localhost:3000/shop.
 Staging: Supabase project `storage-staging` (`klsgitfddgurpihydyke`, ca-central-1) in the "rik's projects" organization; see `docs/decisions.md`.
 Stripe: test mode only. Locally the edge functions call a stand-in for the Stripe API on port 55398 (run by the API integration tests); keys and the stand-in URL are in `supabase/config.jsonc`. Never put a live key anywhere.
 eBay: sandbox only. Locally `sync-listings` calls a stand-in for eBay's Sell APIs on port 55397 (run by the API integration tests); setup steps for the real sandbox are in `docs/decisions.md` (Phase 7). The functions refuse eBay's production API unless `EBAY_ALLOW_PRODUCTION=yes`.
+Apple: the iPhone app sells the Unlimited plan (`expo-iap`, `plan-store.ios.ts`). Locally `apple-plan` and `apple-webhook` call a stand-in for Apple's server API on port 55395 (run by the API integration tests). Never commit a real In-App Purchase key.
 Sentry: off unless `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN` or the `SENTRY_DSN` edge secret is set. Edge functions start with `serve(name, handler)` from `_shared/sentry.ts`, not `Deno.serve`.
 Production: not set up yet; steps and backups are in `docs/production.md`.
 App store builds: `eas.json` in each Expo app (development, preview, testflight, production profiles). Once set up, a merge to `main` reaches the website and testers' iPhones by itself (`docs/phone-apps.md`), so apply its migrations to staging first. Staff guide: `docs/staff-guide.md`.
@@ -44,7 +45,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 ## Layout
 
 - `apps/customer`, `apps/staff`: Expo + Expo Router. Routes in `src/app`, other code in `src/lib` and `src/components`.
-- `apps/web`: Next.js App Router. `/admin` is the back office, `/` the storefront. Session refresh is in `src/proxy.ts` (Next 16 renamed middleware to proxy).
+- `apps/web`: Next.js App Router. `/admin` is the back office, `/` the home page, `/shop` the shop. Session refresh is in `src/proxy.ts` (Next 16 renamed middleware to proxy).
 - `packages/core`: types, status rules, money and pricing maths, zod schemas. No framework code.
 - `packages/api`: typed Supabase client and query functions; generated `database.types.ts`.
 - `packages/ui`: design tokens from the customer mockup.
@@ -56,10 +57,15 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 - Every custody change writes a scan event in the same transaction.
 - Every schema change is a new file in `supabase/migrations`, with RLS policies and pgTAP tests in the same change. Never edit the DB by hand. Regenerate types after.
 - A person signs in with `profiles.email`; confirmed extra emails are in `profile_emails`. Email people by inserting into `emails` for the main one: a trigger makes the copies.
+- Staff and drivers see and change only their sites (`site_members`). A new staff table, policy or function uses `private.my_sites()` and friends or `private.check_site()`, and goes in `43_site_access.test.sql`.
+- A customer's own places are `locations` with an `owner_id`, and the things there have `items.in_own_place`. The team, admins too, never sees or changes them (restrictive policies, `private.refuse_team`). Their functions start with `private.require_plan_editor` or end in `_own_place`, `_own_thing`; screens are `places/` in the customer app and `/places` on the website.
+- How a customer's things are worded, filtered and searched is shared by the app and the website (`/stuff`): `packages/api/src/my-stuff.ts` and `packages/core/src/stuff-search.ts`. The same goes for bills and payouts (`/money`): `packages/api/src/my-money.ts`.
+- A customer's own AI (`/mcp` on the website) does what the customer can do, with tools in `apps/web/src/lib/ai`. A new customer action needs a tool there; one that costs money or cannot be undone gets an `ask`. Edge functions tell an AI by `caller.viaAi`.
 - RLS helper functions go in the `private` schema (not exposed by the API).
 - Money is integer cents (CAD). Prices and rules come from the `settings` table, never from constants.
 - TypeScript strict, no `any`, zod at every boundary. Screens stay thin.
 - Customer-facing copy: plain language, no "SKU" or "ledger".
+- Phone apps have a light and a dark mode: colours come from `useColors()` and `themedStyles()` in `src/lib/theme.tsx`, never straight from `packages/ui`. Give every `Text` a colour.
 - Staff app: large touch targets (64px), one action per screen, sound and haptics on every scan.
 - Read the versioned docs before using Expo, Next.js, Supabase or Stripe APIs: `apps/*/AGENTS.md` point to them.
 - One phase per branch and PR; list the phase checks in the PR description.

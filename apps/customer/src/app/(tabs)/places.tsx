@@ -1,0 +1,188 @@
+// Places of their own: home, garage, cabin. What is in them is private.
+import {
+  canAddPlace,
+  firstName,
+  mainPlaces,
+  ownPlacesIn,
+  PLACE_KIND,
+  usedLine,
+} from '@storage/core';
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { ActivityIndicator, RefreshControl, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { AddPlace } from '@/components/add-place';
+import { GetUnlimited } from '@/components/get-unlimited';
+import { LinkRow } from '@/components/link-row';
+import { Body, Button, Outcome } from '@/components/primitives';
+import { ScreenTitle } from '@/components/screen-title';
+import { SlidingScreen } from '@/components/slide-away';
+import { PlaceTree } from '@/components/place-tree';
+import { Pill } from '@/components/shop-filters';
+import { WhoseThings } from '@/components/whose-things';
+import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { usePlacesView } from '@/lib/places-view';
+import { useColors } from '@/lib/theme';
+
+export default function PlacesScreen() {
+  const colors = useColors();
+  const own = useOwnPlaces();
+  const { places, owner, canPlaces, unlabelled, plan } = own;
+  const [adding, setAdding] = useState(false);
+  const [view, setView] = usePlacesView();
+  const whole = ownPlacesIn(places, null);
+  const main = mainPlaces(places);
+  const nested = places.length > main.length;
+  const canAdd = canPlaces && !!plan && canAddPlace(plan, whole.length);
+  const waiting = unlabelled.places.length + unlabelled.things.length;
+
+  const open = (id: string) => router.push({ pathname: '/places/[id]', params: { id } });
+
+  const content = own.problem ? (
+    <>
+      <Outcome text={own.problem} />
+      <Button label="Try again" variant="secondary" onPress={() => void own.reload()} />
+    </>
+  ) : own.loading ? (
+    <ActivityIndicator color={colors.green} />
+  ) : (
+    <>
+      {!canPlaces && !owner && places.length > 0 && (
+        <Body muted>You can look at everything here, but not change it now.</Body>
+      )}
+      {places.length > 0 && (
+        <LinkRow
+          icon="scan"
+          label="Scan a label"
+          detail="See what is in a bin, or use a blank label"
+          onPress={() => router.push('/places/scan')}
+        />
+      )}
+      {waiting > 0 && (
+        <LinkRow
+          icon="list"
+          label="Needs a label"
+          mark={`${waiting} to do`}
+          onPress={() => router.push('/places/needs-label')}
+        />
+      )}
+      {nested && (
+        <View role="group" aria-label="View" style={{ flexDirection: 'row', gap: 8 }}>
+          <Pill label="Overview" on={view === 'overview'} onPress={() => setView('overview')} />
+          <Pill label="Full list" on={view === 'list'} onPress={() => setView('list')} />
+        </View>
+      )}
+      {nested && view === 'list' ? (
+        <PlaceTree places={places} onOpen={open} />
+      ) : (
+        main.map(({ place: p, depth }) => (
+          <LinkRow
+            key={p.id}
+            icon={depth > 0 || own.placePhoto(p) ? undefined : 'home'}
+            photo={own.placePhoto(p)}
+            label={p.name}
+            detail={placeDetail(places, p, depth > 0 ? PLACE_KIND[p.kind] : undefined)}
+            indent={depth}
+            onPress={() => open(p.id)}
+          />
+        ))
+      )}
+      {places.length === 0 && !owner && !canPlaces && (
+        <Body>Adding places is not switched on for you yet.</Body>
+      )}
+      {places.length === 0 && canPlaces && !adding && (
+        <Body>
+          Start with a place, such as Home. Then add its areas, shelves and bins, and take a photo
+          of each thing.
+        </Body>
+      )}
+      {places.length === 0 && owner && !canPlaces && (
+        <Body>{owner} has not shared any places with you.</Body>
+      )}
+      {plan && !plan.unlimited && <Body muted>Free plan: {usedLine(plan)}.</Body>}
+      {plan?.status && (
+        <LinkRow
+          icon="money"
+          label="Your plan"
+          detail="Unlimited"
+          onPress={() => router.push('/places/plan')}
+        />
+      )}
+      {canPlaces &&
+        plan &&
+        (adding ? (
+          <AddPlace
+            kind="site"
+            parent={null}
+            places={places}
+            ownerId={own.ownerId}
+            onCancel={() => setAdding(false)}
+            onAdded={(id) => {
+              setAdding(false);
+              open(id);
+            }}
+          />
+        ) : (
+          <Button label="Add a place" disabled={!canAdd} onPress={() => setAdding(true)} />
+        ))}
+      {canPlaces && !owner && !adding && (
+        <>
+          <Button
+            label="Print labels"
+            variant="secondary"
+            onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/labels`)}
+          />
+          <Body muted>
+            Every bin needs a label, and so does a thing that is not in one. Print a sheet of them
+            on the website, with the same email. You can draw a map of each place there too.
+          </Body>
+        </>
+      )}
+      {plan && !plan.unlimited && !adding && (
+        <GetUnlimited owner={owner} variant={canAdd ? 'secondary' : 'primary'} />
+      )}
+    </>
+  );
+
+  return (
+    <SlidingScreen
+      header={
+        <>
+          <ScreenTitle>{owner ? `${firstName(owner)}’s places` : 'My places'}</ScreenTitle>
+          <WhoseThings />
+        </>
+      }
+    >
+      {({ top, bottom, scroll }) => (
+        <Animated.ScrollView
+          {...scroll}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          refreshControl={
+            <RefreshControl
+              refreshing={false}
+              progressViewOffset={top}
+              onRefresh={() => void own.reload()}
+              tintColor={colors.green}
+            />
+          }
+          contentContainerStyle={{
+            gap: 12,
+            paddingTop: top + 4,
+            paddingHorizontal: 20,
+            paddingBottom: bottom + 40,
+          }}
+        >
+          {!owner && (
+            <Body muted>
+              Keep a list of what is in your garage, basement or anywhere else. Only you and your
+              team see it.
+            </Body>
+          )}
+          {content}
+        </Animated.ScrollView>
+      )}
+    </SlidingScreen>
+  );
+}

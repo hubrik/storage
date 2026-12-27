@@ -1,8 +1,8 @@
 'use client';
 import { useActionState } from 'react';
-import { CANADIAN_TIME_ZONES } from '@storage/core';
+import { CANADIAN_TIME_ZONES, priceText } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
-import { addLocation, deleteLocation, editLocation } from './actions';
+import { addLocation, chooseFloor, deleteLocation, editLocation } from './actions';
 
 type SiteDetails = {
   address: string | null;
@@ -12,15 +12,18 @@ type SiteDetails = {
   timezone: string | null;
   pickup_weekdays: number[];
   pickup_notice_days: number | null;
+  pickup_price_cents: number | null;
+  delivery_price_cents: number | null;
   ebay_location_key: string | null;
 };
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-type Kind = 'region' | 'site' | 'locker' | 'shelf' | 'bin' | 'spot';
+type Kind = 'region' | 'site' | 'floor' | 'locker' | 'shelf' | 'bin' | 'spot';
 
 const CHILD_KINDS: Record<Kind, Kind[]> = {
   region: ['site'],
-  site: ['locker', 'spot', 'bin'],
+  site: ['locker', 'floor', 'spot', 'bin'],
+  floor: ['locker', 'spot', 'bin'],
   locker: ['shelf', 'spot', 'bin'],
   shelf: ['bin'],
   bin: [],
@@ -51,11 +54,47 @@ export function AddRegionForm({ first }: { first: boolean }) {
   );
 }
 
+/** Say which floor of its site a locker or floor spot is on. */
+function FloorForm({
+  id,
+  name,
+  parentId,
+  choices,
+}: {
+  id: string;
+  name: string;
+  parentId: string;
+  choices: { id: string; name: string }[];
+}) {
+  const [state, choose, choosing] = useActionState<ActionResult, FormData>(chooseFloor, null);
+  return (
+    <form action={choose} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="id" value={id} />
+      <label className="flex flex-col gap-1 font-semibold">
+        Floor
+        <select key={parentId} name="floor" defaultValue={parentId} className={input}>
+          {choices.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button disabled={choosing} className={button}>
+        Move {name}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
 export function NodeForms({
   id,
   kind,
   name,
   zone,
+  floorNumber,
+  floors,
   site,
   isAdmin,
 }: {
@@ -63,16 +102,19 @@ export function NodeForms({
   kind: Kind;
   name: string;
   zone: string | null;
+  floorNumber: number | null;
+  /** For a locker or floor spot in a site with floors: where it is, and where it could be. */
+  floors: { parentId: string; choices: { id: string; name: string }[] } | null;
   site: SiteDetails;
   isAdmin: boolean;
 }) {
   const [addState, add, adding] = useActionState<ActionResult, FormData>(addLocation, null);
   const [editState, edit, editing] = useActionState<ActionResult, FormData>(editLocation, null);
   const [delState, del, deleting] = useActionState<ActionResult, FormData>(deleteLocation, null);
-  const childKinds = CHILD_KINDS[kind];
+  const childKinds = CHILD_KINDS[kind].filter((k) => isAdmin || k !== 'site');
 
   return (
-    <details className="mt-1 text-sm">
+    <details className="mt-1 text-sm open:basis-full">
       <summary className="inline-block min-h-8 cursor-pointer text-muted underline">
         Edit {name}
       </summary>
@@ -91,6 +133,20 @@ export function NodeForms({
                 <option value="front">Front pick shelf</option>
                 <option value="back">Back</option>
               </select>
+            </label>
+          )}
+          {kind === 'floor' && (
+            <label className="flex flex-col gap-1 font-semibold">
+              Floor number (1 is the main floor, 0 or less is below it)
+              <input
+                name="floor_number"
+                type="number"
+                min={-20}
+                max={200}
+                required
+                defaultValue={floorNumber ?? 1}
+                className={`${input} w-24`}
+              />
             </label>
           )}
           {kind === 'site' && (
@@ -187,6 +243,38 @@ export function NodeForms({
                   className={`${input} w-24`}
                 />
               </label>
+              {isAdmin && (
+                <label className="flex flex-col gap-1 font-semibold">
+                  Price of a pickup ($)
+                  <input
+                    name="pickup_price_cents"
+                    defaultValue={
+                      site.pickup_price_cents === null ? '' : priceText(site.pickup_price_cents)
+                    }
+                    inputMode="decimal"
+                    autoComplete="off"
+                    className={`${input} w-24`}
+                  />
+                </label>
+              )}
+              {isAdmin && (
+                <label className="flex flex-col gap-1 font-semibold">
+                  Price of a delivery ($)
+                  <input
+                    name="delivery_price_cents"
+                    defaultValue={
+                      site.delivery_price_cents === null ? '' : priceText(site.delivery_price_cents)
+                    }
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="None"
+                    className={`${input} w-24`}
+                  />
+                  <span className="max-w-56 text-sm font-normal text-muted">
+                    To bring bins to the door on a pickup day. Empty: no deliveries.
+                  </span>
+                </label>
+              )}
               <label className="flex flex-col gap-1 font-semibold">
                 eBay location key
                 <input
@@ -204,6 +292,8 @@ export function NodeForms({
           </button>
           <FormMessage state={editState} />
         </form>
+
+        {floors && <FloorForm id={id} name={name} {...floors} />}
 
         {childKinds.length > 0 && (
           <form action={add} className="flex flex-wrap items-end gap-2">

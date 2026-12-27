@@ -3,7 +3,7 @@
 // Called again when they come back: reports whether Stripe can now pay them.
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
-import { returnUrl, stripeClient } from '../_shared/stripe.ts';
+import { cameFrom, returnUrl, stripeClient } from '../_shared/stripe.ts';
 import { serve } from '../_shared/sentry.ts';
 
 type V2Account = {
@@ -29,6 +29,7 @@ serve('payout-onboarding', async (req) => {
     .single();
   if (!profile) return errorResponse('Profile not found', 404);
 
+  const from = await cameFrom(req);
   try {
     const stripe = stripeClient();
     let accountId = profile.stripe_connect_account_id as string | null;
@@ -77,8 +78,8 @@ serve('payout-onboarding', async (req) => {
       use_case: {
         type: 'account_onboarding',
         account_onboarding: {
-          refresh_url: returnUrl('payouts', 'retry'),
-          return_url: returnUrl('payouts', 'done'),
+          refresh_url: returnUrl('payouts', 'retry', from),
+          return_url: returnUrl('payouts', 'done', from),
         },
       },
       // deno-lint-ignore no-explicit-any

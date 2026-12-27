@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupPickList, needsPulling, type PickRow } from './pickups';
+import { groupPickList, pickPlace, type PickRow } from './pickups';
 
 const row = (over: Partial<PickRow>): PickRow => ({
   item_id: '20000000-0000-4000-a000-000000000001',
@@ -14,6 +14,7 @@ const row = (over: Partial<PickRow>): PickRow => ({
   place: 'B-09',
   place_kind: 'bin',
   label_code: null,
+  pulled: false,
   ...over,
 });
 
@@ -34,19 +35,11 @@ describe('groupPickList', () => {
   });
 });
 
-describe('needsPulling', () => {
-  it('is true until the thing reaches the collection shelf', () => {
-    expect(needsPulling(row({ status: 'return_requested' }))).toBe(true);
-    expect(needsPulling(row({ status: 'ready', place_kind: 'shelf' }))).toBe(false);
-  });
-
-  it('covers sold things, which stay sold when they are pulled', () => {
-    expect(needsPulling(row({ status: 'sold', place_kind: 'bin' }))).toBe(true);
-    expect(needsPulling(row({ status: 'sold', place_kind: 'spot' }))).toBe(true);
-    expect(needsPulling(row({ status: 'sold', place_kind: 'shelf' }))).toBe(false);
-  });
-
-  it('is false once handed over', () => {
-    expect(needsPulling(row({ status: 'handed_over', place_kind: null }))).toBe(false);
+describe('pickPlace', () => {
+  it('says what a thing is in or on', () => {
+    expect(pickPlace(row({}))).toBe('Bin B-09');
+    expect(pickPlace(row({ place: 'O-2', place_kind: 'spot' }))).toBe('Spot O-2');
+    expect(pickPlace(row({ place: 'A-1', place_kind: 'shelf' }))).toBe('Shelf A-1');
+    expect(pickPlace(row({ place: null, place_kind: null }))).toBe('No place');
   });
 });

@@ -10,6 +10,8 @@ import {
 import { dateIn, formatCents, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { requireTeam } from '@/lib/auth';
+import { monthLabel } from '@/lib/months';
+import { MonthForm } from '../month-form';
 import { AdjustmentForm, ChargeNowForm, MakeStatementsForm, PayoutDecision } from './forms';
 
 export const metadata = { title: 'Billing' };
@@ -22,13 +24,6 @@ const STATUS: Record<StatementStatus, { label: string; tone: string }> = {
   failed: { label: 'Failed', tone: 'bg-sale-tint text-danger' },
   carried_over: { label: 'Moved to next bill', tone: 'bg-paper text-muted' },
 };
-
-const monthLabel = (period: string) =>
-  new Date(`${period}T12:00:00Z`).toLocaleDateString('en-CA', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 
 function lastMonths(n: number): string[] {
   const out: string[] = [];
@@ -154,28 +149,7 @@ export default async function BillingPage({
           <h2 id="statements" className="font-display text-xl font-bold">
             Statements for {monthLabel(period)}
           </h2>
-          <form className="flex items-end gap-2" action="/admin/billing">
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              Month
-              <select
-                name="period"
-                defaultValue={period}
-                className="min-h-10 rounded-lg border border-line-strong bg-white px-2 text-sm"
-              >
-                {months.map((m) => (
-                  <option key={m} value={m}>
-                    {monthLabel(m)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="submit"
-              className="min-h-10 rounded-lg border border-line-strong bg-white px-3 text-sm font-semibold"
-            >
-              Show
-            </button>
-          </form>
+          <MonthForm action="/admin/billing" period={period} months={months} />
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <MakeStatementsForm period={period} label={monthLabel(period)} />

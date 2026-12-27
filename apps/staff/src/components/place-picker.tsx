@@ -1,4 +1,4 @@
-// Where do these go? Scan the label of a bin or floor spot, or pick the place by name.
+// Where do these go? Scan the label of a bin, shelf or floor spot, or pick the place by name.
 // A blank label can be put on a place that has none, right here, so the photos are not lost.
 import {
   bindLabel,
@@ -9,30 +9,42 @@ import {
   type PlaceThings,
 } from '@storage/api';
 import type { ContainerKind } from '@storage/core';
-import { colors, radii, touch } from '@storage/ui';
+import { radii, touch } from '@storage/ui';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { checkLabel } from '@/lib/check-label';
 import { useFeedback } from '@/lib/feedback';
 import { plainError, refusal } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { Body, Button, ErrorText, Field, Heading } from './primitives';
 import { Scanner } from './scanner';
+import { themedStyles } from '@/lib/theme';
 
 export type ChosenPlace = {
   code: string;
   kind: ContainerKind;
   name: string;
-  /** Whose things are in it. Nobody's when it is empty. */
+  /** Whose things are in it. Nobody's when it is empty, and customers share a shelf. */
   owner: PlaceThings['owner'];
 };
 type Holder = LabelPlace & { kind: ContainerKind };
 
 export const placeName = (place: { kind: ContainerKind; name: string }) =>
-  `${place.kind === 'bin' ? 'bin' : 'spot'} ${place.name}`;
+  `${place.kind} ${place.name}`;
 
-const title = (place: { kind: ContainerKind; name: string }) =>
-  `${place.kind === 'bin' ? 'Bin' : 'Spot'} ${place.name}`;
+const WRONG_LABEL = 'Scan the label of a bin, a shelf or a floor spot.';
+
+/** "Shelf A-1" */
+export const placeTitle = (place: { kind: ContainerKind; name: string }) => {
+  const words = placeName(place);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** What a label is on, when things can go straight in or on it. */
+export function holderKind(label: Pick<LabelLookup, 'target_type'>): ContainerKind | null {
+  const kind = label.target_type;
+  return kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
+}
 
 /** Why things cannot go into what was scanned. Null when they can, or when the label is blank. */
 function notHere(label: LabelLookup | null): string | null {
@@ -40,9 +52,7 @@ function notHere(label: LabelLookup | null): string | null {
   if (!label.found) return 'Not a STOR.IST label.';
   if (label.retired) return 'This label was replaced. Scan the new one.';
   if (!label.bound) return null;
-  if (label.target_type === 'shelf') return 'That is a shelf. Scan the bin that is on it.';
-  if (label.target_type !== 'bin' && label.target_type !== 'spot')
-    return 'Scan the label of a bin or a floor spot.';
+  if (!holderKind(label)) return WRONG_LABEL;
   return null;
 }
 
@@ -60,7 +70,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
     setBusy(true);
     setError(undefined);
     try {
-      const { owner } = await listPlaceThings(supabase, id);
+      const { owner } = await listPlaceThings(supabase, id, place.kind);
       feedback.ok();
       onPlace({ ...place, owner });
     } catch (e) {
@@ -114,10 +124,11 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
       return;
     }
     if (bare) return refuse('That label is on something already. Scan a blank one.');
-    if (!label?.target_id) return refuse('Scan the label of a bin or a floor spot.');
+    const kind = label && holderKind(label);
+    if (!label?.target_id || !kind) return refuse(WRONG_LABEL);
     await choose(label.target_id, {
       code,
-      kind: label.target_type === 'spot' ? 'spot' : 'bin',
+      kind,
       name: label.location_name ?? code,
     });
   }
@@ -135,7 +146,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
     return (
       <>
         <Heading>That label is blank</Heading>
-        <Body>{`Stick label ${blank} on a bin or floor spot, then tap which one it is.`}</Body>
+        <Body>{`Stick label ${blank} on a bin, shelf or floor spot, then tap which one it is.`}</Body>
         {problem}
         <PlaceList key="blank" unlabelled busy={busy} onPick={pick} />
         <Button label="Scan another label" variant="secondary" onPress={startAgain} />
@@ -145,7 +156,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
   if (bare)
     return (
       <>
-        <Heading>{`${title(bare)} has no label`}</Heading>
+        <Heading>{`${placeTitle(bare)} has no label`}</Heading>
         <Body>Stick a blank label on it, then scan the label.</Body>
         {problem}
         <Scanner prompt="Scan the blank label" onScan={(c) => void onScan(c)} paused={busy} />
@@ -160,7 +171,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
       {byName ? (
         <PlaceList busy={busy} onPick={pick} />
       ) : (
-        <Scanner prompt="Scan a bin or spot" onScan={(c) => void onScan(c)} paused={busy} />
+        <Scanner prompt="Scan a bin, shelf or spot" onScan={(c) => void onScan(c)} paused={busy} />
       )}
       <Button
         label={byName ? 'Scan its label instead' : 'Pick from a list'}
@@ -184,6 +195,7 @@ function PlaceList({
   unlabelled?: boolean;
   onPick: (place: Holder) => void;
 }) {
+  const styles = useStyles();
   const [places, setPlaces] = useState<Holder[]>();
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
@@ -194,11 +206,7 @@ function PlaceList({
     listLabelPlaces(supabase).then(
       (all) => {
         if (!current) return;
-        setPlaces(
-          all.flatMap((p) =>
-            p.kind === 'shelf' || (unlabelled && p.code) ? [] : [{ ...p, kind: p.kind }],
-          ),
-        );
+        setPlaces(all.flatMap((p) => (unlabelled && p.code ? [] : [p as Holder])));
         setFailed(false);
       },
       () => current && setFailed(true),
@@ -215,7 +223,7 @@ function PlaceList({
   return (
     <>
       <Field
-        label="Find a bin or spot"
+        label="Find a bin, shelf or spot"
         value={search}
         onChangeText={setSearch}
         autoCorrect={false}
@@ -233,8 +241,8 @@ function PlaceList({
           {places.length > 0
             ? 'Nothing matches.'
             : unlabelled
-              ? 'Every bin and spot has a label. Add a new bin in the back office, under Locations, then tap Look again.'
-              : 'No bins or spots yet. Add one in the back office, under Locations, then tap Look again.'}
+              ? 'Every bin, shelf and spot has a label. Add a new one in the back office, under Locations, then tap Look again.'
+              : 'No bins, shelves or spots yet. Add one in the back office, under Locations, then tap Look again.'}
         </Body>
       )}
       {places?.length === 0 && <Button label="Look again" onPress={() => setRound((r) => r + 1)} />}
@@ -246,7 +254,7 @@ function PlaceList({
           onPress={() => onPick(p)}
           style={({ pressed }) => [styles.row, (pressed || busy) && { opacity: 0.6 }]}
         >
-          <Text style={styles.name}>{title(p)}</Text>
+          <Text style={styles.name}>{placeTitle(p)}</Text>
           {p.within !== '' && <Text style={styles.within}>{p.within}</Text>}
           {!p.code && <Text style={styles.bare}>No label yet</Text>}
         </Pressable>
@@ -255,7 +263,7 @@ function PlaceList({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   row: {
     minHeight: touch.staff,
     justifyContent: 'center',
@@ -268,4 +276,4 @@ const styles = StyleSheet.create({
   name: { fontSize: 18, fontWeight: '700', color: colors.ink },
   within: { fontSize: 15, color: colors.muted },
   bare: { fontSize: 15, color: colors.danger },
-});
+}));

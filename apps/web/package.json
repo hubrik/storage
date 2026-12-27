@@ -12,12 +12,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@sentry/nextjs": "^11.28.0",
     "@storage/api": "workspace:*",
     "@storage/core": "workspace:*",
     "@storage/ui": "workspace:*",
     "@supabase/ssr": "*",
     "@supabase/supabase-js": "^2.120.1",
+    "jsqr": "^1.4.0",
     "next": "16.5.3",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
@@ -27,6 +29,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22",
@@ -36,7 +39,6 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "jsqr": "^1.4.0",
     "pngjs": "^7.0.0",
     "tailwindcss": "4.3.3",
     "typescript": "~6.0.3",

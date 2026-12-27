@@ -66,5 +66,6 @@ describe('intake session', () => {
   it('offers sizes that fit the container', () => {
     expect(sizesFor('bin')).not.toContain('oversized');
     expect(sizesFor('spot')).toContain('oversized');
+    expect(sizesFor('shelf')).toContain('oversized');
   });
 });
