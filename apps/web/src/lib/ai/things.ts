@@ -8,6 +8,7 @@ import {
   describeItem,
   factsOf,
   galleryPhotos,
+  HERE,
   getCollectionSlots,
   getItemSite,
   getMyBookings,
@@ -103,17 +104,26 @@ export function thingTools(server: McpServer, me: Asker) {
     kind: 'look',
     input: {
       query: z.string().max(200).optional().describe('Words such as "blue tent" or "bin 14"'),
-      how_it_is: z.enum(STUFF_GROUPS.map((g) => g.key)).optional(),
-      where: z
-        .enum(['bin', 'shelf', 'spot', 'own', 'not_here'])
+      how_it_is: z
+        .enum(STUFF_GROUPS.map((g) => g.key))
         .optional()
-        .describe('own: in a place at home. not_here: on its way to us.'),
+        .describe(
+          'stored: STOR.IST keeps it and it is not for sale or coming home. Never what is at home. other: on its way to us.',
+        ),
+      where: z
+        .enum(['with_us', 'bin', 'shelf', 'spot', 'own', 'not_here'])
+        .optional()
+        .describe(
+          'with_us: everything in storage with STOR.IST now, also what is for sale; use it for "what do I have in storage?". own: in a place at home. not_here: on its way to us.',
+        ),
       category: z.string().optional().describe('The slug of a category, from list_categories'),
       size: size.optional(),
       worth_a_look: z
         .enum(['details', 'long_stored'])
         .optional()
-        .describe('details: something about it is missing. long_stored: stored over 6 months.'),
+        .describe(
+          'details: something about it is missing. long_stored: with STOR.IST for over 6 months.',
+        ),
       place_id: z.uuid().optional().describe('Only what is straight in this place at home'),
       sort: z.enum(STUFF_SORTS.map((s) => s.key)).optional(),
       page: z.number().int().min(1).default(1),
@@ -121,14 +131,19 @@ export function thingTools(server: McpServer, me: Asker) {
     },
     run: async (_, a) => {
       const [items, categories, places] = await load(me, await ownerOf(me, a.of));
+      // Things at home have the status "stored" too, and an AI would say that we have them.
+      const notHome =
+        a.where === 'with_us' || a.how_it_is === 'stored' || a.worth_a_look === 'long_stored';
       const kept = items
         .filter((i) => i.status !== 'returned')
+        .filter((i) => !notHome || !i.in_own_place)
+        .filter((i) => a.where !== 'with_us' || HERE.includes(i.status))
         .filter((i) => !a.place_id || i.location?.id === a.place_id)
         .map((item) => ({ ...factsOf(item), item, find: searchable(wordsOf(item, categories)) }));
       const fitting = filterStuff(kept, {
         ...ALL_STUFF,
         group: a.how_it_is ?? 'all',
-        places: a.where ? [a.where] : [],
+        places: a.where && a.where !== 'with_us' ? [a.where] : [],
         kinds: a.category === undefined ? [] : [a.category],
         sizes: a.size ? [a.size] : [],
         needs: a.worth_a_look ? [a.worth_a_look] : [],
