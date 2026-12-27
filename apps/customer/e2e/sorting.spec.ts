@@ -124,8 +124,13 @@ test('what the AI sorted is grouped, checked with one tap, and taken back', asyn
   expect(await axe(page)).toEqual([]);
   await button(page, 'Yes, undo it').click();
   await expect(page.getByText(/^7 things have no category/)).toHaveCount(0);
-  const { data } = await db.from('items').select('title, category').not('category', 'is', null);
-  expect(data).toHaveLength(2);
+  // The undo may still be on its way, so ask the database until it is there.
+  await expect
+    .poll(async () => {
+      const left = await db.from('items').select('title').not('category', 'is', null);
+      return left.data?.map((item) => item.title).sort();
+    })
+    .toEqual(['Black fabric pouch', 'Silver metal chain']);
 
   // Nothing is sent anywhere while sorting is switched off, so there is no button for it.
   await expect(button(page, 'Sort with AI')).toHaveCount(0);
