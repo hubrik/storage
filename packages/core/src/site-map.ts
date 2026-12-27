@@ -270,7 +270,10 @@ export function binBoxes(count: number, area: Rect): Rect[] {
 
 export const SHELF_MAX = { levels: 12, slots: 60 };
 
-/** A bin's place on a shelf, seen from the front: level 1 is the lowest, slot 1 is on the left. */
+/**
+ * A bin's place on a shelf. Level 1 is the lowest. Slot 1 is the end nearest the top of the map, or
+ * the left of it for a shelf that is drawn across. See `slotOneOnRight` for how that looks in the room.
+ */
 export type ShelfPlace = { level: number; slot: number };
 export type ShelfGrid = {
   levels: number;
@@ -323,6 +326,30 @@ export function shelfPlaceBox(grid: ShelfGrid, place: ShelfPlace, area: Rect): R
   const width = area.width / grid.levels;
   const depth = area.depth / grid.slots;
   return { x: area.x + down * width, y: area.y + along * depth, width, depth };
+}
+
+/**
+ * Whether slot 1 is at the right end for someone in the middle of the room who faces the shelf. That
+ * is so for a shelf on the left or the bottom half of the map. Until someone has put the shelf on a
+ * measured map nobody knows, and slot 1 is on the left.
+ */
+export function slotOneOnRight<
+  P extends MapPlace & { parent_id: string | null; cutouts?: readonly Rect[] },
+>(places: readonly P[], shelf: P): boolean {
+  const room = places.find((p) => p.id === shelf.parent_id);
+  if (!room || room.width === null || room.depth === null) return false;
+  if (shelf.x === null || shelf.y === null) return false;
+  const at = roomLayout(places, room).placed.find((p) => p.place.id === shelf.id);
+  if (!at) return false;
+  return at.width >= at.depth
+    ? at.y + at.depth / 2 > room.depth / 2
+    : at.x + at.width / 2 < room.width / 2;
+}
+
+/** The slots of a level from left to right, as someone in the room sees them. */
+export function slotsAsSeen(slots: number, oneOnRight: boolean): number[] {
+  const all = Array.from({ length: slots }, (_, i) => i + 1);
+  return oneOnRight ? all.reverse() : all;
 }
 
 /** Kept inside the room, and snapped to half feet unless `step` says otherwise. */

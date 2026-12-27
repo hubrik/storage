@@ -149,6 +149,21 @@ test('a shelf gets levels, and its bins are put above each other', async ({ page
       { name: 'K-2', bin_level: 2, bin_slot: 1 },
       { name: 'K-3', bin_level: 1, bin_slot: 1 },
     ]);
+
+    // On the left wall the top of the map is on your right, so the front turns around.
+    await db.from('locations').update({ map_width: 240, map_depth: 240 }).eq('id', locker.id);
+    await db
+      .from('locations')
+      .update({ map_x: 0, map_y: 0, map_width: 24, map_depth: 96 })
+      .eq('id', shelf.id);
+    await page.goto(`/admin/map?place=${shelf.id}`);
+    await expect(front.getByRole('link')).toHaveText(['K-1', 'K-2', 'K-3']);
+    await page.getByRole('link', { name: 'Arrange the bins on Rack' }).click();
+    await expect(page.getByRole('button', { name: 'K-3, level 1, place 2' })).toBeVisible();
+    // On the right wall it is the other way.
+    await db.from('locations').update({ map_x: 216 }).eq('id', shelf.id);
+    await page.goto(`/admin/map?place=${shelf.id}`);
+    await expect(front.getByRole('link')).toHaveText(['K-2', 'K-1', 'K-3']);
   } finally {
     await db.from('locations').delete().eq('parent_id', shelf.id);
     await db.from('locations').delete().eq('id', shelf.id);

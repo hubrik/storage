@@ -1,5 +1,5 @@
-// A shelf seen from the front, with the top level at the top. Tapping a bin opens it.
-import { thingsInside, type OwnPlace, type ShelfGrid } from '@storage/core';
+// A shelf as seen from the middle of the room, with the top level at the top. Tapping a bin opens it.
+import { slotsAsSeen, thingsInside, type OwnPlace, type ShelfGrid } from '@storage/core';
 import { radii, touch } from '@storage/ui';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { type } from '@/lib/fonts';
@@ -10,11 +10,14 @@ export function ShelfFront({
   shelf,
   grid,
   places,
+  oneOnRight,
   onOpen,
 }: {
   shelf: OwnPlace;
   grid: ShelfGrid;
   places: OwnPlace[];
+  /** From `slotOneOnRight`. */
+  oneOnRight: boolean;
   onOpen: (id: string) => void;
 }) {
   const styles = useStyles();
@@ -34,7 +37,7 @@ export function ShelfFront({
           .map((level) => (
             <View key={level} style={styles.level}>
               <Text style={styles.number}>Level {level}</Text>
-              {upTo(grid.slots).map((slot) => {
+              {slotsAsSeen(grid.slots, oneOnRight).map((slot) => {
                 const bin = binAt(level, slot);
                 return (
                   <View key={slot} style={styles.slot}>
