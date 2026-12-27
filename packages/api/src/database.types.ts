@@ -3722,6 +3722,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      change_own_place_kind: {
+        Args: { p_id: string; p_kind: Database['public']['Enums']['location_kind'] };
+        Returns: undefined;
+      };
       change_team_member: {
         Args: {
           p_id: string;

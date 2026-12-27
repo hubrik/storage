@@ -85,6 +85,12 @@ export async function moveOwnPlace(db: StorageClient, id: string, toId: string) 
   check(error);
 }
 
+/** An area into a floor or back, with everything in it. A new floor goes on top. */
+export async function changeOwnPlaceKind(db: StorageClient, id: string, kind: 'floor' | 'locker') {
+  const { error } = await db.rpc('change_own_place_kind', { p_id: id, p_kind: kind });
+  check(error);
+}
+
 /** A floor, above or below the one next to it. At the top or bottom it stays. */
 export async function moveOwnFloor(db: StorageClient, id: string, up: boolean) {
   const { error } = await db.rpc('move_own_floor', { p_id: id, p_up: up });
