@@ -71,7 +71,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   // The next time there is a place to pick.
   await page.goto('/add');
   await button(page, /^At your own place/).click();
-  await expect(heading(page, 'Where is it?')).toBeVisible();
+  await expect(heading(page, 'Where should it go?')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, /^Home/).click();
