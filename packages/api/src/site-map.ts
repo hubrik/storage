@@ -64,6 +64,8 @@ export const mapPlanSchema = z.object({
       y: z.number().int(),
       width: z.number().int().min(6, 'Too small.').max(12000, 'Too big.'),
       depth: z.number().int().min(6, 'Too small.').max(12000, 'Too big.'),
+      /** Of a locker: give it this size. Without it, only its position is saved. */
+      resize: z.boolean().optional(),
     }),
   ),
 });

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import type { MapPlan, SiteMapPlace } from '@storage/api';
 import {
+  CORNERS,
   DEFAULT_SIZE,
   feetToInches,
   inchesToFeet,
@@ -10,13 +11,15 @@ import {
   MAP_STEP,
   moveInside,
   overlaps,
+  resizeInside,
   roomParts,
+  smallestRoom,
   type MapDoor,
   type Rect,
   type Size,
 } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
-import { mapHref, onPlan, roomLayout, type MapHome } from '@/lib/site-map';
+import { mapHref, onPlan, placesIn, roomLayout, type MapHome } from '@/lib/site-map';
 import { Piece, SHEET, viewBox, Walls } from './drawing';
 
 const input = 'min-h-10 w-24 rounded-lg border border-line-strong bg-white px-2 text-sm';
@@ -27,6 +30,8 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [0, -MAP_STEP],
   ArrowDown: [0, MAP_STEP],
 };
+
+const feet = (s: Size) => `${inchesToFeet(s.width)} by ${inchesToFeet(s.depth)} feet`;
 
 /** A size in feet. Used once the person leaves the field, so half-typed numbers do nothing. */
 function Feet({
@@ -61,6 +66,70 @@ function Feet({
         className={input}
       />
     </label>
+  );
+}
+
+/** Where the pointer is, in inches on the plan. */
+function pointOn(svg: SVGSVGElement | null, e: React.PointerEvent): DOMPoint | null {
+  const matrix = svg?.getScreenCTM();
+  return matrix ? new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse()) : null;
+}
+
+/** Dots on the corners of the selected part, to drag it bigger or smaller. */
+function Corners({
+  rect,
+  room,
+  min,
+  onChange,
+}: {
+  rect: Rect;
+  room: Size;
+  min: Size;
+  onChange: (rect: Rect) => void;
+}) {
+  // What it was when the drag began, and how far from the corner it was taken hold of.
+  const drag = useRef<{ from: Rect; dx: number; dy: number } | null>(null);
+  const end = () => {
+    drag.current = null;
+  };
+  // Typing the width and depth does the same without a pointer.
+  return (
+    <g aria-hidden>
+      {CORNERS.map((corner) => {
+        const x = corner.left ? rect.x : rect.x + rect.width;
+        const y = corner.top ? rect.y : rect.y + rect.depth;
+        // A line without a length is a dot that is the same size at every scale.
+        const dot = {
+          d: `M${x} ${y}h0`,
+          strokeLinecap: 'round',
+          vectorEffect: 'non-scaling-stroke',
+        } as const;
+        return (
+          <g
+            key={`${corner.top ? 'top' : 'bottom'} ${corner.left ? 'left' : 'right'}`}
+            className={`touch-none ${corner.left === corner.top ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`}
+            onPointerDown={(e) => {
+              const p = pointOn(e.currentTarget.ownerSVGElement, e);
+              if (!p) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { from: rect, dx: p.x - x, dy: p.y - y };
+            }}
+            onPointerMove={(e) => {
+              const p = pointOn(e.currentTarget.ownerSVGElement, e);
+              const d = drag.current;
+              if (p && d)
+                onChange(resizeInside(d.from, room, corner, { x: p.x - d.dx, y: p.y - d.dy }, min));
+            }}
+            onPointerUp={end}
+            onPointerCancel={end}
+          >
+            <path {...dot} strokeWidth={28} className="stroke-transparent" />
+            <path {...dot} strokeWidth={14} className="stroke-green" />
+            <path {...dot} strokeWidth={8} className="stroke-white" />
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
@@ -119,6 +188,20 @@ export function MapEditor({
     ),
   );
 
+  /** How big a place is before anyone changes it here. */
+  const sizeBefore = (p: SiteMapPlace): Size => {
+    if (p.width !== null && p.depth !== null) return { width: p.width, depth: p.depth };
+    return p.kind === 'locker' ? roomLayout(places, p).room : DEFAULT_SIZE[p.kind];
+  };
+  /** A locker with corners cut out is resized on its own map, where the corners are. */
+  const sizable = (p: SiteMapPlace) => p.kind !== 'locker' || p.cutouts.length === 0;
+  const smallest = (p?: SiteMapPlace): Size =>
+    p?.kind === 'locker' ? smallestRoom(places, p.id) : { width: MAP_STEP, depth: MAP_STEP };
+  const resized = (p: SiteMapPlace, rect: Rect) => {
+    const before = sizeBefore(p);
+    return p.kind === 'locker' && (rect.width !== before.width || rect.depth !== before.depth);
+  };
+
   /** Dragging snaps to half feet. A typed number is used as it is, to the inch. */
   const put = (id: string, rect: Rect, step?: number) => {
     const set = id in cuts ? setCuts : setSpots;
@@ -170,11 +253,7 @@ export function MapEditor({
   };
   const turn = (id: string, r: Rect) => put(id, { ...r, width: r.depth, depth: r.width }, 1);
 
-  /** Where the pointer is, in inches on the plan. */
-  const at = (e: React.PointerEvent) => {
-    const matrix = svg.current?.getScreenCTM();
-    return matrix ? new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse()) : null;
-  };
+  const at = (e: React.PointerEvent) => pointOn(svg.current, e);
 
   const save = () =>
     startSaving(async () => {
@@ -184,7 +263,10 @@ export function MapEditor({
           ...size,
           door,
           cutouts,
-          places: Object.entries(spots).map(([id, r]) => ({ id, ...r })),
+          places: inside.flatMap((p) => {
+            const rect = spots[p.id];
+            return rect ? [{ id: p.id, ...rect, resize: resized(p, rect) }] : [];
+          }),
         }),
       );
     });
@@ -248,7 +330,7 @@ export function MapEditor({
   );
 
   /** Where the selected part is and how big, in feet. */
-  const fields = (id: string, rect: Rect, sized: boolean) => (
+  const fields = (id: string, rect: Rect, sized: boolean, min: Size) => (
     <div className="mt-2 flex flex-wrap gap-3">
       <Feet
         label="From the left"
@@ -267,13 +349,13 @@ export function MapEditor({
           <Feet
             label="Its width"
             inches={rect.width}
-            min={MAP_STEP}
+            min={Math.min(min.width, rect.width)}
             onChange={(width) => put(id, { ...rect, width: Math.min(width, size.width) }, 1)}
           />
           <Feet
             label="Its depth"
             inches={rect.depth}
-            min={MAP_STEP}
+            min={Math.min(min.depth, rect.depth)}
             onChange={(depth) => put(id, { ...rect, depth: Math.min(depth, size.depth) }, 1)}
           />
         </>
@@ -326,12 +408,39 @@ export function MapEditor({
                 place.id,
                 place.name,
                 rect,
-                <Piece places={places} place={place} rect={rect} />,
+                <Piece
+                  places={places}
+                  // What is in a locker is drawn for the size that it has here.
+                  place={
+                    resized(place, rect)
+                      ? { ...place, width: rect.width, depth: rect.depth }
+                      : place
+                  }
+                  rect={rect}
+                />,
                 clashing.has(place.id) || outside.includes(place),
               )
             );
           })}
           <Walls rect={{ x: 0, y: 0, ...size }} door={door} cutouts={cutouts} named />
+          {cut && selectedId && (
+            <Corners
+              key={selectedId}
+              rect={cut}
+              room={size}
+              min={smallest()}
+              onChange={(next) => put(selectedId, next, 1)}
+            />
+          )}
+          {selected && spot && sizable(selected) && (
+            <Corners
+              key={selected.id}
+              rect={spot}
+              room={size}
+              min={smallest(selected)}
+              onChange={(next) => put(selected.id, next, 1)}
+            />
+          )}
         </svg>
       </div>
 
@@ -389,9 +498,10 @@ export function MapEditor({
               Not in the room
             </h2>
             <p className="text-sm text-muted">
-              The walls go around this part. Drag it to where it is, and type its size.
+              The walls go around this part. Drag it to where it is, and drag a corner or type to
+              change its size.
             </p>
-            {fields(selectedId, cut, true)}
+            {fields(selectedId, cut, true, smallest())}
             <button
               type="button"
               onClick={() => removeCut(selectedId)}
@@ -405,10 +515,14 @@ export function MapEditor({
             <h2 id="piece" className="font-display text-lg font-bold">
               {selected.name}
             </h2>
-            {fields(selected.id, spot, selected.kind !== 'locker')}
+            {fields(selected.id, spot, sizable(selected), smallest(selected))}
             {selected.kind === 'locker' ? (
               <p className="mt-3 text-sm text-muted">
-                Its size is set on its own map:{' '}
+                {!sizable(selected)
+                  ? 'It has corners cut out, so its size is set on its own map: '
+                  : placesIn(places, selected.id).some((p) => p.x !== null)
+                    ? `It cannot get smaller than ${feet(smallest(selected))}, or what is in it would not fit. To move that: `
+                    : 'Drag a corner to change its size. To arrange what is in it: '}
                 <Link href={mapHref(selected.id, true, home)} className="underline">
                   arrange {selected.name}
                 </Link>
@@ -437,8 +551,8 @@ export function MapEditor({
           </section>
         ) : (
           <p className="text-sm text-muted">
-            Drag things to where they really are. Tap one to type its size, or move it with the
-            arrow keys.
+            Drag things to where they really are. Tap one to change its size: drag a corner, or type
+            it. The arrow keys move it.
           </p>
         )}
 
@@ -454,12 +568,7 @@ export function MapEditor({
                     type="button"
                     className={button}
                     onClick={() => {
-                      const own = p.kind === 'locker' ? roomLayout(places, p).room : null;
-                      const known =
-                        p.width !== null && p.depth !== null
-                          ? { width: p.width, depth: p.depth }
-                          : (own ?? DEFAULT_SIZE[p.kind]);
-                      put(p.id, { x: 0, y: 0, ...known });
+                      put(p.id, { x: 0, y: 0, ...sizeBefore(p) });
                       setSelectedId(p.id);
                     }}
                   >
