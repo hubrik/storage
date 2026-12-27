@@ -4,6 +4,7 @@ import { serverConfigured } from '@/lib/supabase';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { fontAssets } from '@/lib/fonts';
 import { LoadingScreen } from '@/components/loading-screen';
 import { usePushNotifications } from '@/lib/push';
@@ -98,10 +99,12 @@ function RootLayout() {
     );
   return (
     <ThemeProvider>
-      <SessionProvider>
-        <TeamsProvider>{fontsLoaded && <RootStack />}</TeamsProvider>
-        <Loading fontsLoaded={fontsLoaded} />
-      </SessionProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SessionProvider>
+          <TeamsProvider>{fontsLoaded && <RootStack />}</TeamsProvider>
+          <Loading fontsLoaded={fontsLoaded} />
+        </SessionProvider>
+      </GestureHandlerRootView>
     </ThemeProvider>
   );
 }

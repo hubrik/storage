@@ -1,7 +1,7 @@
 // A line that opens another screen: an icon or photo, a name, and a few words under it.
 import { radii } from '@storage/ui';
 import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, type ViewProps } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { ThingPhoto, type Photo } from '@/components/thing-photo';
 import { type } from '@/lib/fonts';
@@ -15,6 +15,7 @@ export function LinkRow({
   mark,
   indent = 0,
   onPress,
+  ...access
 }: {
   icon?: ComponentProps<typeof LineIcon>['name'];
   /** Of a thing: its photo, or a box when it has none. */
@@ -26,11 +27,12 @@ export function LinkRow({
   /** How deep it is in a list of places in places. */
   indent?: number;
   onPress: () => void;
-}) {
+} & Pick<ViewProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const colors = useColors();
   const styles = useStyles();
   return (
     <Pressable
+      {...access}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
