@@ -47,19 +47,20 @@ test.beforeEach(async ({ page }) => {
   await expect(worth(page)).toBeVisible();
 });
 
-test('the cards are above the search, and one that is swiped away is back the next time', async ({
+// The list may still be loading again when the test is done.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
+test('the cards are below the search, and one that is swiped away is back the next time', async ({
   page,
 }) => {
   await expect(sorting(page)).toBeVisible();
   expect(await top(sorting(page))).toBeLessThan(await top(worth(page)));
-  await expect
-    .poll(async () => (await top(search(page))) - (await top(worth(page))))
-    .toBeGreaterThan(0);
+  expect(await top(search(page))).toBeLessThan(await top(sorting(page)));
   expect(await axe(page)).toEqual([]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/both.png` });
 
   // A short swipe puts it back, and does not open it.
-  const before = await top(search(page));
+  const before = await top(worth(page));
   await swipe(page, sorting(page), 50);
   await expect(sorting(page)).toBeVisible();
   await expect(search(page)).toBeVisible();
@@ -67,16 +68,11 @@ test('the cards are above the search, and one that is swiped away is back the ne
   await swipe(page, sorting(page), -250);
   await expect(sorting(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible();
-  await expect.poll(() => top(search(page))).toBeLessThan(before);
+  // What is under it moves up.
+  await expect.poll(() => top(worth(page))).toBeLessThan(before - 50);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/one.png` });
   await swipe(page, worth(page), 250);
   await expect(worth(page)).toHaveCount(0);
-  await expect
-    .poll(
-      async () =>
-        (await top(search(page))) - (await top(page.getByRole('heading', { name: 'My stuff' }))),
-    )
-    .toBeLessThan(90);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/none.png` });
 
   // Still gone on the way back from another tab.
@@ -88,31 +84,4 @@ test('the cards are above the search, and one that is swiped away is back the ne
   await openApp(page);
   await expect(worth(page)).toBeVisible();
   await expect(sorting(page)).toBeVisible();
-});
-
-test('the search stops under the title on the way down, then slides away with it', async ({
-  page,
-}) => {
-  const title = page.getByRole('heading', { name: 'My stuff' });
-  await expect(sorting(page)).toBeVisible();
-  const start = { title: await top(title), search: await top(search(page)) };
-  await page.mouse.move(195, 600);
-  await page.mouse.wheel(0, 60);
-  // The cards and the search go up, the title stays.
-  await expect.poll(() => top(search(page))).toBeCloseTo(start.search - 60, 0);
-  expect(await top(title)).toBeCloseTo(start.title, 0);
-
-  await page.mouse.wheel(0, 700);
-  await expect.poll(() => top(search(page))).toBeLessThan(0);
-  await page.mouse.wheel(0, -200);
-  await expect.poll(() => top(title)).toBeCloseTo(start.title, 0);
-  await expect.poll(async () => (await top(search(page))) - start.title).toBeLessThan(90);
-  await expect(worth(page)).not.toBeInViewport();
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/docked.png` });
-
-  // The other view starts at the top, cards included.
-  await page.mouse.wheel(0, -2000);
-  await expect.poll(() => top(search(page))).toBeCloseTo(start.search, 0);
-  await page.getByRole('button', { name: 'List', exact: true }).click();
-  await expect.poll(() => top(search(page))).toBeCloseTo(start.search, 0);
 });

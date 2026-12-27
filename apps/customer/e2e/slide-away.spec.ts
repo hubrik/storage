@@ -27,7 +27,10 @@ test('the title and the tab bar slide away on the way down and come back on the 
   const before = { title: await top(title), tabs: await top(tabs(page)) };
   expect(before.tabs).toBeLessThan(SCREEN.height);
 
-  await scroll(page, 500);
+  await scroll(page, 60);
+  // Along with the finger, not all at once.
+  await expect.poll(() => top(title)).toBeCloseTo(before.title - 60, 0);
+  await scroll(page, 440);
   await expect.poll(() => bottom(search)).toBeLessThanOrEqual(0);
   await expect.poll(() => top(tabs(page))).toBeGreaterThanOrEqual(SCREEN.height);
   expect(await axe(page)).toEqual([]);
@@ -37,10 +40,6 @@ test('the title and the tab bar slide away on the way down and come back on the 
   await expect.poll(() => top(title)).toBeCloseTo(before.title, 0);
   await expect.poll(() => top(tabs(page))).toBeCloseTo(before.tabs, 0);
   expect(await axe(page)).toEqual([]);
-
-  // Along with the finger, not all at once.
-  await scroll(page, 60);
-  await expect.poll(() => top(title)).toBeCloseTo(before.title - 60, 0);
 });
 
 test('they come back when there is nothing left to scroll, and on another tab', async ({
