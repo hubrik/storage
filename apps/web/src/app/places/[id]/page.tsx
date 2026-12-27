@@ -9,6 +9,7 @@ import {
   PLACE_KIND,
   placeLine,
   placeNeedsLabel,
+  slotOneOnRight,
   thingsInside,
   wayTo,
 } from '@storage/core';
@@ -146,12 +147,13 @@ export default async function PlacePage({ params }: Props) {
           <RoomMap places={map} room={drawn} place={drawn} home="own" />
         </section>
       )}
-      {grid && (
+      {drawn && grid && (
         <section aria-label="From the front" className={`mt-6 ${box}`}>
           <ShelfFront
             name={place.name}
             grid={grid}
             bins={placesIn(map, place.id)}
+            oneOnRight={slotOneOnRight(map, drawn)}
             cell={(bin) =>
               bin && (
                 <Link href={`/places/${bin.id}`} className={binStyle(bin, false)}>

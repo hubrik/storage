@@ -11,6 +11,8 @@ import {
   roomWalls,
   shelfGrid,
   shelfPlaceBox,
+  slotOneOnRight,
+  slotsAsSeen,
   type MapPlace,
 } from './site-map';
 
@@ -177,4 +179,35 @@ describe('shelfGrid', () => {
 it('converts between feet and inches', () => {
   expect(inchesToFeet(126)).toBe(10.5);
   expect(feetToInches(10.5)).toBe(126);
+});
+
+describe('slotOneOnRight', () => {
+  const at = (x: number | null, y: number | null, width: number, depth: number) => {
+    const none = { x: null, y: null, width: null, depth: null };
+    const room = { ...none, id: 'room', parent_id: null, kind: 'locker' as const, name: 'Room' };
+    const shelf = { id: 's', parent_id: 'room', kind: 'shelf' as const, name: 'S', x, y };
+    const sized = { ...shelf, width, depth };
+    return {
+      measured: slotOneOnRight([{ ...room, width: 360, depth: 264 }, sized], sized),
+      sketch: slotOneOnRight([room, sized], sized),
+    };
+  };
+
+  it('follows the side of the room that the shelf is on', () => {
+    // Facing the left wall, the top of the map is on the right hand.
+    expect(at(30, 6, 48, 120).measured).toBe(true);
+    expect(at(312, 6, 48, 120).measured).toBe(false);
+    expect(at(108, 12, 48, 24).measured).toBe(false);
+    expect(at(24, 240, 48, 24).measured).toBe(true);
+  });
+
+  it('is on the left until the shelf is on a measured map', () => {
+    expect(at(30, 6, 48, 120).sketch).toBe(false);
+    expect(at(null, null, 48, 120).measured).toBe(false);
+  });
+
+  it('turns the slots around', () => {
+    expect(slotsAsSeen(3, false)).toEqual([1, 2, 3]);
+    expect(slotsAsSeen(3, true)).toEqual([3, 2, 1]);
+  });
 });

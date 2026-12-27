@@ -1,5 +1,5 @@
 import type { SiteMapPlace } from '@storage/api';
-import type { ShelfGrid, ShelfPlace } from '@storage/core';
+import { slotsAsSeen, type ShelfGrid, type ShelfPlace } from '@storage/core';
 
 /** How a bin looks on a shelf seen from the front. The same colours as on the map. */
 export function binStyle(bin: SiteMapPlace, selected: boolean, small = false): string {
@@ -12,20 +12,24 @@ export function binStyle(bin: SiteMapPlace, selected: boolean, small = false): s
   }`;
 }
 
-/** A shelf seen from the front, with the top level at the top. */
+/** A shelf as seen from the middle of the room, with the top level at the top. */
 export function ShelfFront({
   name,
   grid,
   bins,
+  oneOnRight,
   small = false,
   cell,
 }: {
   name: string;
   grid: ShelfGrid;
   bins: readonly SiteMapPlace[];
+  /** From `slotOneOnRight`. */
+  oneOnRight: boolean;
   /** To fit next to the map. */
   small?: boolean;
-  cell: (bin: SiteMapPlace | undefined, at: ShelfPlace) => React.ReactNode;
+  /** `fromLeft` counts the places as they are seen. */
+  cell: (bin: SiteMapPlace | undefined, at: ShelfPlace, fromLeft: number) => React.ReactNode;
 }) {
   const binAt = new Map(
     bins.flatMap((b) => {
@@ -48,12 +52,12 @@ export function ShelfFront({
               >
                 Level {level}
               </th>
-              {Array.from({ length: grid.slots }, (_, i) => i + 1).map((slot) => (
+              {slotsAsSeen(grid.slots, oneOnRight).map((slot, i) => (
                 <td
                   key={slot}
                   className={`h-14 border-b-4 border-ink-soft pt-2 ${small ? 'min-w-11' : 'min-w-16'}`}
                 >
-                  {cell(binAt.get(`${level}/${slot}`), { level, slot })}
+                  {cell(binAt.get(`${level}/${slot}`), { level, slot }, i + 1)}
                 </td>
               ))}
             </tr>

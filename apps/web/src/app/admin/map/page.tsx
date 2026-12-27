@@ -1,5 +1,5 @@
 import { getSiteMap, listPlaceThings, type SiteMapPlace } from '@storage/api';
-import { CUSTOMER_STATUS_LABELS } from '@storage/core';
+import { CUSTOMER_STATUS_LABELS, slotOneOnRight } from '@storage/core';
 import Link from 'next/link';
 import { z } from 'zod';
 import { requireTeam } from '@/lib/auth';
@@ -96,6 +96,7 @@ export default async function MapPage({
           key={place.id}
           shelf={place}
           bins={placesIn(places, place.id)}
+          oneOnRight={slotOneOnRight(places, place)}
           action={saveShelfPlan}
         />
       ) : arranging ? (
@@ -256,6 +257,7 @@ async function PlacePanel({
             name={shelf.name}
             grid={grid}
             bins={placesIn(places, shelf.id)}
+            oneOnRight={slotOneOnRight(places, shelf)}
             cell={(bin) =>
               bin && (
                 <Link

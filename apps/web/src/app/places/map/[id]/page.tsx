@@ -1,5 +1,5 @@
 import { getSiteMap } from '@storage/api';
-import { wayTo } from '@storage/core';
+import { slotOneOnRight, wayTo } from '@storage/core';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { MapEditor } from '@/app/admin/map/editor';
@@ -27,6 +27,7 @@ export default async function ArrangePage({ params }: { params: Promise<{ id: st
           key={place.id}
           shelf={drawn}
           bins={placesIn(map, place.id)}
+          oneOnRight={slotOneOnRight(map, drawn)}
           action={saveOwnShelf}
           home="own"
         />

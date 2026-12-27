@@ -32,7 +32,7 @@ export const siteMapPlaceSchema = z.object({
   /** Of a shelf: how many levels it has, and how many bins fit side by side on one. */
   levels: z.number().int().nullable(),
   slots: z.number().int().nullable(),
-  /** Of a bin on a shelf: 1 is the lowest level, and the left end of it. */
+  /** Of a bin on a shelf: 1 is the lowest level, and the top or left end of the shelf on the map. */
   level: z.number().int().nullable(),
   slot: z.number().int().nullable(),
   things: z.number().int(),

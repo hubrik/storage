@@ -1,5 +1,6 @@
 // One place of their own: what is in it, and adding to it.
 import {
+  getSiteMap,
   itemName,
   moveOwnFloor,
   moveOwnPlace,
@@ -21,14 +22,16 @@ import {
   PLACE_KIND,
   placeLine,
   placeNeedsLabel,
+  slotOneOnRight,
   thingNeedsLabel,
+  wayTo,
   withInside,
   type MapKind,
   type OwnPlace,
 } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
@@ -70,6 +73,23 @@ function Place() {
   const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean }>();
 
   const place = places.find((p) => p.id === id);
+  // The map says which side of the room a shelf is on, and so which end of it is on the left.
+  const [oneOnRight, setOneOnRight] = useState<boolean>();
+  useEffect(() => {
+    const siteId = wayTo(places, id)[0]?.id;
+    if (!siteId || !places.some((p) => p.id === id && p.kind === 'shelf' && p.levels)) return;
+    let gone = false;
+    getSiteMap(supabase, siteId)
+      .then((map) => {
+        const shelf = map.find((p) => p.id === id);
+        if (!gone && shelf) setOneOnRight(slotOneOnRight(map, shelf));
+      })
+      // Its bins are listed below as well. Better no drawing than one that may be the wrong way round.
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [places, id]);
   if (!place)
     return (
       <BackScreen
@@ -300,8 +320,14 @@ function Place() {
         />
       )}
 
-      {grid && inside.length > 0 && (
-        <ShelfFront shelf={place} grid={grid} places={inside} onOpen={openPlace} />
+      {grid && inside.length > 0 && oneOnRight !== undefined && (
+        <ShelfFront
+          shelf={place}
+          grid={grid}
+          places={inside}
+          oneOnRight={oneOnRight}
+          onOpen={openPlace}
+        />
       )}
       {place.kind === 'shelf' && inside.length > 0 && canPlaces && !own.owner && (
         <Button

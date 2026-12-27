@@ -38,11 +38,14 @@ function Count({
 export function ShelfEditor({
   shelf,
   bins,
+  oneOnRight,
   action,
   home,
 }: {
   shelf: SiteMapPlace;
   bins: SiteMapPlace[];
+  /** From `slotOneOnRight`. */
+  oneOnRight: boolean;
   /** Saves it, and goes back to the map. */
   action: (plan: ShelfPlan) => Promise<ActionResult>;
   home?: MapHome;
@@ -127,19 +130,20 @@ export function ShelfEditor({
       <p role="status" className="text-sm text-muted">
         {held
           ? `Now click where ${held.name} goes. If a bin is there, they trade places.`
-          : 'This is the shelf from the front. Drag a bin to where it really is, or click the bin and then the place.'}
+          : 'This is the shelf as you see it from the middle of the room. Drag a bin to where it really is, or click the bin and then the place.'}
       </p>
       <div className="rounded-xl border border-line bg-white p-4">
         <ShelfFront
           name={shelf.name}
           grid={grid}
           bins={bins}
-          cell={(bin, at) => (
+          oneOnRight={oneOnRight}
+          cell={(bin, at, fromLeft) => (
             <button
               type="button"
               draggable={Boolean(bin)}
               aria-pressed={bin ? bin.id === heldId : undefined}
-              aria-label={`${bin?.name ?? 'Empty place'}, level ${at.level}, place ${at.slot}`}
+              aria-label={`${bin?.name ?? 'Empty place'}, level ${at.level}, place ${fromLeft}`}
               onClick={() => {
                 if (heldId && heldId !== bin?.id) move(heldId, at);
                 else setHeldId(heldId ? undefined : bin?.id);

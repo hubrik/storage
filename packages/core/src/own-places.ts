@@ -63,7 +63,7 @@ export const PLACE_IDEAS = ['Home', 'Garage', 'Basement', 'Cabin', 'Storage unit
 const KIND_ORDER: MapKind[] = ['site', 'floor', 'locker', 'shelf', 'spot', 'bin'];
 const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-/** Where the bins on a shelf are, seen from the front, once someone has said how many levels it has. */
+/** Where the bins on a shelf are, once someone has said how many levels it has. */
 export function ownShelfGrid(places: readonly OwnPlace[], shelf: OwnPlace): ShelfGrid | null {
   if (shelf.levels === null || shelf.slots === null) return null;
   return shelfGrid(

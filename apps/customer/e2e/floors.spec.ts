@@ -9,6 +9,7 @@ import {
   addOwnPlace,
   createStorageClient,
   getLegalDocument,
+  saveMap,
   saveShelf,
 } from '@storage/api';
 import type { MapKind } from '@storage/core';
@@ -61,7 +62,7 @@ async function house(name: string) {
     slots: 2,
     bins: bins.map((id, i) => ({ id, level: 1 + Math.floor(i / 2), slot: 1 + (i % 2) })),
   });
-  return { email, home, basement, shelf };
+  return { db, email, home, basement, crawlspace, shelf };
 }
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -72,7 +73,7 @@ const heading = (page: Page, name: string) =>
   page.getByRole('heading', { name, exact: true }).filter({ visible: true });
 
 test('floors go from the top down, and a shelf shows its levels', async ({ page }) => {
-  const { email, home, basement, shelf } = await house('Fay');
+  const { db, email, home, basement, crawlspace, shelf } = await house('Fay');
   await signInWithCode(page, email);
 
   // The first page has the floors and areas, without a tap.
@@ -123,6 +124,21 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+
+  // On the left wall the top of the map is on your right, so bin 2 comes before bin 1.
+  const left = async (name: string) =>
+    (await button(page, new RegExp(`^${name}, level 1`)).boundingBox())!.x;
+  expect(await left('Bin 1')).toBeLessThan(await left('Bin 2'));
+  await saveMap(db, {
+    roomId: crawlspace,
+    width: 360,
+    depth: 264,
+    door: null,
+    cutouts: [],
+    places: [{ id: shelf, x: 0, y: 0, width: 48, depth: 120 }],
+  });
+  await page.goto(`/places/${shelf}`);
+  expect(await left('Bin 2')).toBeLessThan(await left('Bin 1'));
   await button(page, /^Bin 5, level 3/).click();
   await expect(heading(page, 'Bin 5')).toBeVisible();
   await expect(page.getByText(/Level 3 · Empty/)).toBeVisible();

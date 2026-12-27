@@ -27,6 +27,7 @@ import {
   PLACE_KIND,
   placeLine,
   placeNeedsLabel,
+  slotOneOnRight,
   withInside,
   type OwnPlace,
 } from '@storage/core';
@@ -252,7 +253,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'get_map', {
     title: 'Look at the map of a place at home',
     description:
-      'The floor plan of a whole place, floor or area: its size and where what is in it stands. In inches, from the top left corner. For a shelf: its levels and the bins on each.',
+      'The floor plan of a whole place, floor or area: its size and where what is in it stands. In inches, from the top left corner. For a shelf: its levels, the bins on each, and which end slot 1 is for someone in the middle of the room.',
     kind: 'look',
     input: { place_id: placeId, ...OF },
     run: async (_, a) => {
@@ -261,8 +262,11 @@ export function placeTools(server: McpServer, me: Asker) {
       let top = place;
       for (let up; (up = places.find((p) => p.id === top.parent_id));) top = up;
       const map = await getSiteMap(me.db, top.id);
+      const drawn = map.find((p) => p.id === place.id);
       return {
-        this: map.find((p) => p.id === place.id),
+        this: drawn,
+        slot_1_is_on_the:
+          drawn?.kind === 'shelf' ? (slotOneOnRight(map, drawn) ? 'right' : 'left') : undefined,
         in_it: map.filter((p) => p.parent_id === place.id),
       };
     },
@@ -312,7 +316,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'arrange_shelf', {
     title: 'Arrange a shelf at home',
     description:
-      'Saves how many levels a shelf has and where each bin on it is. Level 1 is the lowest, slot 1 the left end. This replaces the arrangement, so send every bin.',
+      'Saves how many levels a shelf has and where each bin on it is. Level 1 is the lowest. Slot 1 is at the left end or the right end for someone in the middle of the room: get_map says which. This replaces the arrangement, so send every bin.',
     kind: 'change',
     input: {
       shelf_id: placeId,
