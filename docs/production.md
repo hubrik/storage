@@ -33,7 +33,8 @@ Prices were checked on December 22, 2026. The free Supabase plan is not enough: 
   - the **Magic link** and **Confirm signup** templates show the code (`{{ .Token }}`);
   - the code is 6 digits;
   - **Multi-Factor → TOTP (App Authenticator)** is enabled, for the team's second sign-in step;
-  - the site address is the real website.
+  - the site address is the real website;
+  - **OAuth Server** is enabled, with the authorization path `/connect` and **dynamic client registration** allowed, so customers can connect their own AI. The signing key has to be an asymmetric one (**JWT Keys**), which new projects have.
 - [ ] Deploy every edge function: `pnpm exec supabase functions deploy --project-ref <production-ref> --no-verify-jwt`. The functions check the caller themselves.
 - [ ] Your own sign-in: sign in once, then set your profile's role to `admin` in the SQL editor. Everyone else gets a role in the back office. Then set up your second sign-in step, under your name in the menu, and turn it on for everyone in **Settings → Signing in**.
 
@@ -150,6 +151,8 @@ region = ca-central-1
 ### Test that a backup restores
 
 Once before the pilot, then every three months: `pnpm db:restore-check <file>` with the newest file. It restores into a scratch database on your computer and checks that everything is there.
+
+A copy does not hold settings of database roles. After restoring into a new project, run `alter role authenticator set pgrst.db_pre_request = 'private.check_request'; notify pgrst, 'reload config';` in the SQL editor. Without it, the plan and disconnecting are not checked for customers' own AIs.
 
 ### If something goes wrong
 

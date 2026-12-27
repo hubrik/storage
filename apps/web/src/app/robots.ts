@@ -14,6 +14,8 @@ export default function robots(): MetadataRoute.Robots {
         '/deliveries',
         '/money',
         '/account',
+        '/connect',
+        '/mcp',
         '/orders/',
         '/l/',
         '/sign-in',

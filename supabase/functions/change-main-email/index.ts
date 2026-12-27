@@ -24,6 +24,9 @@ serve('change-main-email', async (req) => {
   const db = adminClient();
   const caller = await getCaller(req, db);
   if (!caller) return errorResponse('Sign in first', 401);
+  // An AI that was misled could lock the person out this way.
+  if (caller.viaAi)
+    return errorResponse('Change the main email yourself, under Account details', 403);
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return errorResponse('Enter a valid email address', 400);
   const { email, customer_id } = parsed.data;

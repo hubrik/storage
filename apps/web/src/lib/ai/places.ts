@@ -1,0 +1,339 @@
+import 'server-only';
+import {
+  addOwnPlace,
+  addOwnThings,
+  getMyItem,
+  getSiteMap,
+  itemName,
+  labelOwn,
+  listOwnPlaces,
+  makeOwnLabels,
+  mapDoorSchema,
+  moveOwnFloor,
+  moveOwnPlace,
+  moveOwnThing,
+  pickupOwnPlace,
+  pickupOwnThing,
+  removeOwnPlace,
+  removeOwnThing,
+  renameOwnPlace,
+  saveMap,
+  saveShelf,
+  setPlaceSize,
+} from '@storage/api';
+import {
+  isRoom,
+  nestedPlaces,
+  PLACE_KIND,
+  placeLine,
+  placeNeedsLabel,
+  withInside,
+  type OwnPlace,
+} from '@storage/core';
+import type { McpServer } from '@modelcontextprotocol/server';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { addTool, dollars, OF, ownerOf, page, toCents, type Asker } from './tool';
+
+const placeId = z.uuid().describe('The id of a place at home, from list_places');
+const thingId = z.uuid().describe('The id of a thing at home, from find_things');
+const inches = z.number().int().min(1).max(12_000);
+
+async function onePlace(me: Asker, owner: string, id: string) {
+  const places = await listOwnPlaces(me.db, owner);
+  const place = places.find((p) => p.id === id);
+  if (!place) throw new Error('There is no such place at home. See list_places.');
+  return { places, place };
+}
+
+const shown = (p: OwnPlace) => ({
+  id: p.id,
+  kind: PLACE_KIND[p.kind].toLowerCase(),
+  name: p.name,
+  things: p.things,
+  label: p.label ?? undefined,
+  needs_a_label: placeNeedsLabel(p) || undefined,
+  inches: p.width || p.height ? { width: p.width, depth: p.depth, height: p.height } : undefined,
+  shelf: p.levels ? { levels: p.levels, side_by_side: p.slots } : undefined,
+  level: p.level ?? undefined,
+});
+
+/** For what someone keeps at home. Our staff never see it. */
+export function placeTools(server: McpServer, me: Asker) {
+  addTool(server, me, 'list_places', {
+    title: 'List places at home',
+    description:
+      'The places the person listed at home, such as a house with its floors, areas, shelves and bins. `depth` says how deep each is inside the one before it. For what is in one, use find_things with its place_id.',
+    kind: 'look',
+    input: { ...OF },
+    run: async (_, a) =>
+      nestedPlaces(await listOwnPlaces(me.db, await ownerOf(me, a.of))).map(({ place, depth }) => ({
+        depth,
+        ...shown(place),
+      })),
+  });
+
+  addTool(server, me, 'add_place', {
+    title: 'Add a place at home',
+    description:
+      'Adds a place. A whole place such as "Home" goes in nothing. In a place go floors, areas and bins; in a floor, areas and bins; in an area (a room), shelves and bins; on a shelf, bins. A bin needs a label before things go in it.',
+    kind: 'change',
+    input: {
+      kind: z.enum(['place', 'floor', 'area', 'shelf', 'bin']),
+      name: z.string(),
+      in_place_id: z.uuid().optional().describe('What it is in. Leave out for a whole place.'),
+      label_code: z.string().optional().describe('The code on the blank label stuck on it'),
+      ...OF,
+    },
+    run: async (_, a) => {
+      const kind = ({ place: 'site', area: 'locker' } as const)[a.kind as 'place' | 'area'];
+      const owner = await ownerOf(me, a.of);
+      await addOwnPlace(me.db, {
+        id: a.newId,
+        kind: kind ?? (a.kind as 'floor' | 'shelf' | 'bin'),
+        name: a.name,
+        parentId: a.in_place_id ?? null,
+        labelCode: a.label_code,
+        ownerId: owner === me.userId ? undefined : owner,
+      });
+      return { done: true, id: a.newId, page: page(`/places/${a.newId}`) };
+    },
+  });
+
+  addTool(server, me, 'edit_place', {
+    title: 'Rename, move or measure a place at home',
+    description:
+      'Changes the name or size of a place, or moves it with everything in it into another. A floor moves up or down in its building. Send only what changes.',
+    kind: 'change',
+    input: {
+      place_id: placeId,
+      name: z.string().optional(),
+      into_place_id: z.uuid().optional(),
+      floor: z.enum(['up', 'down']).optional(),
+      size: z
+        .object({
+          width: inches.nullable(),
+          depth: inches.nullable(),
+          height: inches.nullable(),
+        })
+        .optional()
+        .describe('In whole inches. Null where it is not known; width and depth go together.'),
+    },
+    run: async (_, a) => {
+      if (a.name !== undefined) await renameOwnPlace(me.db, a.place_id, a.name);
+      if (a.into_place_id) await moveOwnPlace(me.db, a.place_id, a.into_place_id);
+      if (a.floor) await moveOwnFloor(me.db, a.place_id, a.floor === 'up');
+      if (a.size) await setPlaceSize(me.db, a.place_id, a.size);
+      return 'Done.';
+    },
+  });
+
+  addTool(server, me, 'remove_place', {
+    title: 'Remove a place at home',
+    description:
+      'Removes a place with the empty places in it. Refused while there are things in it.',
+    kind: 'remove',
+    input: { place_id: placeId, ...OF },
+    ask: async (_, a) => {
+      const { places, place } = await onePlace(me, await ownerOf(me, a.of), a.place_id);
+      const inside = withInside(places, place.id).slice(1);
+      return `Remove ${placeLine(places, place.id)}${inside.length ? `, with ${inside.map((p) => p.name).join(', ')} in it` : ''}. This cannot be undone.`;
+    },
+    run: async (_, a) => {
+      const { places } = await onePlace(me, await ownerOf(me, a.of), a.place_id);
+      await removeOwnPlace(me.db, places, a.place_id);
+      return 'Removed.';
+    },
+  });
+
+  addTool(server, me, 'add_things_at_home', {
+    title: 'List things at home',
+    description:
+      'Adds things to a place at home. They go on the list of what the person owns; nothing is stored or picked up. Photos are added on the page of the thing.',
+    kind: 'change',
+    input: {
+      place_id: placeId,
+      things: z
+        .array(
+          z.object({
+            name: z.string().trim().min(1).max(120),
+            size: z.enum(['small', 'medium', 'large', 'oversized']).default('medium'),
+            brand: z.string().trim().max(60).optional(),
+            model: z.string().trim().max(80).optional(),
+            worth: dollars.optional().describe('What it would sell for second-hand, in dollars'),
+          }),
+        )
+        .min(1)
+        .max(100),
+    },
+    run: async (_, a) => {
+      const things = a.things.map((t) => ({
+        id: randomUUID(),
+        title: t.name,
+        size: t.size,
+        brand: t.brand,
+        model: t.model,
+        estimate: t.worth === undefined ? undefined : toCents(t.worth),
+      }));
+      await addOwnThings(me.db, a.place_id, things);
+      return { done: true, things: things.map((t) => ({ id: t.id, name: t.title })) };
+    },
+  });
+
+  addTool(server, me, 'move_things_at_home', {
+    title: 'Move things at home',
+    description: 'Moves things at home to another place at home.',
+    kind: 'change',
+    input: { ids: z.array(thingId).min(1).max(100), into_place_id: placeId },
+    run: async (_, a) => {
+      for (const id of a.ids) await moveOwnThing(me.db, id, a.into_place_id);
+      return 'Moved.';
+    },
+  });
+
+  addTool(server, me, 'remove_thing_at_home', {
+    title: 'Take a thing at home off the list',
+    description: 'For something the person no longer has. Its details and photos go too.',
+    kind: 'remove',
+    input: { id: thingId },
+    ask: async (_, a) =>
+      `Take ${itemName(await getMyItem(me.db, a.id))} off the list for good. Its details and photos go too. This cannot be undone.`,
+    run: async (_, a) => {
+      await removeOwnThing(me.db, a.id);
+      return 'Removed.';
+    },
+  });
+
+  addTool(server, me, 'change_pickup_list', {
+    title: 'Put things at home on the pickup list',
+    description:
+      'Puts things at home, or everything in a place, on the list of what we pick up next, or takes them off. This books nothing: use book_pickup for that.',
+    kind: 'change',
+    input: {
+      ids: z.array(thingId).max(100).default([]),
+      place_id: placeId.optional(),
+      on: z.boolean().describe('false takes them off the list'),
+    },
+    run: async (_, a) => {
+      if (!a.place_id && a.ids.length === 0) throw new Error('Say which things, or which place.');
+      for (const id of a.ids) await pickupOwnThing(me.db, id, a.on);
+      const more = a.place_id ? await pickupOwnPlace(me.db, a.place_id, a.on) : 0;
+      return { done: true, things: a.ids.length + more };
+    },
+  });
+
+  addTool(server, me, 'make_labels', {
+    title: 'Make labels to print',
+    description: 'Makes blank labels for bins, shelves and things at home. The person prints them.',
+    kind: 'change',
+    input: { count: z.number().int().min(1).max(100) },
+    run: async (_, a) => {
+      await makeOwnLabels(me.db, a.count);
+      return { done: true, print_them_at: page('/places/labels') };
+    },
+  });
+
+  addTool(server, me, 'attach_label', {
+    title: 'Attach a label at home',
+    description:
+      'Links the blank label that is stuck on a bin, shelf or thing at home to it. A label that was on it stops working.',
+    kind: 'change',
+    input: {
+      code: z.string().min(4).max(200).describe('The code printed on the label'),
+      kind: z.enum(['bin', 'shelf', 'thing']),
+      id: z.uuid().describe('The bin, shelf or thing'),
+    },
+    run: async (_, a) => {
+      await labelOwn(me.db, a.code, { kind: a.kind === 'thing' ? 'item' : a.kind, id: a.id });
+      return 'Attached.';
+    },
+  });
+
+  addTool(server, me, 'get_map', {
+    title: 'Look at the map of a place at home',
+    description:
+      'The floor plan of a whole place, floor or area: its size and where what is in it stands. In inches, from the top left corner. For a shelf: its levels and the bins on each.',
+    kind: 'look',
+    input: { place_id: placeId, ...OF },
+    run: async (_, a) => {
+      const { places, place } = await onePlace(me, await ownerOf(me, a.of), a.place_id);
+      // The map comes for the whole place at once.
+      let top = place;
+      for (let up; (up = places.find((p) => p.id === top.parent_id));) top = up;
+      const map = await getSiteMap(me.db, top.id);
+      return {
+        this: map.find((p) => p.id === place.id),
+        in_it: map.filter((p) => p.parent_id === place.id),
+      };
+    },
+  });
+
+  addTool(server, me, 'arrange_map', {
+    title: 'Arrange the map of a place at home',
+    description:
+      'Saves the floor plan of a whole place, floor or area. This replaces the plan, so start from get_map and send everything that stands in it. All in inches.',
+    kind: 'change',
+    input: {
+      place_id: placeId,
+      width: inches,
+      depth: inches,
+      door: mapDoorSchema.nullable(),
+      cutouts: z
+        .array(z.object({ x: z.number().int(), y: z.number().int(), width: inches, depth: inches }))
+        .max(20)
+        .default([])
+        .describe('Parts of the rectangle that are not in the room'),
+      places: z.array(
+        z.object({
+          id: z.uuid(),
+          x: z.number().int(),
+          y: z.number().int(),
+          width: inches,
+          depth: inches,
+        }),
+      ),
+      ...OF,
+    },
+    run: async (_, a) => {
+      const { place } = await onePlace(me, await ownerOf(me, a.of), a.place_id);
+      if (!isRoom(place.kind)) throw new Error('Only a whole place, a floor or an area has a map.');
+      await saveMap(me.db, {
+        roomId: a.place_id,
+        width: a.width,
+        depth: a.depth,
+        door: a.door,
+        cutouts: a.cutouts,
+        places: a.places,
+      });
+      return { done: true, page: page(`/places/map/${a.place_id}`) };
+    },
+  });
+
+  addTool(server, me, 'arrange_shelf', {
+    title: 'Arrange a shelf at home',
+    description:
+      'Saves how many levels a shelf has and where each bin on it is. Level 1 is the lowest, slot 1 the left end. This replaces the arrangement, so send every bin.',
+    kind: 'change',
+    input: {
+      shelf_id: placeId,
+      levels: z.number().int().min(1).max(12),
+      side_by_side: z.number().int().min(1).max(60).describe('How many bins fit on one level'),
+      bins: z.array(
+        z.object({
+          id: z.uuid(),
+          level: z.number().int().min(1),
+          slot: z.number().int().min(1),
+        }),
+      ),
+    },
+    run: async (_, a) => {
+      await saveShelf(me.db, {
+        shelfId: a.shelf_id,
+        levels: a.levels,
+        slots: a.side_by_side,
+        bins: a.bins,
+      });
+      return 'Saved.';
+    },
+  });
+}

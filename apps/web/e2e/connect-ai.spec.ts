@@ -1,0 +1,201 @@
+// A customer connects their own AI, and it does for them what they can do. The AI here is the official
+// MCP client, which finds its way in by itself, as Claude and ChatGPT do.
+import { execSync } from 'node:child_process';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { createStorageClient } from '@storage/api';
+import { TestAi } from './ai-client';
+import { signIn } from './auth';
+
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; SECRET_KEY: string; PUBLISHABLE_KEY: string };
+const client = (key: string) =>
+  createStorageClient(status.API_URL, key, { auth: { persistSession: false } });
+const svc = client(status.SECRET_KEY);
+
+async function setPlan(id: string, unlimited: boolean) {
+  const { error } = await svc
+    .from('profiles')
+    .update({ onboarded_at: new Date().toISOString(), home_unlimited: unlimited })
+    .eq('id', id);
+  expect(error).toBeNull();
+}
+
+async function customer(name: string, unlimited: boolean) {
+  const email = `${name.toLowerCase()}-${Date.now()}@storage.test`;
+  const made = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: `${name} Connects` },
+  });
+  expect(made.error).toBeNull();
+  const id = made.data.user!.id;
+  await setPlan(id, unlimited);
+  return { id, email };
+}
+
+async function accessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+}
+
+test('an AI is connected, works at home, and is disconnected', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { id, email } = await customer('Ina', true);
+
+  const ai = new TestAi('Claude');
+  await signIn(page, email, await ai.ask());
+  await expect(
+    page.getByRole('heading', { name: 'Let Claude work with your account?' }),
+  ).toBeVisible();
+  await expect(page.getByText('ai.example.com')).toBeVisible();
+  await accessible(page);
+  await ai.connect(await ai.answer(page, 'Yes, connect Claude'));
+
+  // It lists a house.
+  const home = (await ai.call('add_place', { kind: 'place', name: 'House' })).data;
+  const garage = (
+    await ai.call('add_place', { kind: 'area', name: 'Garage', in_place_id: home.id })
+  ).data;
+  const added = await ai.call('add_things_at_home', {
+    place_id: garage.id,
+    things: [{ name: 'Red kayak', size: 'large', worth: 400 }, { name: 'Paddle' }],
+  });
+  expect(added.failed, added.words).toBe(false);
+  const [kayak, paddle] = added.data.things as { id: string }[];
+  expect((await ai.call('find_things')).words).toContain('Red kayak');
+  expect((await ai.call('list_places')).words).toContain('Garage');
+  await ai.call('edit_thing', { id: paddle!.id, name: 'Long paddle' });
+
+  // The person sees it on the website.
+  await page.goto('/stuff');
+  await expect(page.getByText('Red kayak').first()).toBeVisible();
+  await expect(page.getByText('Long paddle').first()).toBeVisible();
+
+  // What cannot be undone waits for a yes, and a yes is for that one thing.
+  const first = await ai.call('remove_thing_at_home', { id: paddle!.id });
+  expect(first.data).toMatchObject({ done: false });
+  expect(first.data.ask_the_person).toContain('Long paddle');
+  const confirm_code = first.data.confirm_code as string;
+  const other = await ai.call('remove_thing_at_home', { id: kayak!.id, confirm_code });
+  expect(other.data).toMatchObject({ done: false });
+  const removed = await ai.call('remove_thing_at_home', { id: paddle!.id, confirm_code });
+  expect(removed.words).toBe('Removed.');
+  const left = (await ai.call('find_things')).data.things as { name: string }[];
+  expect(left.map((t) => t.name)).toEqual(['Red kayak']);
+
+  // Somebody else's things are out of reach.
+  const { data: theirs } = await svc.from('items').select('id').neq('owner_id', id).limit(1);
+  expect((await ai.call('edit_thing', { id: theirs![0]!.id, name: 'Mine' })).failed).toBe(true);
+
+  // Without the plan it is told so. With the plan again it goes on.
+  await setPlan(id, false);
+  const refused = await ai.call('find_things').catch((e: Error) => ({ words: e.message }));
+  expect(refused.words).toContain('Unlimited plan');
+  await setPlan(id, true);
+  expect((await ai.call('find_things')).failed).toBe(false);
+
+  await page.goto('/account/ai');
+  await accessible(page);
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(page.getByRole('button', { name: 'Disconnect' })).toBeHidden();
+  // Its token would be good for up to an hour more, and is refused at once.
+  const direct = await fetch(`${status.API_URL}/rest/v1/items?select=id`, {
+    headers: {
+      apikey: status.PUBLISHABLE_KEY,
+      authorization: `Bearer ${ai.tokens!.access_token}`,
+    },
+  });
+  expect(direct.status).toBe(401);
+  await expect(ai.call('find_things')).rejects.toThrow();
+});
+
+test('an AI sells and books a delivery, after the price and a yes', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { data: maya } = await svc
+    .from('profiles')
+    .select('id, home_unlimited')
+    .eq('email', 'maya@storage.test')
+    .single();
+  await setPlan(maya!.id, true);
+  try {
+    const ai = new TestAi('Claude');
+    await signIn(page, 'maya@storage.test', await ai.ask());
+    await ai.connect(await ai.answer(page, 'Yes, connect Claude'));
+
+    const { things } = (await ai.call('find_things')).data;
+    const bike = things.find((t: { name: string }) => t.name === "Kids' bike");
+    const price = Number(bike.price.replace('$', '')) + 5;
+    const sale = { id: bike.id, price, lowest_price: price - 10 };
+    const offer = await ai.call('sell_thing', sale);
+    expect(offer.data.ask_the_person).toContain(`$${price}`);
+    // Another price needs another yes.
+    const { confirm_code } = offer.data;
+    const cheap = await ai.call('sell_thing', {
+      id: bike.id,
+      price: 1,
+      lowest_price: 1,
+      confirm_code,
+    });
+    expect(cheap.data.done).toBe(false);
+    const sold = await ai.call('sell_thing', { ...sale, confirm_code });
+    expect(sold.failed, sold.words).toBe(false);
+    expect((await ai.call('get_thing', { id: bike.id })).words).toContain(`$${price}`);
+
+    const { bins, days } = (await ai.call('get_delivery')).data;
+    const trip = {
+      bin_ids: [bins[0].bin_id],
+      date: days[0].days.at(-1),
+      address: '1 Baker St, Nelson',
+    };
+    const quote = await ai.call('book_delivery', trip);
+    expect(quote.data.ask_the_person).toContain('$20');
+    const booked = await ai.call('book_delivery', {
+      ...trip,
+      confirm_code: quote.data.confirm_code,
+    });
+    expect(booked.failed, booked.words).toBe(false);
+    const cancelled = await ai.call('cancel_delivery', { delivery_id: booked.data.delivery_id });
+    expect(cancelled.words).toBe('Cancelled.');
+  } finally {
+    await setPlan(maya!.id, maya!.home_unlimited);
+  }
+});
+
+test('without the plan, or without a yes, no AI comes in', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { id, email } = await customer('Fay', false);
+  const ai = new TestAi('Claude');
+  await signIn(page, email, await ai.ask());
+  await expect(page.getByRole('link', { name: /Unlimited/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Yes/ })).toHaveCount(0);
+  await accessible(page);
+  await page.goto('/account/ai');
+  await expect(page.getByText('/mcp')).toHaveCount(0);
+  await accessible(page);
+
+  await setPlan(id, true);
+  await page.goto(await ai.ask());
+  expect((await ai.answer(page, 'No')).get('error')).toBe('access_denied');
+
+  // The website's own sign-in is no way in for an AI.
+  const { data } = await client(status.PUBLISHABLE_KEY).auth.signInWithPassword({
+    email,
+    password: 'password123',
+  });
+  const answer = await fetch('http://localhost:3100/mcp', {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${data.session!.access_token}`,
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+  });
+  expect(answer.status).toBe(401);
+});

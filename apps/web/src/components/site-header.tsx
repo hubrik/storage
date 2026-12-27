@@ -133,6 +133,13 @@ function UserMenu({
         )}
         {!team && (
           <li>
+            <Link href="/account/ai" prefetch={false} className={item}>
+              Connect your AI
+            </Link>
+          </li>
+        )}
+        {!team && (
+          <li>
             <Link href="/places/plan" prefetch={false} className={`${item} justify-between gap-3`}>
               Your plan
               {plan && <span className="font-normal text-muted">{plan}</span>}

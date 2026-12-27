@@ -815,3 +815,17 @@ Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Mon
 - **Nobody is paid per pickup for a drop-off.** That rate is for driving. Staff at the counter have their hours.
 - **Retrieve books one time for several things** (`book_collection` could do that already). Changing a time or keeping a thing stored stays on the page of the thing.
 - **Not on the website yet:** booking a drop-off, and collecting several things at once. A drop-off booked in the app does show there, and can be cancelled.
+
+## Connecting your own AI (December 2026)
+
+Rik, Dec 26 2026: each paying subscription customer can connect their AI to their stuff, and it can do everything the customer can do. When something costs money or cannot be undone, the AI shows it and asks in the chat first (Rik chose this). The rest here is how it was built, not yet confirmed by Rik.
+
+- **One address for every AI:** `/mcp` on the website, a remote MCP server. Claude, ChatGPT and others that support MCP connect to it. The steps are at `/account/ai`, under **Connect your AI** in the menu.
+- **Supabase Auth is the OAuth server.** The AI registers itself, the customer signs in and says yes at `/connect`, and the AI gets a token of its own for that customer. Row level security and the same functions as for the app and the website decide what it can see and do. There is no second set of rules.
+- **It needs the Unlimited plan,** from the website or from Apple. Accounts that have Unlimited for free count too. When the plan ends the AI stays connected but is refused, and says why.
+- **Every request is checked** (`private.check_request`, which the API runs first, a policy on files, and `getCaller` in the edge functions): is it still connected, and is there a plan. So disconnecting works at once, although a token is good for an hour.
+- **The team cannot connect an AI.** It would go around their second sign-in step.
+- **A yes in the chat is a code.** The tool first answers with what would happen and its price, and a code that fits only that. The AI sends it back after the customer says yes. This stops mistakes and changed prices. It cannot stop an AI that skips the question, which is why the page where they say yes tells them so in plain words.
+- **What stays with the person:** entering a card or a bank account, starting the plan, paying in the shop, accepting the storage agreement, adding photos, changing the main email and deleting the account. The AI gives the link. The last two are refused in the functions themselves, so that an AI that was misled cannot lock someone out. Supabase Auth refuses it changes to the sign-in as well.
+- **A new thing a customer can do needs a tool too,** in `apps/web/src/lib/ai`.
+- **Not in the phone apps yet.** Connecting is done on the website; the AI itself then works anywhere.

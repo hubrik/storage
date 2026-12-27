@@ -31,11 +31,13 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims?.sub;
 
-  const forMembers = /^\/(admin|places|stuff|pickups|deliveries|money|account)(\/|$)/;
+  const forMembers = /^\/(admin|places|stuff|pickups|deliveries|money|account|connect)(\/|$)/;
   if (!signedIn && forMembers.test(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = '/sign-in';
-    url.searchParams.set('next', request.nextUrl.pathname);
+    // With what was behind it: an AI that asks to connect is known by that.
+    url.search = '';
+    url.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 
