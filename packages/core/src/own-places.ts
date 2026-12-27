@@ -42,7 +42,7 @@ export const aPlace = (kind: MapKind): string =>
 /** What can be added in each, the most likely first. The database has the same rules. */
 export const CAN_ADD: Record<MapKind, MapKind[]> = {
   site: ['locker', 'bin', 'floor'],
-  floor: ['locker', 'bin'],
+  floor: ['locker', 'shelf', 'bin'],
   locker: ['shelf', 'bin'],
   shelf: ['bin'],
   bin: [],
@@ -54,10 +54,24 @@ const GOES_IN: Record<MapKind, MapKind[]> = {
   site: [],
   floor: ['site'],
   locker: ['site', 'floor'],
-  shelf: ['locker'],
+  shelf: ['locker', 'floor'],
   bin: ['shelf', 'locker', 'floor', 'site'],
   spot: ['site', 'floor', 'locker'],
 };
+
+/**
+ * What an area or a floor can be changed into. Null for the rest, for a floor with areas on it, and
+ * for a floor when there is no room for another area on the plan.
+ */
+export function otherKind(
+  places: readonly OwnPlace[],
+  place: OwnPlace,
+  roomForArea: boolean,
+): 'floor' | 'locker' | null {
+  if (place.kind === 'locker') return 'floor';
+  if (place.kind !== 'floor' || !roomForArea) return null;
+  return places.some((p) => p.parent_id === place.id && p.kind === 'locker') ? null : 'locker';
+}
 
 /** Names people pick from for a new place. */
 export const PLACE_IDEAS = ['Home', 'Garage', 'Basement', 'Cabin', 'Storage unit'];

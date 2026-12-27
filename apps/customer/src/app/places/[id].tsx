@@ -1,5 +1,6 @@
 // One place of their own: what is in it, and adding to it.
 import {
+  changeOwnPlaceKind,
   getSiteMap,
   inventoryOf,
   itemName,
@@ -22,6 +23,7 @@ import {
   isRoom,
   levelOf,
   onMap,
+  otherKind,
   ownPlacesIn,
   ownShelfGrid,
   PLACE_KIND,
@@ -150,6 +152,8 @@ function Place() {
 
   // Only the iPhone app may sell more. Elsewhere it is shown as what the free plan has.
   const noRoom = CAN_ADD[place.kind].includes('locker') && !!plan && !canAddRoom(plan);
+
+  const becomes = otherKind(places, place, !!plan && canAddRoom(plan));
 
   function start(next: Open | undefined) {
     setResult(undefined);
@@ -318,6 +322,21 @@ function Place() {
                   }
                 />
               ))}
+          {becomes && (
+            <Button
+              label={`Change it to ${aPlace(becomes)}`}
+              variant="secondary"
+              busy={busy}
+              onPress={() =>
+                void run(
+                  () => changeOwnPlaceKind(supabase, place.id, becomes),
+                  becomes === 'floor'
+                    ? `${place.name} is a floor now, with everything in it. It is on top: move it down if it is lower.`
+                    : `${place.name} is an area now, with everything in it.`,
+                )
+              }
+            />
+          )}
           {kind && !needsLabel && (
             <Button
               label={place.label ? 'Give it another label' : 'Put a label on it'}

@@ -5,6 +5,7 @@ import {
   choicesForPlace,
   count,
   levelOf,
+  otherKind,
   ownPlacesIn,
   PLACE_KIND,
   placeLine,
@@ -21,7 +22,15 @@ import { floorsOf, gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
 import { PlaceDetails, PlaceThumb } from '@/components/place-details';
 import { withOf } from '@/lib/whose';
 import { savePlaceSize } from '../actions';
-import { AddInsideForm, FloorForm, MoveForm, RemoveForm, RenameForm, ShareForm } from '../forms';
+import {
+  AddInsideForm,
+  FloorForm,
+  KindForm,
+  MoveForm,
+  RemoveForm,
+  RenameForm,
+  ShareForm,
+} from '../forms';
 import { loadPlace } from '../load';
 
 type Props = { params: Promise<{ id: string }> };
@@ -64,6 +73,7 @@ export default async function PlacePage({ params }: Props) {
   const kinds = canAdd.filter((k) => k !== 'locker' || canAddRoom(plan));
   /** The team it belongs to, or could. */
   const team = mine ? (whose.mine.name ?? 'your team') : whose.current.team;
+  const becomes = otherKind(places, place, canAddRoom(plan));
   const moves = choicesForPlace(places, place).filter((c) => c.allowed);
 
   return (
@@ -268,6 +278,7 @@ export default async function PlacePage({ params }: Props) {
               {order.length > 1 && place.id !== order.at(-1)?.id && (
                 <FloorForm id={place.id} up={false} />
               )}
+              {becomes && <KindForm id={place.id} to={becomes} />}
               {moves.length > 0 && (
                 <MoveForm
                   key={place.parent_id}

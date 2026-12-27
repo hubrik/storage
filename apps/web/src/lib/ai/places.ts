@@ -2,6 +2,7 @@ import 'server-only';
 import {
   addOwnPlace,
   addOwnThings,
+  changeOwnPlaceKind,
   getMyItem,
   getSiteMap,
   itemName,
@@ -79,7 +80,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'add_place', {
     title: 'Add a place at home',
     description:
-      'Adds a place. A whole place such as "Home" goes in nothing. In a place go floors, areas and bins; in a floor, areas and bins; in an area (a room), shelves and bins; on a shelf, bins. A bin needs a label before things go in it.',
+      'Adds a place. A whole place such as "Home" goes in nothing. In a place go floors, areas and bins; in a floor, areas, shelves and bins; in an area (a room), shelves and bins; on a shelf, bins. A bin needs a label before things go in it.',
     kind: 'change',
     input: {
       kind: z.enum(['place', 'floor', 'area', 'shelf', 'bin']),
@@ -113,12 +114,13 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'edit_place', {
     title: 'Rename, move or measure a place at home',
     description:
-      'Changes the name or size of a place, or moves it with everything in it into another. A floor moves up or down in its building. Send only what changes.',
+      'Changes the name or size of a place, or moves it with everything in it into another. A floor moves up or down in its building. An area can become a floor and a floor without areas an area, with everything in it; a new floor is the top one. Send only what changes.',
     kind: 'change',
     input: {
       place_id: placeId,
       name: z.string().optional(),
       into_place_id: z.uuid().optional(),
+      kind: z.enum(['floor', 'area']).optional().describe('What an area or a floor becomes'),
       floor: z.enum(['up', 'down']).optional(),
       size: z
         .object({
@@ -132,6 +134,8 @@ export function placeTools(server: McpServer, me: Asker) {
     run: async (_, a) => {
       if (a.name !== undefined) await renameOwnPlace(me.db, a.place_id, a.name);
       if (a.into_place_id) await moveOwnPlace(me.db, a.place_id, a.into_place_id);
+      if (a.kind)
+        await changeOwnPlaceKind(me.db, a.place_id, a.kind === 'floor' ? 'floor' : 'locker');
       if (a.floor) await moveOwnFloor(me.db, a.place_id, a.floor === 'up');
       if (a.size) await setPlaceSize(me.db, a.place_id, a.size);
       return 'Done.';

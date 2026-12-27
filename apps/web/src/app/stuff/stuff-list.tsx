@@ -30,7 +30,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { control, plain } from '@/components/action-form';
-import { PhotoButton, PhotoCount } from '@/components/photo-button';
+import { PhotoButton } from '@/components/photo-button';
 import { readStuffView, stuffAddress, type StuffView } from '@/lib/stuff-address';
 import { createClient } from '@/lib/supabase/client';
 import { ThingPhoto } from './thing-photo';
@@ -281,59 +281,41 @@ async function linksFor(photos: ListedThing['photos'], shown?: string) {
   return found;
 }
 
+/** Tapping it anywhere opens the thing's own page, but for the button on its photo. */
 function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
   const { fg } = statusColors[t.group];
   const frame = 'rounded-2xl border border-line bg-white hover:border-ink';
   const href = `/stuff/${t.id}`;
-  const tile = list ? 'size-16 rounded-lg' : 'aspect-[4/3] w-full';
-  const picture = <ThingPhoto url={t.photo} group={t.group} className={tile} />;
-  // The photo opens all of its photos; everything else opens its page.
-  const photo = t.photo && (
-    <PhotoButton
-      title={t.title}
-      href={href}
-      photos={t.photos.map((_, i) => ({ small: i === 0 ? t.photo : undefined }))}
-      load={() => linksFor(t.photos, t.photo)}
-      className={list ? 'shrink-0 rounded-lg' : 'w-full rounded-t-2xl'}
-    >
-      {picture}
-      {!list && <PhotoCount count={t.photos.length} />}
-    </PhotoButton>
-  );
+  // Its photo is too small here for a button of its own.
   if (list)
     return (
-      <div className={`flex items-center gap-3 p-2 pr-4 ${frame}`}>
-        {photo}
-        <Link
-          href={href}
-          prefetch={false}
-          className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg"
-        >
-          {!photo && picture}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{t.title}</span>
-            <span className="block text-sm text-muted">{t.meta}</span>
+      <Link
+        href={href}
+        prefetch={false}
+        className={`flex min-h-16 items-center gap-3 p-2 pr-4 ${frame}`}
+      >
+        <ThingPhoto url={t.photo} group={t.group} className="size-16 rounded-lg" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{t.title}</span>
+          <span className="block text-sm text-muted">{t.meta}</span>
+        </span>
+        <span className="text-right text-sm">
+          <span className="block font-semibold" style={{ color: fg }}>
+            {t.label}
           </span>
-          <span className="text-right text-sm">
-            <span className="block font-semibold" style={{ color: fg }}>
-              {t.label}
-            </span>
-            {/* The price of a thing for sale or sold is under its name. */}
-            {t.group !== 'for_sale' && t.group !== 'sold' && !!t.worth && (
-              <span className="block text-muted">about {formatCents(t.worth)}</span>
-            )}
-          </span>
-        </Link>
-      </div>
+          {/* The price of a thing for sale or sold is under its name. */}
+          {t.group !== 'for_sale' && t.group !== 'sold' && !!t.worth && (
+            <span className="block text-muted">about {formatCents(t.worth)}</span>
+          )}
+        </span>
+      </Link>
     );
   return (
-    <div className={`relative flex h-full flex-col ${frame}`}>
-      {photo}
-      <Link href={href} prefetch={false} className="block flex-1 overflow-hidden rounded-2xl">
-        {!photo && picture}
-        {/* Over the photo, and tapping it there opens the photos. */}
+    <div className={`relative h-full ${frame}`}>
+      <Link href={href} prefetch={false} className="block h-full overflow-hidden rounded-2xl">
+        <ThingPhoto url={t.photo} group={t.group} className="aspect-[4/3] w-full" />
         <span
-          className="pointer-events-none absolute top-2 left-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold"
+          className="absolute top-2 left-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold"
           style={{ color: fg }}
         >
           {t.label}
@@ -343,6 +325,17 @@ function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
           <span className="mt-1 block text-sm text-muted">{t.meta}</span>
         </span>
       </Link>
+      {t.photo && (
+        // Over the photo, letting taps beside the button through to the link.
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] *:pointer-events-auto">
+          <PhotoButton
+            title={t.title}
+            href={href}
+            photos={t.photos.map((_, i) => ({ small: i === 0 ? t.photo : undefined }))}
+            load={() => linksFor(t.photos, t.photo)}
+          />
+        </div>
+      )}
     </div>
   );
 }
