@@ -87,6 +87,13 @@ The plan in the iPhone app, in [App Store Connect](https://appstoreconnect.apple
 - [ ] Under App Information, App Store Server Notifications: `https://<production-ref>.supabase.co/functions/v1/apple-webhook`, **version 2**. The Sandbox URL is the same address on staging.
 - [ ] The app's description in the App Store links to the privacy policy and to [Apple's terms of use](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). Apple asks for both when an app sells a subscription.
 
+The account for Apple's reviewers. They cannot open our emails, so `review@stor.ist` has a fixed code instead of an emailed one.
+
+- [ ] **You:** in the Supabase project, Authentication, Users, **Add user**, **Create new user**: email `review@stor.ist`, the six digits as the password, and **Auto Confirm User** on. The digits are the code. Keep them out of the repo.
+- [ ] Fill it with sample things: `REVIEW_CODE=<the six digits> node scripts/review-account.mjs <supabase-url> <publishable-key>`.
+- [ ] **You:** in App Store Connect, App Review Information: the email as the user name, the digits as the password.
+- [ ] Before each new version goes to Apple, run the script again. A reviewer may have deleted the account to try that: then make the user again first. When no version is waiting for review, the user can be deleted.
+
 ## 4. Website
 
 - [ ] **You:** a Vercel project on the Pro plan, with `apps/web` as its root and your domain.
