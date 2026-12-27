@@ -2,7 +2,7 @@ import Image, { type StaticImageData } from 'next/image';
 import { NavLinks } from '@/components/nav-links';
 
 const PAGES = [
-  { href: '/about', label: 'Our story' },
+  { href: '/about', label: 'Our mission' },
   { href: '/sustainability', label: 'Sustainability' },
   { href: '/founder-letter', label: 'Founder’s letter' },
   { href: '/investors', label: 'Investors' },
