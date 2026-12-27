@@ -53,6 +53,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(page.locator('#user-menu').getByRole('listitem')).toHaveText([
     'Account details',
     'My team',
+    'Connect your AI',
     'Your planFree',
     'Sign out',
   ]);

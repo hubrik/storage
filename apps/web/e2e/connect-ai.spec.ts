@@ -130,7 +130,12 @@ test('an AI sells and books a delivery, after the price and a yes', async ({ pag
 
     const { things } = (await ai.call('find_things')).data;
     const bike = things.find((t: { name: string }) => t.name === "Kids' bike");
-    const price = Number(bike.price.replace('$', '')) + 5;
+    const { data: before } = await svc
+      .from('items')
+      .select('list_price, floor_price')
+      .eq('id', bike.id)
+      .single();
+    const price = before!.list_price! / 100 + 5;
     const sale = { id: bike.id, price, lowest_price: price - 10 };
     const offer = await ai.call('sell_thing', sale);
     expect(offer.data.ask_the_person).toContain(`$${price}`);
@@ -146,6 +151,16 @@ test('an AI sells and books a delivery, after the price and a yes', async ({ pag
     const sold = await ai.call('sell_thing', { ...sale, confirm_code });
     expect(sold.failed, sold.words).toBe(false);
     expect((await ai.call('get_thing', { id: bike.id })).words).toContain(`$${price}`);
+
+    // Other tests count on the price it had.
+    const back = {
+      id: bike.id,
+      price: before!.list_price! / 100,
+      lowest_price: before!.floor_price! / 100,
+    };
+    const again = await ai.call('sell_thing', back);
+    await ai.call('sell_thing', { ...back, confirm_code: again.data.confirm_code });
+    expect((await ai.call('get_thing', { id: bike.id })).data.price).toBe(bike.price);
 
     const { bins, days } = (await ai.call('get_delivery')).data;
     const trip = {
