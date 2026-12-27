@@ -91,17 +91,32 @@ function useScreenReader() {
   return on;
 }
 
-type Room = { top: number; bottom: number; scroll: ReturnType<typeof useSliding> };
+type Room = {
+  top: number;
+  bottom: number;
+  scroll: SlidingState['scroll'];
+  /** Goes first in the list: what is above the bar, and the room for the bar itself. */
+  aboveBar: (content: ReactNode) => ReactNode;
+};
+type SlidingState = ReturnType<typeof useSliding>;
 
 /**
  * A tab with a top part that slides away. The list inside is an Animated one: it takes `scroll` as
  * props, and leaves `top` and `bottom` free around what is in it.
+ *
+ * With a `bar`, the list starts with `aboveBar`. The bar begins under that, moves up with the list
+ * until it is right under the top part, and from there on slides away and comes back with it.
  */
 export function SlidingScreen({
   header,
+  bar,
+  list,
   children,
 }: {
   header: ReactNode;
+  bar?: ReactNode;
+  /** The key of the list. Another list starts at the top. */
+  list?: string;
   children: (room: Room) => ReactNode;
 }) {
   const colors = useColors();
@@ -112,6 +127,8 @@ export function SlidingScreen({
       open={useIsFocused()}
       header={header}
       headerStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}
+      bar={bar}
+      list={list}
       color={colors.paper}
       bottom={useTabBarHeight()}
       edges={['top']}
@@ -181,6 +198,8 @@ function Sliding({
   open,
   header,
   headerStyle,
+  bar,
+  list,
   color,
   bottom,
   edges,
@@ -190,14 +209,30 @@ function Sliding({
   open: boolean;
   header: ReactNode;
   headerStyle: ViewStyle;
+  bar?: ReactNode;
+  list?: string;
   color: ColorValue;
   bottom: number;
   edges: Edge[];
   children: (room: Room) => ReactNode;
 }) {
   const [top, setTop] = useState(TOP_HEIGHT);
-  const scroll = useSliding(away, open, top);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -away.get() * top }] }));
+  const [barHeight, setBarHeight] = useState(0);
+  const both = top + barHeight;
+  const { scroll, above, y } = useSliding(away, open, both);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -away.get() * both }] }));
+  // Pulling the list down takes the bar along.
+  const slideBar = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, above.get() - y.get()) - away.get() * both }],
+  }));
+  useEffect(() => y.set(0), [list, y]);
+
+  const aboveBar = (content: ReactNode) => (
+    <View>
+      <View onLayout={(e) => above.set(e.nativeEvent.layout.height)}>{content}</View>
+      <View style={{ height: barHeight }} />
+    </View>
+  );
   return (
     // The strip behind the clock stays, so that the time can be read.
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: color }}>
@@ -206,14 +241,25 @@ function Sliding({
         <Animated.View
           onLayout={(e) => setTop(e.nativeEvent.layout.height)}
           style={[
-            { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, backgroundColor: color },
+            { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, backgroundColor: color },
             headerStyle,
             slide,
           ]}
         >
           {header}
         </Animated.View>
-        {children({ top, bottom, scroll })}
+        {bar !== undefined && (
+          <Animated.View
+            onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+            style={[
+              { position: 'absolute', top, left: 0, right: 0, zIndex: 1, backgroundColor: color },
+              slideBar,
+            ]}
+          >
+            {bar}
+          </Animated.View>
+        )}
+        {children({ top, bottom, scroll, aboveBar })}
       </View>
     </SafeAreaView>
   );
@@ -222,6 +268,10 @@ function Sliding({
 function useSliding(away: SharedValue<number>, open: boolean, top: number) {
   const still = useScreenReader();
   const last = useSharedValue(0);
+  /** How far the list is, also past either end. */
+  const at = useSharedValue(0);
+  /** The height of what is above the bar. The top part waits until that has scrolled by. */
+  const above = useSharedValue(0);
   const room = useRef(0);
 
   const show = useCallback(() => away.set(withTiming(0, { duration: MS })), [away]);
@@ -236,7 +286,7 @@ function useSliding(away: SharedValue<number>, open: boolean, top: number) {
     const now = away.get();
     if (!open || now === 0 || now === 1) return;
     // Near the top there is nothing under the top part yet.
-    away.set(withTiming(now > 0.5 && y >= top ? 1 : 0, { duration: MS }));
+    away.set(withTiming(now > 0.5 && y - above.get() >= top ? 1 : 0, { duration: MS }));
   }
 
   const onScroll = useAnimatedScrollHandler({
@@ -244,13 +294,14 @@ function useSliding(away: SharedValue<number>, open: boolean, top: number) {
       // The keyboard makes room at the bottom. The web build does not say.
       const inset = (e.contentInset as typeof e.contentInset | undefined)?.bottom ?? 0;
       const most = e.contentSize.height - e.layoutMeasurement.height + inset;
+      at.set(e.contentOffset.y);
       // Pulling past either end is not scrolling.
       const y = Math.max(0, Math.min(e.contentOffset.y, most));
       const moved = y - last.get();
       last.set(y);
       if (still || !open || moved === 0) return;
       const next = Math.max(0, Math.min(away.get() + moved / top, 1));
-      away.set(Math.min(next, y / top));
+      away.set(Math.min(next, Math.max(0, y - above.get()) / top));
     },
     onEndDrag: (e) => {
       // Let go while it moves: it settles when it stops.
@@ -259,7 +310,7 @@ function useSliding(away: SharedValue<number>, open: boolean, top: number) {
     onMomentumEnd: (e) => settle(e.contentOffset.y),
   });
 
-  return {
+  const scroll = {
     style: STAY,
     onScroll,
     scrollEventThrottle: 16,
@@ -273,4 +324,5 @@ function useSliding(away: SharedValue<number>, open: boolean, top: number) {
       if (height - room.current < last.get()) show();
     },
   };
+  return { scroll, above, y: at };
 }
