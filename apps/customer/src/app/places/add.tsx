@@ -1,4 +1,4 @@
-// Add stuff, the second step: which place of their own it is in. Then the photos.
+// Add stuff, the second step: which place of their own it goes in. Then the photos.
 import { choicesForAdding } from '@storage/core';
 import { router } from 'expo-router';
 import { AddPlace } from '@/components/add-place';
@@ -19,11 +19,11 @@ export default function AddToPlaceScreen() {
 
   return (
     <BackScreen
-      title={first ? 'Your first place' : 'Where is it?'}
+      title={first ? 'Your first place' : 'Where should it go?'}
       detail={
         first
           ? 'Start with where it is, such as Home. You can add areas, shelves and bins later.'
-          : 'Pick the place it is in. Next you take a photo of each thing.'
+          : 'Pick a place to put it. Next you take a photo of each thing.'
       }
       loading={own.loading}
       problem={own.problem}
@@ -48,7 +48,7 @@ export default function AddToPlaceScreen() {
         <>
           <LinkRow
             icon="scan"
-            label="Scan the label on its bin"
+            label="Scan the label on a bin"
             detail="Then tap Add things"
             onPress={() => router.push('/places/scan')}
           />
