@@ -71,7 +71,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   // The next time there is a place to pick.
   await page.goto('/add');
   await button(page, /^At your own place/).click();
-  await expect(heading(page, 'Where is it?')).toBeVisible();
+  await expect(heading(page, 'Where should it go?')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, /^Home/).click();
@@ -107,6 +107,10 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   await openFromMenu(page, 'Account');
   await expect(heading(page, 'Account')).toBeVisible();
   await openFromMenu(page, 'My places');
+  await expect(heading(page, 'My places')).toBeVisible();
+  await openFromMenu(page, 'Scan a label');
+  await expect(heading(page, 'Scan a label')).toBeVisible();
+  await button(page, 'Back').click();
   await expect(heading(page, 'My places')).toBeVisible();
   await openFromMenu(page, 'Sign out');
   await expect(button(page, 'Send me a code')).toBeVisible();
