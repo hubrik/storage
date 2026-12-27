@@ -44,7 +44,7 @@ export function OwnThing({
   const styles = useStyles();
   const holder = item.location?.owner_id;
   // Where it is, and where it can go: that can be in the places of someone else too.
-  const [places, setPlaces] = useState<OwnPlace[]>([]);
+  const [places, setPlaces] = useState<OwnPlace[]>();
   const [goesIn, setGoesIn] = useState<PlaceForThing[]>([]);
   useFocusEffect(
     useCallback(() => {
@@ -72,6 +72,9 @@ export function OwnThing({
   const [result, setResult] = useState<{ text: string; ok?: boolean }>();
   const at = item.location;
   const holders = [...new Set(goesIn.map((p) => p.owner_id))];
+  // Until they are here, as if it is one of them: the page must not move under a finger.
+  const isAt = places?.find((p) => p.id === at?.id);
+  const opens = !places || !!isAt;
   const inBin = at?.kind === 'bin' || at?.kind === 'spot';
 
   async function run(action: () => Promise<void>, done?: string) {
@@ -96,12 +99,12 @@ export function OwnThing({
       <Text style={styles.section}>Where it is</Text>
       {!at && <Body muted>In no place yet.</Body>}
       {/* The team's, in a private place of someone: its name says where, and there is no more to see. */}
-      {at && !places.some((p) => p.id === at.id) && <Body>{at.name}</Body>}
-      {at && places.some((p) => p.id === at.id) && (
+      {at && !opens && <Body>{at.name}</Body>}
+      {at && opens && (
         <LinkRow
           icon="home"
           label={at.name}
-          detail={placeLine(places, places.find((p) => p.id === at.id)?.parent_id ?? null)}
+          detail={placeLine(places ?? [], isAt?.parent_id ?? null)}
           onPress={() => router.push({ pathname: '/places/[id]', params: { id: at.id } })}
         />
       )}
