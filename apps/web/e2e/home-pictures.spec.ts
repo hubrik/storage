@@ -3,20 +3,22 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
+const COUNT = 11;
+
 const pictures = (page: Page) =>
   page.locator('section').filter({ has: page.getByRole('heading', { level: 1 }) });
 /** The one picture a screen reader is told about, which is the one on top. */
 const shown = (page: Page) => pictures(page).getByRole('img');
 
-test('the pictures go through all ten, and can be paused', async ({ page }) => {
+test('the pictures go through all of them, and can be paused', async ({ page }) => {
   test.setTimeout(150_000);
   await page.clock.install();
   await page.goto('/');
   const seen = new Set<string>();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < COUNT; i++) {
     await expect(shown(page)).toHaveCount(1);
     seen.add((await shown(page).getAttribute('alt')) ?? '');
-    if (i === 9) break;
+    if (i === COUNT - 1) break;
     const now = (await shown(page).getAttribute('alt')) ?? '';
     // The next picture has to be downloaded before its turn comes.
     await expect(async () => {
@@ -24,7 +26,7 @@ test('the pictures go through all ten, and can be paused', async ({ page }) => {
       expect(await shown(page).getAttribute('alt')).not.toBe(now);
     }).toPass();
   }
-  expect(seen.size).toBe(10);
+  expect(seen.size).toBe(COUNT);
 
   await page.getByRole('button', { name: 'Pause the pictures' }).click();
   const paused = await shown(page).getAttribute('alt');

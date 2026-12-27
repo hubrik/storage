@@ -705,7 +705,7 @@ Rik, Dec 25 2026: people organize at home first, then move things out to us as n
 - **The main button is "Create an Account"** until the app is in the App Store. Then it is "Get the App".
 - **Public pages use Helvetica Neue where the device has it,** and Arial otherwise, because the font is licensed. The back office keeps Inter and Space Grotesk.
 - **The photos of rooms, things and the lake are made with AI,** as samples until there are real ones.
-- **Ten pictures at the top (Rik, Dec 26 2026):** they fade from one to the next, 7 seconds each, in an order drawn anew for each visit (`hero-order.ts`). The next one is downloaded only when its turn is near. There is a pause button, and they stay still for someone whose device asks for less motion. The photos are AI-made.
+- **Everyday things in a gallery at the top (Rik, Dec 26 2026):** eleven pictures of one gallery wall, made to line up, so that only the things on the wall change. They fade from one to the next, 7 seconds each, in an order drawn anew for each visit (`hero-order.ts`). The next one is downloaded only when its turn is near. There is a pause button, and they stay still for someone whose device asks for less motion. The photos are AI-made.
 
 ## Title and tab bar slide away in the customer app
 

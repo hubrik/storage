@@ -3,28 +3,57 @@
 import Image, { type StaticImageData } from 'next/image';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { HeroPicture } from './hero-order';
-import chair from './pictures/hero-chair.webp';
-import cube from './pictures/hero-cube.webp';
-import door from './pictures/hero-door.webp';
-import found from './pictures/hero-found.webp';
-import gallery from './pictures/hero-gallery.webp';
-import letters from './pictures/hero-letters.webp';
-import rope from './pictures/hero-rope.webp';
-import shelf from './pictures/hero-shelf.webp';
-import skis from './pictures/hero-skis.webp';
-import van from './pictures/hero-van.webp';
+import chair from './pictures/gallery-chair.webp';
+import childhood from './pictures/gallery-childhood.webp';
+import fishing from './pictures/gallery-fishing.webp';
+import guitar from './pictures/gallery-guitar.webp';
+import hiking from './pictures/gallery-hiking.webp';
+import kitchen from './pictures/gallery-kitchen.webp';
+import music from './pictures/gallery-music.webp';
+import quilt from './pictures/gallery-quilt.webp';
+import sports from './pictures/gallery-sports.webp';
+import tools from './pictures/gallery-tools.webp';
+import winter from './pictures/gallery-winter.webp';
 
 const PICTURES: Record<HeroPicture, { src: StaticImageData; alt: string }> = {
-  rope: { src: rope, alt: 'A worn, coiled climbing rope hanging on a cream wall' },
-  skis: { src: skis, alt: 'Old wooden skis leaning on a sunny wall among green summer leaves' },
-  door: { src: door, alt: 'Someone leaving a calm, tidy house with one small bag' },
-  van: { src: van, alt: 'A van with a canoe on its roof beside a misty mountain lake at dawn' },
-  gallery: { src: gallery, alt: 'A guitar, a child’s bike and a paddle hung on a wall like art' },
-  letters: { src: letters, alt: 'Two hands holding a bundle of old letters tied with a ribbon' },
-  chair: { src: chair, alt: 'One well-loved armchair in an empty, sunlit room' },
-  found: { src: found, alt: 'A woman at home smiling at an old camera she took out of a bin' },
-  shelf: { src: shelf, alt: 'A shelf with a few things on it, one of them a small orange cube' },
-  cube: { src: cube, alt: 'A large orange cube in a misty meadow, with warm light inside' },
+  chair: { src: chair, alt: 'An old green kitchen chair hung on a gallery wall like art' },
+  childhood: {
+    src: childhood,
+    alt: 'A teddy bear, a kite and yellow rain boots hung on a gallery wall like art',
+  },
+  fishing: {
+    src: fishing,
+    alt: 'A fishing rod, a landing net and a straw hat hung on a gallery wall like art',
+  },
+  guitar: {
+    src: guitar,
+    alt: 'A guitar, a child’s bike and a paddle hung on a gallery wall like art',
+  },
+  hiking: {
+    src: hiking,
+    alt: 'A backpack, hiking boots and a denim jacket hung on a gallery wall like art',
+  },
+  kitchen: {
+    src: kitchen,
+    alt: 'A frying pan, a watering can and a rolling pin hung on a gallery wall like art',
+  },
+  music: {
+    src: music,
+    alt: 'A violin, a trumpet and a tambourine hung on a gallery wall like art',
+  },
+  quilt: { src: quilt, alt: 'An old patchwork quilt hung on a gallery wall like art' },
+  sports: {
+    src: sports,
+    alt: 'A tennis racket, a skateboard and a baseball glove hung on a gallery wall like art',
+  },
+  tools: {
+    src: tools,
+    alt: 'A hand saw, a hammer and a stepladder hung on a gallery wall like art',
+  },
+  winter: {
+    src: winter,
+    alt: 'Snowshoes, a sled and wool mittens hung on a gallery wall like art',
+  },
 };
 
 /** How long each picture stays, in milliseconds. */
@@ -37,7 +66,7 @@ function onMotionChange(changed: () => void) {
   return () => query.removeEventListener('change', changed);
 }
 
-/** The pictures at the top of the home page, fading from one to the next in the order given. */
+/** One gallery wall at the top of the home page, where what hangs there changes: the pictures fade from one to the next in the order given. */
 export function HeroPictures({ order: given }: { order: HeroPicture[] }) {
   // A page that is read again from the server comes with another order. This one is kept.
   const [order] = useState(given);
@@ -62,7 +91,7 @@ export function HeroPictures({ order: given }: { order: HeroPicture[] }) {
     return () => clearTimeout(timer);
   }, [playing, nextReady, step]);
 
-  // One picture ahead, and only once the first is there: nobody downloads ten to see one.
+  // One picture ahead, and only once the first is there: nobody downloads them all to see one.
   const wanted = loaded.length > 0 && playing ? step + 2 : step + 1;
   return (
     <>

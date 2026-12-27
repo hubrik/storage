@@ -1,14 +1,15 @@
 const HERO_PICTURES = [
-  'rope',
-  'skis',
-  'door',
-  'van',
-  'gallery',
-  'letters',
   'chair',
-  'found',
-  'shelf',
-  'cube',
+  'childhood',
+  'fishing',
+  'guitar',
+  'hiking',
+  'kitchen',
+  'music',
+  'quilt',
+  'sports',
+  'tools',
+  'winter',
 ] as const;
 export type HeroPicture = (typeof HERO_PICTURES)[number];
 
