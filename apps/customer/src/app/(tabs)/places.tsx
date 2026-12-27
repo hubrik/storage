@@ -1,12 +1,6 @@
 // Places of their own: home, garage, cabin. What is in them is private.
-import {
-  canAddPlace,
-  firstName,
-  mainPlaces,
-  ownPlacesIn,
-  PLACE_KIND,
-  usedLine,
-} from '@storage/core';
+import { whoseTitle } from '@storage/api';
+import { canAddPlace, mainPlaces, PLACE_KIND, usedLine } from '@storage/core';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -23,18 +17,21 @@ import { Pill } from '@/components/shop-filters';
 import { WhoseThings } from '@/components/whose-things';
 import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { usePlacesView } from '@/lib/places-view';
+import { useTeams } from '@/lib/teams';
 import { useColors } from '@/lib/theme';
 
 export default function PlacesScreen() {
   const colors = useColors();
   const own = useOwnPlaces();
-  const { places, owner, canPlaces, unlabelled, plan } = own;
+  const { listed: places, owner, team, canPlaces, unlabelled, plan } = own;
+  const { mine } = useTeams();
   const [adding, setAdding] = useState(false);
   const [view, setView] = usePlacesView();
-  const whole = ownPlacesIn(places, null);
   const main = mainPlaces(places);
   const nested = places.length > main.length;
-  const canAdd = canPlaces && !!plan && canAddPlace(plan, whole.length);
+  // The plan counts all of the account, not only what is in this list.
+  const canAdd =
+    canPlaces && !!plan && canAddPlace(plan, own.places.filter((p) => p.kind === 'site').length);
   const waiting = unlabelled.places.length + unlabelled.things.length;
 
   const open = (id: string) => router.push({ pathname: '/places/[id]', params: { id } });
@@ -93,12 +90,13 @@ export default function PlacesScreen() {
       )}
       {places.length === 0 && canPlaces && !adding && (
         <Body>
-          Start with a place, such as Home. Then add its areas, shelves and bins, and take a photo
-          of each thing.
+          {own.places.length > 0
+            ? 'Nothing here is only yours. What you share is with the team.'
+            : 'Start with a place, such as Home. Then add its areas, shelves and bins, and take a photo of each thing.'}
         </Body>
       )}
       {places.length === 0 && owner && !canPlaces && (
-        <Body>{owner} has not shared any places with you.</Body>
+        <Body>{team ?? owner} has no places that you can see.</Body>
       )}
       {plan && !plan.unlimited && <Body muted>Free plan: {usedLine(plan)}.</Body>}
       {plan?.status && (
@@ -117,6 +115,8 @@ export default function PlacesScreen() {
             parent={null}
             places={places}
             ownerId={own.ownerId}
+            shared={!!own.shared}
+            team={!owner && (mine.shared || mine.name) ? (mine.name ?? 'My team') : undefined}
             onCancel={() => setAdding(false)}
             onAdded={(id) => {
               setAdding(false);
@@ -149,7 +149,7 @@ export default function PlacesScreen() {
     <SlidingScreen
       header={
         <>
-          <ScreenTitle>{owner ? `${firstName(owner)}’s places` : 'My places'}</ScreenTitle>
+          <ScreenTitle>{whoseTitle({ name: owner, team }, 'places')}</ScreenTitle>
           <WhoseThings />
         </>
       }
@@ -174,11 +174,15 @@ export default function PlacesScreen() {
             paddingBottom: bottom + 40,
           }}
         >
-          {!owner && (
-            <Body muted>
-              Keep a list of what is in your garage, basement or anywhere else. Only you and your
-              team see it.
-            </Body>
+          {team !== null ? (
+            <Body muted>These belong to the team. Everyone on it sees them.</Body>
+          ) : (
+            !owner && (
+              <Body muted>
+                Keep a list of what is in your garage, basement or anywhere else. Only you see it,
+                and the people you share it with.
+              </Body>
+            )
           )}
           {content}
         </Animated.ScrollView>

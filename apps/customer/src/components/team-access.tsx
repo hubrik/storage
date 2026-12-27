@@ -1,11 +1,10 @@
 // What someone on the team may do, and with which of the things.
 import { spaceName, type Space, type TeamAccess } from '@storage/api';
-import { radii, touch } from '@storage/ui';
-import { Pressable, Text, View } from 'react-native';
-import { LineIcon } from '@/components/line-icon';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+import { Choice } from '@/components/choice';
 import { type } from '@/lib/fonts';
-import { tapped } from '@/lib/tap';
-import { themedStyles, useColors } from '@/lib/theme';
+import { themedStyles } from '@/lib/theme';
 
 export function TeamAccessFields({
   value,
@@ -13,11 +12,19 @@ export function TeamAccessFields({
   onChange,
 }: {
   value: TeamAccess;
+  /** Their own places with something in them. */
   spaces: Space[];
   onChange: (access: TeamAccess) => void;
 }) {
   const styles = useStyles();
   const { role, spaceIds } = value;
+  const [picking, setPicking] = useState(!!spaceIds && spaceIds.length > 0);
+
+  function which(ids: string[] | null, pick = false) {
+    setPicking(pick);
+    onChange({ ...value, spaceIds: ids });
+  }
+
   return (
     <View style={{ gap: 14 }}>
       <View role="radiogroup" aria-label="What can they do?" style={styles.group}>
@@ -35,8 +42,8 @@ export function TeamAccessFields({
           label="Manage"
           detail={
             spaceIds
-              ? 'Also change details, sell things and bring them home.'
-              : 'Also change details, sell things, bring them home and book pickups.'
+              ? 'Also add and change things, sell them and bring them home.'
+              : 'Also add and change things, sell them, bring them home and book pickups.'
           }
           onPress={() => onChange({ ...value, role: 'manage' })}
         />
@@ -45,22 +52,29 @@ export function TeamAccessFields({
         <Text style={styles.label}>Which things?</Text>
         <Choice
           kind="radio"
-          on={!spaceIds}
-          label="Everything"
-          detail="Also what you store later."
-          onPress={() => onChange({ ...value, spaceIds: null })}
+          on={!!spaceIds && !picking}
+          label="Shared spaces only"
+          detail="What belongs to the team. Your own things stay private."
+          onPress={() => which([])}
         />
-        {(spaces.length > 0 || spaceIds) && (
+        {(spaces.length > 0 || picking) && (
           <Choice
             kind="radio"
-            on={!!spaceIds}
-            label="Only some places"
-            detail="You pick the bins and spots."
-            onPress={() => onChange({ ...value, spaceIds: spaceIds ?? [] })}
+            on={!!spaceIds && picking}
+            label="Shared spaces and some of mine"
+            detail="You pick which of your own bins and places."
+            onPress={() => which(spaceIds ?? [], true)}
           />
         )}
+        <Choice
+          kind="radio"
+          on={!spaceIds}
+          label="Everything"
+          detail="Also all that is yours, and what you add later."
+          onPress={() => which(null)}
+        />
       </View>
-      {spaceIds && (
+      {spaceIds && picking && (
         <View role="group" aria-label="Places" style={styles.group}>
           {spaces.map((s) => {
             const on = spaceIds.includes(s.id);
@@ -72,10 +86,7 @@ export function TeamAccessFields({
                 label={spaceName(s)}
                 detail={`${s.things} ${s.things === 1 ? 'thing' : 'things'}`}
                 onPress={() =>
-                  onChange({
-                    ...value,
-                    spaceIds: on ? spaceIds.filter((id) => id !== s.id) : [...spaceIds, s.id],
-                  })
+                  which(on ? spaceIds.filter((id) => id !== s.id) : [...spaceIds, s.id], true)
                 }
               />
             );
@@ -86,69 +97,7 @@ export function TeamAccessFields({
   );
 }
 
-function Choice({
-  kind,
-  on,
-  label,
-  detail,
-  onPress,
-}: {
-  kind: 'radio' | 'checkbox';
-  on: boolean;
-  label: string;
-  detail: string;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole={kind}
-      aria-checked={on}
-      onPress={() => {
-        tapped();
-        onPress();
-      }}
-      style={[styles.choice, on && styles.choiceOn]}
-    >
-      <View style={[styles.mark, kind === 'radio' && styles.round, on && styles.markOn]}>
-        {on && <LineIcon name="check" size={14} color={colors.white} />}
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.choiceLabel}>{label}</Text>
-        <Text style={styles.detail}>{detail}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 const useStyles = themedStyles((colors) => ({
   group: { gap: 8 },
   label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
-  choice: {
-    minHeight: touch.min + 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.white,
-  },
-  choiceOn: { borderColor: colors.green, backgroundColor: colors.greenWash },
-  mark: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: colors.borderField,
-    backgroundColor: colors.white,
-  },
-  round: { borderRadius: 12 },
-  markOn: { borderColor: colors.green, backgroundColor: colors.green },
-  choiceLabel: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
-  detail: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
 }));

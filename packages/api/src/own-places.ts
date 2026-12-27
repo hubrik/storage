@@ -31,6 +31,7 @@ const ownPlaceSchema = z.object({
   slots: z.number().int().nullable(),
   level: z.number().int().nullable(),
   slot: z.number().int().nullable(),
+  shared: z.boolean(),
 });
 
 /** All places of one customer that the signed-in one may see: their own, or those of a team's owner. */
@@ -38,6 +39,17 @@ export async function listOwnPlaces(db: StorageClient, ownerId: string): Promise
   const { data, error } = await db.rpc('own_places', { p_owner_id: ownerId });
   check(error);
   return z.array(ownPlaceSchema).parse(data);
+}
+
+/** Whose a place is, for someone who may see it. Null when they may not, or it is gone. */
+export async function whosePlace(db: StorageClient, id: string) {
+  const { data, error } = await db
+    .from('locations')
+    .select('owner_id, shared')
+    .eq('id', id)
+    .maybeSingle();
+  check(error);
+  return data?.owner_id ? { owner_id: data.owner_id, shared: data.shared } : null;
 }
 
 export type NewPlace = {
@@ -51,6 +63,8 @@ export type NewPlace = {
   labelCode?: string;
   /** Whose it is, for someone on their team. */
   ownerId?: string;
+  /** For a whole new place: it belongs to the team. Anything else takes after what it is in. */
+  shared?: boolean;
 };
 
 export const placeNameSchema = z
@@ -67,6 +81,7 @@ export async function addOwnPlace(db: StorageClient, place: NewPlace) {
     p_parent_id: place.parentId ?? undefined,
     p_label_code: place.labelCode,
     p_owner_id: place.ownerId,
+    p_shared: place.shared,
   });
   check(error);
 }
@@ -76,6 +91,12 @@ export async function renameOwnPlace(db: StorageClient, id: string, name: string
     p_id: id,
     p_name: placeNameSchema.parse(name),
   });
+  check(error);
+}
+
+/** A whole place, floor or area with everything in it, given to the team or taken back. */
+export async function shareOwnPlace(db: StorageClient, id: string, shared: boolean) {
+  const { error } = await db.rpc('share_own_place', { p_id: id, p_shared: shared });
   check(error);
 }
 

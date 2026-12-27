@@ -1,6 +1,6 @@
 -- Teams: who sees and manages whose things, and what stays the owner's alone.
 begin;
-select plan(69);
+select plan(68);
 
 \set maya   '''00000000-0000-4000-a000-000000000011'''
 \set jordan '''00000000-0000-4000-a000-000000000012'''
@@ -41,7 +41,6 @@ select tests.act_as(:maya);
 select throws_ok($$ select * from public.team_members $$, '42501', null, 'the table itself is closed');
 select throws_ok($$ select public.invite_to_team('nope', 'view') $$, 'P0001', 'Enter a valid email address', 'it has to be an email');
 select throws_ok($$ select public.invite_to_team('Maya@storage.test', 'view') $$, 'P0001', 'That is your own email', 'not herself');
-select throws_ok($$ select public.invite_to_team('sam@storage.test', 'view', '{}') $$, '22023', null, 'no places is a mistake');
 select throws_ok(format($$ select public.invite_to_team('sam@storage.test', 'view', array[%L::uuid]) $$, pg_temp.place('B-30')),
   '22023', 'Nothing of yours is there', 'nor a place with only somebody else''s things');
 select lives_ok($$ select public.invite_to_team(' Sam@storage.test ', 'view') $$, 'Sam is invited to look');

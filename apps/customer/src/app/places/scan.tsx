@@ -94,20 +94,19 @@ export default function ScanScreen() {
     return (
       <BackScreen title="A blank label" detail="What did you stick it on?">
         {problem && <Outcome text={problem} />}
-        {own.canPlaces &&
-          own.unlabelled.places.map((p) => {
-            const kind = labelKind(p.kind);
-            return (
-              kind && (
-                <LinkRow
-                  key={p.id}
-                  label={p.name}
-                  detail={placeLine(own.places, p.parent_id)}
-                  onPress={() => void putOn(blank, { kind, id: p.id })}
-                />
-              )
-            );
-          })}
+        {own.unlabelled.places.filter(own.canChange).map((p) => {
+          const kind = labelKind(p.kind);
+          return (
+            kind && (
+              <LinkRow
+                key={p.id}
+                label={p.name}
+                detail={placeLine(own.places, p.parent_id)}
+                onPress={() => void putOn(blank, { kind, id: p.id })}
+              />
+            )
+          );
+        })}
         {own.unlabelled.things.map((t) => (
           <LinkRow
             key={t.id}
@@ -117,11 +116,11 @@ export default function ScanScreen() {
             onPress={() => void putOn(blank, { kind: 'item', id: t.id })}
           />
         ))}
-        {own.canPlaces && (
+        {own.places.some(own.canChange) && (
           <>
             <SectionTitle>A new bin in</SectionTitle>
             {own.places
-              .filter((p) => CAN_ADD[p.kind].includes('bin'))
+              .filter((p) => own.canChange(p) && CAN_ADD[p.kind].includes('bin'))
               .map((p) => (
                 <LinkRow
                   key={p.id}

@@ -71,7 +71,8 @@ export default async function PickupsPage({
       )}
       {hidden ? (
         <p className="mt-4">
-          {team.owner_name} shared only some places with you, so their pickups are not shown here.
+          You see only some of what {team.owner_name} has, so their pickups and drop-offs are not
+          shown here.
         </p>
       ) : open ? (
         <OpenPickup db={supabase} pickup={open} whose={whose} />
@@ -160,7 +161,7 @@ async function OpenPickup({ db, pickup, whose }: { db: Db; pickup: Pickup; whose
           id={pickup.id}
           what={pickup.window ? 'drop-off' : 'pickup'}
           day={dayName(pickup.pickup_date)}
-          of={team?.owner_id}
+          of={whose.of}
         />
       )}
     </>
@@ -216,6 +217,8 @@ async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardS
           later={Math.max(0, toCollect.length - MAX_PICKUP_THINGS)}
           agreement={agreement?.version}
           ownerId={team?.owner_id}
+          of={whose.of}
+          shared={whose.current.team !== null}
         />
       )}
     </>

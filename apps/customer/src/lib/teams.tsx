@@ -1,5 +1,15 @@
-// Whose things the app shows: their own, or those of someone whose team they are on.
-import { answerTeamInvitation, listTeamsIAmOn, type Team } from '@storage/api';
+// Whose things the app shows: their own, those of someone whose team they are on, or those of a team.
+import {
+  answerTeamInvitation,
+  getMyTeamSpace,
+  inventories,
+  inventoryOf,
+  listTeamsIAmOn,
+  pickInventory,
+  type Inventory,
+  type MyTeamSpace,
+  type Team,
+} from '@storage/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   createContext,
@@ -13,42 +23,38 @@ import {
 import { useSession } from './session';
 import { supabase } from './supabase';
 
-export type Inventory = {
-  ownerId?: string;
-  /** Null for their own. */
-  name: string | null;
-  canManage: boolean;
-  /** Pickups are about the whole inventory, not about some places. */
-  everything: boolean;
-};
-
 type TeamsState = {
   /** The teams they joined. */
   teams: Team[];
   invitations: Team[];
-  /** What the Stuff and Pickup tabs show. */
-  current: Inventory;
-  choose: (ownerId: string | undefined) => void;
-  /** What they may do with the things of this person. */
-  accessTo: (ownerId: string | undefined) => Inventory;
+  /** Their own team. */
+  mine: MyTeamSpace;
+  /** What they can choose from. */
+  all: Inventory[];
+  /** What the Stuff, Places and Pickup tabs show. */
+  current: Omit<Inventory, 'ownerId'> & { ownerId?: string };
+  choose: (key: string) => void;
+  /** Whose a thing or place is, and what they may do with it. */
+  accessTo: (ownerId: string, shared: boolean) => Inventory;
   answer: (invitation: Team, accept: boolean) => Promise<void>;
   reload: () => Promise<void>;
 };
 
 const TeamsContext = createContext<TeamsState | null>(null);
 const KEY = 'whose-things';
+const NOTHING: MyTeamSpace = { name: null, shared: false, own: true };
 
 export function TeamsProvider({ children }: { children: ReactNode }) {
   const userId = useSession().session?.user.id;
   // With whose they are, so that nothing of the last person stays after signing in as another.
-  const [loaded, setLoaded] = useState<{ for: string; all: Team[] }>();
+  const [loaded, setLoaded] = useState<{ for: string; all: Team[]; mine: MyTeamSpace }>();
   const [chosen, setChosen] = useState<string>();
 
   const reload = useCallback(async () => {
     if (!userId) return;
     try {
-      const all = await listTeamsIAmOn(supabase);
-      setLoaded({ for: userId, all });
+      const [all, mine] = await Promise.all([listTeamsIAmOn(supabase), getMyTeamSpace(supabase)]);
+      setLoaded({ for: userId, all, mine });
     } catch {
       // Without a connection their own things still show. The next look at Stuff asks again.
     }
@@ -62,37 +68,42 @@ export function TeamsProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [reload]);
 
-  const choose = useCallback((ownerId: string | undefined) => {
-    setChosen(ownerId);
-    const kept = ownerId ? AsyncStorage.setItem(KEY, ownerId) : AsyncStorage.removeItem(KEY);
-    kept.catch(() => undefined);
+  const choose = useCallback((key: string) => {
+    setChosen(key);
+    AsyncStorage.setItem(KEY, key).catch(() => undefined);
   }, []);
 
   const value = useMemo<TeamsState>(() => {
-    const all = loaded && loaded.for === userId ? loaded.all : [];
-    const teams = all.filter((t) => t.joined);
-    const own: Inventory = { ownerId: userId, name: null, canManage: true, everything: true };
-    const accessTo = (ownerId: string | undefined): Inventory => {
-      if (ownerId === userId) return own;
-      const team = teams.find((t) => t.owner_id === ownerId);
-      return {
-        ownerId,
-        name: team?.owner_name ?? 'Someone else',
-        canManage: team?.role === 'manage',
-        everything: !!team?.everything,
-      };
-    };
+    const ready = loaded && loaded.for === userId ? loaded : undefined;
+    const invited = ready?.all ?? [];
+    const teams = invited.filter((t) => t.joined);
+    const mine = ready?.mine ?? NOTHING;
+    const all = inventories(userId ?? '', teams, mine);
+    // Taken off a team they were looking at: back to their own.
+    const current = pickInventory(all, chosen, mine);
     return {
       teams,
-      invitations: all.filter((t) => !t.joined),
-      // Taken off a team they were looking at: back to their own.
-      current: teams.some((t) => t.owner_id === chosen) ? accessTo(chosen) : own,
+      invitations: invited.filter((t) => !t.joined),
+      mine,
+      all,
+      current: { ...current, ownerId: current.ownerId || undefined },
       choose,
-      accessTo,
+      accessTo: (ownerId, shared) =>
+        inventoryOf(all, ownerId, shared) ?? {
+          key: ownerId,
+          ownerId,
+          name: 'Someone else',
+          team: null,
+          canManage: false,
+          everything: false,
+          label: 'Someone else',
+        },
       answer: async (invitation, accept) => {
         await answerTeamInvitation(supabase, invitation.id, accept);
         await reload();
-        if (accept) choose(invitation.owner_id);
+        // What the team has comes before what else they may see.
+        const joined = inventories('', [{ ...invitation, joined: true }], NOTHING)[1];
+        if (accept && joined) choose(joined.key);
       },
       reload,
     };

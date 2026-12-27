@@ -18,9 +18,12 @@ import { errorMessage } from '@/lib/errors';
 const back = (done: 'booked' | 'cancelled', of?: string) =>
   `/pickups?${new URLSearchParams({ ...(of ? { of } : {}), done })}`;
 
+const ofSchema = z.string().max(60).optional();
 const bookingSchema = bookPickupSchema.extend({
   /** The storage agreement they just ticked, when they had not accepted the one in force. */
   agreement: z.number().int().optional(),
+  /** Whose things to show after it. */
+  of: ofSchema,
 });
 export type Booking = z.input<typeof bookingSchema>;
 
@@ -29,7 +32,7 @@ export async function bookAPickup(given: Booking): Promise<ActionResult> {
   const parsed = bookingSchema.safeParse(given);
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check what you picked.' };
-  const { agreement, ...booking } = parsed.data;
+  const { agreement, of, ...booking } = parsed.data;
   try {
     if (agreement != null && !booking.ownerId) await acceptAgreement(supabase, agreement);
     await bookPickup(supabase, booking);
@@ -40,7 +43,7 @@ export async function bookAPickup(given: Booking): Promise<ActionResult> {
     return { ok: false, message: ask || errorMessage(e) };
   }
   revalidatePath('/pickups');
-  redirect(back('booked', booking.ownerId));
+  redirect(back('booked', of));
 }
 
 /** Something listed at home comes off the list for a pickup. */
@@ -56,7 +59,7 @@ export async function keepAtHome(itemId: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-const cancelSchema = z.object({ id: z.uuid(), of: z.uuid().optional() });
+const cancelSchema = z.object({ id: z.uuid(), of: ofSchema });
 
 export async function cancelThePickup(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const { supabase } = await requireCustomer('/pickups');

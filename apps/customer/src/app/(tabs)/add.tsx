@@ -35,7 +35,7 @@ const PICKUP_STEPS = [
 export default function AddTab() {
   const colors = useColors();
   const styles = useStyles();
-  const { ownerId, name: owner, canManage, everything } = useTeams().current;
+  const { ownerId, name: owner, team, canManage, everything } = useTeams().current;
   const [loaded, setLoaded] = useState<Ways>();
   const [failed, setFailed] = useState(false);
   // Someone who manages only some places does not see the owner's pickups, which have their address.
@@ -73,7 +73,12 @@ export default function AddTab() {
     : 'The driver can add more at the door.';
 
   function content() {
-    if (!canManage) return <Body>{owner} lets you look at their things, but not add to them.</Body>;
+    if (!canManage)
+      return (
+        <Body>
+          {owner} lets you look at {team ? 'what the team has' : 'their things'}, but not add to it.
+        </Body>
+      );
     if (!ways)
       return failed ? (
         <>
@@ -91,7 +96,13 @@ export default function AddTab() {
           </Text>
           <LinkRow
             icon="home"
-            label={owner ? `At ${firstName(owner)}’s own place` : 'At your own place'}
+            label={
+              team
+                ? 'At a place of the team'
+                : owner
+                  ? `At ${firstName(owner)}’s own place`
+                  : 'At your own place'
+            }
             detail="Pick the area, shelf or bin, then take a photo of each thing."
             onPress={() => router.push('/places/add')}
           />
@@ -106,7 +117,7 @@ export default function AddTab() {
         </>
       );
     if (!canPickup)
-      return <Body>{owner} shared only some places with you. They can book a pickup.</Body>;
+      return <Body>You see only some of what {owner} has. They can book a pickup.</Body>;
     if (booked)
       return (
         <>

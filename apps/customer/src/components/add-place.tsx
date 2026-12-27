@@ -4,10 +4,12 @@ import { nextName, PLACE_IDEAS, PLACE_KIND, type MapKind, type OwnPlace } from '
 import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Choice } from '@/components/choice';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { Pill } from '@/components/shop-filters';
+import { type } from '@/lib/fonts';
 import { labelError } from '@/lib/own-places';
 import { supabase } from '@/lib/supabase';
 import { themedStyles } from '@/lib/theme';
@@ -17,6 +19,8 @@ export function AddPlace({
   parent,
   places,
   ownerId,
+  shared = false,
+  team,
   onAdded,
   onCancel,
 }: {
@@ -25,12 +29,17 @@ export function AddPlace({
   parent: OwnPlace | null;
   places: OwnPlace[];
   ownerId?: string;
+  /** A whole new place starts as the team's. */
+  shared?: boolean;
+  /** The team it can be for, to choose that here. */
+  team?: string;
   onAdded: (id: string, name: string) => void;
   onCancel: () => void;
 }) {
   const styles = useStyles();
   const [id] = useState(() => Crypto.randomUUID());
   const [name, setName] = useState(kind === 'site' ? '' : nextName(places, kind));
+  const [forTeam, setForTeam] = useState(shared);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -48,6 +57,7 @@ export function AddPlace({
         parentId: parent?.id ?? null,
         labelCode,
         ownerId,
+        shared: forTeam,
       });
       onAdded(id, name.trim());
     } catch (e) {
@@ -72,6 +82,25 @@ export function AddPlace({
           {PLACE_IDEAS.filter((i) => !places.some((p) => p.name === i)).map((idea) => (
             <Pill key={idea} label={idea} on={name === idea} onPress={() => setName(idea)} />
           ))}
+        </View>
+      )}
+      {team && (
+        <View role="radiogroup" aria-label="Whose is it?" style={{ gap: 8 }}>
+          <Text style={styles.label}>Whose is it?</Text>
+          <Choice
+            kind="radio"
+            on={!forTeam}
+            label="Mine"
+            detail="Only you see it, and people you let see everything."
+            onPress={() => setForTeam(false)}
+          />
+          <Choice
+            kind="radio"
+            on={forTeam}
+            label={team}
+            detail="A shared space. Everyone on the team sees it."
+            onPress={() => setForTeam(true)}
+          />
         </View>
       )}
       {kind === 'bin' && scanning && (
@@ -104,5 +133,6 @@ const useStyles = themedStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.white,
   },
+  label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 }));

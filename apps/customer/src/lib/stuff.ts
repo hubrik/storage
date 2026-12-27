@@ -58,7 +58,7 @@ export async function linksTo(
 
 export function useStuff(): Stuff {
   const { current, reload: reloadTeams } = useTeams();
-  const { ownerId } = current;
+  const { ownerId, shared } = current;
   const [items, setItems] = useState<MyItem[]>([]);
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [categories, setCategories] = useState<Category[]>([]);
@@ -85,7 +85,7 @@ export function useStuff(): Stuff {
       .then(setBins)
       .catch(() => undefined);
     try {
-      const next = await listMyItems(supabase, ownerId);
+      const next = await listMyItems(supabase, ownerId, shared);
       setItems(next);
       setError(undefined);
       setLoading(false);
@@ -95,7 +95,7 @@ export function useStuff(): Stuff {
     } finally {
       setLoading(false);
     }
-  }, [ownerId, reloadTeams]);
+  }, [ownerId, shared, reloadTeams]);
 
   // Right after signing in the screen is not told that it has come into view, so the first load does
   // not wait for that.

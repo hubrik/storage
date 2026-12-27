@@ -14,7 +14,9 @@ import {
   renameOwnPlace,
   saveMap,
   saveShelf,
+  shareOwnPlace,
   shelfPlanSchema,
+  whosePlace,
   type MapPlan,
   type ShelfPlan,
 } from '@storage/api';
@@ -33,14 +35,14 @@ type Db = Awaited<ReturnType<typeof requireCustomer>>['supabase'];
 async function change<T extends z.ZodType>(
   schema: T,
   given: unknown,
-  run: (db: Db, value: z.infer<T>, customerId: string) => Promise<void>,
+  run: (db: Db, value: z.infer<T>) => Promise<void>,
 ): Promise<ActionResult> {
-  const { supabase, profile } = await requireCustomer();
+  const { supabase } = await requireCustomer();
   const parsed = schema.safeParse(given);
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check what you typed.' };
   try {
-    await run(supabase, parsed.data, profile.id);
+    await run(supabase, parsed.data);
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }
@@ -55,6 +57,10 @@ const newPlace = z.object({
   name: placeNameSchema,
   kind: z.enum(['site', 'floor', 'locker', 'shelf', 'bin']),
   parent_id: z.uuid().optional(),
+  /** For a whole place in the account of someone whose team they are on. */
+  owner_id: z.uuid().optional(),
+  /** For a whole place: it belongs to the team. */
+  shared: z.enum(['yes', 'no']).default('no'),
 });
 
 export async function addPlace(_prev: ActionResult, form: FormData): Promise<ActionResult> {
@@ -62,7 +68,14 @@ export async function addPlace(_prev: ActionResult, form: FormData): Promise<Act
   let name = '';
   const result = await change(newPlace, Object.fromEntries(form), async (db, p) => {
     name = p.name;
-    await addOwnPlace(db, { id, kind: p.kind, name, parentId: p.parent_id ?? null });
+    await addOwnPlace(db, {
+      id,
+      kind: p.kind,
+      name,
+      parentId: p.parent_id ?? null,
+      ownerId: p.owner_id,
+      shared: p.shared === 'yes',
+    });
   });
   if (result?.ok && !form.has('parent_id')) redirect(`/places/${id}`);
   return done(result, `${name} is added.`);
@@ -74,6 +87,18 @@ export async function renamePlace(_prev: ActionResult, form: FormData): Promise<
   return done(
     await change(aPlace.extend({ name: placeNameSchema }), Object.fromEntries(form), (db, p) =>
       renameOwnPlace(db, p.id, p.name),
+    ),
+    'Saved.',
+  );
+}
+
+/** Gives a place to the team with everything in it, or takes it back. */
+export async function sharePlace(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return done(
+    await change(
+      aPlace.extend({ shared: z.enum(['yes', 'no']) }),
+      Object.fromEntries(form),
+      (db, p) => shareOwnPlace(db, p.id, p.shared === 'yes'),
     ),
     'Saved.',
   );
@@ -125,9 +150,11 @@ export async function movePlace(_prev: ActionResult, form: FormData): Promise<Ac
 }
 
 export async function removePlace(_prev: ActionResult, form: FormData): Promise<ActionResult> {
-  const result = await change(aPlace, Object.fromEntries(form), async (db, p, customerId) =>
-    removeOwnPlace(db, await listOwnPlaces(db, customerId), p.id),
-  );
+  const result = await change(aPlace, Object.fromEntries(form), async (db, p) => {
+    const whose = await whosePlace(db, p.id);
+    // Someone else took it away: that is what was asked for.
+    if (whose) await removeOwnPlace(db, await listOwnPlaces(db, whose.owner_id), p.id);
+  });
   const parent = z.uuid().safeParse(form.get('parent_id'));
   if (result?.ok) redirect(parent.success ? `/places/${parent.data}` : '/places');
   return result;

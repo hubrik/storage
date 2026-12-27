@@ -29,6 +29,7 @@ export function BookDelivery({
   address: lastAddress,
   agreement,
   ownerId,
+  of,
 }: {
   sites: Site[];
   /** The bin they came here for. */
@@ -38,6 +39,8 @@ export function BookDelivery({
   agreement?: number;
   /** Someone whose team they are on. Left out: for themselves. */
   ownerId?: string;
+  /** Whose things to show after it. */
+  of?: string;
 }) {
   const all = sites.flatMap((s) => s.bins);
   const [chosen, setChosen] = useState(() =>
@@ -91,6 +94,7 @@ export function BookDelivery({
       address,
       notes,
       ownerId,
+      of,
       agreement,
     };
     startBooking(async () => {

@@ -1,11 +1,19 @@
 'use client';
-import { accessLine, type Space, type Team, type TeamAccess, type TeamMember } from '@storage/api';
+import {
+  accessLine,
+  otherTeamLine,
+  teamKey,
+  type Space,
+  type Team,
+  type TeamAccess,
+  type TeamMember,
+} from '@storage/api';
 import Link from 'next/link';
 import { startTransition, useState, useTransition, type ReactNode } from 'react';
 import { danger, Field, plain, primary } from '@/components/action-form';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { AccessFields } from './access-fields';
-import { answer, changeAccess, invite, remove } from './actions';
+import { answer, changeAccess, invite, remove, saveTeamName } from './actions';
 
 const card = 'flex flex-col gap-3 rounded-xl border border-line bg-white p-4';
 const LOOK: TeamAccess = { role: 'view', spaceIds: null };
@@ -26,8 +34,76 @@ function useChange(onDone: (result: ActionResult) => void) {
   return { busy, error, setError, run };
 }
 
+/** What the team is called, in lists and in the invitation. */
+export function TeamName({ name }: { name: string | null }) {
+  const [typed, setTyped] = useState<string>();
+  const { busy, error, setError, run } = useChange((done) => done && setTyped(undefined));
+  if (typed === undefined)
+    return (
+      <div className={`mt-6 ${card}`}>
+        <div>
+          <p className="text-sm text-muted">Name of the team</p>
+          <p className="font-semibold [overflow-wrap:anywhere]">{name ?? 'No name yet'}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setTyped(name ?? '')}
+          className={`self-start ${plain}`}
+        >
+          {name ? 'Change the name' : 'Give it a name'}
+        </button>
+      </div>
+    );
+  return (
+    <form
+      noValidate
+      aria-label="Name of the team"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveTeamName(typed));
+      }}
+      className={`mt-6 ${card}`}
+    >
+      <Field
+        label="Name of the team"
+        value={typed}
+        maxLength={40}
+        autoComplete="off"
+        onChange={(e) => setTyped(e.target.value)}
+      />
+      <p className="text-sm text-muted">Such as The Millers, or the name of your company.</p>
+      <FormMessage state={error} />
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={busy} className={primary}>
+          Save the name
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setError(null);
+            setTyped(undefined);
+          }}
+          className={plain}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /** The people on their team, and inviting another. */
-export function MyTeam({ members, spaces }: { members: TeamMember[]; spaces: Space[] }) {
+export function MyTeam({
+  members,
+  spaces,
+  shares,
+}: {
+  members: TeamMember[];
+  spaces: Space[];
+  /** Something belongs to the team. */
+  shares: boolean;
+}) {
   const [inviting, setInviting] = useState(false);
   const [result, setResult] = useState<ActionResult>(null);
   return (
@@ -43,6 +119,7 @@ export function MyTeam({ members, spaces }: { members: TeamMember[]; spaces: Spa
       {inviting ? (
         <Invite
           spaces={spaces}
+          shares={shares}
           onDone={(done) => {
             setResult(done);
             if (done) setInviting(false);
@@ -67,15 +144,18 @@ export function MyTeam({ members, spaces }: { members: TeamMember[]; spaces: Spa
 
 function Invite({
   spaces,
+  shares,
   onDone,
   onCancel,
 }: {
   spaces: Space[];
+  shares: boolean;
   onDone: (result: ActionResult) => void;
   onCancel: () => void;
 }) {
   const [email, setEmail] = useState('');
-  const [access, setAccess] = useState(LOOK);
+  // When something belongs to the team, that is what they get to begin with.
+  const [access, setAccess] = useState<TeamAccess>({ ...LOOK, spaceIds: shares ? [] : null });
   const { busy, error, run } = useChange(onDone);
   return (
     <form
@@ -243,13 +323,20 @@ export function OtherTeams({ teams }: { teams: Team[] }) {
 function Invitation({ team, onDone }: { team: Team; onDone: (result: ActionResult) => void }) {
   const { id, owner_name: owner } = team;
   const { busy, error, run } = useChange(onDone);
-  const what = team.everything ? 'their things' : 'some of their things';
+  const name = team.team_name;
+  const what = team.everything
+    ? 'their things'
+    : team.own
+      ? 'some of their things'
+      : 'what the team shares';
   return (
     <section
       aria-label={`Invitation from ${owner}`}
       className="flex flex-col gap-3 rounded-xl border border-green bg-green-tint p-4"
     >
-      <h2 className="font-semibold [overflow-wrap:anywhere]">{owner} invited you to their team</h2>
+      <h2 className="font-semibold [overflow-wrap:anywhere]">
+        {owner} invited you to {name ?? 'their team'}
+      </h2>
       <p>
         {team.role === 'manage'
           ? `You can see and manage ${what}.`
@@ -263,10 +350,10 @@ function Invitation({ team, onDone }: { team: Team; onDone: (result: ActionResul
             key={String(accept)}
             type="button"
             disabled={busy}
-            onClick={() => run(() => answer({ id, accept }, owner))}
+            onClick={() => run(() => answer({ id, accept }, name ?? `the team of ${owner}`))}
             className={accept ? primary : plain}
           >
-            {accept ? 'Join their team' : 'No thanks'}
+            {accept ? (name ? `Join ${name}` : 'Join their team') : 'No thanks'}
           </button>
         ))}
       </div>
@@ -276,31 +363,30 @@ function Invitation({ team, onDone }: { team: Team; onDone: (result: ActionResul
 
 function OtherTeam({ team, onDone }: { team: Team; onDone: (result: ActionResult) => void }) {
   const { id, owner_id, owner_name: owner } = team;
+  const name = team.team_name ?? `the team of ${owner}`;
   const [asking, setAsking] = useState(false);
   const { busy, error, run } = useChange(onDone);
   return (
     <li className={card}>
       <div className="[overflow-wrap:anywhere]">
-        <p className="font-semibold">{owner}</p>
-        <p className="text-sm text-muted">
-          You can {team.role === 'manage' ? 'manage' : 'see'}{' '}
-          {team.everything ? 'all of their things' : 'some of their things'}
-        </p>
+        <p className="font-semibold">{team.team_name ?? owner}</p>
+        {team.team_name && <p className="text-sm text-muted">Team of {owner}</p>}
+        <p className="text-sm text-muted">{otherTeamLine(team)}</p>
       </div>
       {asking ? (
         <Sure
-          question={`Leave the team of ${owner}?`}
-          detail="You stop seeing their things. They can invite you again."
+          question={`Leave ${name}?`}
+          detail="You stop seeing what the team has, and what you added stays there. They can invite you again."
           yes="Yes, leave"
           no="Stay"
           busy={busy}
           error={error}
-          onYes={() => run(() => remove(id, `You left the team of ${owner}.`))}
+          onYes={() => run(() => remove(id, `You left ${name}.`))}
           onNo={() => setAsking(false)}
         />
       ) : (
         <div className="flex flex-wrap gap-3">
-          <Link href={`/stuff?of=${owner_id}`} className={`flex items-center ${plain}`}>
+          <Link href={`/stuff?of=${teamKey(owner_id)}`} className={`flex items-center ${plain}`}>
             See their things<span className="sr-only"> ({owner})</span>
           </Link>
           <button type="button" onClick={() => setAsking(true)} className={plain}>

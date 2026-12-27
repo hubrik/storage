@@ -76,7 +76,7 @@ export default function MapScreen() {
           <PlaceMap map={map} room={room} highlight={drawn?.id} onOpen={open} />
         </>
       )}
-      {own.canPlaces && !own.owner && (
+      {!own.owner && own.places.some((p) => p.id === id && own.canChange(p)) && (
         <>
           <Button
             label="Arrange it on the website"

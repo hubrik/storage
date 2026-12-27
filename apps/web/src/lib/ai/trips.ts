@@ -44,6 +44,7 @@ const WHAT = {
       z.object({
         name: z.string().trim().min(1).max(120),
         size: z.enum(['small', 'medium', 'large', 'oversized']).optional(),
+        for_the_team: z.boolean().optional().describe('It belongs to the team, not to one person'),
       }),
     )
     .max(100)
@@ -53,7 +54,11 @@ const WHAT = {
 };
 type What = {
   thing_ids: string[];
-  new_things: { name: string; size?: 'small' | 'medium' | 'large' | 'oversized' }[];
+  new_things: {
+    name: string;
+    size?: 'small' | 'medium' | 'large' | 'oversized';
+    for_the_team?: boolean;
+  }[];
 };
 
 /** What goes along: what we know already by its name, and what is new. */
@@ -69,7 +74,12 @@ async function goods(me: Asker, owner: string, what: What) {
   });
   const things = [
     ...known,
-    ...what.new_things.map((t) => ({ id: randomUUID(), title: t.name, size: t.size })),
+    ...what.new_things.map((t) => ({
+      id: randomUUID(),
+      title: t.name,
+      size: t.size,
+      shared: t.for_the_team,
+    })),
   ];
   if (things.length === 0) throw new Error('Say at least one thing to send.');
   return things;

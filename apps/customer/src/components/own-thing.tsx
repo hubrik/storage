@@ -32,7 +32,7 @@ export function OwnThing({
   onChanged: () => Promise<void>;
 }) {
   const styles = useStyles();
-  const { places, canThings } = useOwnPlaces(item.owner_id);
+  const { places, canThings } = useOwnPlaces(item);
   const [open, setOpen] = useState<'move' | 'remove'>();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean }>();

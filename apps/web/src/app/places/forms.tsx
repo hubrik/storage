@@ -9,6 +9,7 @@ import {
   type OwnPlace,
 } from '@storage/core';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
+import { Choice } from '@/components/choice';
 import {
   addPlace,
   changeKind,
@@ -17,13 +18,27 @@ import {
   movePlace,
   removePlace,
   renamePlace,
+  sharePlace,
 } from './actions';
 
 /** A whole new place, such as "Home". */
-export function NewPlaceForm() {
+export function NewPlaceForm({
+  ownerId,
+  shared,
+  team,
+}: {
+  /** Someone whose team they are on. Left out: in their own account. */
+  ownerId?: string;
+  /** It starts as the team's. */
+  shared: boolean;
+  /** Their own team, to choose that here. */
+  team?: string;
+}) {
   return (
     <ActionForm action={addPlace} submit="Add the place">
       <input type="hidden" name="kind" value="site" />
+      {ownerId && <input type="hidden" name="owner_id" value={ownerId} />}
+      {!team && shared && <input type="hidden" name="shared" value="yes" />}
       <Field
         label="Name of the place"
         name="name"
@@ -37,6 +52,27 @@ export function NewPlaceForm() {
           <option key={i} value={i} />
         ))}
       </datalist>
+      {team && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-semibold">Whose is it?</legend>
+          <Choice
+            type="radio"
+            name="shared"
+            value="no"
+            defaultChecked={!shared}
+            label="Mine"
+            detail="Only you see it, and people you let see everything."
+          />
+          <Choice
+            type="radio"
+            name="shared"
+            value="yes"
+            defaultChecked={shared}
+            label={team}
+            detail="A shared space. Everyone on the team sees it."
+          />
+        </fieldset>
+      )}
     </ActionForm>
   );
 }
@@ -149,6 +185,50 @@ export function MoveForm({ id, choices }: { id: string; choices: { id: string; n
           ))}
         </select>
       </label>
+    </ActionForm>
+  );
+}
+
+/** Gives it to the team, or takes it back. */
+export function ShareForm({
+  id,
+  name,
+  shared,
+  team,
+}: {
+  id: string;
+  name: string;
+  /** What it is now. */
+  shared: boolean;
+  team: string;
+}) {
+  const [sure, setSure] = useState(false);
+  if (!sure)
+    return (
+      <button type="button" onClick={() => setSure(true)} className={`self-start ${plain}`}>
+        {shared ? 'Make it only mine' : 'Make it a shared space'}
+      </button>
+    );
+  return (
+    <ActionForm
+      action={sharePlace}
+      submit={shared ? 'Yes, only mine' : 'Yes, share it'}
+      extra={
+        <button type="button" onClick={() => setSure(false)} className={plain}>
+          Keep it as it is
+        </button>
+      }
+    >
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="shared" value={shared ? 'no' : 'yes'} />
+      <p className="font-semibold">
+        {shared ? `Make ${name} only yours?` : `Share ${name} with your team?`}
+      </p>
+      <p className="text-sm">
+        {shared
+          ? 'Your team stops seeing it and everything in it, except people you let see everything.'
+          : `It belongs to ${team} then, with everything in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`}
+      </p>
     </ActionForm>
   );
 }

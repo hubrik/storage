@@ -61,12 +61,15 @@ export function StuffList({
   categories,
   sameWords,
   of,
+  theirs = false,
 }: {
   things: ListedThing[];
   categories: Category[];
   sameWords: SameWord[];
-  /** Whose things they are, when not their own. */
+  /** Whose things they are, for the address. */
   of?: string;
+  /** Not only their own. */
+  theirs?: boolean;
 }) {
   const params = useSearchParams();
   const [state, setState] = useState(() => readStuffView(params));
@@ -129,7 +132,7 @@ export function StuffList({
             <span className="font-display text-2xl font-bold">{formatCents(worth.cents)}</span>
           </span>
           <span className="block text-sm text-muted">
-            What {of ? 'these' : 'your'} things might sell for second-hand.
+            What {theirs ? 'these' : 'your'} things might sell for second-hand.
             {worth.waiting > 0 &&
               ` ${worth.waiting} ${worth.waiting === 1 ? 'thing has' : 'things have'} no price yet.`}
           </span>
@@ -138,7 +141,7 @@ export function StuffList({
 
       <search className="mt-6 flex flex-wrap items-end gap-3">
         <label className="flex min-w-60 flex-1 flex-col gap-1 text-sm font-semibold">
-          {of ? 'Search these things' : 'Search my stuff'}
+          {theirs ? 'Search these things' : 'Search my stuff'}
           <input
             type="search"
             value={q}

@@ -13,7 +13,7 @@ const takePhotos = (id: string) =>
 
 export default function AddToPlaceScreen() {
   const own = useOwnPlaces();
-  const { places, canPlaces, canThings, unlabelled } = own;
+  const { listed: places, canPlaces, canThings, unlabelled } = own;
   const bins = unlabelled.places.length;
   const first = places.length === 0;
 
@@ -38,6 +38,7 @@ export default function AddToPlaceScreen() {
             parent={null}
             places={places}
             ownerId={own.ownerId}
+            shared={!!own.shared}
             onAdded={takePhotos}
             onCancel={() => router.dismissTo('/add')}
           />
