@@ -5,6 +5,9 @@ import { withPhotos } from './jordan';
 
 const thing = (page: Page, name: RegExp) => page.getByRole('button', { name });
 
+// A request that is still being answered when a test ends would fail the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 test('search, filters and order work together, and the view is remembered', async ({ page }) => {
   await openApp(page);
   await expect(page.getByText(/^\d+ things in \d+ bins/)).toBeVisible();

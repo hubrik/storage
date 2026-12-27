@@ -42,6 +42,9 @@ async function picture(page: Page) {
   return Buffer.from(base64, 'base64');
 }
 
+// A request that is still being answered when a test ends would fail the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 test('photos go to the AI after a yes, not before, and it can be turned off', async ({ page }) => {
   const email = `asked-${Date.now()}@storage.test`;
   const svc = client(status.SECRET_KEY);
