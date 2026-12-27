@@ -93,7 +93,7 @@ test('the owner swipes through the photos and picks the main one', async ({ page
   const photos = await withPhotos('Box of books');
   try {
     await openApp(page);
-    // A tap on the photo opens both; the rest of the card opens the thing.
+    // The button on the photo opens both; the rest of the card, photo and all, opens the thing.
     await page.getByRole('button', { name: 'Look at 2 photos of Box of books' }).click();
     const viewer = page.getByRole('dialog', { name: 'Photos of Box of books' });
     await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
@@ -109,6 +109,13 @@ test('the owner swipes through the photos and picks the main one', async ({ page
     expect(await smallTargets(page)).toEqual([]);
     await viewer.getByRole('button', { name: 'Close the photos' }).click();
     await expect(viewer).toHaveCount(0);
+    // On the photo, away from the button (which has the name too, and comes second).
+    await thing(page, /Box of books/)
+      .first()
+      .click({ position: { x: 80, y: 60 } });
+    await expect(page.getByRole('heading', { name: 'Box of books' })).toBeVisible();
+    await expect(viewer).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'Look at 2 photos of Box of books' }).click();
     await viewer.getByRole('button', { name: 'See details' }).click();
     // The photos show once, under the name, and the close button is level with its first line.

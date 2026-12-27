@@ -129,9 +129,10 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await signIn(page, email, '/stuff');
   await expect(page.getByText('1 thing in My places')).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('$60', { exact: true })).toBeVisible();
-  // A tap on the photo opens both; the rest of the card opens the thing.
+  // The button on the photo opens both; the rest of the card, photo and all, opens the thing.
   const photo = page.getByRole('button', { name: 'Look at 2 photos of Step ladder' });
-  await expect(photo.locator('img')).toHaveJSProperty('naturalWidth', 80);
+  const picture = thing(page, 'Step ladder').locator('img');
+  await expect(picture).toHaveJSProperty('naturalWidth', 80);
   await photo.click();
   const viewer = page.getByRole('dialog', { name: 'Photos of Step ladder' });
   await expect(viewer.getByText('Photo 1 of 2')).toBeVisible();
@@ -155,7 +156,7 @@ test('things at home are there too, with photos, and those of a team', async ({ 
     FIRST_VISIT,
   );
   await page.goBack();
-  await thing(page, 'Step ladder').click();
+  await picture.click();
   await expect(page.getByRole('button', { name: 'Look closer' })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('Werner')).toBeVisible();
   await page.getByRole('link', { name: 'Home', exact: true }).click();

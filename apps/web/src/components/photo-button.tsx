@@ -3,14 +3,12 @@ import { photosLabel } from '@storage/api';
 import { useState } from 'react';
 import { PhotoViewer, type ViewerPhoto } from './photo-viewer';
 
-/** The photo of a thing in a list. Tapping it opens all its photos, to swipe through. */
+/** On the photo of a thing in a list: opens its photos, to swipe through. The rest of the card is a link. */
 export function PhotoButton({
   title,
   href,
   photos,
   load,
-  className = '',
-  children,
 }: {
   title: string;
   /** The thing's own page. */
@@ -18,9 +16,6 @@ export function PhotoButton({
   photos: ViewerPhoto[];
   /** Gets the links, when they are only made for someone who looks. */
   load?: () => Promise<ViewerPhoto[]>;
-  className?: string;
-  /** The photo as it is in the list. */
-  children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState<ViewerPhoto[]>();
@@ -41,9 +36,24 @@ export function PhotoButton({
         aria-haspopup="dialog"
         aria-label={photosLabel(title, photos.length)}
         onClick={look}
-        className={`relative block cursor-zoom-in overflow-hidden ${className}`}
+        // Larger than it looks, to be easy to tap.
+        className="group/photos absolute right-0 bottom-0 flex min-h-11 min-w-11 cursor-zoom-in items-end justify-end p-2"
       >
-        {children}
+        <span className="flex h-7 items-center gap-1.5 rounded-full bg-ink px-2 text-xs font-semibold text-white dark:bg-black dark:text-ink group-hover/photos:underline">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            className="size-4"
+          >
+            <path d="M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15 9h.01" />
+          </svg>
+          {photos.length > 1 && photos.length}
+        </span>
       </button>
       {open && (
         <PhotoViewer
@@ -55,18 +65,5 @@ export function PhotoButton({
         />
       )}
     </>
-  );
-}
-
-/** Says that there is more than the one photo in the list. */
-export function PhotoCount({ count }: { count: number }) {
-  if (count < 2) return null;
-  return (
-    <span
-      aria-hidden
-      className="absolute right-2 bottom-2 rounded-full bg-ink px-2.5 py-0.5 text-xs font-semibold text-white"
-    >
-      {count} photos
-    </span>
   );
 }
