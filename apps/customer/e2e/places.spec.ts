@@ -74,7 +74,10 @@ test('someone lists what is in their garage, and everything gets a label', async
   const codes = (await listLabels(db, { batchId: await makeOwnLabels(db, 4) })).map((l) => l.code);
 
   await signInWithCode(page, email);
-  await button(page, /^My places/).click();
+  // Places has its own tab, so My stuff does not link to it as well.
+  await expect(heading(page, 'My stuff')).toBeVisible();
+  await expect(button(page, /^My places/)).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Places' }).click();
   await expect(button(page, 'Add a place')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);

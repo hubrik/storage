@@ -42,9 +42,8 @@ async function newCustomer(name: string, ownPlaces: boolean) {
 }
 
 test('the plus guides someone from their first place to a thing in it', async ({ page }) => {
-  // A name typed with a comma is greeted with one comma.
-  await signInWithCode(page, await newCustomer('Robin, Attic', true));
-  await expect(page.getByText('Hi Robin,', { exact: true })).toBeVisible();
+  await signInWithCode(page, await newCustomer('Robin Attic', true));
+  await expect(page.getByRole('heading', { name: 'My stuff', exact: true })).toBeVisible();
 
   // The plus is the middle one of five.
   const tabs = page.getByRole('tab');

@@ -9,7 +9,8 @@ test('Maya sees her own things, finds them by typing; the screens pass contrast 
   page,
 }) => {
   await signIn(page);
-  await expect(page.getByText('Hi Maya,')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My stuff', exact: true })).toBeVisible();
+  await expect(page.getByText('Hi Maya,')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Sea kayak/ })).toBeVisible();
   // Jordan's things are not here.
   await expect(page.getByText('Camping stove')).toHaveCount(0);

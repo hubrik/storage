@@ -809,6 +809,8 @@ Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple
 Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
 
 - **Tabs:** Stuff, Places, Add, Pickup, Shop. Money is in the menu.
+- **No card to My places on Stuff** (Rik, Dec 26 2026): Places has its own tab.
+- **No "Hi Rik," above My stuff** (Rik, Dec 26 2026).
 - **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.
 - **Dropping off is free.** The price of a pickup is for the drive. The intake fee for each bin or thing still applies.
 - **Same times for bringing and collecting.** Both use the times under Collection in the back office, and each visit takes one spot, whatever it is for.

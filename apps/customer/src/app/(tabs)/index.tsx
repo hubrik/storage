@@ -51,7 +51,6 @@ import { ThingCard, ThingRow } from '@/components/thing-card';
 import { Invitations, WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { present } from '@/lib/present';
-import { useSession } from '@/lib/session';
 import { linksTo, useStuff } from '@/lib/stuff';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
 import { tapped } from '@/lib/tap';
@@ -125,8 +124,7 @@ function StuffOf() {
   const colors = useColors();
   const styles = useStyles();
   const { name: owner, canManage } = useTeams().current;
-  const { profile } = useSession();
-  const { items, photos, categories, sameWords, sorting, bins, ownPlaces, loading, error, reload } =
+  const { items, photos, categories, sameWords, sorting, bins, loading, error, reload } =
     useStuff();
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
@@ -191,7 +189,6 @@ function StuffOf() {
       ),
     [categories, filters],
   );
-  const hello = firstName(profile?.full_name ?? '');
   const list = view === 'list';
 
   async function refresh() {
@@ -264,7 +261,6 @@ function StuffOf() {
     <SlidingScreen
       header={
         <>
-          {!!hello && !owner && <Text style={styles.small}>Hi {hello},</Text>}
           <ScreenTitle>{owner ? `${firstName(owner)}’s stuff` : 'My stuff'}</ScreenTitle>
           <WhoseThings />
           {things.length > 0 && (
@@ -347,14 +343,6 @@ function StuffOf() {
                       onPress={() => router.push('/delivery')}
                     />
                   )
-                )}
-                {ownPlaces && (
-                  <LinkRow
-                    icon="home"
-                    label={owner ? 'Their places' : 'My places'}
-                    detail="Garage, basement or anywhere else"
-                    onPress={() => router.navigate('/places')}
-                  />
                 )}
                 {error && (
                   <Text style={styles.error} accessibilityRole="alert">
