@@ -268,8 +268,8 @@ export function ShareForm({
       </p>
       <p className="text-sm">
         {shared
-          ? 'Your team stops seeing it and everything in it, except people you let see everything.'
-          : `It belongs to ${team} then, with everything in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`}
+          ? 'Your team stops seeing it and everything in it, except people you let see everything. What belongs to someone else stays on their own list.'
+          : `It belongs to ${team} then, with everything of yours in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`}
       </p>
     </ActionForm>
   );

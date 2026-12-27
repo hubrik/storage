@@ -2,7 +2,10 @@ import {
   getSiteMap,
   listThingsIn,
   listThingsLeaving,
+  listWhereOwnThingsAre,
+  ownerMark,
   placePhotoUrls,
+  whoseThings,
   whoseTitle,
 } from '@storage/api';
 import {
@@ -57,16 +60,21 @@ export default async function PlacePage({ params }: Props) {
   );
   const way = wayTo(places, place.id);
   const inside = ownPlacesIn(places, place.id);
-  const [map, things, going, photos] = await Promise.all([
+  const [map, things, going, onAccount, photos] = await Promise.all([
     getSiteMap(supabase, way[0]!.id),
     listThingsIn(supabase, place.id),
     listThingsLeaving(supabase, whose.ownerId),
+    listWhereOwnThingsAre(supabase, whose.ownerId),
     // The page is worth showing without its pictures.
     placePhotoUrls(
       supabase,
       [place, ...inside].flatMap((p) => p.photo_path ?? []),
     ).catch((): Record<string, string> => ({})),
   ]);
+  const owners = await whoseThings(
+    supabase,
+    things.map((t) => t.id),
+  );
   const drawn = map.find((p) => p.id === place.id);
   const isRoom = ['site', 'floor', 'locker'].includes(place.kind);
   const hasMap = drawn && (isRoom ? onPlan(map, place.id).length > 0 : place.kind === 'shelf');
@@ -80,6 +88,7 @@ export default async function PlacePage({ params }: Props) {
   const grid = drawn && place.kind === 'shelf' ? gridOf(map, drawn) : null;
   const total = thingsInside(places, place.id);
   const within = new Set(withInside(places, place.id).map((p) => p.id));
+  const sendable = onAccount.filter((id) => within.has(id)).length;
   const listed = going.listed.filter((id) => within.has(id)).length;
   const leaving = going.leaving.filter((id) => within.has(id)).length;
   const word = PLACE_KIND[place.kind].toLowerCase();
@@ -236,12 +245,14 @@ export default async function PlacePage({ params }: Props) {
                 name: t.title ?? 'Unnamed item',
                 oversized: t.size_category === 'oversized',
                 listed: t.to_storage_at !== null,
-                note:
-                  isRoom || place.kind === 'shelf'
-                    ? t.label_id
-                      ? 'Has its own label'
-                      : 'Needs a label'
-                    : undefined,
+                canSend: owners[t.id]?.can_change ?? false,
+                note: [
+                  ownerMark(owners[t.id]),
+                  (isRoom || place.kind === 'shelf') &&
+                    (t.label_id ? 'Has its own label' : 'Needs a label'),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
               }))}
               places={placesForThings(places, place.id)}
               pickupHref={withOf('/pickups', whose.of)}
@@ -283,7 +294,7 @@ export default async function PlacePage({ params }: Props) {
                 </h2>
                 <p className="text-sm text-muted">
                   {place.shared
-                    ? `Belongs to ${team}, with everything in it.`
+                    ? `Belongs to ${team}.`
                     : 'If it belongs to your family or team, make it a shared space.'}{' '}
                   <Link href="/account/team" className="underline">
                     My team
@@ -318,11 +329,11 @@ export default async function PlacePage({ params }: Props) {
                   }))}
                 />
               )}
-              {total > 0 && (
+              {sendable > 0 && (
                 <PickupForm
                   id={place.id}
                   name={place.name}
-                  things={total}
+                  things={sendable}
                   listed={listed}
                   pickupHref={withOf('/pickups', whose.of)}
                 />

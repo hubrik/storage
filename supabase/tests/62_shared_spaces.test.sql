@@ -116,14 +116,15 @@ select ok(public.can_manage_item(:sam, :lamp) and not public.can_manage_item(:sa
 
 -- Moving from one to the other -------------------------------------------------------------------
 select tests.act_as(:maya);
+-- A move leaves whose a thing is as it was: 63_owner_of_each_thing.
 select lives_ok(format($$ select public.move_own_thing(%L, %L) $$, :lamp, :desk), 'a thing she moves to her office');
-select ok(not pg_temp.shared_thing(:lamp), 'is hers');
+select ok(pg_temp.shared_thing(:lamp), 'is the team''s still');
 select public.move_own_thing(:lamp, :bin);
-select ok(pg_temp.shared_thing(:lamp), 'and the team''s again when it is back');
 select lives_ok(format($$ select public.move_own_place(%L, %L) $$, :shelf, :office), 'a shelf she moves to her office');
-select ok(not pg_temp.shared_place(:shelf) and not pg_temp.shared_place(:bin) and not pg_temp.shared_thing(:lamp), 'goes with all that is on it');
+select ok(not pg_temp.shared_place(:shelf) and not pg_temp.shared_place(:bin), 'is hers, with the bin on it');
+select ok(pg_temp.shared_thing(:lamp), 'and the lamp in there the team''s');
 select public.move_own_place(:shelf, :crawl);
-select ok(pg_temp.shared_place(:bin) and pg_temp.shared_thing(:lamp), 'and comes back the same way');
+select ok(pg_temp.shared_place(:bin), 'and it comes back the same way');
 
 -- The whole home, with a room kept private -------------------------------------------------------
 select public.share_own_place(:home, true);

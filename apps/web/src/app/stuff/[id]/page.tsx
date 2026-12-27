@@ -14,12 +14,14 @@ import {
   itemName,
   listCategories,
   listOwnPlaces,
+  listPlacesForThing,
   mayChangeOwnPlaces,
   photoUrls,
   placeName,
   sellerShare,
   smallest,
   startingPrices,
+  whoseThing,
   type MyItem,
 } from '@storage/api';
 import {
@@ -45,8 +47,9 @@ import { Gallery } from '@/components/gallery';
 import { requireSignedIn } from '@/lib/auth';
 import { allOf, whoseIs, withOf } from '@/lib/whose';
 import { MoveThings } from '../../places/move-things';
-import { placesForThings } from '../../places/places-for-things';
+import { placesForThing } from '../../places/places-for-things';
 import { ThingDetails } from '../details-form';
+import { GiveThing } from '../give-thing';
 import { ThingChoice, type Sale } from '../thing-choice';
 import { ThingPhoto } from '../thing-photo';
 
@@ -138,13 +141,16 @@ export default async function ThingPage({ params }: Props) {
   if (!thing) return null;
   const { supabase, item, userId, aiAllowed } = thing;
   const photos = galleryPhotos(item);
-  const [urls, categories, places, whose, rules, on] = await Promise.all([
+  const holder = item.location?.owner_id;
+  const [urls, categories, places, goesIn, whose, belongs, rules, on] = await Promise.all([
     photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
       (): Record<string, string> => ({}),
     ),
     listCategories(supabase),
-    item.in_own_place ? listOwnPlaces(supabase, item.owner_id) : [],
+    holder ? listOwnPlaces(supabase, holder) : [],
+    item.in_own_place ? listPlacesForThing(supabase, item.id) : [],
     whoseIs(supabase, userId, item),
+    whoseThing(supabase, item.id),
     getSaleRules(supabase),
     // Of someone else's account that cannot be read. The database checks when it is moved.
     item.in_own_place && item.owner_id === userId ? mayChangeOwnPlaces(supabase, userId) : true,
@@ -154,10 +160,15 @@ export default async function ThingPage({ params }: Props) {
   const { fg, bg } = statusColors[group];
   const name = itemName(item);
   // Someone else, whose account it is in. What the team shares can be in their own.
-  const owner = whose.team?.owner_name;
+  const owner =
+    item.owner_id === userId
+      ? undefined
+      : (whose.team?.owner_name ?? belongs?.whose ?? 'Someone else');
   const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
-  // Someone on the owner's team may only be allowed to look.
-  const { canManage } = whose;
+  // Someone on the owner's team may only be allowed to look, or to move it.
+  const canManage = belongs?.can_change ?? false;
+  const canMove = theirs && item.in_own_place && belongs?.can_move && on;
+  const goesTo = belongs?.goes_to ?? [];
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
   const at = item.location;
   const delivery = deliveryOf(item);
@@ -174,8 +185,9 @@ export default async function ThingPage({ params }: Props) {
     </>
   );
   const known: [string, React.ReactNode][] = [
-    ['Whose', whose.current.team ?? owner],
-    ['Where it is', where],
+    // Nothing to say for someone who shares nothing.
+    ['Belongs to', belongs?.whose ?? (goesTo.length > 0 && 'You')],
+    ['Where it is', where ?? (item.in_own_place && 'In no place yet')],
     [
       'Estimated value',
       theirs &&
@@ -273,7 +285,28 @@ export default async function ThingPage({ params }: Props) {
               </section>
             )}
             {sale && <ThingChoice thing={sale} />}
-            {theirs && item.in_own_place && canManage && on && (
+            {goesTo.length > 0 && (
+              <section
+                aria-labelledby="whose"
+                className="rounded-xl border border-line bg-white p-5"
+              >
+                <h2 id="whose" className="font-display text-xl font-bold">
+                  Whose it is
+                </h2>
+                <p className="mt-1 mb-4 text-muted">
+                  {belongs?.whose ? `It belongs to ${belongs.whose}.` : 'It is yours.'}
+                </p>
+                {/* Afresh for each owner, so that nothing stays chosen. */}
+                <GiveThing
+                  key={`${item.owner_id} ${item.shared}`}
+                  id={item.id}
+                  name={name}
+                  goesTo={goesTo}
+                  userId={userId}
+                />
+              </section>
+            )}
+            {canMove && (
               <section
                 aria-labelledby="move"
                 className="rounded-xl border border-line bg-white p-5"
@@ -289,9 +322,10 @@ export default async function ThingPage({ params }: Props) {
                       name,
                       oversized: item.size_category === 'oversized',
                       listed: item.to_storage_at !== null,
+                      canSend: canManage,
                     },
                   ]}
-                  places={placesForThings(places, at?.id ?? null)}
+                  places={placesForThing(goesIn, at?.id ?? null)}
                   pickupHref={withOf('/pickups', whose.of)}
                 />
               </section>
@@ -327,7 +361,9 @@ export default async function ThingPage({ params }: Props) {
           </div>
           {theirs && !canManage && (
             <p className="mt-4 text-sm text-muted">
-              {owner} lets you look at this. Ask them if something should change.
+              {whose.team || !owner
+                ? `${owner ?? 'Its owner'} lets you look at this. Ask them if something should change.`
+                : `This belongs to ${owner}. Ask them if something should change.`}
             </p>
           )}
         </div>

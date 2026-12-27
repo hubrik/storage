@@ -10,12 +10,13 @@ import { z } from 'zod';
 import type { StorageClient } from './client';
 import { ActionError } from './pickups';
 import { removePlaceFiles } from './place-details';
+import { everyRow } from './rows';
 
 function check(error: { message: string; code?: string; hint?: string | null } | null) {
   if (error) throw new ActionError(error.message, error.code, error.hint ?? undefined);
 }
 
-const ownPlaceSchema = z.object({
+export const ownPlaceSchema = z.object({
   id: z.uuid(),
   parent_id: z.uuid().nullable(),
   kind: z.enum(['site', 'floor', 'locker', 'shelf', 'bin', 'spot']),
@@ -138,6 +139,8 @@ export type NewThing = {
   estimate?: number;
   /** Where it belongs, read from its photo. */
   sorted?: Sorted;
+  /** In a shared space: it belongs to the one who adds it, not to the team. */
+  own?: boolean;
 };
 
 export async function addOwnThings(db: StorageClient, placeId: string, things: NewThing[]) {
@@ -229,6 +232,26 @@ export async function listThingsLeaving(db: StorageClient, ownerId: string) {
     listed: (data ?? []).flatMap((i) => (i.to_storage_at && i.location_id) || []),
     leaving: (data ?? []).flatMap((i) => i.home_location_id ?? []),
   };
+}
+
+/**
+ * Where the things at home are that are on this account, one place id for each. What belongs to someone
+ * else in a shared space is not on it, and goes to our storage with their own pickup.
+ */
+export async function listWhereOwnThingsAre(db: StorageClient, ownerId: string): Promise<string[]> {
+  const rows = await everyRow((from, to) =>
+    db
+      .from('items')
+      .select('id, location_id')
+      .eq('owner_id', ownerId)
+      .eq('in_own_place', true)
+      .order('id')
+      .range(from, to),
+  );
+  return z
+    .array(z.object({ location_id: z.uuid().nullable() }))
+    .parse(rows)
+    .flatMap((r) => r.location_id ?? []);
 }
 
 const labelSheetSchema = z.object({

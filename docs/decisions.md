@@ -875,11 +875,26 @@ Apple asks this of apps (guideline 5.1.2(i)): say that personal data goes to an 
 Rik, Dec 27 2026: a space can belong to the team or family, instead of to the person who set it up. The rest here is how it was built, not yet confirmed by Rik.
 
 - **A team can have a name,** such as The Millers. Lists then show that name and "Our stuff", not the name of the person who started it.
-- **A whole place, a floor or an area can be a shared space,** with everything in it (`locations.shared`, `items.shared`). What is added there later is shared too, and a thing that moves goes with its new place. An area can stay private in a shared home.
+- **A whole place, a floor or an area can be a shared space,** with everything in it (`locations.shared`, `items.shared`). What is added there later is shared too. An area can stay private in a shared home.
 - **Everyone on the team sees what is shared.** Manage or look decides whether they can change it. Someone can be on the team for the shared spaces only, or also for some or all of what is the account holder's own.
 - **One account still holds it** (`owner_id`): it pays the plan and storage, and gets the money from sales. Only that person can share a space or take it back.
 - **When someone leaves, what they added stays** with the team.
 - **Pickups and deliveries still need "Everything",** because they show the home address and there is one at a time for each account.
 - **Things in our storage keep whose they were.** What goes there from a shared space stays the team's.
 - **On the website, people who manage can now change places too,** as in the app. Before, they could only look there.
-- **Not there yet:** giving a space of your own to a team that someone else started, handing a team over to another person, and changing whose something is once it is in our storage.
+- **Not there yet:** giving a space of your own to a team that someone else started, handing a team over to another person, and giving a thing in our storage to another account.
+
+## An owner for each thing (December 2026)
+
+Rik, Dec 27 2026: someone can own a thing in a team space, and the team can own a thing in someone's own space. On the page of a thing, on the website and in the app, it can go from the person to the team and back. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Whose a thing is and where it is are two things** (`items.owner_id` with `items.shared`, and `items.location_id`). What is new belongs to whoever the place does. In a shared space the app asks "The team" or "Mine". **A move never changes the owner.**
+- **A thing can only be where its owner can get to it** (`private.fits_place`): in their own places, in a shared space of a team they are on, and the team's things also in the places of anyone on the team.
+- **Who sees it:** everyone who sees the place it is in. The team's things are also seen when they are in someone's private place, with the name of that place and nothing else in it.
+- **Who changes, sells or removes it:** its owner. For the team's things, those who manage. Those who manage a space can move someone else's thing around in there, and no more.
+- **Money follows the owner.** Someone's own thing is on their account: they pay to store it and get the money. The team's things are on the account that holds the team.
+- **Giving:** a person gives their own things to their team or one they are on. Only the person whose account holds the team can give the team's things to someone; people who manage cannot take them. Everything asks first.
+- **What we store changes hands only within one account,** because another account would pay for it. It has to come home first.
+- **When someone leaves, or a space is no longer shared,** each keeps what is theirs. A thing its owner can no longer get to stays on its owner's list, in no place, until they choose one.
+- **Sharing a space** gives the team what the account holder has in it. What belongs to others in there stays theirs.
+- **The free plan** counts a thing for the account that has the place it is in.

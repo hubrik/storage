@@ -266,7 +266,8 @@ export const inventoryOf = (
   shared: boolean,
 ): Inventory | undefined =>
   list.find((i) => i.ownerId === ownerId && (i.team !== null) === shared) ??
-  list.find((i) => i.ownerId === ownerId);
+  // Their first shared thing can be ahead of the list. The other way round it is not the team's.
+  (shared ? list.find((i) => i.ownerId === ownerId) : undefined);
 
 /** "My stuff", "Our stuff" for a team's, "Rik’s stuff" */
 export const whoseTitle = (i: Pick<Inventory, 'name' | 'team'>, what: string): string =>

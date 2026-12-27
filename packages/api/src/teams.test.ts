@@ -112,5 +112,7 @@ describe('whose things', () => {
     expect(inventoryOf(list, 'rik', false)?.label).toBe('Rik Miller');
     expect(inventoryOf(list, 'me', true)?.label).toBe('Mine');
     expect(inventoryOf(list, 'gone', false)).toBeUndefined();
+    // Rik's own, in a shared space, seen by someone who gets only what the team has.
+    expect(inventoryOf(inventories('me', [team()], mine()), 'rik', false)).toBeUndefined();
   });
 });

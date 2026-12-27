@@ -2,12 +2,15 @@
 import {
   ActionError,
   getHomePlan,
+  listItemsAtHome,
   listMyItems,
   listOwnPlaces,
   listPhoto,
   mayChangeOwnPlaces,
   placePhotoUrls,
+  whoseThings,
   type MyItem,
+  type WhoseInList,
 } from '@storage/api';
 import {
   placeNeedsLabel,
@@ -30,7 +33,10 @@ export const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL || 'https://stor.ist';
 type Loaded = {
   for: string;
   places: OwnPlace[];
+  /** Everything in them, whoever it belongs to. */
   things: MyItem[];
+  /** Whose each of those is, by its id. */
+  owners: Record<string, WhoseInList>;
   /** Booked for a pickup or on its way to us, and gone from its place. */
   leaving: MyItem[];
   /** It is switched on for the owner. */
@@ -38,12 +44,9 @@ type Loaded = {
   plan: HomePlan;
 };
 
-/** Of whoever is chosen, or of the one a thing belongs to. */
-export function useOwnPlaces(of?: { owner_id: string; shared: boolean }) {
-  const { current, accessTo } = useTeams();
-  const { ownerId, name, team, shared, canManage, everything } = of
-    ? accessTo(of.owner_id, of.shared)
-    : current;
+/** Of whoever is chosen. */
+export function useOwnPlaces() {
+  const { ownerId, name, team, shared, canManage, everything } = useTeams().current;
   const [loaded, setLoaded] = useState<Loaded>();
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string>();
@@ -51,16 +54,20 @@ export function useOwnPlaces(of?: { owner_id: string; shared: boolean }) {
   const reload = useCallback(async () => {
     if (!ownerId) return;
     try {
-      const [places, items, on, plan] = await Promise.all([
+      const [places, things, items, on, plan] = await Promise.all([
         listOwnPlaces(supabase, ownerId),
+        listItemsAtHome(supabase, ownerId),
         listMyItems(supabase, ownerId),
         // Of someone else's account only what is in it can be read.
         name === null ? mayChangeOwnPlaces(supabase, ownerId) : true,
         getHomePlan(supabase, ownerId),
       ]);
-      const things = items.filter((i) => i.in_own_place && i.location);
+      const owners = await whoseThings(
+        supabase,
+        things.map((t) => t.id),
+      );
       const leaving = items.filter((i) => i.home_location_id);
-      setLoaded({ for: ownerId, places, things, leaving, on, plan });
+      setLoaded({ for: ownerId, places, things, owners, leaving, on, plan });
       setProblem(undefined);
       const [ofThings, ofPlaces] = await Promise.all([
         linksTo(things.flatMap((i) => listPhoto(i) ?? [])),
@@ -100,6 +107,7 @@ export function useOwnPlaces(of?: { owner_id: string; shared: boolean }) {
     /** Those of the chosen list only. */
     listed: listed(places),
     things,
+    owners: mine?.owners ?? {},
     leaving: mine?.leaving ?? [],
     photoOf: (item: MyItem) => {
       const path = listPhoto(item);
@@ -122,7 +130,13 @@ export function useOwnPlaces(of?: { owner_id: string; shared: boolean }) {
     plan: mine?.plan,
     unlabelled: {
       places: listed(places).filter(placeNeedsLabel),
-      things: listed(things).filter(thingNeedsLabel),
+      // Someone else's in there is theirs to label.
+      things: things.filter(
+        (t) =>
+          thingNeedsLabel(t) &&
+          mine?.owners[t.id]?.can_change &&
+          listed(places).some((p) => p.id === t.location?.id),
+      ),
     },
     loading: !mine,
     // What was loaded before stays on screen when the connection goes.

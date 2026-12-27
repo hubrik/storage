@@ -4102,6 +4102,10 @@ export type Database = {
       fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
       finish_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
+      give_thing: {
+        Args: { p_item_id: string; p_owner_id: string; p_shared: boolean };
+        Returns: undefined;
+      };
       hand_over: {
         Args: { p_item_code: string };
         Returns: {
@@ -4592,6 +4596,29 @@ export type Database = {
       pickup_own_place: { Args: { p_id: string; p_on: boolean }; Returns: number };
       pickup_own_thing: { Args: { p_item_id: string; p_on: boolean }; Returns: undefined };
       pickup_price: { Args: { p_site_id: string }; Returns: number };
+      places_for_thing: {
+        Args: { p_item_id: string };
+        Returns: {
+          depth: number;
+          floor: number;
+          height: number;
+          id: string;
+          kind: Database['public']['Enums']['location_kind'];
+          label: string;
+          level: number;
+          levels: number;
+          name: string;
+          owner_id: string;
+          parent_id: string;
+          photo_path: string;
+          shared: boolean;
+          slot: number;
+          slots: number;
+          things: number;
+          whose: string;
+          width: number;
+        }[];
+      };
       post_adjustment: {
         Args: {
           p_adjustment_id: string;
@@ -5561,6 +5588,17 @@ export type Database = {
           id: string;
           spots_left: number;
           starts_at: string;
+        }[];
+      };
+      whose_thing: { Args: { p_item_id: string }; Returns: Json };
+      whose_things: {
+        Args: { p_item_ids: string[] };
+        Returns: {
+          as_place: boolean;
+          can_change: boolean;
+          can_move: boolean;
+          item_id: string;
+          whose: string;
         }[];
       };
       withdraw_item: {

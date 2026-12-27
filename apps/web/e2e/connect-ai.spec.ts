@@ -76,6 +76,22 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   expect((await ai.call('list_places')).words).toContain('Garage');
   await ai.call('edit_thing', { id: paddle!.id, name: 'Long paddle' });
 
+  // To the team and back, each after a yes.
+  await svc.from('profiles').update({ team_name: 'The Inas' }).eq('id', id);
+  for (const [name, the_team] of [
+    ['The Inas', true],
+    ['this person', false],
+  ] as const) {
+    const to = (await ai.call('get_thing', { id: kayak!.id })).data;
+    expect(to.can_be_given_to).toEqual([{ owner_id: id, the_team, name }]);
+    const give = { id: kayak!.id, owner_id: id, the_team };
+    const asked = await ai.call('change_owner', give);
+    expect(asked.data.ask_the_person).toContain('Red kayak');
+    await ai.call('change_owner', { ...give, confirm_code: asked.data.confirm_code });
+    const now = (await ai.call('get_thing', { id: kayak!.id })).data;
+    expect(now.belongs_to).toBe(name);
+  }
+
   // The person sees it on the website.
   await page.goto('/stuff');
   await expect(page.getByText('Red kayak').first()).toBeVisible();

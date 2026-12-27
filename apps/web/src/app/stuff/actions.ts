@@ -3,6 +3,7 @@ import {
   bookCollection,
   bringHome,
   closeSort,
+  giveThing,
   keepStored,
   moveCollection,
   saveThingDetails,
@@ -10,10 +11,12 @@ import {
   setItemCategory,
   sortMyThings,
   thingDetailsSchema,
+  whoseThing,
   withdrawItem,
 } from '@storage/api';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
 import { requireCustomer } from '@/lib/auth';
@@ -126,4 +129,19 @@ export async function closeSorting(id: string, undo: boolean) {
     undo ? 'Taken back.' : 'Kept.',
     (db, s) => closeSort(db, s.id, s.undo),
   );
+}
+
+const gift = z.object({ id: z.uuid(), owner_id: z.uuid(), shared: z.enum(['yes', 'no']) });
+
+/** To the team, to the person themselves or to someone on the team. */
+export async function giveThingTo(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  let gone = false;
+  const result = await change(gift, Object.fromEntries(form), 'Done.', async (db, g) => {
+    await giveThing(db, g.id, { owner_id: g.owner_id, shared: g.shared === 'yes' });
+    // Someone else's, in no place they share: they no longer see it.
+    gone = (await whoseThing(db, g.id)) === null;
+  });
+  if (result?.ok) revalidatePath('/places', 'layout');
+  if (gone) redirect('/stuff');
+  return result;
 }

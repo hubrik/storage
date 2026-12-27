@@ -8,6 +8,9 @@ import {
   describeItem,
   factsOf,
   galleryPhotos,
+  giveBlocked,
+  giveDetail,
+  giveThing,
   HERE,
   getCollectionSlots,
   getItemSite,
@@ -19,6 +22,7 @@ import {
   itemName,
   keepStored,
   listCategories,
+  listItemsAtHome,
   listMyItems,
   listOwnPlaces,
   listPhoto,
@@ -36,6 +40,8 @@ import {
   STUFF_GROUPS,
   suggestDetails,
   thingDetailsSchema,
+  whosePlace,
+  whoseThing,
   withdrawItem,
   wordsOf,
   type Category,
@@ -68,7 +74,10 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   id: item.id,
   name: itemName(item),
   how_it_is: describeItem(item).label,
-  where: item.in_own_place ? placeLine(places, item.location?.id ?? null) : placeName(item),
+  where: item.in_own_place
+    ? // In a shared space of someone else, only its name is known here.
+      placeLine(places, item.location?.id ?? null) || (item.location?.name ?? 'In no place yet')
+    : placeName(item),
   at_home: item.in_own_place || undefined,
   belongs_to_the_team: item.shared || undefined,
   on_the_pickup_list: item.to_storage_at !== null || undefined,
@@ -78,9 +87,10 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   estimated_value: item.estimated_value === null ? undefined : formatCents(item.estimated_value),
 });
 
-const load = async (me: Asker, owner: string) =>
+/** With `at`, everything that is in the places of this owner, whoever it belongs to. */
+const load = async (me: Asker, owner: string, at = false) =>
   Promise.all([
-    listMyItems(me.db, owner),
+    at ? listItemsAtHome(me.db, owner) : listMyItems(me.db, owner),
     listCategories(me.db),
     // The list works without them.
     listOwnPlaces(me.db, owner).catch(() => []),
@@ -125,13 +135,23 @@ export function thingTools(server: McpServer, me: Asker) {
         .describe(
           'details: something about it is missing. long_stored: with STOR.IST for over 6 months.',
         ),
-      place_id: z.uuid().optional().describe('Only what is straight in this place at home'),
+      place_id: z
+        .uuid()
+        .optional()
+        .describe(
+          'Only what is straight in this place at home, also what belongs to someone else on the team',
+        ),
       sort: z.enum(STUFF_SORTS.map((s) => s.key)).optional(),
       page: z.number().int().min(1).default(1),
       ...OF,
     },
     run: async (_, a) => {
-      const [items, categories, places] = await load(me, await ownerOf(me, a.of));
+      const holder = a.place_id && (await whosePlace(me.db, a.place_id))?.owner_id;
+      const [items, categories, places] = await load(
+        me,
+        holder || (await ownerOf(me, a.of)),
+        !!holder,
+      );
       // Things at home have the status "stored" too, and an AI would say that we have them.
       const notHome =
         a.where === 'with_us' || a.how_it_is === 'stored' || a.worth_a_look === 'long_stored';
@@ -173,9 +193,9 @@ export function thingTools(server: McpServer, me: Asker) {
     run: async (_, a) => {
       const item = await getMyItem(me.db, a.id);
       const photos = galleryPhotos(item);
-      const [categories, places, urls, bookings, site, jpeg] = await Promise.all([
+      const [categories, places, urls, bookings, site, jpeg, belongs] = await Promise.all([
         listCategories(me.db),
-        listOwnPlaces(me.db, item.owner_id).catch(() => []),
+        listOwnPlaces(me.db, item.location?.owner_id ?? item.owner_id).catch(() => []),
         photoUrls(
           me.db,
           photos.map((p) => p.storage_path),
@@ -183,11 +203,20 @@ export function thingTools(server: McpServer, me: Asker) {
         getMyBookings(me.db),
         getItemSite(me.db, a.id).catch(() => null),
         picture(me, item).catch(() => null),
+        whoseThing(me.db, a.id),
       ]);
       const booking = bookings.find((b) => b.items.some((i) => i.item_id === a.id));
       return new WithImage(
         {
           ...inList(item, places, categories),
+          belongs_to: belongs?.whose ?? 'this person',
+          can_change_it: belongs?.can_change,
+          can_be_given_to: belongs?.goes_to.map((g) => ({
+            owner_id: g.owner_id,
+            the_team: g.shared,
+            name: g.whose ?? 'this person',
+            not_yet: giveBlocked(g),
+          })),
           detail: describeItem(item).meta,
           place_id: item.location?.id,
           notes: item.description,
@@ -265,6 +294,33 @@ export function thingTools(server: McpServer, me: Asker) {
           : undefined,
         thing: inList(now, [], categories),
       };
+    },
+  });
+
+  const givingTo = async (a: { id: string; owner_id: string; the_team: boolean }) =>
+    (await whoseThing(me.db, a.id))?.goes_to.find(
+      (g) => g.owner_id === a.owner_id && g.shared === a.the_team,
+    );
+  addTool(server, me, 'change_owner', {
+    title: 'Change whose a thing is',
+    description:
+      'Gives a thing of this person to the team, or a thing of the team to one person. It stays where it is. Take owner_id and the_team from can_be_given_to in get_thing.',
+    kind: 'change',
+    input: {
+      id,
+      owner_id: z.uuid(),
+      the_team: z.boolean().describe('true: to the team. false: to one person'),
+    },
+    ask: async (_, a) => {
+      const [item, to] = await Promise.all([getMyItem(me.db, a.id), givingTo(a)]);
+      if (!to) throw new Error('It cannot go to them. See can_be_given_to in get_thing.');
+      const blocked = giveBlocked(to);
+      if (blocked) throw new Error(blocked);
+      return `${to.whose === null ? `Make ${itemName(item)} their own` : `Give ${itemName(item)} to ${to.whose}`}. ${giveDetail(to, me.userId)}`;
+    },
+    run: async (_, a) => {
+      await giveThing(me.db, a.id, { owner_id: a.owner_id, shared: a.the_team });
+      return 'Done.';
     },
   });
 

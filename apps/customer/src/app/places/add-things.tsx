@@ -9,6 +9,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AiQuestion } from '@/components/ai-help';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
+import { Choice } from '@/components/choice';
 import { GetUnlimited } from '@/components/get-unlimited';
 import { LineIcon } from '@/components/line-icon';
 import { Body, Button, Outcome } from '@/components/primitives';
@@ -17,6 +18,7 @@ import { useOwnPlaces } from '@/lib/own-places';
 import { useSession } from '@/lib/session';
 import { useSnaps, type Row, type Shot } from '@/lib/snaps';
 import { tapped } from '@/lib/tap';
+import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
 
 export default function AddThingsScreen() {
@@ -27,6 +29,9 @@ export default function AddThingsScreen() {
   const { rows, pending, problem, setProblem, snap, nameLate, addTyped, change, remove, save } =
     useSnaps(ai);
   const [saving, setSaving] = useState(false);
+  const { mine } = useTeams();
+  /** In a shared space: theirs, not the team's. */
+  const [theirs, setTheirs] = useState(false);
   const count = rows.length + pending;
   const left = own.plan ? thingsLeft(own.plan) : null;
 
@@ -54,7 +59,7 @@ export default function AddThingsScreen() {
       );
     setSaving(true);
     const loose = !sharesLabel(place.kind);
-    const ok = await save(place.id, place.kind === 'bin');
+    const ok = await save(place.id, place.kind === 'bin', place.shared && theirs);
     setSaving(false);
     if (!ok) return;
     // Things in no bin each need a label of their own.
@@ -83,6 +88,25 @@ export default function AddThingsScreen() {
         </Body>
       )}
       {left === 0 && <GetUnlimited owner={own.owner} />}
+      {place?.shared && (
+        <View accessibilityRole="radiogroup" accessibilityLabel="Whose they are" style={{ gap: 8 }}>
+          <SectionTitle>Whose are they?</SectionTitle>
+          <Choice
+            kind="radio"
+            on={!theirs}
+            label={own.team ?? mine.name ?? 'My team'}
+            detail="They belong to all of you, like this space."
+            onPress={() => setTheirs(false)}
+          />
+          <Choice
+            kind="radio"
+            on={theirs}
+            label="Mine"
+            detail="The team sees them in here. Only you can change or sell them."
+            onPress={() => setTheirs(true)}
+          />
+        </View>
+      )}
       <AiQuestion onAnswered={(yes) => yes && nameLate()} />
       <SnapCamera onSnap={snap} />
       <Button

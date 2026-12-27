@@ -15,6 +15,8 @@ export type Movable = {
   oversized: boolean;
   /** On the pickup list. */
   listed: boolean;
+  /** Theirs to send to our storage, not only to move around at home. */
+  canSend: boolean;
   /** Such as "Needs a label". */
   note?: string;
 };
@@ -151,7 +153,9 @@ export function MoveThings({
           )}
           <div className="flex flex-col items-start gap-1">
             <p className="text-sm font-semibold">To our storage</p>
-            {chosen.every((t) => t.listed) ? (
+            {!chosen.every((t) => t.canSend) ? (
+              <p className="text-sm text-muted">Only its owner can send it to our storage.</p>
+            ) : chosen.every((t) => t.listed) ? (
               <button
                 type="button"
                 disabled={busy}

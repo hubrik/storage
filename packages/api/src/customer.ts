@@ -46,7 +46,15 @@ export const myItemSchema = z.object({
   to_storage_at: z.string().nullable(),
   /** Booked or on its way to us: the place of their own it leaves. */
   home_location_id: z.uuid().nullable(),
-  location: z.object({ id: z.uuid(), name: z.string(), kind: z.string() }).nullable(),
+  location: z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+      kind: z.string(),
+      /** Whose place it is, when it is at home. */
+      owner_id: z.uuid().nullable(),
+    })
+    .nullable(),
   photos: z.array(
     z.object({
       id: z.uuid(),
@@ -73,7 +81,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
+  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
 
 /**
  * One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides.
@@ -91,6 +99,21 @@ export async function listMyItems(
       .order('id')
       .range(from, to);
   });
+  return z.array(myItemSchema).parse(rows).map(sortPhotos);
+}
+
+/** Everything in the places of one customer, whoever it belongs to. */
+export async function listItemsAtHome(db: StorageClient, holderId: string): Promise<MyItem[]> {
+  const rows = await everyRow((from, to) =>
+    db
+      .from('items')
+      .select(ITEM_SELECT.replace('locations(', 'locations!inner(') as typeof ITEM_SELECT)
+      .eq('in_own_place', true)
+      .eq('location.owner_id', holderId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
   return z.array(myItemSchema).parse(rows).map(sortPhotos);
 }
 
