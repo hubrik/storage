@@ -60,7 +60,10 @@ export default function FounderLetterPage() {
         poles, so she has a reason to stay. That’s the business I’m building: one that earns its
         keep by helping people get more use out of what they already own.
       </p>
-      <p>Here’s what I promise.</p>
+      <p>
+        The bigger aim is a circular economy, where far less new stuff gets made, bought and thrown
+        away. Here’s what I promise on the way there.
+      </p>
 
       <Heading>To our customers</Heading>
       <Points points={TO_CUSTOMERS} />

@@ -649,7 +649,7 @@ Rik, Dec 26 2026: an about page, a sustainability commitment, a founder's letter
 
 - **"How it works" moved to `/how-it-works`.** `/about` is about us. The four pages share one frame, `story-page.tsx`, and link to each other.
 - **How it works starts with Organizing** (Rik, Dec 26 2026): do it yourself, or have someone come and do it, booked like a pickup. Nobody can book that visit yet and it has no price, so the page says it is coming soon.
-- **About us gives the mission, vision and values** (Rik, Dec 27 2026), with a short part in Rik's own words. The letter is Rik's promise to customers and investors. Rik signs it, so a promise is added only with Rik.
+- **About us gives the mission, vision and values** (Rik, Dec 27 2026). The mission and vision are Rik's own, written as aims, not results. The page ends with a short part in Rik's own words. The letter is Rik's promise to customers and investors. Rik signs it, so a promise is added only with Rik.
 - **No amount, date or terms of an investment on the website,** and a line says it is not an offer. In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise.
 - **The letter does not mention AI credits,** because we do not sell them.
 - **No claims about emissions or waste avoided** until there are results, with how they were measured. Canada's Competition Act asks for proof of such claims.

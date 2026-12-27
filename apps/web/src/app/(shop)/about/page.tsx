@@ -5,7 +5,7 @@ import { Heading, Points, StoryPage, textLink } from '../story-page';
 export const metadata = {
   title: 'About us',
   description:
-    'The mission, vision and values of STOR.IST: helping people see what they have, put it to use and pass it along.',
+    'The mission, vision and values of STOR.IST: a circular economy, built on a better relationship with the stuff we already own.',
 };
 
 const VALUES = [
@@ -17,7 +17,10 @@ const VALUES = [
     'Freedom',
     'You decide what stays and what goes. Keeping things shouldn’t keep you from living, moving or changing your mind.',
   ],
-  ['Use', 'Sometimes you keep the snowshoes. Sometimes you keep them in use.'],
+  [
+    'Abundance',
+    'There’s plenty here already. Sometimes you keep the snowshoes. Sometimes you keep them in use.',
+  ],
   [
     'Privacy',
     'A list of what’s in your home is an intimate record. It’s private by default, and you choose what to share.',
@@ -25,6 +28,19 @@ const VALUES = [
   [
     'Honesty',
     'We say what we know and what we don’t. We’ll share our results, including the ones that didn’t go our way.',
+  ],
+] as const;
+
+/** What Rik's vision looks like in someone's life. Aims, not results. */
+const VISION = [
+  ['Insurance gets easier.', 'When someone asks what you own, you already have the list.'],
+  [
+    'Selling and giving get easier.',
+    'When you’re done with something, its next home is close at hand.',
+  ],
+  [
+    'Your stuff gets new jobs.',
+    'Hidden in a storage locker or a basement, it can’t do much. Once you can see it, you can use it to design the life you want.',
   ],
 ] as const;
 
@@ -49,9 +65,11 @@ export default function AboutPage() {
       picture={skis}
       alt="A pair of old wooden skis leaning against a dark green wall"
     >
+      {/* The mission and vision are Rik's. Change them only with Rik. */}
       <Heading>Our mission</Heading>
       <Statement>
-        To help people see what they have, put it to use and pass it along when they’re done.
+        To create a delightful experience for our customers while helping the environment and
+        society.
       </Statement>
       <p>
         Open your phone, find the snowshoes and see exactly which bin they’re in. If you’re done
@@ -59,11 +77,16 @@ export default function AboutPage() {
       </p>
 
       <Heading>Our vision</Heading>
-      <Statement>Communities that feel richer with what they already own.</Statement>
+      <Statement>
+        A circular economy that dramatically reduces the production and consumption of new stuff,
+        and new waste, by transforming our relationship to our stuff.
+      </Statement>
       <p>
-        One neighbour gets a little money back. Another gets out on the snow for a price they can
-        afford. And we get another winter out of something our community already owns.
+        We want our customers to feel abundance, and to get their joy from moving stuff along rather
+        than acquiring more of it. We want them to feel the freedom of a healthier and more
+        effective relationship to what they own.
       </p>
+      <Points points={VISION} />
 
       <Heading>Our values</Heading>
       <Points points={VALUES} />
