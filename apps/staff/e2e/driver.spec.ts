@@ -630,6 +630,21 @@ test('one pickup goes in two bins, and the list can change after the sign-off', 
   expect(past).toEqual([{ collected_count: 2 }]);
 });
 
+test('the booked things are listed, also when the booking loads slowly', async ({ page }) => {
+  const { name } = await todaysPickup();
+  await signIn(page, DRIVER);
+  await page.getByRole('button', { name: "Today's pickups" }).click();
+  await page.getByRole('button', { name: new RegExp(name) }).click();
+  await expect(page.getByText('0 OF 2 SCANNED', { exact: true })).toBeVisible();
+  await page.route(/\/rest\/v1\/pickups\?/, async (route) => {
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Photograph it all' }).click();
+  await page.getByRole('button', { name: 'Type the list instead' }).click();
+  await expect(page.getByRole('button', { name: 'Untick all' })).toBeVisible();
+});
+
 test('with photo lists switched off, the driver still packs a typed list', async ({ page }) => {
   const { name, codes, pickupId } = await todaysPickup();
   await ignoreCameraLabels(page);
