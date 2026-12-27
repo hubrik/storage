@@ -10,6 +10,10 @@ export const metadata = {
 
 const VALUES = [
   [
+    'Peace',
+    'A clear space lets you breathe. What’s there is there on purpose, and you know where to find the rest.',
+  ],
+  [
     'Care',
     'Keeping means storing. It also means cherishing, preserving and protecting. Each thing matters to someone, and we handle it that way.',
   ],
@@ -82,9 +86,13 @@ export default function AboutPage() {
         and new waste, by transforming our relationship to our stuff.
       </Statement>
       <p>
-        We want our customers to feel abundance, and to get their joy from moving stuff along rather
-        than acquiring more of it. We want them to feel the freedom of a healthier and more
-        effective relationship to what they own.
+        We want our customers to have the peace and satisfaction of a clear space, one that feels
+        intentional and brings less stress.
+      </p>
+      <p>
+        We want them to feel abundance, and to get their joy from moving stuff along rather than
+        acquiring more of it. And we want them to feel the freedom of a healthier and more effective
+        relationship to what they own.
       </p>
       <Points points={VISION} />
 
