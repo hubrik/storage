@@ -10,6 +10,7 @@ import {
 } from '@storage/api';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AiQuestion } from '@/components/ai-help';
 import { CheckList } from '@/components/check-list';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { requireSignedIn } from '@/lib/auth';
@@ -92,8 +93,13 @@ export default async function CheckPage({
           }))}
         />
       )}
+      {sorting.ask && (
+        <div className="mt-6">
+          <AiQuestion allowed={null} />
+        </div>
+      )}
       {unsorted > 0 && <SortButton owner={ownerId} count={unsorted} />}
-      {toCheck.length === 0 && sorted.length === 0 && waiting === 0 && unsorted === 0 && (
+      {!sorting.ask && toCheck.length + sorted.length + waiting + unsorted === 0 && (
         <p className="mt-4 rounded-xl border border-line bg-white p-8 text-center text-muted">
           Nothing to check. Everything has a category.
         </p>

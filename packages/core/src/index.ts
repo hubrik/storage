@@ -1,3 +1,4 @@
+export * from './ai-help';
 export * from './roles';
 export * from './status';
 export * from './money';

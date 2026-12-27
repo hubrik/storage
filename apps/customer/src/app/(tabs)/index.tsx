@@ -39,6 +39,7 @@ import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { AiQuestion } from '@/components/ai-help';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { useShowPhotos } from '@/components/photo-viewer';
@@ -317,6 +318,7 @@ function StuffOf() {
             ListHeaderComponent={
               <View style={{ gap: 10, marginBottom: 2 }}>
                 <Invitations />
+                {sorting?.ask && things.length > 0 && <AiQuestion onAnswered={reload} />}
                 {line && (
                   <LinkRow
                     icon="list"

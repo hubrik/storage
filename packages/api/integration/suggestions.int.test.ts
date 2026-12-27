@@ -5,6 +5,7 @@ import {
   inviteToTeam,
   listMyTeam,
   listTeamsIAmOn,
+  setAiAllowed,
   setUnlimitedAi,
   suggestDetails,
 } from '../src';
@@ -124,6 +125,28 @@ describe('suggestions from photos', () => {
     await expect(suggestDetails(me.db, id)).rejects.toThrow('switched off');
     await turn(true);
     expect(claude.asked).toHaveLength(before);
+  });
+
+  it('asks first: nothing goes without a yes from the owner and from who asks', async () => {
+    const id = await thing([{ kind: 'intake', bytes: 'lamp' }]);
+    const before = claude.asked.length;
+    const helper = await newCustomer('Nora');
+    await inviteToTeam(me.db, helper.email, { role: 'manage', spaceIds: null });
+    const [invitation] = await listTeamsIAmOn(helper.db);
+    await answerTeamInvitation(helper.db, invitation!.id, true);
+    try {
+      await serviceClient().from('profiles').update({ ai_allowed: null }).eq('id', me.id);
+      await expect(suggestDetails(me.db, id)).rejects.toThrow('AI is off');
+      await expect(suggestDetails(helper.db, id)).rejects.toThrow('The owner has not turned AI on');
+      await setAiAllowed(me.db, true);
+      await setAiAllowed(helper.db, false);
+      await expect(suggestDetails(helper.db, id)).rejects.toThrow('AI is off');
+      expect(claude.asked).toHaveLength(before);
+    } finally {
+      await setAiAllowed(me.db, true);
+    }
+    claude.answer = LAMP;
+    expect(await suggestDetails(me.db, id)).toMatchObject({ title: LAMP.name });
   });
 
   it('stops at the daily limit, except for someone without one', async () => {

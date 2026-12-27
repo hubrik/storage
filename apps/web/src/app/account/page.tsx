@@ -1,6 +1,7 @@
 import { listExtraEmails } from '@storage/api';
 import Link from 'next/link';
 import { ActionForm, Field } from '@/components/action-form';
+import { AiSetting } from '@/components/ai-help';
 import { requireSignedIn } from '@/lib/auth';
 import { saveMyDetails } from './actions';
 import { AccountEmails } from './emails';
@@ -38,6 +39,7 @@ export default async function AccountPage() {
       {customer ? (
         <>
           <AccountEmails main={profile.email ?? ''} extras={extras} />
+          <AiSetting allowed={profile.ai_allowed} />
           <p className="mt-8 text-sm">
             <Link
               href="/delete-account"

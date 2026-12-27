@@ -17,6 +17,7 @@ import {
 } from '@storage/api';
 import { dayName, formatCents } from '@storage/core';
 import Link from 'next/link';
+import { AiQuestion } from '@/components/ai-help';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
 import { loadWhose } from '@/lib/whose';
@@ -79,6 +80,11 @@ export default async function StuffPage({
           </Link>
         </p>
       ))}
+      {sorting?.ask && things.length > 0 && (
+        <div className="mt-4">
+          <AiQuestion allowed={null} />
+        </div>
+      )}
       {line && (
         <Link
           href={team ? `/stuff/check?of=${team.owner_id}` : '/stuff/check'}

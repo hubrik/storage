@@ -36,6 +36,8 @@ const sortingSchema = z.object({
   /** The last sorting, until its owner says it is good or takes it back. */
   sort_id: z.uuid().nullable(),
   sorted_at: z.string().nullable(),
+  /** It is their own list, and they have not said yet if we may use AI. */
+  ask: z.boolean().default(false),
 });
 export type Sorting = z.infer<typeof sortingSchema>;
 

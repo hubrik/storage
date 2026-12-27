@@ -4,6 +4,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
+import { aiRefused } from '../_shared/ai-allowed.ts';
 import { overAiLimit } from '../_shared/ai-limit.ts';
 import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller } from '../_shared/auth.ts';
@@ -88,6 +89,11 @@ serve('suggest-details', async (req) => {
   if (allowed.error) throw new Error(allowed.error.message);
   if (allowed.data !== true) return errorResponse('That is not one of your things', 404);
 
+  const item = await db.from('items').select('owner_id').eq('id', body.data.item_id).single();
+  if (item.error) throw new Error(item.error.message);
+  const refused = await aiRefused(db, caller, item.data.owner_id);
+  if (refused) return refused;
+
   // A photo taken at the door can show someone's home, so it is sent only when there is no other.
   const photos = await db
     .from('item_photos')
@@ -103,8 +109,6 @@ serve('suggest-details', async (req) => {
   if (await overAiLimit(db, caller.id, 'suggest-details', settings.data.ai_suggestions_per_day))
     return errorResponse('That is all the suggestions for today. Try again tomorrow.', 429);
 
-  const item = await db.from('items').select('owner_id').eq('id', body.data.item_id).single();
-  if (item.error) throw new Error(item.error.message);
   const use = {
     kind: 'suggestion' as const,
     askedBy: caller.id,

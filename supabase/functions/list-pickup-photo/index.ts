@@ -4,6 +4,7 @@
 // customer's name or address.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { z } from 'npm:zod@4';
+import { aiRefused } from '../_shared/ai-allowed.ts';
 import { overAiLimit } from '../_shared/ai-limit.ts';
 import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller, type Caller } from '../_shared/auth.ts';
@@ -149,11 +150,6 @@ serve('list-pickup-photo', async (req) => {
   const pickup = body.data.pickup_id ? await openPickup(db, body.data.pickup_id, caller) : null;
   if (pickup instanceof Response) return pickup;
 
-  const { photo, width, height, listed, one } = body.data;
-  const perDay = own ? (one ? PER_DAY_EACH_OWN : PER_DAY_OWN) : one ? PER_DAY_EACH : PER_DAY;
-  if (await overAiLimit(db, caller.id, `list-pickup-photo${one ? '-one' : ''}`, perDay))
-    return errorResponse('That is all the photo lists for today. Type the list instead.', 429);
-
   // At the unit nobody has said yet whose things these are.
   let ownerId = pickup?.customerId ?? null;
   if (own) {
@@ -161,6 +157,14 @@ serve('list-pickup-photo', async (req) => {
     if (owner.error) throw new Error(owner.error.message);
     ownerId = owner.data;
   }
+  const refused = await aiRefused(db, caller, ownerId);
+  if (refused) return refused;
+
+  const { photo, width, height, listed, one } = body.data;
+  const perDay = own ? (one ? PER_DAY_EACH_OWN : PER_DAY_OWN) : one ? PER_DAY_EACH : PER_DAY;
+  if (await overAiLimit(db, caller.id, `list-pickup-photo${one ? '-one' : ''}`, perDay))
+    return errorResponse('That is all the photo lists for today. Type the list instead.', 429);
+
   const kind = one ? ('photo_of_one' as const) : ('photo_list' as const);
   const use = { kind, askedBy: caller.id, ownerId };
 

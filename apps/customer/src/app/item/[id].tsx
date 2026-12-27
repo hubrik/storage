@@ -51,6 +51,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { AiQuestion } from '@/components/ai-help';
 import { CategoryField } from '@/components/category-field';
 import { ConditionField } from '@/components/condition-field';
 import { Confirm } from '@/components/confirm';
@@ -66,6 +67,7 @@ import { useItemDetails } from '@/lib/item-details';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { present } from '@/lib/present';
+import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { linksTo } from '@/lib/stuff';
 import { useTeams } from '@/lib/teams';
@@ -128,6 +130,7 @@ export default function ItemScreen() {
   /** Which photo they are looking at. */
   const [looking, setLooking] = useState<number>();
   const [canSuggest, setCanSuggest] = useState(false);
+  const ai = useSession().profile?.ai_allowed === true;
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion>();
   const [askedPrice, setAskedPrice] = useState<number | null>(null);
@@ -711,6 +714,8 @@ export default function ItemScreen() {
                       <Text style={styles.secondaryText}>No thanks</Text>
                     </Pressable>
                   </View>
+                ) : !ai ? (
+                  <AiQuestion />
                 ) : (
                   <>
                     <Pressable
