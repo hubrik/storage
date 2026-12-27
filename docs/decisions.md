@@ -613,7 +613,9 @@ Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in th
 
 - **Account moved from the tab bar to the menu.** Five tabs keep the plus in the middle with labels that fit: Stuff, Pickup, Add, Money, Shop. The menu has all of these, and places of their own, Account, team, feedback and sign out.
 - **The menu is a layer over the tabs,** opened with the button next to each title. It needs no new native code, so it reaches phones as an update.
-- **Add stuff asks first where it is kept.** At a place of their own: pick it (or make the first one), then photos. In our storage: the pickup form. Someone without places of their own sees only the pickup.
+- **Add stuff starts with the things, then asks where they go** (Rik, Dec 27 2026; before that the place came first). They take a photo of each or type a name, and then pick a place of their own (or make the first one), scan a bin, or choose our storage. The list waits on the tab until it is saved or booked, but not after the app closes.
+- **The same list goes on a pickup.** Its photos are sent once the pickup is booked. With a pickup booked already the list cannot be added to it: the driver adds the things at the door.
+- **Someone without places of their own** sees only the pickup. "Add things" on the page of a place still knows its place, so it does not ask.
 - **A first name leaves out a comma after it,** since some names are typed as "Rik, Jansen". The name itself stays as typed.
 
 ## Swiping through photos (December 2026)

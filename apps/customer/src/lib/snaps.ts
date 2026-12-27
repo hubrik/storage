@@ -7,7 +7,15 @@ import {
   listPickupPhoto,
   type NewThing,
 } from '@storage/api';
-import { listPhotoSize, nameThing, ONE_THING_EDGE, type ListedThing } from '@storage/core';
+import {
+  count,
+  listPhotoSize,
+  nameThing,
+  ONE_THING_EDGE,
+  thingsLeft,
+  type HomePlan,
+  type ListedThing,
+} from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +36,23 @@ export type Row = ListedThing & {
 const NAMING_AT_ONCE = 3;
 /** Between reading a photo and the row that waits for its name. */
 const WAITING = { size: 'medium', taking: true } as const;
+
+/** Why the list cannot be saved yet. */
+export function notReady(rows: readonly Row[], pending: number): string | undefined {
+  if (pending > 0 || rows.some((r) => r.naming && !r.title.trim()))
+    return 'Some names are still being found. Wait a moment, or type them.';
+  if (rows.some((r) => !r.title.trim())) return 'Give each thing a name, or take it off the list.';
+}
+
+/** Why the list does not fit in places of their own. */
+export function tooMany(rows: readonly Row[], plan: HomePlan | undefined): string | undefined {
+  const left = plan ? thingsLeft(plan) : null;
+  const adding = rows.filter((r) => !r.added).length;
+  if (!plan || left === null || adding <= left) return;
+  return left === 0
+    ? `The free plan has ${count(plan.free_things, 'thing')}, and they are all used.`
+    : `Only ${left} more ${left === 1 ? 'fits' : 'fit'} on the free plan. Take ${adding - left} off this list.`;
+}
 
 async function shrink(shot: Shot): Promise<Picture> {
   const context = ImageManipulator.manipulate(shot.uri);
@@ -165,6 +190,16 @@ export function useSnaps(mayRead: boolean) {
       return false;
     }
     setRows((have) => have.map((r) => ({ ...r, added: true, naming: false })));
+    const left = await sendPhotos(all);
+    if (left > 0)
+      setProblem(
+        `Everything is on your list, but ${left === 1 ? 'one photo was' : `${left} photos were`} not sent. Try again.`,
+      );
+    return left === 0;
+  }
+
+  /** Each comes off the list here once its photo is sent. Returns how many were not. */
+  async function sendPhotos(all: readonly Row[]): Promise<number> {
     let left = 0;
     for (const r of all) {
       try {
@@ -180,12 +215,37 @@ export function useSnaps(mayRead: boolean) {
         left += 1;
       }
     }
-    if (left > 0)
-      setProblem(
-        `Everything is on your list, but ${left === 1 ? 'one photo was' : `${left} photos were`} not sent. Try again.`,
-      );
-    return left === 0;
+    return left;
   }
 
-  return { rows, pending, problem, setProblem, snap, nameLate, addTyped, change, remove, save };
+  /** These are booked to come to us: send their photos. Returns how many were not sent. */
+  async function booked(ids: readonly string[]): Promise<number> {
+    const left = await sendPhotos(rows.filter((r) => ids.includes(r.id)));
+    // A photo that was not sent can be added on the page of the pickup.
+    setRows((have) => have.filter((r) => !ids.includes(r.id)));
+    return left;
+  }
+
+  /** What is saved already comes off the list here, without the photos that did not go. */
+  const leavePhotos = () => {
+    setProblem(undefined);
+    setRows((have) => have.filter((r) => !r.added));
+  };
+
+  return {
+    rows,
+    pending,
+    problem,
+    setProblem,
+    snap,
+    nameLate,
+    addTyped,
+    change,
+    remove,
+    save,
+    booked,
+    leavePhotos,
+  };
 }
+
+export type Snaps = ReturnType<typeof useSnaps>;

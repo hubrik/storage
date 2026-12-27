@@ -64,6 +64,7 @@ import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
+import { getToBook, setToBook } from '@/lib/to-book';
 import { themedStyles, useColors } from '@/lib/theme';
 
 /** What went wrong, shown next to the part it is about. */
@@ -98,7 +99,14 @@ async function offerAt(site: Site | undefined, dropOff: boolean): Promise<Offer>
 }
 
 /** One for each person, so that nothing filled in for one is booked for another. */
-export function BookIn({ dropOff = false }: { dropOff?: boolean }) {
+export function BookIn({
+  dropOff = false,
+  withList = false,
+}: {
+  dropOff?: boolean;
+  /** With what they listed under Add stuff. */
+  withList?: boolean;
+}) {
   const styles = useStyles();
   const { key, name, everything } = useTeams().current;
   if (name && !everything) {
@@ -111,10 +119,10 @@ export function BookIn({ dropOff = false }: { dropOff?: boolean }) {
       </BackScreen>
     );
   }
-  return <Booking key={key} dropOff={dropOff} />;
+  return <Booking key={key} dropOff={dropOff} withList={withList} />;
 }
 
-function Booking({ dropOff }: { dropOff: boolean }) {
+function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const { ownerId, name: owner, team, canManage } = useTeams().current;
@@ -130,7 +138,8 @@ function Booking({ dropOff }: { dropOff: boolean }) {
   const [when, setWhen] = useState<string>();
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
-  const [things, setThings] = useState<PickupThing[]>([]);
+  const [listed, setListed] = useState(() => (withList ? getToBook() : undefined));
+  const [things, setThings] = useState<PickupThing[]>(listed?.things ?? []);
   const [cardFirst, setCardFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
@@ -287,11 +296,19 @@ function Booking({ dropOff }: { dropOff: boolean }) {
       const time = offer?.times.find((t) => t.id === when);
       if (dropOff) await bookDropOff(supabase, { ...both, windowId: when });
       else await bookPickup(supabase, { ...both, siteId, date: when, address });
+      // Their photos were taken before there was anything to put them on.
+      const unsent = (await listed?.booked(things.map((t) => t.id))) ?? 0;
+      setToBook(undefined);
+      setListed(undefined);
       setThings([]);
       takenOff.current.clear();
       setWhen(undefined);
       setNotice(
-        `Booked for ${time ? windowLabel(time, timeZone) : dayName(when)}. Add photos below if you like.`,
+        `Booked for ${time ? windowLabel(time, timeZone) : dayName(when)}. ${
+          unsent > 0
+            ? `${count(unsent, 'photo')} did not go through. Add ${unsent === 1 ? 'it' : 'them'} again below.`
+            : 'Add photos below if you like.'
+        }`,
       );
       await load();
       list.current?.scrollTo({ y: 0, animated: true });

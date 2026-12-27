@@ -1,22 +1,29 @@
-// Add stuff, the plus in the tab bar. First where it is kept, since that decides the rest: at home they
-// take the photos themselves, and what comes to us is picked up.
+// Add stuff, the plus in the tab bar. First the things, then where they go: a place of their own, or
+// our storage. The list stays here until it is saved or booked, also while they look at another tab.
 import { getMyOpenPickup, mayChangeOwnPlaces } from '@storage/api';
-import { dayName, firstName } from '@storage/core';
+import { dayName, sharesLabel } from '@storage/core';
+import { touch } from '@storage/ui';
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
+import { SnapList } from '@/components/snap-list';
+import { WhereTo } from '@/components/where-to';
 import { WhoseThings } from '@/components/whose-things';
 
 import { type } from '@/lib/fonts';
+import { useSession } from '@/lib/session';
+import { useSnaps } from '@/lib/snaps';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
+import { setToBook } from '@/lib/to-book';
 
 type Ways = {
   for: string;
@@ -35,7 +42,12 @@ const PICKUP_STEPS = [
 export default function AddTab() {
   const colors = useColors();
   const styles = useStyles();
-  const { ownerId, name: owner, team, canManage, everything } = useTeams().current;
+  const { key, ownerId, name: owner, team, canManage, everything } = useTeams().current;
+  const ai = useSession().profile?.ai_allowed === true;
+  const snaps = useSnaps(ai);
+  const { rows, pending } = snaps;
+  const listed = rows.length + pending;
+  const [choosing, setChoosing] = useState(false);
   const [loaded, setLoaded] = useState<Ways>();
   const [failed, setFailed] = useState(false);
   // Someone who manages only some places does not see the owner's pickups, which have their address.
@@ -72,6 +84,32 @@ export default function AddTab() {
     ? 'You can bring more along.'
     : 'The driver can add more at the door.';
 
+  function next() {
+    // A name that is still being found can wait until the place is chosen.
+    if (rows.some((r) => !r.naming && !r.title.trim()))
+      return snaps.setProblem('Give each thing a name, or take it off the list.');
+    snaps.setProblem(undefined);
+    setChoosing(true);
+  }
+
+  function toStorage() {
+    // One pickup at a time. The driver, or whoever takes in what they bring, can add to it.
+    if (ways?.pickup) return toPickup();
+    setToBook({
+      things: rows.map((r) => ({
+        id: r.id,
+        title: r.title.trim(),
+        // Only read from a photo. Otherwise the driver says how big it is.
+        size: r.picture && !r.nameless ? r.size : undefined,
+      })),
+      booked: (ids) => {
+        setChoosing(false);
+        return snaps.booked(ids);
+      },
+    });
+    router.push({ pathname: '/book-pickup', params: { from: 'add' } });
+  }
+
   function content() {
     if (!canManage)
       return (
@@ -88,31 +126,71 @@ export default function AddTab() {
       ) : (
         <ActivityIndicator color={colors.green} />
       );
+    if (ways.own && choosing)
+      return (
+        <>
+          {/* Once they are saved, only their photos can still be missing. */}
+          {!rows.some((r) => r.added) && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setChoosing(false)}
+              style={styles.back}
+            >
+              <LineIcon name="back" />
+              <Text style={styles.backText}>Back to the list</Text>
+            </Pressable>
+          )}
+          <Text accessibilityRole="header" style={styles.question}>
+            {listed === 1 ? 'Where will it go?' : `Where will these ${listed} go?`}
+          </Text>
+          <WhereTo
+            key={key}
+            snaps={snaps}
+            storage={
+              canPickup
+                ? ways.pickup
+                  ? `${booked} ${ways.pickup.dropOff ? 'Bring these along.' : 'Show the driver these at the door.'}`
+                  : 'Pick a day, and we come and get them.'
+                : undefined
+            }
+            onBack={() => setChoosing(false)}
+            onStorage={toStorage}
+            onPlaced={(place) => {
+              setChoosing(false);
+              // Things in no bin each need a label of their own.
+              if (sharesLabel(place.kind))
+                router.push({ pathname: '/places/[id]', params: { id: place.id } });
+              else router.push('/places/needs-label');
+            }}
+          />
+        </>
+      );
     if (ways.own)
       return (
         <>
           <Text accessibilityRole="header" style={styles.question}>
-            Where will it be kept?
+            What are you adding?
           </Text>
-          <LinkRow
-            icon="home"
-            label={
-              team
-                ? 'At a place of the team'
-                : owner
-                  ? `At ${firstName(owner)}’s own place`
-                  : 'At your own place'
-            }
-            detail="Pick the area, shelf or bin, then take a photo of each thing."
-            onPress={() => router.push('/places/add')}
-          />
-          {canPickup && (
-            <LinkRow
-              icon="truck"
-              label="In STOR.IST storage"
-              detail={booked ? `${booked} ${more}` : 'We pick it up, label it and take the photos.'}
-              onPress={toPickup}
+          <Body muted>
+            {ai
+              ? 'One photo of each thing. Keep going: the names fill in by themselves. Then choose where they go.'
+              : 'One photo of each thing, and type its name. Then choose where they go.'}
+          </Body>
+          <SnapList snaps={snaps} ai={ai} />
+          {listed > 0 ? (
+            <Button
+              label={`Choose where ${listed === 1 ? 'it goes' : `all ${listed} go`}`}
+              onPress={next}
             />
+          ) : (
+            canPickup && (
+              <LinkRow
+                icon="truck"
+                label="Skip the list, we pick it up"
+                detail={booked ? `${booked} ${more}` : 'We label each thing and take the photos.'}
+                onPress={toPickup}
+              />
+            )
           )}
         </>
       );
@@ -154,6 +232,10 @@ export default function AddTab() {
     >
       {({ top, bottom, scroll }) => (
         <Animated.ScrollView
+          // Each step starts at the top.
+          key={choosing ? 'where' : 'what'}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           {...scroll}
           contentContainerStyle={{
             paddingTop: top + 4,
@@ -170,6 +252,15 @@ export default function AddTab() {
 }
 
 const useStyles = themedStyles((colors) => ({
+  back: {
+    alignSelf: 'flex-start',
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingRight: 12,
+  },
+  backText: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   question: {
     marginTop: 8,
     fontFamily: type.semibold,

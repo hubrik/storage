@@ -1,7 +1,15 @@
 /// <reference types="node" />
 import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { acceptAgreement, createStorageClient, getLegalDocument } from '@storage/api';
+import {
+  acceptAgreement,
+  addOwnPlace,
+  createStorageClient,
+  getLegalDocument,
+  listLabels,
+  makeOwnLabels,
+} from '@storage/api';
 import { axe, onTop, openFromMenu, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
@@ -52,37 +60,114 @@ test('the plus guides someone from their first place to a thing in it', async ({
   await expect(tabs.nth(2)).toHaveAccessibleName('Add stuff');
   await expect(tabs.nth(3)).toHaveAccessibleName('Pickup');
   await tabs.nth(2).click();
-  await expect(heading(page, 'Where will it be kept?')).toBeVisible();
+  // The things come first.
+  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Type one without a photo').click();
+  await button(page, 'Choose where it goes').click();
+  await expect(page.getByText('Give each thing a name, or take it off the list.')).toBeVisible();
+  await page.getByLabel('Name', { exact: true }).fill('Floor lamp');
+  await button(page, 'Choose where it goes').click();
+  await expect(heading(page, 'Where will it go?')).toBeVisible();
+  await expect(button(page, /^In STOR.IST storage/)).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
-  // No place yet: it starts with one, and goes on to the photos.
-  await button(page, /^At your own place/).click();
-  await expect(heading(page, 'Your first place')).toBeVisible();
+  // Back to the list, which is still there, also after a look at another tab.
+  await button(page, 'Back to the list').click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Floor lamp');
+  await tabs.nth(3).click();
+  await tabs.nth(2).click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Floor lamp');
+  await button(page, 'Choose where it goes').click();
+
+  // No place yet: the first one is made here, and it goes in.
   await button(page, 'Home').click();
   await button(page, 'Add the place').click();
-  await expect(heading(page, 'Add to Home')).toBeVisible();
-  await button(page, 'Type one without a photo').click();
-  await page.getByLabel('Name', { exact: true }).last().fill('Floor lamp');
-  await button(page, 'Put it in Home').click();
   await expect(heading(page, 'Needs a label')).toBeVisible();
   await expect(button(page, /^Floor lamp/)).toBeVisible();
 
-  // The next time there is a place to pick.
-  await page.goto('/add');
-  await button(page, /^At your own place/).click();
-  await expect(heading(page, 'Where should it go?')).toBeVisible();
+  // The next time the list is empty, and there is a place to pick.
+  await page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true }).click();
+  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveCount(0);
+  for (const name of ['Kettle', 'Toaster']) {
+    await button(page, 'Type one without a photo').click();
+    await page.getByLabel('Name', { exact: true }).first().fill(name);
+  }
+  await button(page, 'Choose where all 2 go').click();
+  await expect(heading(page, 'Where will these 2 go?')).toBeVisible();
+  await expect(button(page, 'Scan the label on a bin')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, /^Home/).click();
-  await expect(heading(page, 'Add to Home')).toBeVisible();
+  await expect(heading(page, 'Needs a label')).toBeVisible();
+  await expect(button(page, /^Kettle/)).toBeVisible();
+  await expect(button(page, /^Toaster/)).toBeVisible();
+});
+
+test('scanning a bin puts the list in it', async ({ page }) => {
+  const email = await newCustomer('Billie Bin', true);
+  const db = client(status.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password: 'password123' });
+  const labels = await listLabels(db, { batchId: await makeOwnLabels(db, 1) });
+  const code = labels[0]!.code;
+  const [home, bin] = [randomUUID(), randomUUID()];
+  await addOwnPlace(db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await addOwnPlace(db, { id: bin, kind: 'bin', name: 'Bin 1', parentId: home, labelCode: code });
+
+  await signInWithCode(page, email);
+  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  await button(page, 'Type one without a photo').click();
+  await page.getByLabel('Name', { exact: true }).fill('Kettle');
+  await button(page, 'Choose where it goes').click();
+  await button(page, 'Scan the label on a bin').click();
+  await button(page, 'Type the code instead').click();
+  await page.getByLabel('Code on the label').fill(code);
+  await button(page, 'Use this code').click();
+  await expect(heading(page, 'Bin 1')).toBeVisible();
+  await expect(page.getByText('In it (1)')).toBeVisible();
+});
+
+test('a list for our storage goes on the pickup, with its photo', async ({ page }) => {
+  const email = await newCustomer('Pat Pickup', true);
+  await signInWithCode(page, email);
+  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  const choosing = page.waitForEvent('filechooser');
+  await button(page, 'Choose photos from this phone').click();
+  await (
+    await choosing
+  ).setFiles({ name: 'skis.png', mimeType: 'image/png', buffer: await page.screenshot() });
+  await page.getByLabel('Name', { exact: true }).fill('Skis');
+  await button(page, 'Type one without a photo').click();
+  await page.getByLabel('Name', { exact: true }).first().fill('Camp stove');
+  await button(page, 'Choose where all 2 go').click();
+  await button(page, /^In STOR.IST storage/).click();
+
+  await expect(heading(page, 'Book a pickup')).toBeVisible();
+  await expect(button(page, 'Remove Skis')).toBeVisible();
+  await button(page, 'Remove Camp stove').click();
+  await page.getByLabel('Street address').fill('12 Baker St, Nelson');
+  await page.getByRole('radio').filter({ visible: true }).first().click();
+  await button(page, 'Book pickup of 1 thing').click();
+  await expect(heading(page, 'Your pickup')).toBeVisible();
+  await expect(page.getByLabel('Photo of Skis')).toBeVisible();
+
+  // What stayed off the pickup is still on the list, for another place.
+  await button(page, 'Back').click();
+  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveCount(1);
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Camp stove');
+  await button(page, 'Choose where it goes').click();
+  await expect(button(page, /Show the driver these at the door/)).toBeVisible();
 });
 
 test('without places of their own, the plus leads to a pickup', async ({ page }) => {
   await signInWithCode(page, await newCustomer('Kim Condo', false));
   await page.getByRole('tab', { name: 'Add stuff' }).click();
   await expect(heading(page, 'We pick it up')).toBeVisible();
-  await expect(button(page, /^At your own place/)).toHaveCount(0);
+  await expect(heading(page, 'What are you adding?')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
   await onTop(button(page, 'Book a pickup'));
   await expect(heading(page, 'Book a pickup')).toBeVisible();
