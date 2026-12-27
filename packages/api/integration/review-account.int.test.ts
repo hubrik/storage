@@ -30,6 +30,12 @@ describe('the account for Apple’s reviewers', () => {
       .from('profiles')
       .update({ email: null, deleted_at: new Date().toISOString() })
       .eq('id', data.id);
+    // The things stay behind, and other tests look for theirs by name.
+    const renamed = await serviceClient()
+      .from('items')
+      .update({ title: 'From the review account' })
+      .eq('owner_id', data.id);
+    if (renamed.error) throw renamed.error;
   }
 
   beforeAll(async () => {
