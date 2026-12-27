@@ -7,12 +7,14 @@ import {
   layoutRoom,
   moveInside,
   overlaps,
+  resizeInside,
   roomParts,
   roomWalls,
   shelfGrid,
   shelfPlaceBox,
   slotOneOnRight,
   slotsAsSeen,
+  smallestRoom,
   type MapPlace,
 } from './site-map';
 
@@ -93,6 +95,59 @@ describe('moveInside', () => {
     expect(moveInside(rect, locker)).toMatchObject({ x: 12, y: 0 });
     expect(moveInside({ ...rect, x: 500, y: 500 }, locker)).toMatchObject({ x: 72, y: 102 });
     expect(moveInside(rect, locker, 1)).toMatchObject({ x: 14, y: 0 });
+  });
+});
+
+describe('resizeInside', () => {
+  const room = { width: 240, depth: 180 };
+  const rect = { x: 60, y: 60, width: 48, depth: 36 };
+  const topLeft = { left: true, top: true };
+  const bottomRight = { left: false, top: false };
+  it('moves the dragged corner in half feet, and keeps the opposite one', () => {
+    expect(resizeInside(rect, room, bottomRight, { x: 145, y: 118 })).toEqual({
+      x: 60,
+      y: 60,
+      width: 84,
+      depth: 60,
+    });
+    expect(resizeInside(rect, room, topLeft, { x: 31, y: 25 })).toEqual({
+      x: 30,
+      y: 24,
+      width: 78,
+      depth: 72,
+    });
+  });
+  it('stops at the walls', () => {
+    expect(resizeInside(rect, room, bottomRight, { x: 900, y: 900 })).toMatchObject({
+      width: 180,
+      depth: 120,
+    });
+    expect(resizeInside(rect, room, topLeft, { x: -50, y: -50 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 108,
+      depth: 96,
+    });
+  });
+  it('does not get smaller than it can be', () => {
+    const min = { width: 30, depth: 24 };
+    expect(resizeInside(rect, room, bottomRight, { x: 0, y: 0 }, min)).toEqual({ ...rect, ...min });
+    expect(resizeInside(rect, room, topLeft, { x: 200, y: 200 }, min)).toEqual({
+      x: 78,
+      y: 72,
+      ...min,
+    });
+  });
+});
+
+describe('smallestRoom', () => {
+  it('fits what was put in position, and nothing else', () => {
+    const inside = [
+      shelf('A', { x: 12, y: 60, width: 48, depth: 18 }),
+      shelf('B', { width: 200, depth: 200 }),
+    ].map((p) => ({ ...p, parent_id: 'room' }));
+    expect(smallestRoom(inside, 'room')).toEqual({ width: 60, depth: 78 });
+    expect(smallestRoom(inside, 'empty')).toEqual({ width: 12, depth: 12 });
   });
 });
 

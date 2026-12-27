@@ -294,6 +294,10 @@ export function placeTools(server: McpServer, me: Asker) {
           y: z.number().int(),
           width: inches,
           depth: inches,
+          resize: z
+            .boolean()
+            .optional()
+            .describe('For an area: true changes its size to this. Otherwise it only moves.'),
         }),
       ),
       ...OF,

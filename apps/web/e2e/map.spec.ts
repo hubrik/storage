@@ -237,3 +237,78 @@ test('a locker is measured and its shelves are dragged into place', async ({ pag
     await db.from('locations').delete().eq('id', locker.id);
   }
 });
+
+test('an area is resized on the map of its floor', async ({ page }) => {
+  const db = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const floor = { id: randomUUID(), parent_id: NELSON, name: `Floor ${Date.now().toString(36)}` };
+  const area = { id: randomUUID(), parent_id: floor.id, name: 'Office Closet' };
+  const made = await db.from('locations').insert({
+    ...floor,
+    kind: 'floor',
+    floor_number: 9,
+    map_width: 324,
+    map_depth: 240,
+  });
+  expect(made.error).toBeNull();
+  await db.from('locations').insert({
+    ...area,
+    kind: 'locker',
+    map_x: 0,
+    map_y: 60,
+    map_width: 48,
+    map_depth: 36,
+  });
+  const shelf = { parent_id: area.id, kind: 'shelf' as const, name: 'Hooks' };
+  await db.from('locations').insert({ ...shelf, map_x: 0, map_y: 0, map_width: 36, map_depth: 12 });
+  try {
+    await page.goto(`/admin/map?place=${floor.id}&arrange=1`);
+    const closet = page.getByRole('button', { name: /^Office Closet,/ });
+    await closet.click();
+    await expect(page.getByText(/cannot get smaller than 3 by 1 feet/)).toBeVisible();
+    const width = page.getByRole('spinbutton', { name: 'Its width' });
+    const depth = page.getByRole('spinbutton', { name: 'Its depth' });
+    await expect(width).toHaveValue('4');
+
+    // From one place on the plan to another, in feet.
+    const plan = page.getByLabel(`Arrange ${floor.name}`);
+    const drag = async (from: [number, number], to: [number, number]) => {
+      const on = (feet: [number, number]) =>
+        plan.evaluate((el, [x, y]) => {
+          const at = new DOMPoint(x * 12, y * 12);
+          const { x: left, y: top } = at.matrixTransform((el as SVGSVGElement).getScreenCTM()!);
+          return [left, top] as const;
+        }, feet);
+      await page.mouse.move(...(await on(from)));
+      await page.mouse.down();
+      await page.mouse.move(...(await on(to)), { steps: 5 });
+      await page.mouse.up();
+    };
+    // The bottom right corner, 2 feet to the right and 1 foot down.
+    await drag([4, 8], [6, 9]);
+    await expect(width).toHaveValue('6');
+    await expect(depth).toHaveValue('4');
+    await expect(closet).toHaveAccessibleName(/0 feet from the left, 5 feet from the top/);
+    // The top right corner far to the left: it stops at the shelf, and the bottom stays.
+    await drag([6, 5], [0, 4]);
+    await expect(width).toHaveValue('3');
+    await expect(depth).toHaveValue('5');
+    await expect(closet).toHaveAccessibleName(/0 feet from the left, 4 feet from the top/);
+
+    await width.fill('4.5');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Save map' }).click();
+    await expect(page.getByText('Seen from above, to scale.')).toBeVisible();
+    const { data } = await db
+      .from('locations')
+      .select('map_x, map_y, map_width, map_depth')
+      .eq('id', area.id)
+      .single();
+    expect(data).toEqual({ map_x: 0, map_y: 48, map_width: 54, map_depth: 60 });
+  } finally {
+    await db.from('locations').delete().eq('parent_id', area.id);
+    await db.from('locations').delete().eq('id', area.id);
+    await db.from('locations').delete().eq('id', floor.id);
+  }
+});

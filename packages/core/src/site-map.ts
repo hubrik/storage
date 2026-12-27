@@ -363,6 +363,58 @@ export function moveInside(rect: Rect, room: Size, step = MAP_STEP): Rect {
   };
 }
 
+/** Which corner of a rectangle is being dragged. */
+export type Corner = { left: boolean; top: boolean };
+export const CORNERS: readonly Corner[] = [
+  { left: true, top: true },
+  { left: false, top: true },
+  { left: true, top: false },
+  { left: false, top: false },
+];
+
+/** The rectangle with one corner dragged to a point. The opposite corner stays where it is. */
+export function resizeInside(
+  rect: Rect,
+  room: Size,
+  corner: Corner,
+  to: { x: number; y: number },
+  min: Size = { width: MAP_STEP, depth: MAP_STEP },
+): Rect {
+  const side = (
+    from: number,
+    size: number,
+    max: number,
+    least: number,
+    at: number,
+    low: boolean,
+  ) => {
+    const end = from + size;
+    const snapped = Math.round(at / MAP_STEP) * MAP_STEP;
+    // Something already smaller than the least it can be does not grow by itself.
+    const smallest = Math.min(least, size);
+    if (low) {
+      const start = Math.max(0, Math.min(snapped, end - smallest));
+      return { at: start, size: end - start };
+    }
+    return { at: from, size: Math.min(max, Math.max(snapped, from + smallest)) - from };
+  };
+  const across = side(rect.x, rect.width, room.width, min.width, to.x, corner.left);
+  const down = side(rect.y, rect.depth, room.depth, min.depth, to.y, corner.top);
+  return { x: across.at, y: down.at, width: across.size, depth: down.size };
+}
+
+/** How small a room can get before something that was put in position in it is outside. */
+export function smallestRoom<P extends MapPlace & { parent_id: string | null }>(
+  places: readonly P[],
+  roomId: string,
+): Size {
+  const inside = onPlan(places, roomId).filter((p) => p.x !== null && p.y !== null);
+  return {
+    width: Math.max(12, ...inside.map((p) => (p.x ?? 0) + (p.width ?? 0))),
+    depth: Math.max(12, ...inside.map((p) => (p.y ?? 0) + (p.depth ?? 0))),
+  };
+}
+
 /** 126 inches is "10.5". */
 export function inchesToFeet(inches: number): number {
   return Math.round((inches / 12) * 100) / 100;
