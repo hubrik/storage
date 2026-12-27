@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bookPickup, getPickupDates, listPickupPhoto, lookupLabel, sendQueueOp } from '../src';
+import {
+  bookPickup,
+  getPickupDates,
+  listPickupPhoto,
+  lookupLabel,
+  sendQueueOp,
+  setAiAllowed,
+} from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, newCustomer } from './customers';
 import { lastAiUses, serviceClient, signedIn } from './setup';
@@ -98,6 +105,13 @@ describe('a pickup listed from one photo', () => {
     await expect(own(pickupId)).rejects.toThrow('for drivers');
     await svc.from('profiles').update({ own_places: false }).eq('id', customer.id);
     claude.asked.length = 0;
+  });
+
+  it('leaves out a customer who said no', async () => {
+    await setAiAllowed(customer.db, false);
+    await expect(ask()).rejects.toThrow('said no to AI');
+    await setAiAllowed(customer.db, true);
+    expect(claude.asked).toHaveLength(0);
   });
 
   it('lists each thing, and ties it to the booking', async () => {

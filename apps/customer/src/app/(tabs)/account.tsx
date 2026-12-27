@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { AiSetting } from '@/components/ai-help';
 import { LegalButton } from '@/components/legal-button';
 import { Body, Button } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
@@ -45,6 +46,7 @@ export default function Account() {
             variant="secondary"
             onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
           />
+          <AiSetting />
           <LegalButton kind="agreement" label="Storage agreement" />
           <LegalButton kind="privacy" label="Privacy policy" />
           <Button

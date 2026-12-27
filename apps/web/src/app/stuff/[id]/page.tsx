@@ -63,7 +63,7 @@ const loadThing = cache(async (param: string) => {
     if (e && typeof e === 'object' && 'code' in e && e.code === 'PGRST116') notFound();
     throw e;
   });
-  return { supabase, item, mine: item.owner_id === profile.id };
+  return { supabase, item, mine: item.owner_id === profile.id, aiAllowed: profile.ai_allowed };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -133,7 +133,7 @@ async function loadSale(
 export default async function ThingPage({ params }: Props) {
   const thing = await loadThing((await params).id);
   if (!thing) return null;
-  const { supabase, item, mine } = thing;
+  const { supabase, item, mine, aiAllowed } = thing;
   const photos = galleryPhotos(item);
   const [urls, categories, places, teams, rules] = await Promise.all([
     photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
@@ -289,6 +289,7 @@ export default async function ThingPage({ params }: Props) {
                 priced={item.status !== 'for_sale' && !item.in_own_place}
                 own={item.in_own_place}
                 canSuggest={rules.canSuggest}
+                aiAllowed={aiAllowed}
               >
                 {facts}
               </ThingDetails>

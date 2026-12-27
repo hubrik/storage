@@ -36,12 +36,13 @@ export async function putInShop(itemId: string) {
 
 const SITE_ID = '10000000-0000-4000-a000-000000000002';
 
-/** A new customer, signed in. */
+/** A new customer, signed in, who said yes to AI. */
 export async function newCustomer(name: string) {
   const staff = await signedIn('staff@storage.test');
   const email = `${name.toLowerCase()}-${Date.now()}@storage.test`;
   const { profile } = await createCustomer(staff, { email, full_name: name });
   await serviceClient().auth.admin.updateUserById(profile.id, { password: 'password123' });
+  await serviceClient().from('profiles').update({ ai_allowed: true }).eq('id', profile.id);
   return { id: profile.id, email, db: await signedIn(email) };
 }
 

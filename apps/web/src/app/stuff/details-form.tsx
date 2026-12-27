@@ -12,6 +12,7 @@ import {
 import { startTransition, useState, useTransition, type ReactNode } from 'react';
 import { control, Field, plain, primary } from '@/components/action-form';
 import { CategorySelects } from '@/components/category-selects';
+import { AiQuestion } from '@/components/ai-help';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { errorMessage } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/client';
@@ -43,6 +44,8 @@ type Props = {
   /** In a place of their own, where there are no buyers. */
   own: boolean;
   canSuggest: boolean;
+  /** What they said to AI. Null: not asked yet. */
+  aiAllowed: boolean | null;
 };
 
 /** What is known about a thing, until its owner wants to change it. */
@@ -86,6 +89,7 @@ function DetailsForm({
   priced,
   own,
   canSuggest,
+  aiAllowed,
   onClose,
 }: Props & { onClose: (result: ActionResult) => void }) {
   const [d, setD] = useState(details);
@@ -155,7 +159,8 @@ function DetailsForm({
       className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
     >
       <h2 className="font-display text-xl font-bold">Change the details</h2>
-      {canSuggest && (
+      {canSuggest && !aiAllowed && <AiQuestion allowed={aiAllowed} />}
+      {canSuggest && aiAllowed && (
         <Suggest
           id={id}
           minPrice={minPrice}

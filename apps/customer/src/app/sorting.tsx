@@ -17,6 +17,7 @@ import { radii, touch } from '@storage/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { AiQuestion } from '@/components/ai-help';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { CategoryField } from '@/components/category-field';
 import { Confirm } from '@/components/confirm';
@@ -165,6 +166,7 @@ export default function SortingScreen() {
           )}
         </>
       )}
+      {sorting?.ask && <AiQuestion onAnswered={reload} />}
       {unsorted > 0 && ownerId && (
         <>
           <Body>
@@ -181,7 +183,7 @@ export default function SortingScreen() {
           </Text>
         </>
       )}
-      {news && toCheck.length + sorted.length + waiting + unsorted === 0 && (
+      {news && !sorting?.ask && toCheck.length + sorted.length + waiting + unsorted === 0 && (
         <>
           <Body>Nothing to check. Everything has a category.</Body>
           <Button label="Back to My stuff" onPress={() => router.dismissTo('/')} />

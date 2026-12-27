@@ -1,6 +1,7 @@
 'use server';
-import { myDetailsSchema, updateMyDetails } from '@storage/api';
+import { myDetailsSchema, setAiAllowed, updateMyDetails } from '@storage/api';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
 import { requireSignedIn } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
@@ -21,4 +22,17 @@ export async function saveMyDetails(_prev: ActionResult, form: FormData): Promis
   // The name is in the menu of every page.
   revalidatePath('/', 'layout');
   return { ok: true, message: 'Saved' };
+}
+
+/** May we send the names and photos of their things to an AI service? */
+export async function answerAi(yes: boolean): Promise<ActionResult> {
+  const { supabase } = await requireSignedIn('/account');
+  try {
+    await setAiAllowed(supabase, z.boolean().parse(yes));
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+  // The question is on several pages.
+  revalidatePath('/', 'layout');
+  return { ok: true };
 }

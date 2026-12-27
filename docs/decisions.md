@@ -845,3 +845,16 @@ Rik, Dec 26 2026: a demo account, `review@stor.ist`, with a fixed code instead o
 - **It is an ordinary customer on the free plan,** with one area and sample things at home. So reviewers can buy Unlimited, and see nobody else's things.
 - **Nothing of it is in our storage.** Bringing home and selling only show once something is stored, which the review notes explain.
 - **It is filled as a customer would** (`scripts/review-account.mjs`), with the public key only.
+
+## Asking before AI (December 2026)
+
+Apple asks this of apps (guideline 5.1.2(i)): say that personal data goes to an AI service, name it, and get a yes first. Before this, names went for a price and a category without a question. How it was built, not yet confirmed by Rik.
+
+- **One question for everything:** naming from photos, sorting and estimates. The same words in the app and on the website (`packages/core/src/ai-help.ts`), with what is sent, to whom and for how long.
+- **It is asked where it matters,** on My stuff and where AI would help, and not on a screen that blocks the app. Everything works without it.
+- **No answer counts as a no.** Existing customers are asked too. Their things stay in line, so a yes later still gets them prices and categories.
+- **The answer is kept in one place** (`profiles.ai_allowed`, with when), and the database and the functions check it, not only the screens. It is changed under Account, in the app and on the website.
+- **In a team, two people must have said yes:** the owner, and the one who asks.
+- **A customer's own AI cannot say yes for them.** Connecting one is a yes of its own, at `/connect`.
+- **At a pickup, only a no stops the driver's photo list.** That photo is taken by us, and the privacy policy says so. After a no the driver types the list.
+- **Not covered:** photos that staff take at the unit before they choose whose things they are.

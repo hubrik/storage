@@ -72,7 +72,7 @@ describe('shelveStuff', () => {
 
 describe('what there is to say about sorting', () => {
   const sortId = '00000000-0000-4000-8000-000000000001';
-  const idle: Sorting = { on: true, waiting: 0, sort_id: null, sorted_at: null };
+  const idle: Sorting = { on: true, waiting: 0, sort_id: null, sorted_at: null, ask: false };
   const thing = (over: object) => ({
     status: 'stored' as const,
     category: null,

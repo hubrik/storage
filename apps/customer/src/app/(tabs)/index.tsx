@@ -39,6 +39,7 @@ import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View, type ViewProps } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { AiQuestion } from '@/components/ai-help';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { useShowPhotos } from '@/components/photo-viewer';
@@ -323,6 +324,12 @@ function StuffOf() {
             }
             ListHeaderComponent={
               <View style={{ marginBottom: 2 }}>
+                {/* Stays until it is answered. */}
+                {sorting?.ask && things.length > 0 && (
+                  <View style={{ marginBottom: 10 }}>
+                    <AiQuestion onAnswered={reload} />
+                  </View>
+                )}
                 {line && !sortingAway && (
                   <SwipeAway space={10} onAway={putSortingAway}>
                     {(props, tap) => (

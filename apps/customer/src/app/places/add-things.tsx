@@ -7,12 +7,14 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AiQuestion } from '@/components/ai-help';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { GetUnlimited } from '@/components/get-unlimited';
 import { LineIcon } from '@/components/line-icon';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { useOwnPlaces } from '@/lib/own-places';
+import { useSession } from '@/lib/session';
 import { useSnaps, type Row, type Shot } from '@/lib/snaps';
 import { tapped } from '@/lib/tap';
 import { themedStyles, useColors } from '@/lib/theme';
@@ -20,8 +22,10 @@ import { themedStyles, useColors } from '@/lib/theme';
 export default function AddThingsScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const own = useOwnPlaces();
+  const ai = useSession().profile?.ai_allowed === true;
   const place = own.places.find((p) => p.id === id);
-  const { rows, pending, problem, setProblem, snap, addTyped, change, remove, save } = useSnaps();
+  const { rows, pending, problem, setProblem, snap, nameLate, addTyped, change, remove, save } =
+    useSnaps(ai);
   const [saving, setSaving] = useState(false);
   const count = rows.length + pending;
   const left = own.plan ? thingsLeft(own.plan) : null;
@@ -62,7 +66,11 @@ export default function AddThingsScreen() {
   return (
     <BackScreen
       title={place ? `Add to ${place.name}` : 'Add things'}
-      detail="One photo of each thing. Keep going: the names fill in by themselves."
+      detail={
+        ai
+          ? 'One photo of each thing. Keep going: the names fill in by themselves.'
+          : 'One photo of each thing, and type its name.'
+      }
       loading={own.loading}
       problem={own.problem}
       onReload={own.loading ? own.reload : undefined}
@@ -75,6 +83,7 @@ export default function AddThingsScreen() {
         </Body>
       )}
       {left === 0 && <GetUnlimited owner={own.owner} />}
+      <AiQuestion onAnswered={(yes) => yes && nameLate()} />
       <SnapCamera onSnap={snap} />
       <Button
         label="Choose photos from this phone"
@@ -82,9 +91,12 @@ export default function AddThingsScreen() {
         onPress={() => void choose()}
       />
       <Button label="Type one without a photo" variant="secondary" onPress={addTyped} />
-      <Body muted>
-        To find the names, the photos go to an AI service (Anthropic). Your name and address do not.
-      </Body>
+      {ai && (
+        <Body muted>
+          To find the names, the photos go to an AI service (Anthropic). Your name and address do
+          not.
+        </Body>
+      )}
       {count > 0 && <SectionTitle>{`On the list (${count})`}</SectionTitle>}
       {[...rows].reverse().map((row) => (
         <ThingLine

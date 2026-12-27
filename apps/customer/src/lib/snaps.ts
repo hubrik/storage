@@ -43,7 +43,8 @@ async function shrink(shot: Shot): Promise<Picture> {
   };
 }
 
-export function useSnaps() {
+/** Photos are only read once the person said yes to AI. Until then they type the names. */
+export function useSnaps(mayRead: boolean) {
   const [rows, setRows] = useState<Row[]>([]);
   const [problem, setProblem] = useState<string>();
   /** Shrunk one at a time, so the phone never holds many big photos. */
@@ -93,6 +94,17 @@ export function useSnaps() {
     }
   }
 
+  /** They said yes to AI with photos already on the list. */
+  function nameLate() {
+    const late = rows.filter((r) => r.picture && r.nameless && !r.added && !r.title.trim());
+    const ids = new Set(late.map((r) => r.id));
+    setRows((have) =>
+      have.map((r) => (ids.has(r.id) ? { ...r, naming: true, nameless: false } : r)),
+    );
+    waiting.current.push(...late.map((r) => ({ id: r.id, picture: r.picture! })));
+    nameNext();
+  }
+
   /** One photo of one thing. Returns at once, so the next can be taken. */
   function snap(shot: Shot) {
     setProblem(undefined);
@@ -102,7 +114,11 @@ export function useSnaps() {
         const picture = await shrink(shot);
         if (gone.current) return;
         const id = Crypto.randomUUID();
-        setRows((have) => [...have, { ...WAITING, id, title: '', naming: true, picture }]);
+        setRows((have) => [
+          ...have,
+          { ...WAITING, id, title: '', naming: mayRead, nameless: !mayRead, picture },
+        ]);
+        if (!mayRead) return;
         waiting.current.push({ id, picture });
         nameNext();
       } catch {
@@ -170,5 +186,5 @@ export function useSnaps() {
     return left === 0;
   }
 
-  return { rows, pending, problem, setProblem, snap, addTyped, change, remove, save };
+  return { rows, pending, problem, setProblem, snap, nameLate, addTyped, change, remove, save };
 }
