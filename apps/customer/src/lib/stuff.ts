@@ -6,7 +6,6 @@ import {
   listMyItems,
   listPhoto,
   listSameWords,
-  mayChangeOwnPlaces,
   photoUrls,
   type BinToDeliver,
   type Category,
@@ -29,8 +28,6 @@ export type Stuff = {
   sorting?: Sorting;
   /** The bins we can bring to the door. */
   bins: BinToDeliver[];
-  /** They can keep a list of what is in places of their own. */
-  ownPlaces: boolean;
   /** Until the things have been loaded once. */
   loading: boolean;
   error?: string;
@@ -68,7 +65,6 @@ export function useStuff(): Stuff {
   const [sameWords, setSameWords] = useState<SameWord[]>([]);
   const [sorting, setSorting] = useState<Sorting>();
   const [bins, setBins] = useState<BinToDeliver[]>([]);
-  const [ownPlaces, setOwnPlaces] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
 
@@ -87,9 +83,6 @@ export function useStuff(): Stuff {
       .catch(() => undefined);
     getBinsToDeliver(supabase, ownerId)
       .then(setBins)
-      .catch(() => undefined);
-    mayChangeOwnPlaces(supabase, ownerId)
-      .then(setOwnPlaces)
       .catch(() => undefined);
     try {
       const next = await listMyItems(supabase, ownerId);
@@ -123,7 +116,6 @@ export function useStuff(): Stuff {
     }, [reload]),
   );
 
-  const hasPlaces = ownPlaces || items.some((i) => i.in_own_place);
   return {
     items,
     photos,
@@ -131,7 +123,6 @@ export function useStuff(): Stuff {
     sameWords,
     sorting,
     bins,
-    ownPlaces: hasPlaces,
     loading,
     error,
     reload,

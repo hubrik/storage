@@ -76,9 +76,7 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
   await signInWithCode(page, email);
 
   // The first page has the floors and areas, without a tap.
-  await button(page, /^My places|^Places$/)
-    .first()
-    .click();
+  await page.getByRole('tab', { name: 'Places' }).click();
   const places = button(page, /^(House|Basement|Main floor|Crawlspace|Den|Carport)/);
   await expect(places).toHaveText([
     /^House/,
