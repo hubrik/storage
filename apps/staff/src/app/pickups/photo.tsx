@@ -21,10 +21,10 @@ const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
 export default function PhotographItAll() {
   const { pickupId, itemId } = useLocalSearchParams<{ pickupId: string; itemId?: string }>();
-  const { stops } = useStops();
+  const { stops, loading } = useStops();
   const stop = stops.find((s) => s.id === pickupId);
-  // To start from the booking, the booking has to be here first.
-  if (itemId && !stop) return <SafeAreaView style={{ flex: 1 }} />;
+  // The list starts from the booking, so the booking has to be here first.
+  if (!stop && (itemId || loading)) return <SafeAreaView style={{ flex: 1 }} />;
   return <PackBins key={itemId} pickupId={pickupId} stop={stop} only={itemId} />;
 }
 

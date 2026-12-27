@@ -834,3 +834,13 @@ Rik, Dec 26 2026: each paying subscription customer can connect their AI to thei
 - **What stays with the person:** entering a card or a bank account, starting the plan, paying in the shop, accepting the storage agreement, adding photos, changing the main email and deleting the account. The AI gives the link. The last two are refused in the functions themselves, so that an AI that was misled cannot lock someone out. Supabase Auth refuses it changes to the sign-in as well.
 - **A new thing a customer can do needs a tool too,** in `apps/web/src/lib/ai`.
 - **Not in the phone apps yet.** Connecting is done on the website; the AI itself then works anywhere.
+
+## An account for Apple's reviewers (December 2026)
+
+Rik, Dec 26 2026: a demo account, `review@stor.ist`, with a fixed code instead of an emailed one. The rest here is how it was built, not yet confirmed by Rik.
+
+- **The fixed code is the password of that one account.** The apps ask for a password only for this email. Customers and the team have none, so a fixed code opens nobody else's account, and turning it off is deleting the user in Supabase.
+- **The email is in the code, the digits are not.** They are only in Supabase and in App Store Connect.
+- **It is an ordinary customer on the free plan,** with one area and sample things at home. So reviewers can buy Unlimited, and see nobody else's things.
+- **Nothing of it is in our storage.** Bringing home and selling only show once something is stored, which the review notes explain.
+- **It is filled as a customer would** (`scripts/review-account.mjs`), with the public key only.
