@@ -2,7 +2,7 @@
 // it shows in the shop only with their answer.
 // POST { id, item_id, question, email? }: the id comes from the page, so sending twice asks once.
 import { z } from 'npm:zod@4';
-import { adminClient } from '../_shared/auth.ts';
+import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { rateLimit } from '../_shared/rate-limit.ts';
 import { serve } from '../_shared/sentry.ts';
@@ -22,7 +22,9 @@ serve('ask-question', async (req) => {
     return errorResponse('Check your question and your email, then try again', 400);
 
   const db = adminClient();
-  const limited = await rateLimit(db, req, 'ask', 10, 3600);
+  // The AIs of all customers ask through the website, so those count by customer.
+  const caller = await getCaller(req, db);
+  const limited = await rateLimit(db, req, 'ask', 10, 3600, caller?.viaAi ? caller.id : undefined);
   if (limited) return limited;
 
   const asked = await db.rpc('ask_question', {

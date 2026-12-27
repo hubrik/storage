@@ -75,6 +75,9 @@ serve('delete-account', async (req) => {
   if (!caller) return errorResponse('Sign in first', 401);
   if (caller.role !== 'customer')
     return errorResponse('Team accounts are removed by an admin', 403);
+  // An AI that was misled could lock the person out this way.
+  if (caller.viaAi)
+    return errorResponse('Delete the account yourself, at stor.ist/delete-account', 403);
   if (!bodySchema.safeParse(await req.json().catch(() => null)).success)
     return errorResponse('Confirm that you want to delete the account', 400);
 

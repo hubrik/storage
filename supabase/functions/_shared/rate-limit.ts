@@ -23,9 +23,11 @@ export async function rateLimit(
   bucket: string,
   max: number,
   seconds: number,
+  /** Who is counted, when their address does not say. */
+  who = clientIp(req),
 ): Promise<Response | null> {
   const { data, error } = await db.rpc('hit_rate_limit', {
-    p_key: `${bucket}:${clientIp(req)}`,
+    p_key: `${bucket}:${who}`,
     p_max: max,
     p_seconds: seconds,
   });

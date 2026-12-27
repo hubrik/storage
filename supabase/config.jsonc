@@ -448,14 +448,13 @@
       },
     },
 
-    // OAuth server configuration
+    // A paying customer's AI (Claude, ChatGPT) signs in through this to use /mcp on the website. The
+    // person says yes on the website's page /connect.
     "oauth_server": {
-      // Enable OAuth server functionality
-      "enabled": false,
-      // Path for OAuth consent flow UI
-      "authorization_url_path": "/oauth/consent",
-      // Allow dynamic client registration
-      "allow_dynamic_registration": false,
+      "enabled": true,
+      "authorization_url_path": "/connect",
+      // AI apps introduce themselves. They get nothing until a customer says yes.
+      "allow_dynamic_registration": true,
     },
   },
 

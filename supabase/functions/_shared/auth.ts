@@ -6,6 +6,8 @@ export type Caller = {
   role: 'customer' | 'staff' | 'driver' | 'admin';
   /** The sites a team member works at: every one for an admin, none for a customer. */
   siteIds: string[];
+  /** Asked by an AI that a customer connected, not by the person. */
+  viaAi: boolean;
 };
 
 /**
@@ -39,7 +41,8 @@ export function adminClient(): SupabaseClient {
 
 /**
  * Verify the caller's access token and load what they may do. Returns null if not signed in, which a
- * team member is not until they pass their second sign-in step.
+ * team member is not until they pass their second sign-in step, and an AI is not once the customer
+ * disconnected it or no longer has the plan.
  */
 export async function getCaller(req: Request, admin: SupabaseClient): Promise<Caller | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
@@ -47,6 +50,12 @@ export async function getCaller(req: Request, admin: SupabaseClient): Promise<Ca
   const { data, error } = await admin.auth.getClaims(token);
   const id = data?.claims?.sub;
   if (error || !id) return null;
+  const viaAi = data.claims.client_id !== undefined;
+  if (viaAi) {
+    const ai = await admin.rpc('ai_access', { p_user: id, p_session: data.claims.session_id });
+    if (ai.error) throw new Error(ai.error.message);
+    if (ai.data !== 'ok') return null;
+  }
   const access = await admin.rpc('caller_access', { p_user: id, p_aal: data.claims.aal ?? '' });
   if (access.error) throw new Error(access.error.message);
   const found = access.data as {
@@ -55,7 +64,7 @@ export async function getCaller(req: Request, admin: SupabaseClient): Promise<Ca
     site_ids: string[];
   } | null;
   if (!found || found.second_step === 'enter' || found.second_step === 'set_up') return null;
-  return { id, role: found.role, siteIds: found.site_ids };
+  return { id, role: found.role, siteIds: found.site_ids, viaAi };
 }
 
 /** True when the request carries the service key (scheduled jobs and tests). */

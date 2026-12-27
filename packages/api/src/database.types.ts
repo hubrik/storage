@@ -3303,6 +3303,7 @@ export type Database = {
         Returns: undefined;
       };
       add_own_things: { Args: { p_location_id: string; p_things: Json }; Returns: undefined };
+      ai_access: { Args: { p_session: string; p_user: string }; Returns: string };
       ai_use_totals: { Args: { p_month: string }; Returns: Json };
       answer_question: {
         Args: { p_answer: string; p_id: string; p_question: string };

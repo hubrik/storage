@@ -6,8 +6,16 @@ const testSite = process.env.NEXT_PUBLIC_TEST_SITE === 'yes';
 
 const nextConfig: NextConfig = {
   async headers() {
-    if (!testSite) return [];
-    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
+    // Another site must not show the page where someone lets an AI in, and catch their click.
+    const connect = {
+      source: '/connect',
+      headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'none'" }],
+    };
+    if (!testSite) return [connect];
+    return [
+      connect,
+      { source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+    ];
   },
   transpilePackages: ['@storage/api', '@storage/core', '@storage/ui'],
   turbopack: {
