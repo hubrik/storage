@@ -55,6 +55,10 @@ export default function ScanScreen() {
         return router.replace({ pathname: '/places/[id]', params: { id: found.target_id } });
       if (found.bound) return setProblem('That label is on something that is not yours.');
       if (!own.canThings) return setProblem('Nothing has that label.');
+      if (!own.loading && own.places.length === 0)
+        return setProblem(
+          'That label is blank. Add a place first, then put it on something there.',
+        );
       setBlank(code);
     });
 

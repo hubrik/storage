@@ -108,6 +108,10 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   await expect(heading(page, 'Account')).toBeVisible();
   await openFromMenu(page, 'My places');
   await expect(heading(page, 'My places')).toBeVisible();
+  await openFromMenu(page, 'Scan a label');
+  await expect(heading(page, 'Scan a label')).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(heading(page, 'My places')).toBeVisible();
   await openFromMenu(page, 'Sign out');
   await expect(button(page, 'Send me a code')).toBeVisible();
 });
