@@ -69,6 +69,10 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   expect(added.failed, added.words).toBe(false);
   const [kayak, paddle] = added.data.things as { id: string }[];
   expect((await ai.call('find_things')).words).toContain('Red kayak');
+  // At home is not in storage with us.
+  expect((await ai.call('find_things', { how_it_is: 'stored' })).data.total).toBe(0);
+  expect((await ai.call('find_things', { where: 'with_us' })).data.total).toBe(0);
+  expect((await ai.call('find_things', { where: 'own' })).data.total).toBe(2);
   expect((await ai.call('list_places')).words).toContain('Garage');
   await ai.call('edit_thing', { id: paddle!.id, name: 'Long paddle' });
 
@@ -130,6 +134,12 @@ test('an AI sells and books a delivery, after the price and a yes', async ({ pag
 
     const { things } = (await ai.call('find_things')).data;
     const bike = things.find((t: { name: string }) => t.name === "Kids' bike");
+    // What is for sale is in storage with us as well.
+    const withUs = (await ai.call('find_things', { where: 'with_us' })).data.things;
+    expect(withUs).toContainEqual(bike);
+    const stored = (await ai.call('find_things', { how_it_is: 'stored' })).data.things;
+    expect(stored.length).toBeGreaterThan(0);
+    expect(withUs).toEqual(expect.arrayContaining(stored));
     const { data: before } = await svc
       .from('items')
       .select('list_price, floor_price')
