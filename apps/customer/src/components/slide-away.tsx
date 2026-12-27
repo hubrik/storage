@@ -99,9 +99,12 @@ type Room = { top: number; bottom: number; scroll: ReturnType<typeof useSliding>
  */
 export function SlidingScreen({
   header,
+  hold = false,
   children,
 }: {
   header: ReactNode;
+  /** Keeps both in place, while there is something in the top part to press at any time. */
+  hold?: boolean;
   children: (room: Room) => ReactNode;
 }) {
   const colors = useColors();
@@ -110,6 +113,7 @@ export function SlidingScreen({
       away={useAway()}
       // Tabs opened before stay under this one, and share where the bars are.
       open={useIsFocused()}
+      hold={hold}
       header={header}
       headerStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}
       color={colors.paper}
@@ -179,6 +183,7 @@ export function SlidingPage({
 function Sliding({
   away,
   open,
+  hold = false,
   header,
   headerStyle,
   color,
@@ -188,6 +193,7 @@ function Sliding({
 }: {
   away: SharedValue<number>;
   open: boolean;
+  hold?: boolean;
   header: ReactNode;
   headerStyle: ViewStyle;
   color: ColorValue;
@@ -196,7 +202,7 @@ function Sliding({
   children: (room: Room) => ReactNode;
 }) {
   const [top, setTop] = useState(TOP_HEIGHT);
-  const scroll = useSliding(away, open, top);
+  const scroll = useSliding(away, open, top, hold);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -away.get() * top }] }));
   return (
     // The strip behind the clock stays, so that the time can be read.
@@ -219,8 +225,9 @@ function Sliding({
   );
 }
 
-function useSliding(away: SharedValue<number>, open: boolean, top: number) {
-  const still = useScreenReader();
+function useSliding(away: SharedValue<number>, open: boolean, top: number, hold: boolean) {
+  const reader = useScreenReader();
+  const still = reader || hold;
   const last = useSharedValue(0);
   const room = useRef(0);
 

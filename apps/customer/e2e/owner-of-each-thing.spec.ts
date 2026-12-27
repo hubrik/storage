@@ -82,7 +82,7 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await seen(page, 'Sam Miller’s');
   await seen(page, /^This belongs to Sam Miller\./);
   await expect(page.getByText('Whose it is')).toHaveCount(0);
-  await expect(button(page, 'Take it off the list')).toHaveCount(0);
+  await expect(button(page, 'Delete it')).toHaveCount(0);
   await expect(button(page, 'Move it')).toBeVisible();
   expect(await axe(page)).toEqual([]);
 
@@ -119,7 +119,7 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await button(other, 'Yes, give it').click();
   await seen(other, 'The Millers');
   await expect(other.getByText('Whose it is')).toHaveCount(0);
-  await expect(button(other, 'Take it off the list')).toBeVisible();
+  await expect(button(other, 'Delete it')).toBeVisible();
 
   // Robin sees whose the guitar is.
   await page.goto(`/places/${home}`);

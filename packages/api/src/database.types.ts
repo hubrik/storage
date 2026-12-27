@@ -3943,6 +3943,7 @@ export type Database = {
         }[];
       };
       delete_staff_shift: { Args: { p_id: string }; Returns: undefined };
+      delete_things: { Args: { p_ids: string[] }; Returns: number };
       delivery_stops: { Args: { p_from: string; p_to?: string }; Returns: Json };
       describe_my_item: {
         Args: {

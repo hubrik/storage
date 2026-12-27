@@ -8,7 +8,7 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
-import { LineIcon } from '@/components/line-icon';
+import { LineIcon, type LineIconName } from '@/components/line-icon';
 import { themedStyles, useColors } from '@/lib/theme';
 
 export function Screen({ children }: { children: ReactNode }) {
@@ -55,6 +55,7 @@ export function Button({
   busy,
   disabled,
   variant = 'primary',
+  icon,
   expanded,
 }: {
   label: string;
@@ -63,6 +64,8 @@ export function Button({
   /** Greyed out: it is there, but cannot be pressed now. */
   disabled?: boolean;
   variant?: 'primary' | 'secondary';
+  /** In front of the label. */
+  icon?: LineIconName;
   /** It opens a menu right under it, with an arrow that says so, and this is whether it is open. */
   expanded?: boolean;
 }) {
@@ -87,6 +90,12 @@ export function Button({
         <ActivityIndicator color={primary ? colors.white : colors.ink} />
       ) : (
         <View style={styles.buttonRow}>
+          {icon && (
+            <LineIcon
+              name={icon}
+              color={disabled ? colors.muted : primary ? colors.white : colors.ink}
+            />
+          )}
           <Text
             style={[styles.buttonText, !primary && { color: colors.ink }, disabled && styles.muted]}
           >

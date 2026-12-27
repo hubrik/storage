@@ -2,10 +2,11 @@ import 'server-only';
 import {
   addOwnPlace,
   addOwnThings,
+  askToDelete,
   changeOwnPlaceKind,
+  deleteThings,
   getMyItem,
   getSiteMap,
-  itemName,
   labelOwn,
   listOwnPlaces,
   makeOwnLabels,
@@ -16,7 +17,6 @@ import {
   pickupOwnPlace,
   pickupOwnThing,
   removeOwnPlace,
-  removeOwnThing,
   renameOwnPlace,
   saveMap,
   saveShelf,
@@ -232,16 +232,19 @@ export function placeTools(server: McpServer, me: Asker) {
     },
   });
 
-  addTool(server, me, 'remove_thing_at_home', {
-    title: 'Take a thing at home off the list',
-    description: 'For something the person no longer has. Its details and photos go too.',
+  addTool(server, me, 'delete_thing', {
+    title: 'Delete a thing',
+    description:
+      'For something the person no longer has, or added by mistake. Only a thing at home, or one that was not picked up yet: that comes off its pickup too. Its details and photos go too.',
     kind: 'remove',
     input: { id: thingId },
-    ask: async (_, a) =>
-      `Take ${itemName(await getMyItem(me.db, a.id))} off the list for good. Its details and photos go too. This cannot be undone.`,
+    ask: async (_, a) => {
+      const { question, detail } = askToDelete([await getMyItem(me.db, a.id)]);
+      return `${question} ${detail}`;
+    },
     run: async (_, a) => {
-      await removeOwnThing(me.db, a.id);
-      return 'Removed.';
+      await deleteThings(me.db, [a.id]);
+      return 'Deleted.';
     },
   });
 

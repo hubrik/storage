@@ -1,6 +1,9 @@
 // "My stuff": everything they own, to search, filter and sort, as photos or as a list.
 import {
+  askToDelete,
   binNames,
+  canDelete,
+  deleteThings,
   deliveryOf,
   factsOf,
   galleryPhotos,
@@ -40,9 +43,11 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View, type ViewProps } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AiQuestion } from '@/components/ai-help';
+import { Confirm } from '@/components/confirm';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { useShowPhotos } from '@/components/photo-viewer';
+import { Button, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
 import { SearchField } from '@/components/search-field';
@@ -53,9 +58,11 @@ import { ThingCard, ThingRow } from '@/components/thing-card';
 import { Invitations, WhoseThings } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { present } from '@/lib/present';
+import { plainError } from '@/lib/plain-error';
 import { usePutAway } from '@/lib/put-away';
 import { linksTo, useStuff } from '@/lib/stuff';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
+import { supabase } from '@/lib/supabase';
 import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
@@ -136,6 +143,11 @@ function StuffOf() {
   const [query, setQuery] = useState('');
   const [sheet, setSheet] = useState<'filters' | 'sort'>();
   const [pulling, setPulling] = useState(false);
+  /** The things to delete, while they are being chosen. */
+  const [chosen, setChosen] = useState<ReadonlySet<string>>();
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [outcome, setOutcome] = useState<{ text: string; ok?: boolean }>();
 
   const things = useMemo(
     () => items.filter((i) => i.status !== 'returned').map((i) => toThing(i, categories)),
@@ -198,6 +210,48 @@ function StuffOf() {
     [categories, filters],
   );
   const list = view === 'list';
+  const choosing = chosen !== undefined;
+  // One that changed in the meantime, or went, is not in it any more.
+  const toDelete = chosen ? items.filter((i) => chosen.has(i.id) && canDelete(i)) : [];
+  const onScreen = visible.filter((t) => canDelete(t.item));
+  const allChosen = onScreen.length > 0 && onScreen.every((t) => chosen?.has(t.id));
+
+  const choose = useCallback((id: string) => {
+    tapped();
+    setAsking(false);
+    setChosen((was) => {
+      const next = new Set(was);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  function stopChoosing() {
+    setChosen(undefined);
+    setAsking(false);
+  }
+
+  async function deleteChosen() {
+    setDeleting(true);
+    setOutcome(undefined);
+    try {
+      await deleteThings(
+        supabase,
+        toDelete.map((i) => i.id),
+      );
+      await reload();
+      setOutcome({
+        text: toDelete.length === 1 ? '1 thing deleted.' : `${toDelete.length} things deleted.`,
+        ok: true,
+      });
+      stopChoosing();
+    } catch (e) {
+      setOutcome({ text: plainError(e) });
+      setAsking(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function refresh() {
     setPulling(true);
@@ -247,12 +301,14 @@ function StuffOf() {
           fg={p.fg}
           bg={p.bg}
           photoCount={item.photos.length}
-          onOpen={openThing}
+          chosen={chosen?.has(id)}
+          locked={choosing && !canDelete(item)}
+          onOpen={choosing ? choose : openThing}
           onPhotos={look}
         />
       );
     },
-    [photos, list, look, colors],
+    [photos, list, look, colors, chosen, choosing, choose],
   );
   const renderItem = useCallback(
     ({ item: row }: { item: Row }) =>
@@ -267,10 +323,11 @@ function StuffOf() {
   const nothingYet = !loading && !error && things.length === 0;
   return (
     <SlidingScreen
+      hold={choosing}
       header={
         <>
           <ScreenTitle>{whoseTitle(current, 'stuff')}</ScreenTitle>
-          <WhoseThings />
+          {!choosing && <WhoseThings />}
           {things.length > 0 && (
             <View style={styles.searchRow}>
               <View style={{ flex: 1 }}>
@@ -292,6 +349,58 @@ function StuffOf() {
                 {filterCount > 0 && <Text style={styles.filterCount}>{filterCount}</Text>}
               </Pressable>
             </View>
+          )}
+          {outcome && (
+            <View style={styles.chooseRow}>
+              <View style={{ flex: 1 }}>
+                <Outcome {...outcome} />
+              </View>
+            </View>
+          )}
+          {choosing && !asking && (
+            <>
+              <View style={styles.chooseRow}>
+                <Button label="Cancel" variant="secondary" onPress={stopChoosing} />
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label={toDelete.length > 0 ? `Delete ${toDelete.length}` : 'Delete'}
+                    icon="trash"
+                    disabled={toDelete.length === 0}
+                    onPress={() => setAsking(true)}
+                  />
+                </View>
+              </View>
+              <View style={styles.chooseLine}>
+                <Text style={[styles.small, { flex: 1 }]}>
+                  Tap what you want to delete.
+                  {onScreen.length < visible.length &&
+                    ' Things we have for you cannot be deleted: bring them home first.'}
+                </Text>
+                {onScreen.length > 1 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      tapped();
+                      setChosen(new Set(allChosen ? [] : onScreen.map((t) => t.id)));
+                    }}
+                    style={styles.clear}
+                  >
+                    <Text style={styles.clearText}>
+                      {allChosen ? 'Choose none' : `Choose all ${onScreen.length}`}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            </>
+          )}
+          {choosing && asking && (
+            <Confirm
+              {...askToDelete(toDelete)}
+              no={toDelete.length === 1 ? 'Keep it' : 'Keep them'}
+              busy={deleting}
+              onYes={() => void deleteChosen()}
+              onNo={() => setAsking(false)}
+            />
           )}
         </>
       }
@@ -325,12 +434,12 @@ function StuffOf() {
             ListHeaderComponent={
               <View style={{ marginBottom: 2 }}>
                 {/* Stays until it is answered. */}
-                {sorting?.ask && things.length > 0 && (
+                {sorting?.ask && !choosing && things.length > 0 && (
                   <View style={{ marginBottom: 10 }}>
                     <AiQuestion onAnswered={reload} />
                   </View>
                 )}
-                {line && !sortingAway && (
+                {line && !choosing && !sortingAway && (
                   <SwipeAway space={10} onAway={putSortingAway}>
                     {(props, tap) => (
                       <LinkRow
@@ -344,7 +453,7 @@ function StuffOf() {
                     )}
                   </SwipeAway>
                 )}
-                {worth.priced > 0 && !worthAway && (
+                {worth.priced > 0 && !choosing && !worthAway && (
                   <SwipeAway space={10} onAway={putWorthAway}>
                     {(props) => <Worth {...props} worth={worth} mine={!owner && !team} />}
                   </SwipeAway>
@@ -450,6 +559,21 @@ function StuffOf() {
                           </Text>
                           <LineIcon name="down" size={16} />
                         </Pressable>
+                        {canManage && !choosing && things.some((t) => canDelete(t.item)) && (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete things"
+                            onPress={() => {
+                              tapped();
+                              setOutcome(undefined);
+                              setChosen(new Set());
+                            }}
+                            style={[styles.sort, styles.delete]}
+                          >
+                            <LineIcon name="trash" size={18} />
+                            <Text style={styles.tabText}>Delete</Text>
+                          </Pressable>
+                        )}
                         <View role="group" aria-label="View" style={styles.views}>
                           {VIEWS.map((v) => (
                             <Pressable
@@ -557,6 +681,8 @@ const useStyles = themedStyles((colors) => ({
   worthLabel: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   worthTotal: { fontFamily: type.heading, fontSize: 26, color: colors.ink },
   error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
+  chooseRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  chooseLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   searchRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   filterButton: {
     minWidth: touch.min + 6,
@@ -604,6 +730,7 @@ const useStyles = themedStyles((colors) => ({
   },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sort: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  delete: { marginLeft: 'auto', marginRight: 6, paddingHorizontal: 10 },
   views: {
     flexDirection: 'row',
     padding: 3,

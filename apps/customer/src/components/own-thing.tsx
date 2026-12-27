@@ -1,10 +1,9 @@
-// Where a thing is in their own places, with moving it, its label, and taking it off the list.
+// Where a thing is in their own places, with moving it and its label.
 import {
   listOwnPlaces,
   listPlacesForThing,
   moveOwnThing,
   pickupOwnThing,
-  removeOwnThing,
   type MyItem,
   type PlaceForThing,
 } from '@storage/api';
@@ -13,8 +12,6 @@ import { choicesForThing, placeLine, thingNeedsLabel, type OwnPlace } from '@sto
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
-import { goBack } from '@/components/back-screen';
-import { Confirm } from '@/components/confirm';
 import { LinkRow } from '@/components/link-row';
 import { PlaceChoices } from '@/components/place-choices';
 import { BookPickup, ToStorage } from '@/components/to-storage';
@@ -67,7 +64,7 @@ export function OwnThing({
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [holder, item.id, item.owner_id, item.shared]),
   );
-  const [open, setOpen] = useState<'move' | 'remove'>();
+  const [open, setOpen] = useState<'move'>();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean }>();
   const at = item.location;
@@ -77,14 +74,13 @@ export function OwnThing({
   const opens = !places || !!isAt;
   const inBin = at?.kind === 'bin' || at?.kind === 'spot';
 
-  async function run(action: () => Promise<void>, done?: string) {
+  async function run(action: () => Promise<void>, done: string) {
     setBusy(true);
     setResult(undefined);
     try {
       await beforeLeaving();
       await action();
       setOpen(undefined);
-      if (!done) return goBack();
       await onChanged();
       setResult({ text: done, ok: true });
     } catch (e) {
@@ -133,13 +129,6 @@ export function OwnThing({
             />
           )}
           <Button label="Move it" variant="secondary" onPress={() => setOpen('move')} />
-          {canManage && (
-            <Button
-              label="Take it off the list"
-              variant="secondary"
-              onPress={() => setOpen('remove')}
-            />
-          )}
         </>
       )}
       {open === 'move' && (
@@ -182,17 +171,6 @@ export function OwnThing({
           })}
           <Button label="Cancel" variant="secondary" onPress={() => setOpen(undefined)} />
         </>
-      )}
-      {open === 'remove' && (
-        <Confirm
-          question={`Take ${name} off your list?`}
-          detail="For something you gave away, sold or threw out."
-          yes="Yes, take it off"
-          no="Keep it"
-          busy={busy}
-          onYes={() => void run(() => removeOwnThing(supabase, item.id))}
-          onNo={() => setOpen(undefined)}
-        />
       )}
     </View>
   );
