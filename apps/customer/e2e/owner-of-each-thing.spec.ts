@@ -94,7 +94,11 @@ test('a thing goes from the team to one person and back, and stays where it is',
   const other = await context.newPage();
   await signInWithCode(other, sam.email);
   await other.getByRole('tab', { name: 'Places' }).click();
-  // Sam has the kayak now, so their own things come first.
+  // Sam has the kayak now, so their own things come first. The tab before has the same buttons, so wait
+  // until this one is drawn.
+  await expect(
+    other.getByRole('heading', { name: 'My places' }).filter({ visible: true }),
+  ).toBeVisible();
   await button(other, 'The Millers').last().click();
   await button(other, /^Home/).click();
   await expect(button(other, /Kayak.*Yours/)).toBeVisible();
