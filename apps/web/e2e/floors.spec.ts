@@ -53,7 +53,7 @@ async function house(name: string) {
     slots: 2,
     bins: bins.map((id, i) => ({ id, level: 1 + Math.floor(i / 2), slot: 1 + (i % 2) })),
   });
-  return { email, home, basement, shelf };
+  return { email, home, basement, crawlspace, shelf };
 }
 
 test('floors go from the top down, and a shelf shows its levels', async ({ page }) => {
@@ -106,4 +106,29 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
   await accessible();
   await page.goto(`/places/${shelf}`);
   await expect(page.getByRole('table', { name: 'Shelf A from the front' })).toBeVisible();
+});
+
+test('an area becomes a floor with everything in it, and back', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { email, home, crawlspace } = await house('Flo');
+  await page.context().clearCookies();
+  await signIn(page, email, '/places');
+  await expect(page.getByRole('link', { name: 'Crawlspace' })).toBeVisible();
+
+  await page.goto(`/places/${crawlspace}`);
+  await page.getByRole('button', { name: 'Change it to a floor' }).click();
+  await expect(page.getByText('It is a floor now, with everything in it.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Change this floor' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Shelf A' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move it down a floor' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  await page.goto(`/places/${home}`);
+  const floors = page.getByRole('region', { name: 'Floors' });
+  await expect(floors.getByRole('heading')).toHaveText(['Crawlspace', 'Basement', 'Main floor']);
+
+  await page.goto(`/places/${crawlspace}`);
+  await page.getByRole('button', { name: 'Change it to an area' }).click();
+  await expect(page.getByText('It is an area now, with everything in it.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Shelf A' }).first()).toBeVisible();
 });

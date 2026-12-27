@@ -1,8 +1,23 @@
 'use client';
 import { useState } from 'react';
-import { nextName, PLACE_IDEAS, PLACE_KIND, type MapKind, type OwnPlace } from '@storage/core';
+import {
+  aPlace,
+  nextName,
+  PLACE_IDEAS,
+  PLACE_KIND,
+  type MapKind,
+  type OwnPlace,
+} from '@storage/core';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
-import { addPlace, makeLabels, moveFloor, movePlace, removePlace, renamePlace } from './actions';
+import {
+  addPlace,
+  changeKind,
+  makeLabels,
+  moveFloor,
+  movePlace,
+  removePlace,
+  renamePlace,
+} from './actions';
 
 /** A whole new place, such as "Home". */
 export function NewPlaceForm() {
@@ -103,6 +118,16 @@ export function FloorForm({ id, up }: { id: string; up: boolean }) {
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="up" value={up ? 'yes' : 'no'} />
+    </ActionForm>
+  );
+}
+
+/** An area into a floor, or back. It stays on the page after that, to say what happened. */
+export function KindForm({ id, to }: { id: string; to: 'floor' | 'locker' }) {
+  return (
+    <ActionForm action={changeKind} submit={`Change it to ${aPlace(to)}`} buttonClass={plain}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="kind" value={to} />
     </ActionForm>
   );
 }

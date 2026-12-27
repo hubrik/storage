@@ -5,6 +5,7 @@ import {
   choicesForPlace,
   count,
   levelOf,
+  otherKind,
   ownPlacesIn,
   PLACE_KIND,
   placeLine,
@@ -20,7 +21,7 @@ import { binStyle, ShelfFront } from '@/app/admin/map/shelf-front';
 import { floorsOf, gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
 import { PlaceDetails, PlaceThumb } from '@/components/place-details';
 import { savePlaceSize } from '../actions';
-import { AddInsideForm, FloorForm, MoveForm, RemoveForm, RenameForm } from '../forms';
+import { AddInsideForm, FloorForm, KindForm, MoveForm, RemoveForm, RenameForm } from '../forms';
 import { loadPlace } from '../load';
 
 type Props = { params: Promise<{ id: string }> };
@@ -59,6 +60,7 @@ export default async function PlacePage({ params }: Props) {
   const word = PLACE_KIND[place.kind].toLowerCase();
   const canAdd = CAN_ADD[place.kind];
   const kinds = canAdd.filter((k) => k !== 'locker' || canAddRoom(plan));
+  const becomes = otherKind(places, place, canAddRoom(plan));
   const moves = choicesForPlace(places, place).filter((c) => c.allowed);
 
   return (
@@ -235,6 +237,7 @@ export default async function PlacePage({ params }: Props) {
               {order.length > 1 && place.id !== order.at(-1)?.id && (
                 <FloorForm id={place.id} up={false} />
               )}
+              {becomes && <KindForm id={place.id} to={becomes} />}
               {moves.length > 0 && (
                 <MoveForm
                   key={place.parent_id}

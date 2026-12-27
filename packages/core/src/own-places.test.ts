@@ -9,6 +9,7 @@ import {
   choicesForThing,
   nextName,
   onMap,
+  otherKind,
   ownPlacesIn,
   placeLine,
   placeNeedsLabel,
@@ -178,6 +179,17 @@ describe('own places', () => {
       'Den',
     ]);
     expect(choicesForPlace(places, the('home'))).toEqual([]);
+  });
+  it('changes an area into a floor, and a floor without areas into an area', () => {
+    const up = place('up', 'floor', 'home', 'Upstairs');
+    const all = [...places, up];
+    expect(otherKind(all, the('crawl'), false)).toBe('floor');
+    expect(otherKind(all, up, true)).toBe('locker');
+    expect(otherKind(all, up, false)).toBeNull();
+    expect(otherKind([...all, place('attic', 'locker', 'up', 'Attic')], up, true)).toBeNull();
+    expect(otherKind(all, the('shelf'), true)).toBeNull();
+    // A floor takes shelves, so what was in the area can stay.
+    expect(names(choicesForPlace(all, the('shelf')))).toEqual(['(Home)', 'Upstairs', 'Den']);
   });
   it('knows what still needs a label', () => {
     expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   addOwnPlace,
   cancelHomePlan,
+  changeOwnPlaceKind,
   listOwnPlaces,
   makeOwnLabels,
   mapPlanSchema,
@@ -91,6 +92,24 @@ export async function moveFloor(_prev: ActionResult, form: FormData): Promise<Ac
       moveOwnFloor(db, p.id, p.up === 'yes'),
     ),
     'Moved.',
+  );
+}
+
+export async function changeKind(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  let floor = false;
+  const result = await change(
+    aPlace.extend({ kind: z.enum(['floor', 'locker']) }),
+    Object.fromEntries(form),
+    async (db, p) => {
+      floor = p.kind === 'floor';
+      await changeOwnPlaceKind(db, p.id, p.kind);
+    },
+  );
+  return done(
+    result,
+    floor
+      ? 'It is a floor now, with everything in it. It is on top: move it down if it is lower.'
+      : 'It is an area now, with everything in it.',
   );
 }
 
