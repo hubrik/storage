@@ -227,12 +227,8 @@ function Place() {
       ref={page}
       title={place.name}
       link={
-        isRoom(place.kind) && inside.length > 0
-          ? {
-              icon: 'map',
-              label: 'Show map',
-              onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
-            }
+        place.shared && !own.owner
+          ? { icon: 'people', label: 'Shared space', onPress: () => router.push('/team') }
           : undefined
       }
       settings={
@@ -258,8 +254,12 @@ function Place() {
       }
       detail={spot || !above ? holds : `In ${above} · ${holds}`}
       detailLink={
-        place.shared && !own.owner
-          ? { icon: 'people', label: 'Shared space', onPress: () => router.push('/team') }
+        isRoom(place.kind) && inside.length > 0
+          ? {
+              icon: 'map',
+              label: 'Show map',
+              onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
+            }
           : undefined
       }
       onReload={own.reload}
