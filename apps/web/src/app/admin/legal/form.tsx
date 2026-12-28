@@ -29,8 +29,8 @@ export function PublishForm({ doc }: { doc: LegalDocument }) {
         </label>
         {doc.kind === 'agreement' && (
           <p className="text-sm">
-            Every customer is asked to accept the new version the next time they open the app. They
-            cannot book a pickup before that.
+            Every customer is asked to accept the new version the next time they book a pickup, a
+            drop-off or a delivery.
           </p>
         )}
         <FormMessage state={state} />

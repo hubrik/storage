@@ -43,7 +43,7 @@ test('it follows the phone, until one is picked in the menu and kept', async ({ 
 
   for (const [tab, title] of [
     ['Places', 'My places'],
-    ['Pickup', 'Pickup'],
+    ['Transfer', 'Transfer'],
     ['Shop', 'Shop'],
   ] as const) {
     await page.getByRole('tab', { name: tab }).click();

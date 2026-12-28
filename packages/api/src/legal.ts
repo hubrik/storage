@@ -62,7 +62,7 @@ export const publishLegalSchema = z.object({
   draft: z.boolean(),
 });
 
-/** Admins only. Customers are asked to accept a new agreement the next time they open the app. */
+/** Admins only. Customers are asked to accept a new agreement the next time they book. */
 export async function publishLegalDocument(
   db: StorageClient,
   input: z.input<typeof publishLegalSchema>,

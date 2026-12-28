@@ -32,7 +32,7 @@ async function codeFor(email: string): Promise<string> {
 // A brand-new household: not signed in, never seen the welcome.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('a new customer sees the welcome once, accepts the agreement, sends feedback, then deletes the account', async ({
+test('a new customer sees the welcome once, accepts the agreement at the first booking, sends feedback, then deletes the account', async ({
   page,
 }) => {
   const email = `welcome-${Date.now()}@storage.test`;
@@ -64,28 +64,53 @@ test('a new customer sees the welcome once, accepts the agreement, sends feedbac
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('heading', { name: 'Sell what you no longer need' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A place for everything' })).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('heading', { name: 'Bring things home any time' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Need more room?' })).toBeVisible();
   await page.getByRole('button', { name: 'Get started' }).click();
 
-  // The storage agreement has to be accepted, on purpose.
-  await expect(page.getByRole('heading', { name: 'Storage agreement' })).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(page.getByText('This is a draft for testing.')).toBeVisible();
-  expect(await axe(page)).toEqual([]);
-  expect(await smallTargets(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Accept and continue' }).click();
-  await expect(page.getByText('Tick the box to accept first.')).toBeVisible();
-  await page.getByRole('checkbox').click();
-  await page.getByRole('button', { name: 'Accept and continue' }).click();
+  // Straight in: the storage agreement waits until they want something stored.
   await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Storage agreement' })).toHaveCount(0);
 
   // Once only.
   await page.reload();
   await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toHaveCount(0);
+
+  // The first booking asks for it, and it has to be accepted on purpose.
+  await page.getByRole('tab', { name: 'Transfer' }).click();
+  await page.getByRole('button', { name: /^Drop off/ }).click();
+  await page.getByRole('button', { name: 'Add Boxes' }).click();
+  await page.getByRole('radio', { name: /left$/ }).first().click();
+  await page.getByRole('button', { name: 'Book drop-off of 1 thing' }).click();
+  const agreement = page.getByRole('dialog');
+  await expect(agreement.getByRole('heading', { name: 'Storage agreement' })).toBeVisible();
+  await expect(agreement.getByText('This is a draft for testing.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  // Not now: nothing is booked, and the form is as they left it.
+  await agreement.getByRole('button', { name: 'Not now' }).click();
+  await expect(agreement).toHaveCount(0);
+  await page.getByRole('button', { name: 'Book drop-off of 1 thing' }).click();
+  await agreement.getByRole('button', { name: 'Accept and book' }).click();
+  await expect(agreement.getByText('Tick the box to accept first.')).toBeVisible();
+  await agreement.getByRole('checkbox').click();
+  await agreement.getByRole('button', { name: 'Accept and book' }).click();
+  await expect(page.getByRole('heading', { name: 'Your drop-off' })).toBeVisible();
+  await expect(page.getByText(/^Booked for /)).toBeVisible();
+  // Once only, also for the next booking.
+  await page.getByRole('button', { name: 'Cancel this drop-off' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(page.getByText(/^Drop-off cancelled\./)).toBeVisible();
+  await page.getByRole('radio', { name: /left$/ }).first().click();
+  await page.getByRole('button', { name: 'Book drop-off of 1 thing' }).click();
+  await expect(page.getByText(/^Booked for /)).toBeVisible();
+  await expect(agreement).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel this drop-off' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(page.getByText(/^Drop-off cancelled\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
 
   // Feedback from Account.
   await openFromMenu(page, 'Account');

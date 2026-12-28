@@ -31,6 +31,7 @@ import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { CheckRow } from '@/components/check-row';
 import { Confirm } from '@/components/confirm';
 import { Button, Outcome } from '@/components/primitives';
+import { AgreementFirst } from '@/components/legal-button';
 import { WhoseThings } from '@/components/whose-things';
 import { addCard, NO_CARD_YET } from '@/lib/card';
 import { type } from '@/lib/fonts';
@@ -77,6 +78,8 @@ function DeliveryOf({ bin }: { bin?: string }) {
   const [cardFirst, setCardFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
+  /** The storage agreement is open, and booking goes on once it is accepted. */
+  const [agreeing, setAgreeing] = useState(false);
   const [problem, setProblem] = useState<Problem>();
   const [notice, setNotice] = useState<string>();
   // One for this form, so that a second try after a lost answer does not book twice.
@@ -176,13 +179,15 @@ function DeliveryOf({ bin }: { bin?: string }) {
     } catch (e) {
       const hint = e instanceof ActionError ? e.hint : undefined;
       if (hint === 'no_card' && !owner) setCardFirst(true);
+      // The first booking, or a new version since: they read and accept it now.
+      if (hint === 'agreement' && !owner) return setAgreeing(true);
       setProblem({
         where: 'book',
         text:
           owner && hint === 'no_card'
             ? `${owner} has to add a card in their own app first.`
             : owner && hint === 'agreement'
-              ? `${owner} has to accept the storage agreement in their own app first.`
+              ? `${owner} has to accept the storage agreement first, in their own app under Account.`
               : plainError(e, 'Check what you picked and try again.'),
       });
     } finally {
@@ -233,6 +238,15 @@ function DeliveryOf({ bin }: { bin?: string }) {
       problem={failed ? 'Could not load this.' : undefined}
       onReload={load}
     >
+      <AgreementFirst
+        visible={agreeing}
+        customerId={ownerId}
+        onAccepted={() => {
+          setAgreeing(false);
+          void book();
+        }}
+        onClose={() => setAgreeing(false)}
+      />
       <WhoseThings />
       {notice && <Outcome ok text={notice} />}
       {open ? (

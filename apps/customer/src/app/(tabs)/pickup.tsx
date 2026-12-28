@@ -1,4 +1,5 @@
-// The four ways things go to and from our storage, and what is booked for each.
+// Transfer: the two ways things go to our storage, the two ways they come back, and what is booked
+// for each.
 import {
   getMyBookings,
   getMyOpenDelivery,
@@ -12,8 +13,8 @@ import { dayName, OFFICE_TZ, windowLabel } from '@storage/core';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import Animated from 'react-native-reanimated';
+import { SectionTitle } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
-import { Body } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
 import { WhoseThings } from '@/components/whose-things';
@@ -43,7 +44,7 @@ async function whatIsBooked(ownerId: string): Promise<Booked> {
   };
 }
 
-export default function PickupTab() {
+export default function TransferTab() {
   const { current } = useTeams();
   const { ownerId, name: owner } = current;
   const [loaded, setLoaded] = useState<{ for: string; booked: Booked }>();
@@ -71,7 +72,7 @@ export default function PickupTab() {
     <SlidingScreen
       header={
         <>
-          <ScreenTitle>{owner ? whoseTitle(current, 'pickups') : 'Pickup'}</ScreenTitle>
+          <ScreenTitle>{owner ? whoseTitle(current, 'transfers') : 'Transfer'}</ScreenTitle>
           <WhoseThings />
         </>
       }
@@ -86,7 +87,7 @@ export default function PickupTab() {
             paddingBottom: bottom + 40,
           }}
         >
-          <Body>What would you like to do?</Body>
+          <SectionTitle>Put in storage</SectionTitle>
           <LinkRow
             icon="truck"
             label="Pick up"
@@ -94,16 +95,17 @@ export default function PickupTab() {
             onPress={() => router.push('/book-pickup')}
           />
           <LinkRow
-            icon="home"
-            label="Deliver"
-            detail={line(booked?.delivery, `We bring a bin from storage to ${door} door`)}
-            onPress={() => router.push('/delivery')}
-          />
-          <LinkRow
             icon="bring"
             label="Drop off"
             detail={line(booked?.dropOff, 'You bring things to our storage')}
             onPress={() => router.push('/drop-off')}
+          />
+          <SectionTitle>Retrieve from storage</SectionTitle>
+          <LinkRow
+            icon="home"
+            label="Deliver"
+            detail={line(booked?.delivery, `We bring a bin from storage to ${door} door`)}
+            onPress={() => router.push('/delivery')}
           />
           <LinkRow
             icon="take"

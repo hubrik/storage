@@ -683,7 +683,10 @@ function StuffOf() {
               ) : nothingYet && (owner || team) ? (
                 <Text style={styles.small}>Nothing to show here yet.</Text>
               ) : nothingYet ? (
-                <NothingStored onBook={() => router.push('/book-pickup')} />
+                <NothingStored
+                  onAdd={() => router.push('/add')}
+                  onBook={() => router.push('/book-pickup')}
+                />
               ) : things.length > 0 ? (
                 <NothingFound
                   query={words}

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { acceptAgreement, createStorageClient, getLegalDocument } from '@storage/api';
+import { createStorageClient } from '@storage/api';
 import { axe, MAILPIT, openFromMenu, smallTargets } from './helpers';
 
 const status = JSON.parse(
@@ -9,10 +9,10 @@ const status = JSON.parse(
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   }),
-) as { API_URL: string; SECRET_KEY: string; PUBLISHABLE_KEY: string };
-const client = (key: string) =>
-  createStorageClient(status.API_URL, key, { auth: { persistSession: false } });
-const svc = client(status.SECRET_KEY);
+) as { API_URL: string; SECRET_KEY: string };
+const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+  auth: { persistSession: false },
+});
 
 /** The newest code sent to an address. The scheduler sends our own emails every minute. */
 async function codeFor(email: string): Promise<string> {
@@ -50,15 +50,22 @@ test('a customer changes their name, adds an email and makes it the main one', a
   });
   expect(made.error).toBeNull();
   await svc.from('profiles').update({ onboarded_at: new Date().toISOString() }).eq('email', first);
-  const db = client(status.PUBLISHABLE_KEY);
-  await db.auth.signInWithPassword({ email: first, password: 'password123' });
-  await acceptAgreement(db, (await getLegalDocument(db, 'agreement')).version);
 
   await page.goto('/');
   await page.getByLabel('Email').fill(first);
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(first));
   await openFromMenu(page, 'Account');
+
+  // The storage agreement can be accepted here too, before there is anything to book.
+  await page.getByRole('button', { name: 'Storage agreement' }).click();
+  const agreement = page.getByRole('dialog');
+  await agreement.getByRole('checkbox').click();
+  await agreement.getByRole('button', { name: 'Accept', exact: true }).click();
+  await expect(agreement.getByText('You have accepted this agreement.')).toBeVisible();
+  await agreement.getByRole('button', { name: 'Close' }).click();
+  await expect(agreement).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Edit name, phone and emails' }).click();
   await expect(page.getByRole('heading', { name: 'Edit your account' })).toBeVisible();
 

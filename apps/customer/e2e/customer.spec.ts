@@ -85,7 +85,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
 
 test('book a pickup by tapping, cancel it, and find it kept', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('tab', { name: 'Pickup' }).click();
+  await page.getByRole('tab', { name: 'Transfer' }).click();
   await page.getByRole('button', { name: /^Pick up/ }).click();
   const heading = page.getByRole('heading', { name: /Book a pickup|Your pickup/ });
   await expect(heading).toBeVisible();
