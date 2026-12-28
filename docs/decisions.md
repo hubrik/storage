@@ -922,3 +922,12 @@ Rik, Dec 28 2026: the storage agreement should only appear when a customer tries
 - **An empty My stuff starts with adding too** (Rik, Dec 28 2026): Add item next to Book a pickup, and the words above them are about knowing what you have first.
 - **It can also be accepted under Account,** for someone whose team books for them, or whose things we take in at the unit.
 - **Intake by staff is still not blocked,** so staff ask for it at the unit (`docs/staff-guide.md`).
+
+## Update ready button (December 2026)
+
+Rik, Dec 28 2026: the customer app should offer a new version, so testers don't have to close and reopen it. The rest here is how it was built, not yet confirmed by Rik.
+
+- **It looks for a new version** when the app starts, and when someone comes back to it, at most every ten minutes. It downloads in the background.
+- **Update ready** then shows above the tabs. Nothing starts again by itself. "Not now" puts it away, and the new version comes the next time the app starts.
+- **Not on Add and Transfer,** where starting again would empty a form.
+- The staff app does not have it yet.
