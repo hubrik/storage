@@ -226,6 +226,11 @@ function Place() {
     <BackScreen
       ref={page}
       title={place.name}
+      link={
+        place.shared && !own.owner
+          ? { icon: 'people', label: 'Shared space', onPress: () => router.push('/team') }
+          : undefined
+      }
       settings={
         canPlaces
           ? {
@@ -248,6 +253,15 @@ function Place() {
           : undefined
       }
       detail={spot || !above ? holds : `In ${above} · ${holds}`}
+      detailLink={
+        isRoom(place.kind) && inside.length > 0
+          ? {
+              icon: 'map',
+              label: 'Show map',
+              onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
+            }
+          : undefined
+      }
       onReload={own.reload}
     >
       {result && <Outcome text={result.text} ok={result.ok} />}
@@ -436,24 +450,7 @@ function Place() {
               }
             />
           )}
-          {place.shared && !own.owner && (
-            <LinkRow
-              icon="people"
-              label="Shared space"
-              detail={
-                mine.name ? `Belongs to ${mine.name}` : 'Give your team a name and invite people'
-              }
-              onPress={() => router.push('/team')}
-            />
-          )}
           {place.shared && own.owner && teamsName && <Body muted>Belongs to {teamsName}.</Body>}
-          {['site', 'floor', 'locker'].includes(place.kind) && inside.length > 0 && (
-            <LinkRow
-              icon="map"
-              label="Map"
-              onPress={() => router.push({ pathname: '/places/map', params: { id: place.id } })}
-            />
-          )}
 
           {grid && inside.length > 0 && oneOnRight !== undefined && (
             <ShelfFront
