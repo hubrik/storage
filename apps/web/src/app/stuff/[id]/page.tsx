@@ -11,6 +11,7 @@ import {
   getMyBookings,
   getMyItem,
   getSaleRules,
+  inventoryOf,
   itemName,
   listCategories,
   listOwnPlaces,
@@ -171,6 +172,13 @@ export default async function ThingPage({ params }: Props) {
   const goesTo = belongs?.goes_to ?? [];
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
   const at = item.location;
+  // Someone else's thing in a space of a team is in the list of that team.
+  const list =
+    inventoryOf(whose.all, item.owner_id, item.shared) ??
+    (holder && places.some((p) => p.id === at?.id && p.shared)
+      ? inventoryOf(whose.all, holder, true)
+      : undefined) ??
+    whose.current;
   const delivery = deliveryOf(item);
 
   const where = at && (
@@ -224,10 +232,10 @@ export default async function ThingPage({ params }: Props) {
   return (
     <>
       <Link
-        href={withOf('/stuff', whose.of)}
+        href={withOf('/stuff', whose.all.length > 1 ? list.key : undefined)}
         className="inline-flex min-h-11 items-center underline"
       >
-        {allOf(whose.current)}
+        {allOf(list)}
       </Link>
       <div className="mt-2 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div>

@@ -213,7 +213,10 @@ export const stuffChoices = (
   categories: Category[],
   /** The kinds of a category only show while that one is on. */
   { kinds }: Pick<StuffFilters, 'kinds'> = ALL_STUFF,
+  /** Whose things there are, when they are not all of one. */
+  owners: StuffChoice[] = [],
 ): { part: StuffPart; title: string; choices: StuffChoice[] }[] => [
+  { part: 'owners', title: 'Whose it is', choices: owners },
   { part: 'needs', title: 'Worth a look', choices: NEEDS },
   {
     part: 'kinds',

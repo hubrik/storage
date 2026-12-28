@@ -92,6 +92,14 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
     expect(now.belongs_to).toBe(name);
   }
 
+  // In a shared house, what is the person's own is listed with the rest, and says so.
+  await svc.from('locations').update({ shared: true }).eq('owner_id', id);
+  const house = await ai.call('find_things', { all_in_team_spaces: true });
+  expect(house.data.things).toContainEqual(
+    expect.objectContaining({ name: 'Red kayak', belongs_to: 'the person' }),
+  );
+  await svc.from('locations').update({ shared: false }).eq('owner_id', id);
+
   // The person sees it on the website.
   await page.goto('/stuff');
   await expect(page.getByText('Red kayak').first()).toBeVisible();

@@ -28,6 +28,7 @@ import {
   listPhoto,
   listSameWords,
   listSites,
+  listStuff,
   moveCollection,
   photoUrls,
   placeName,
@@ -42,6 +43,7 @@ import {
   thingDetailsSchema,
   whosePlace,
   whoseThing,
+  whoseThings,
   withdrawItem,
   wordsOf,
   type Category,
@@ -87,10 +89,17 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   estimated_value: item.estimated_value === null ? undefined : formatCents(item.estimated_value),
 });
 
-/** With `at`, everything that is in the places of this owner, whoever it belongs to. */
-const load = async (me: Asker, owner: string, at = false) =>
+/**
+ * With `also`, what belongs to others too: `places` for all that is in the places of this owner, `team`
+ * for what the team owns and all that is in its shared spaces.
+ */
+const load = async (me: Asker, owner: string, also?: 'places' | 'team') =>
   Promise.all([
-    at ? listItemsAtHome(me.db, owner) : listMyItems(me.db, owner),
+    also === 'places'
+      ? listItemsAtHome(me.db, owner)
+      : also === 'team'
+        ? listStuff(me.db, { ownerId: owner, team: '', shared: true }).then((s) => s.items)
+        : listMyItems(me.db, owner),
     listCategories(me.db),
     // The list works without them.
     listOwnPlaces(me.db, owner).catch(() => []),
@@ -141,6 +150,12 @@ export function thingTools(server: McpServer, me: Asker) {
         .describe(
           'Only what is straight in this place at home, also what belongs to someone else on the team',
         ),
+      all_in_team_spaces: z
+        .boolean()
+        .optional()
+        .describe(
+          'Everything the team owns or has in its shared spaces, also what belongs to one person. With `of` for a team someone else started. Use it for "what is in our house?"',
+        ),
       sort: z.enum(STUFF_SORTS.map((s) => s.key)).optional(),
       page: z.number().int().min(1).default(1),
       ...OF,
@@ -150,7 +165,7 @@ export function thingTools(server: McpServer, me: Asker) {
       const [items, categories, places] = await load(
         me,
         holder || (await ownerOf(me, a.of)),
-        !!holder,
+        holder ? 'places' : a.all_in_team_spaces ? 'team' : undefined,
       );
       // Things at home have the status "stored" too, and an AI would say that we have them.
       const notHome =
@@ -175,12 +190,23 @@ export function thingTools(server: McpServer, me: Asker) {
       const sorted = sortStuff(found, a.sort ?? 'newest');
       const worth = totalWorth(found);
       const [from, to] = [(a.page - 1) * 50, a.page * 50];
+      const shown = sorted.slice(from, to);
+      const owners =
+        holder || a.all_in_team_spaces
+          ? await whoseThings(
+              me.db,
+              shown.map((t) => t.id),
+            )
+          : {};
       return {
         total: found.length,
         worth_together: worth.priced ? formatCents(worth.cents) : undefined,
         spelled_differently: close || undefined,
         next_page: to < found.length ? a.page + 1 : undefined,
-        things: sorted.slice(from, to).map((t) => inList(t.item, places, categories)),
+        things: shown.map((t) => ({
+          ...inList(t.item, places, categories),
+          belongs_to: t.id in owners ? (owners[t.id]!.whose ?? 'the person') : undefined,
+        })),
       };
     },
   });

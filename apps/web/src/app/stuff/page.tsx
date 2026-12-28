@@ -7,9 +7,12 @@ import {
   galleryPhotos,
   itemName,
   listCategories,
-  listMyItems,
   listPhoto,
   listSameWords,
+  listStuff,
+  ownerChoices,
+  ownerKey,
+  ownerMark,
   photoUrls,
   sortLine,
   sortNews,
@@ -25,7 +28,10 @@ import { loadWhose, withOf } from '@/lib/whose';
 import { StuffList, type ListedThing } from './stuff-list';
 import { WaysToStart } from './ways-to-start';
 
-/** Everything a customer owns that we know of: with us, and in their own places. */
+/**
+ * Everything a customer owns that we know of: with us, and in their own places. For a team also what
+ * others have in its spaces.
+ */
 export default async function StuffPage({
   searchParams,
 }: {
@@ -36,15 +42,25 @@ export default async function StuffPage({
   const whose = await loadWhose(supabase, profile.id, (await searchParams).of);
   const { team, ownerId, invitations, current, of, canManage } = whose;
 
-  const [items, categories, sameWords, sorting, bins] = await Promise.all([
-    listMyItems(supabase, ownerId, current.shared),
+  const [stuff, categories, sameWords, sorting, bins] = await Promise.all([
+    listStuff(supabase, current),
     listCategories(supabase),
     listSameWords(supabase),
     // The list works without it.
     getSorting(supabase, ownerId).catch(() => null),
     getBinsToDeliver(supabase, ownerId).catch(() => []),
   ]);
-  const line = canManage && sorting && sortLine(sortNews(sorting, items));
+  const { items, owners } = stuff;
+  // Sorting is about what is on this account, not about what others have in its spaces.
+  const line =
+    canManage &&
+    sorting &&
+    sortLine(
+      sortNews(
+        sorting,
+        items.filter((i) => !owners[i.id]),
+      ),
+    );
   const delivery = items.map(deliveryOf).find((d) => d);
   const price = bins[0]?.price_cents;
   const kept = items.filter((i) => i.status !== 'returned');
@@ -57,11 +73,13 @@ export default async function StuffPage({
     const photo = listPhoto(item);
     return {
       ...factsOf(item),
+      owner: ownerKey(item),
+      mark: ownerMark(owners[item.id]),
       ...describeItem(item),
       title: itemName(item),
       photo: photo ? urls[photo] : undefined,
       photos: galleryPhotos(item).map((p) => p.storage_path),
-      words: wordsOf(item, categories),
+      words: [...wordsOf(item, categories), owners[item.id]?.whose],
     };
   });
 
@@ -112,6 +130,7 @@ export default async function StuffPage({
           things={things}
           categories={categories}
           sameWords={sameWords}
+          owners={ownerChoices({ items: kept, owners }, current)}
           of={of}
           theirs={current.name !== null || current.team !== null}
         />

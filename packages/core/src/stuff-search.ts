@@ -160,6 +160,8 @@ export type StuffFilters = {
   places: StuffPlace[];
   sizes: SizeCategory[];
   needs: StuffNeed[];
+  /** Whose things, as in `owner` of a thing. */
+  owners: string[];
 };
 export const ALL_STUFF: StuffFilters = {
   group: 'all',
@@ -168,6 +170,7 @@ export const ALL_STUFF: StuffFilters = {
   places: [],
   sizes: [],
   needs: [],
+  owners: [],
 };
 
 /** What filters and sorting look at. */
@@ -182,6 +185,8 @@ export type StuffFacts = {
   place: { name: string; kind: string } | null;
   /** In a place of their own, not with us. */
   own?: boolean;
+  /** Whose it is, in a list with things of more than one. */
+  owner?: string;
   hasPhoto: boolean;
   /** Its owner's own price, or else what we estimate, in cents. Null until there is one. */
   worth: number | null;
@@ -213,10 +218,11 @@ const placeOf = (t: StuffFacts): StuffPlace | null => {
 
 /** One part of the filters: which of its choices a thing fits, and which are on. */
 type Part = Exclude<keyof StuffFilters, 'group'>;
-const PARTS: Part[] = ['kinds', 'types', 'places', 'sizes', 'needs'];
+const PARTS: Part[] = ['kinds', 'types', 'places', 'sizes', 'needs', 'owners'];
 function fitsOf(t: StuffFacts, part: Part, now: Date): string[] {
   if (part === 'kinds') return [t.category ?? ''];
   if (part === 'needs') return needsOf(t, now);
+  if (part === 'owners') return t.owner ? [t.owner] : [];
   const one = part === 'types' ? t.kind : part === 'places' ? placeOf(t) : t.size;
   return one ? [one] : [];
 }
@@ -245,6 +251,7 @@ export function countStuff(things: StuffFacts[], f: StuffFilters, now = new Date
     places: {},
     sizes: {},
     needs: {},
+    owners: {},
   };
   const add = (part: keyof StuffFilters, key: string) =>
     (counts[part][key] = (counts[part][key] ?? 0) + 1);

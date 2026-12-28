@@ -1,6 +1,6 @@
 // Filters for your own things, and the order they are in. Each choice says how many things it has, so
 // that nobody picks one and finds nothing.
-import { stuffChoices, toggleStuff, type Category } from '@storage/api';
+import { stuffChoices, toggleStuff, type Category, type StuffChoice } from '@storage/api';
 import {
   ALL_STUFF,
   countStuff,
@@ -25,6 +25,7 @@ export function StuffFilterSheet({
   things,
   filters,
   categories,
+  owners,
   onApply,
   onClose,
 }: {
@@ -32,6 +33,8 @@ export function StuffFilterSheet({
   things: StuffFacts[];
   filters: StuffFilters;
   categories: Category[];
+  /** Whose things there are, when they are not all of one. */
+  owners: StuffChoice[];
   onApply: (filters: StuffFilters) => void;
   onClose: () => void;
 }) {
@@ -51,7 +54,7 @@ export function StuffFilterSheet({
             </Text>
             <CloseButton onPress={onClose} />
           </View>
-          {stuffChoices(categories, draft).map(({ part, title, choices }) => {
+          {stuffChoices(categories, draft, owners).map(({ part, title, choices }) => {
             const shown = choices.filter(
               (c) => counts[part][c.key] || (draft[part] as string[]).includes(c.key),
             );

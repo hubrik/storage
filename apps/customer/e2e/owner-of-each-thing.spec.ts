@@ -128,3 +128,45 @@ test('a thing goes from the team to one person and back, and stays where it is',
   expect(await smallTargets(page)).toEqual([]);
   await context.close();
 });
+
+test('the list of a team shows all that is in its spaces, whoever owns it', async ({ page }) => {
+  const [robin, sam] = [await make('Robin'), await make('Sam')];
+  const [home, office, tent, drill, guitar, safe] = Array.from({ length: 6 }, () => randomUUID());
+  await addOwnPlace(robin.db, { id: home!, kind: 'site', name: 'Home', parentId: null });
+  await addOwnPlace(robin.db, { id: office!, kind: 'locker', name: 'Office', parentId: home! });
+  await nameTeam(robin.db, 'The Millers');
+  await shareOwnPlace(robin.db, home!, true);
+  await shareOwnPlace(robin.db, office!, false);
+  await addOwnThings(robin.db, home!, [{ id: tent!, title: 'Tent', size: 'large' }]);
+  await addOwnThings(robin.db, home!, [{ id: drill!, title: 'Drill', size: 'small', own: true }]);
+  await addOwnThings(robin.db, office!, [{ id: safe!, title: 'Safe', size: 'large' }]);
+  await inviteToTeam(robin.db, sam.email, { role: 'manage', spaceIds: [] });
+  await answerTeamInvitation(sam.db, (await listTeamsIAmOn(sam.db))[0]!.id, true);
+  await addOwnThings(sam.db, home!, [{ id: guitar!, title: 'Guitar', size: 'large', own: true }]);
+
+  await signInWithCode(page, robin.email);
+  await button(page, 'The Millers').first().click();
+  await expect(button(page, /Guitar.*Belongs to Sam Miller/)).toBeVisible();
+  await expect(button(page, /Drill.*Yours/)).toBeVisible();
+  await expect(button(page, /Tent/)).toBeVisible();
+  // The office is Robin's alone.
+  await expect(button(page, /Safe/)).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+
+  // Only what the team owns.
+  await button(page, 'Filter my stuff').click();
+  await button(page, /^The Millers.*1/).click();
+  expect(await axe(page)).toEqual([]);
+  await button(page, 'Show 1 thing').click();
+  await expect(button(page, /Guitar/)).toHaveCount(0);
+  await expect(button(page, /Tent/)).toBeVisible();
+  await button(page, 'Remove filter: The Millers').click();
+
+  // What is Sam's is Sam's to delete.
+  await button(page, 'Delete things').click();
+  await seen(page, /What belongs to someone else is theirs to delete/);
+  await expect(page.getByRole('checkbox', { name: /Guitar/ })).toBeDisabled();
+  await button(page, 'Choose all 2').click();
+  await expect(button(page, 'Delete 2')).toBeVisible();
+});

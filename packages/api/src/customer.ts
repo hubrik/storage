@@ -102,18 +102,26 @@ export async function listMyItems(
   return z.array(myItemSchema).parse(rows).map(sortPhotos);
 }
 
-/** Everything in the places of one customer, whoever it belongs to. */
-export async function listItemsAtHome(db: StorageClient, holderId: string): Promise<MyItem[]> {
-  const rows = await everyRow((from, to) =>
-    db
+/**
+ * Everything in the places of one customer, whoever it belongs to. `shared` limits it to the places the
+ * team shares, or to those it does not.
+ */
+export async function listItemsAtHome(
+  db: StorageClient,
+  holderId: string,
+  shared?: boolean,
+): Promise<MyItem[]> {
+  const rows = await everyRow((from, to) => {
+    const there = db
       .from('items')
       .select(ITEM_SELECT.replace('locations(', 'locations!inner(') as typeof ITEM_SELECT)
       .eq('in_own_place', true)
-      .eq('location.owner_id', holderId)
+      .eq('location.owner_id', holderId);
+    return (shared === undefined ? there : there.eq('location.shared', shared))
       .order('created_at', { ascending: false })
       .order('id')
-      .range(from, to),
-  );
+      .range(from, to);
+  });
   return z.array(myItemSchema).parse(rows).map(sortPhotos);
 }
 

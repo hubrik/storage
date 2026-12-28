@@ -900,6 +900,7 @@ Rik, Dec 27 2026: someone can own a thing in a team space, and the team can own 
 - **When someone leaves, or a space is no longer shared,** each keeps what is theirs. A thing its owner can no longer get to stays on its owner's list, in no place, until they choose one.
 - **Sharing a space** gives the team what the account holder has in it. What belongs to others in there stays theirs.
 - **The free plan** counts a thing for the account that has the place it is in.
+- **The list of a team shows everything in its shared spaces, whoever owns it** (Rik, Dec 28 2026), with what the team owns elsewhere, such as in our storage. A thing that is not the team's says whose it is. **Whose it is** in the filters narrows it to the team's or one person's, and the estimated value follows that. What is in a private area stays out, and only its owner can delete a thing. "Mine" still shows only one's own things.
 
 ## Deleting things (December 2026)
 
