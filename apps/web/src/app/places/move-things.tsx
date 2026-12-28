@@ -17,7 +17,7 @@ export type Movable = {
   listed: boolean;
   /** Theirs to send to our storage, not only to move around at home. */
   canSend: boolean;
-  /** Such as "Needs a label". */
+  /** Such as "Has its own label". */
   note?: string;
 };
 

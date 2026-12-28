@@ -942,4 +942,4 @@ Rik, Dec 28 2026: one place in the customer app for everything that needs doing:
 - **A big thing that just stands in a room** gets a label of its own ("It stays there"), and is then off the list. So is what is on the pickup list.
 - **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
 - **Someone else's things in a shared space** are not on the list: they are theirs to put away.
-- The website does not have this page yet, and still marks loose things as needing a label.
+- **On the website** too, only places and bins are marked as needing a label (Rik, Dec 28 2026). It does not have the To do page yet.

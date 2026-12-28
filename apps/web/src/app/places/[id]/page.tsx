@@ -248,8 +248,7 @@ export default async function PlacePage({ params }: Props) {
                 canSend: owners[t.id]?.can_change ?? false,
                 note: [
                   ownerMark(owners[t.id]),
-                  (isRoom || place.kind === 'shelf') &&
-                    (t.label_id ? 'Has its own label' : 'Needs a label'),
+                  (isRoom || place.kind === 'shelf') && t.label_id && 'Has its own label',
                 ]
                   .filter(Boolean)
                   .join(' · '),
