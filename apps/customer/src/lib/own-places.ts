@@ -14,7 +14,8 @@ import {
 } from '@storage/api';
 import {
   placeNeedsLabel,
-  thingNeedsLabel,
+  thingCanUseLabel,
+  thingNeedsPlace,
   thingsInside,
   type HomePlan,
   type MapKind,
@@ -39,6 +40,8 @@ type Loaded = {
   owners: Record<string, WhoseInList>;
   /** Booked for a pickup or on its way to us, and gone from its place. */
   leaving: MyItem[];
+  /** At home, but in no place. */
+  nowhere: MyItem[];
   /** It is switched on for the owner. */
   on: boolean;
   plan: HomePlan;
@@ -67,10 +70,11 @@ export function useOwnPlaces() {
         things.map((t) => t.id),
       );
       const leaving = items.filter((i) => i.home_location_id);
-      setLoaded({ for: ownerId, places, things, owners, leaving, on, plan });
+      const nowhere = items.filter((i) => i.in_own_place && !i.location);
+      setLoaded({ for: ownerId, places, things, owners, leaving, nowhere, on, plan });
       setProblem(undefined);
       const [ofThings, ofPlaces] = await Promise.all([
-        linksTo(things.flatMap((i) => listPhoto(i) ?? [])),
+        linksTo([...things, ...nowhere].flatMap((i) => listPhoto(i) ?? [])),
         linksTo(
           places.flatMap((p) => p.photo_path ?? []),
           placePhotoUrls,
@@ -96,6 +100,10 @@ export function useOwnPlaces() {
   // as what a room of their own in a shared home is in.
   const listed = <T extends { shared: boolean }>(all: T[]) =>
     shared === undefined ? all : all.filter((p) => p.shared === shared);
+  // In the places of the list. Someone else's in there is theirs to put away.
+  const changeable = things.filter(
+    (t) => mine?.owners[t.id]?.can_change && listed(places).some((p) => p.id === t.location?.id),
+  );
   return {
     ownerId,
     /** Whose they are. Null for their own. */
@@ -128,16 +136,15 @@ export function useOwnPlaces() {
     canChange: (place: OwnPlace) => canThings && (everything || place.shared),
     /** What is free and how much of it is used. Unknown until it is loaded. */
     plan: mine?.plan,
-    unlabelled: {
-      places: listed(places).filter(placeNeedsLabel),
-      // Someone else's in there is theirs to label.
-      things: things.filter(
-        (t) =>
-          thingNeedsLabel(t) &&
-          mine?.owners[t.id]?.can_change &&
-          listed(places).some((p) => p.id === t.location?.id),
+    /** What is left to do: places to label, and things to put in a place. */
+    toDo: {
+      labels: listed(places).filter(placeNeedsLabel),
+      things: [...(canThings ? listed(mine?.nowhere ?? []) : []), ...changeable].filter(
+        thingNeedsPlace,
       ),
     },
+    /** Things that a blank label may be stuck on. */
+    labelable: changeable.filter(thingCanUseLabel),
     loading: !mine,
     // What was loaded before stays on screen when the connection goes.
     problem: mine ? undefined : problem,

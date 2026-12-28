@@ -18,6 +18,7 @@ export function BackScreen({
   loading,
   problem,
   onReload,
+  footer,
   ref,
   children,
 }: {
@@ -30,6 +31,8 @@ export function BackScreen({
   /** Why there is nothing to show. */
   problem?: string;
   onReload?: () => Promise<void>;
+  /** Stays at the bottom while the rest scrolls. */
+  footer?: ReactNode;
   /** To scroll it from outside. */
   ref?: Ref<ComponentRef<typeof ScrollView>>;
   children?: ReactNode;
@@ -39,6 +42,7 @@ export function BackScreen({
   return (
     <SlidingPage
       ref={ref}
+      footer={footer}
       above={4}
       contentStyle={{ gap: 12 }}
       refreshControl={(top) =>

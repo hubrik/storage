@@ -215,15 +215,38 @@ export const sharesLabel = (kind: MapKind) => kind === 'bin' || kind === 'spot';
 
 export const placeNeedsLabel = (p: OwnPlace) => sharesLabel(p.kind) && p.label === null;
 
-/** Whether a thing has no label to be found by: neither its own nor that of a bin it is in. */
-export const thingNeedsLabel = (
-  thing: { label_id: string | null; location: { kind: string } | null } & { in_own_place: boolean },
-) =>
+type ThingAtHome = {
+  label_id: string | null;
+  location: { kind: string } | null;
+  in_own_place: boolean;
+};
+
+/** Whether a label of its own would help to find it: it has none, and is in no bin that has one. */
+export const thingCanUseLabel = (thing: ThingAtHome) =>
   thing.in_own_place &&
   thing.label_id === null &&
   thing.location !== null &&
   thing.location.kind !== 'bin' &&
   thing.location.kind !== 'spot';
+
+/**
+ * Whether it still has to be put away: it is in no place, or loose in a room. Not with a label of its
+ * own, as on skis that just stand there, and not when it is about to go to our storage.
+ */
+export const thingNeedsPlace = (thing: ThingAtHome & { to_storage_at: string | null }) =>
+  thing.in_own_place &&
+  thing.to_storage_at === null &&
+  (thing.location === null || (thing.label_id === null && isRoom(thing.location.kind)));
+
+/** Where loose things can be put away: on a shelf, or in a bin with a label to find them by. */
+export const choicesForPuttingAway = <P extends OwnPlace>(
+  places: readonly P[],
+  things: { oversized: boolean },
+) =>
+  choices(
+    places,
+    (p) => !isRoom(p.kind) && !placeNeedsLabel(p) && !(p.kind === 'bin' && things.oversized),
+  );
 
 /** Where new things can go: not in a bin that has no label to find them by. */
 export const choicesForAdding = <P extends OwnPlace>(places: readonly P[]) =>

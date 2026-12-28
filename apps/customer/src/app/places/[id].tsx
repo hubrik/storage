@@ -31,7 +31,6 @@ import {
   placeLine,
   placeNeedsLabel,
   slotOneOnRight,
-  thingNeedsLabel,
   wayTo,
   withInside,
   type MapKind,
@@ -39,7 +38,8 @@ import {
 } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import type { ScrollView } from 'react-native';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
@@ -82,6 +82,12 @@ function Place() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean }>();
+
+  // What happened is said at the top, and the button may be far down.
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (result) page.current?.scrollTo({ y: 0, animated: true });
+  }, [result]);
 
   const place = places.find((p) => p.id === id);
   const canPlaces = !!place && own.canChange(place);
@@ -215,6 +221,7 @@ function Place() {
 
   return (
     <BackScreen
+      ref={page}
       title={place.name}
       where={
         spot
@@ -497,7 +504,6 @@ function Place() {
               detail={[ownerMark(own.owners[t.id]), t.to_storage_at && 'On your pickup list']
                 .filter(Boolean)
                 .join(' · ')}
-              mark={thingNeedsLabel(t) ? 'Needs a label' : undefined}
               onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
             />
           ))}

@@ -1,5 +1,5 @@
 // Add things to a place of their own: a photo of each, one after another, and the names fill in.
-import { count as counted, sharesLabel, thingsLeft } from '@storage/core';
+import { count as counted, isRoom, thingsLeft } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { BackScreen, goBack } from '@/components/back-screen';
@@ -29,12 +29,11 @@ export default function AddThingsScreen() {
     const wrong = notReady(rows, pending) ?? tooMany(rows, own.plan);
     if (wrong) return snaps.setProblem(wrong);
     setSaving(true);
-    const loose = !sharesLabel(place.kind);
+    const loose = isRoom(place.kind);
     const ok = await save(place.id, place.kind === 'bin', place.shared && theirs);
     setSaving(false);
     if (!ok) return;
-    // Things in no bin each need a label of their own.
-    if (loose) router.replace('/places/needs-label');
+    if (loose) router.replace('/places/to-do');
     else goBack();
   }
 
