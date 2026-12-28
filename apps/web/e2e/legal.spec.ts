@@ -28,11 +28,15 @@ test('visitors can read who is behind it, what we commit to, and the investor pa
   await page.goto('/');
   const main = page.getByRole('navigation', { name: 'Main' });
   await main.getByRole('link', { name: 'About us' }).click();
-  await expect(page.getByRole('heading', { name: 'Why I’m building STOR.IST' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Keep what matters. Live lightly.' }),
+  ).toBeVisible();
+  for (const name of ['Our mission', 'Our vision', 'Our values'])
+    await expect(page.getByRole('heading', { name })).toBeVisible();
   const pages = page.getByRole('navigation', { name: 'Pages about us' });
   for (const [link, title] of [
     ['Sustainability', 'Another winter out of what we already own'],
-    ['Founder’s letter', 'A founder’s letter'],
+    ['Founder’s letter', 'My promise to you'],
     ['Investors', 'When the last bin is empty'],
   ] as const) {
     await pages.getByRole('link', { name: link }).click();
