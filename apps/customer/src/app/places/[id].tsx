@@ -30,6 +30,7 @@ import {
   PLACE_KIND,
   placeLine,
   placeNeedsLabel,
+  placeSizeText,
   slotOneOnRight,
   wayTo,
   withInside,
@@ -47,7 +48,7 @@ import { GetUnlimited } from '@/components/get-unlimited';
 import { LinkRow } from '@/components/link-row';
 import { PhotoLayer } from '@/components/photo-viewer';
 import { PlaceChoices } from '@/components/place-choices';
-import { PlaceDetails } from '@/components/place-details';
+import { ChangePlacePhoto, ChangePlaceSize, PlaceDetails } from '@/components/place-details';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { ShelfFront } from '@/components/shelf-front';
@@ -57,7 +58,8 @@ import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
 
 type Open =
-  { what: 'add'; kind: MapKind } | { what: 'change' | 'rename' | 'move' | 'remove' | 'share' };
+  | { what: 'add'; kind: MapKind }
+  | { what: 'settings' | 'rename' | 'photo' | 'size' | 'move' | 'remove' | 'share' };
 
 /** "Bin, level 2" */
 const kindAndLevel = (places: OwnPlace[], place: OwnPlace) => {
@@ -83,8 +85,8 @@ function Place() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean }>();
 
-  // What happened is said at the top, and the button may be far down.
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  // What happened is said at the top, and the button may be far down.
   useEffect(() => {
     if (result) page.current?.scrollTo({ y: 0, animated: true });
   }, [result]);
@@ -166,9 +168,13 @@ function Place() {
 
   const becomes = otherKind(places, place, !!plan && canAddRoom(plan));
 
+  const inSettings = !!open && open.what !== 'add';
+
   function start(next: Open | undefined) {
     setResult(undefined);
     setOpen(next);
+    // The settings are at the top, and the icon also shows halfway down.
+    if (next && next.what !== 'add') page.current?.scrollTo({ y: 0, animated: true });
   }
 
   async function run(action: () => Promise<unknown>, done: string | (() => void), book?: boolean) {
@@ -223,6 +229,15 @@ function Place() {
     <BackScreen
       ref={page}
       title={place.name}
+      settings={
+        canPlaces
+          ? {
+              label: inSettings ? 'Close the settings' : `Settings of ${place.name}`,
+              open: inSettings,
+              onPress: () => start(inSettings ? undefined : { what: 'settings' }),
+            }
+          : undefined
+      }
       where={
         spot
           ? {
@@ -240,53 +255,6 @@ function Place() {
     >
       {result && <Outcome text={result.text} ok={result.ok} />}
       {result?.book && <BookPickup />}
-      <PlaceDetails
-        key={place.id}
-        place={place}
-        photo={own.placePhoto(place)}
-        canChange={canPlaces}
-        onChanged={own.reload}
-      />
-
-      {needsLabel && (
-        <>
-          <Body>
-            This {word} has no label yet. Everything in it is found by that label, so put one on
-            before you add things.
-          </Body>
-          {canPlaces && <Button label="Put a label on it" onPress={scanLabel} />}
-        </>
-      )}
-      {canThings && !needsLabel && open?.what !== 'add' && (
-        <Button
-          label="Add things"
-          onPress={() => router.push({ pathname: '/places/add-things', params: { id: place.id } })}
-        />
-      )}
-      {canPlaces && (
-        <Button
-          label="Change or Move"
-          variant="secondary"
-          expanded={!!open && open.what !== 'add'}
-          onPress={() => start(open && open.what !== 'add' ? undefined : { what: 'change' })}
-        />
-      )}
-      {place.shared && !own.owner && (
-        <LinkRow
-          icon="people"
-          label="Shared space"
-          detail={mine.name ? `Belongs to ${mine.name}` : 'Give your team a name and invite people'}
-          onPress={() => router.push('/team')}
-        />
-      )}
-      {place.shared && own.owner && teamsName && <Body muted>Belongs to {teamsName}.</Body>}
-      {canPlaces && !own.owner && isRoom(place.kind) && !place.shared && !open && (
-        <Button
-          label="Make it a shared space"
-          variant="secondary"
-          onPress={() => start({ what: 'share' })}
-        />
-      )}
       {open?.what === 'share' && (
         <Confirm
           question={
@@ -304,8 +272,9 @@ function Place() {
           onNo={() => start(undefined)}
         />
       )}
-      {open?.what === 'change' && (
+      {open?.what === 'settings' && (
         <>
+          <SectionTitle>Settings</SectionTitle>
           <Button
             label="Rename it"
             variant="secondary"
@@ -313,6 +282,16 @@ function Place() {
               setName(place.name);
               start({ what: 'rename' });
             }}
+          />
+          <Button
+            label={place.photo_path ? 'Change photo' : 'Add a photo'}
+            variant="secondary"
+            onPress={() => start({ what: 'photo' })}
+          />
+          <Button
+            label={placeSizeText(place.kind, place) ? 'Change size' : 'Add the size'}
+            variant="secondary"
+            onPress={() => start({ what: 'size' })}
           />
           {place.kind !== 'site' && (
             <Button label="Move it" variant="secondary" onPress={() => start({ what: 'move' })} />
@@ -356,16 +335,29 @@ function Place() {
               onPress={scanLabel}
             />
           )}
-          {place.shared && !own.owner && isRoom(place.kind) && (
+          {!own.owner && isRoom(place.kind) && (
             <Button
-              label="Make it only mine"
+              label={place.shared ? 'Make it only mine' : 'Make it a shared space'}
               variant="secondary"
               onPress={() => start({ what: 'share' })}
             />
           )}
           <Button label="Remove it" variant="secondary" onPress={() => start({ what: 'remove' })} />
-          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
         </>
+      )}
+      {open?.what === 'photo' && (
+        <ChangePlacePhoto
+          place={place}
+          onChanged={() => run(async () => undefined, 'The photo is changed.')}
+          onCancel={() => start(undefined)}
+        />
+      )}
+      {open?.what === 'size' && (
+        <ChangePlaceSize
+          place={place}
+          onChanged={() => run(async () => undefined, 'The size is saved.')}
+          onCancel={() => start(undefined)}
+        />
       )}
       {open?.what === 'rename' && (
         <>
@@ -425,97 +417,132 @@ function Place() {
           onNo={() => start(undefined)}
         />
       )}
-      {['site', 'floor', 'locker'].includes(place.kind) && inside.length > 0 && (
-        <LinkRow
-          icon="map"
-          label="Map"
-          onPress={() => router.push({ pathname: '/places/map', params: { id: place.id } })}
-        />
-      )}
-
-      {grid && inside.length > 0 && oneOnRight !== undefined && (
-        <ShelfFront
-          shelf={place}
-          grid={grid}
-          places={inside}
-          oneOnRight={oneOnRight}
-          onOpen={openPlace}
-        />
-      )}
-      {place.kind === 'shelf' && inside.length > 0 && canPlaces && !own.owner && (
-        <Button
-          label={grid ? 'Arrange it on the website' : 'Set its levels on the website'}
-          variant="secondary"
-          onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/map/${place.id}`)}
-        />
-      )}
-      {inside.map((p) => (
-        <LinkRow
-          key={p.id}
-          photo={own.placePhoto(p)}
-          label={p.name}
-          detail={placeDetail(places, p, kindAndLevel(places, p))}
-          mark={placeNeedsLabel(p) ? 'Needs a label' : undefined}
-          onPress={() => openPlace(p.id)}
-        />
-      ))}
-      {canPlaces &&
-        (open?.what === 'add' ? (
-          <AddPlace
-            key={open.kind}
-            kind={open.kind}
-            parent={place}
-            places={places}
-            onCancel={() => start(undefined)}
-            onAdded={(_, added) => void run(async () => undefined, `${added} is added.`)}
-          />
-        ) : (
-          CAN_ADD[place.kind]
-            .filter((k) => k !== 'locker' || !noRoom)
-            .map((k) => (
-              <Button
-                key={k}
-                label={`Add ${aPlace(k)}`}
-                variant="secondary"
-                onPress={() => start({ what: 'add', kind: k })}
-              />
-            ))
-        ))}
-
-      {canPlaces && noRoom && plan && (
+      {/* On their own while they are open, so that Remove it is not next to Add things. */}
+      {!inSettings && (
         <>
-          <Body muted>The free plan has {count(plan.free_rooms, 'area')}.</Body>
-          <GetUnlimited owner={own.owner} />
-        </>
-      )}
+          <PlaceDetails place={place} photo={own.placePhoto(place)} />
 
-      {here.length > 0 && (
-        <>
-          <SectionTitle>
-            {inside.length > 0 || CAN_ADD[place.kind].length > 0
-              ? `Things in no bin (${here.length})`
-              : `In it (${here.length})`}
-          </SectionTitle>
-          {here.map((t) => (
+          {needsLabel && (
+            <>
+              <Body>
+                This {word} has no label yet. Everything in it is found by that label, so put one on
+                before you add things.
+              </Body>
+              {canPlaces && <Button label="Put a label on it" onPress={scanLabel} />}
+            </>
+          )}
+          {canThings && !needsLabel && open?.what !== 'add' && (
+            <Button
+              label="Add things"
+              onPress={() =>
+                router.push({ pathname: '/places/add-things', params: { id: place.id } })
+              }
+            />
+          )}
+          {place.shared && !own.owner && (
             <LinkRow
-              key={t.id}
-              photo={own.photoOf(t)}
-              label={itemName(t)}
-              detail={[ownerMark(own.owners[t.id]), t.to_storage_at && 'On your pickup list']
-                .filter(Boolean)
-                .join(' · ')}
-              onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
+              icon="people"
+              label="Shared space"
+              detail={
+                mine.name ? `Belongs to ${mine.name}` : 'Give your team a name and invite people'
+              }
+              onPress={() => router.push('/team')}
+            />
+          )}
+          {place.shared && own.owner && teamsName && <Body muted>Belongs to {teamsName}.</Body>}
+          {['site', 'floor', 'locker'].includes(place.kind) && inside.length > 0 && (
+            <LinkRow
+              icon="map"
+              label="Map"
+              onPress={() => router.push({ pathname: '/places/map', params: { id: place.id } })}
+            />
+          )}
+
+          {grid && inside.length > 0 && oneOnRight !== undefined && (
+            <ShelfFront
+              shelf={place}
+              grid={grid}
+              places={inside}
+              oneOnRight={oneOnRight}
+              onOpen={openPlace}
+            />
+          )}
+          {place.kind === 'shelf' && inside.length > 0 && canPlaces && !own.owner && (
+            <Button
+              label={grid ? 'Arrange it on the website' : 'Set its levels on the website'}
+              variant="secondary"
+              onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/map/${place.id}`)}
+            />
+          )}
+          {inside.map((p) => (
+            <LinkRow
+              key={p.id}
+              photo={own.placePhoto(p)}
+              label={p.name}
+              detail={placeDetail(places, p, kindAndLevel(places, p))}
+              mark={placeNeedsLabel(p) ? 'Needs a label' : undefined}
+              onPress={() => openPlace(p.id)}
             />
           ))}
+          {canPlaces &&
+            (open?.what === 'add' ? (
+              <AddPlace
+                key={open.kind}
+                kind={open.kind}
+                parent={place}
+                places={places}
+                onCancel={() => start(undefined)}
+                onAdded={(_, added) => void run(async () => undefined, `${added} is added.`)}
+              />
+            ) : (
+              CAN_ADD[place.kind]
+                .filter((k) => k !== 'locker' || !noRoom)
+                .map((k) => (
+                  <Button
+                    key={k}
+                    label={`Add ${aPlace(k)}`}
+                    variant="secondary"
+                    onPress={() => start({ what: 'add', kind: k })}
+                  />
+                ))
+            ))}
+
+          {canPlaces && noRoom && plan && (
+            <>
+              <Body muted>The free plan has {count(plan.free_rooms, 'area')}.</Body>
+              <GetUnlimited owner={own.owner} />
+            </>
+          )}
+
+          {here.length > 0 && (
+            <>
+              <SectionTitle>
+                {inside.length > 0 || CAN_ADD[place.kind].length > 0
+                  ? `Things in no bin (${here.length})`
+                  : `In it (${here.length})`}
+              </SectionTitle>
+              {here.map((t) => (
+                <LinkRow
+                  key={t.id}
+                  photo={own.photoOf(t)}
+                  label={itemName(t)}
+                  detail={[ownerMark(own.owners[t.id]), t.to_storage_at && 'On your pickup list']
+                    .filter(Boolean)
+                    .join(' · ')}
+                  onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
+                />
+              ))}
+            </>
+          )}
+          {leaving.length > 0 && (
+            <Body muted>
+              {`${count(leaving.length, 'thing')} from here ${leaving.length === 1 ? 'is' : 'are'} booked for a pickup, or on the way to our storage.`}
+            </Body>
+          )}
+          {inside.length + here.length + leaving.length === 0 && !needsLabel && (
+            <Body muted>Nothing in it yet.</Body>
+          )}
         </>
-      )}
-      {leaving.length > 0 && (
-        <Body muted>
-          {`${count(leaving.length, 'thing')} from here ${leaving.length === 1 ? 'is' : 'are'} booked for a pickup, or on the way to our storage.`}
-        </Body>
-      )}
-      {inside.length + here.length + leaving.length === 0 && !needsLabel && (
-        <Body muted>Nothing in it yet.</Body>
       )}
     </BackScreen>
   );

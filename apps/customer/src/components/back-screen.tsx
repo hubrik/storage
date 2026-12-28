@@ -2,7 +2,14 @@
 import { touch } from '@storage/ui';
 import { router } from 'expo-router';
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, Text, type ScrollView } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+  type ScrollView,
+} from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { Button, Outcome } from '@/components/primitives';
 import { SlidingPage } from '@/components/slide-away';
@@ -15,6 +22,7 @@ export function BackScreen({
   title,
   where,
   detail,
+  settings,
   loading,
   problem,
   onReload,
@@ -26,6 +34,8 @@ export function BackScreen({
   /** What it is in, before the detail. A tap shows it on the map. */
   where?: { text: string; onPress: () => void };
   detail?: string;
+  /** An icon at the top right that opens what can be changed, and whether that is open. */
+  settings?: { label: string; open: boolean; onPress: () => void };
   /** Nothing to show yet. */
   loading?: boolean;
   /** Why there is nothing to show. */
@@ -57,10 +67,23 @@ export function BackScreen({
       }
       header={
         <>
-          <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
-            <LineIcon name="back" />
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
+          <View style={styles.top}>
+            <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
+              <LineIcon name="back" />
+              <Text style={styles.backText}>Back</Text>
+            </Pressable>
+            {settings && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={settings.label}
+                aria-expanded={settings.open}
+                onPress={settings.onPress}
+                style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}
+              >
+                <LineIcon name={settings.open ? 'close' : 'settings'} size={24} />
+              </Pressable>
+            )}
+          </View>
           <Text accessibilityRole="header" style={styles.title}>
             {title}
           </Text>
@@ -109,9 +132,21 @@ export function SectionTitle({ children }: { children: string }) {
 }
 
 const useStyles = themedStyles((colors) => ({
-  back: {
+  top: {
     marginBottom: 12,
-    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  // The icon itself lines up with the right edge of what is under it.
+  settings: {
+    width: touch.min,
+    height: touch.min,
+    marginRight: -10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  back: {
     minHeight: touch.min,
     flexDirection: 'row',
     alignItems: 'center',

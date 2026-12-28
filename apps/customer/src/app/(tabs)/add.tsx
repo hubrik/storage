@@ -1,6 +1,6 @@
 // Add stuff, the plus in the tab bar. First the things, then where they go: a place of their own, or
 // our storage. The list stays here until it is saved or booked, also while they look at another tab.
-import { getMyOpenPickup, mayChangeOwnPlaces } from '@storage/api';
+import { getMyOpenPickup } from '@storage/api';
 import { dayName, isRoom } from '@storage/core';
 import { touch } from '@storage/ui';
 
@@ -18,6 +18,7 @@ import { WhereTo } from '@/components/where-to';
 import { WhoseThings } from '@/components/whose-things';
 
 import { type } from '@/lib/fonts';
+import { placesOn } from '@/lib/own-places';
 import { useSession } from '@/lib/session';
 import { useSnaps } from '@/lib/snaps';
 import { supabase } from '@/lib/supabase';
@@ -58,7 +59,7 @@ export default function AddTab() {
     setFailed(false);
     try {
       const [own, pickup] = await Promise.all([
-        mayChangeOwnPlaces(supabase, ownerId),
+        placesOn(ownerId, owner === null),
         canPickup ? getMyOpenPickup(supabase, ownerId) : null,
       ]);
       setLoaded({
@@ -69,7 +70,7 @@ export default function AddTab() {
     } catch {
       setFailed(true);
     }
-  }, [ownerId, canManage, canPickup]);
+  }, [ownerId, owner, canManage, canPickup]);
   useFocusEffect(
     useCallback(() => {
       void load();

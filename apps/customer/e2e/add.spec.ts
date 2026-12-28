@@ -5,9 +5,12 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   acceptAgreement,
   addOwnPlace,
+  answerTeamInvitation,
   createStorageClient,
   getLegalDocument,
+  inviteToTeam,
   listLabels,
+  listTeamsIAmOn,
   makeOwnLabels,
 } from '@storage/api';
 import { axe, onTop, openFromMenu, signInWithCode, smallTargets } from './helpers';
@@ -30,7 +33,7 @@ const heading = (page: Page, name: string) =>
   page.getByRole('heading', { name, exact: true }).filter({ visible: true });
 
 async function newCustomer(name: string, ownPlaces: boolean) {
-  const email = `add-${Date.now()}@storage.test`;
+  const email = `add-${randomUUID()}@storage.test`;
   const svc = client(status.SECRET_KEY);
   const made = await svc.auth.admin.createUser({
     email,
@@ -171,6 +174,37 @@ test('without places of their own, the plus leads to a pickup', async ({ page })
   expect(await axe(page)).toEqual([]);
   await onTop(button(page, 'Book a pickup'));
   await expect(heading(page, 'Book a pickup')).toBeVisible();
+});
+
+test('someone on a team can add things for the one whose team it is', async ({ page }) => {
+  const [owner, helper] = [
+    await newCustomer('Robin Attic', true),
+    await newCustomer('Sam Helper', true),
+  ];
+  const [db, theirs] = [client(status.PUBLISHABLE_KEY), client(status.PUBLISHABLE_KEY)];
+  await db.auth.signInWithPassword({ email: owner, password: 'password123' });
+  await theirs.auth.signInWithPassword({ email: helper, password: 'password123' });
+  const home = randomUUID();
+  await addOwnPlace(db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await inviteToTeam(db, helper, { role: 'manage', spaceIds: null });
+  await answerTeamInvitation(theirs, (await listTeamsIAmOn(theirs))[0]!.id, true);
+
+  await signInWithCode(page, helper);
+  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await button(page, 'Robin Attic').last().click();
+  await expect(button(page, 'Robin Attic').last()).toHaveAttribute('aria-pressed', 'true');
+  // The list, and not only a pickup.
+  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await expect(heading(page, 'We pick it up')).toHaveCount(0);
+  await button(page, 'Type one without a photo').click();
+  await page.getByLabel('Name', { exact: true }).fill('Floor lamp');
+  await button(page, 'Choose where it goes').click();
+  await expect(heading(page, 'At Robin’s own place')).toBeVisible();
+  await button(page, /^Home/).click();
+  await expect(heading(page, 'To do')).toBeVisible();
+  const { data } = await db.from('items').select('title, location_id');
+  expect(data).toEqual([{ title: 'Floor lamp', location_id: home }]);
 });
 
 test('the menu slides in, opens everything and closes', async ({ page }) => {
