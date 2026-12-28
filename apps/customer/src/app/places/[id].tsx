@@ -40,7 +40,7 @@ import {
 } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
 import type { ScrollView } from 'react-native';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
@@ -222,10 +222,21 @@ function Place() {
       params: { kind, target: place.id, name: place.name },
     });
 
+  const links: ComponentProps<typeof BackScreen>['links'] = [];
+  if (place.shared && !own.owner)
+    links.push({ icon: 'people', label: 'Shared space', onPress: () => router.push('/team') });
+  if (isRoom(place.kind) && inside.length > 0)
+    links.push({
+      icon: 'map',
+      label: 'Show map',
+      onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
+    });
+
   return (
     <BackScreen
       ref={page}
       title={place.name}
+      links={links}
       settings={
         canPlaces
           ? {
@@ -436,24 +447,7 @@ function Place() {
               }
             />
           )}
-          {place.shared && !own.owner && (
-            <LinkRow
-              icon="people"
-              label="Shared space"
-              detail={
-                mine.name ? `Belongs to ${mine.name}` : 'Give your team a name and invite people'
-              }
-              onPress={() => router.push('/team')}
-            />
-          )}
           {place.shared && own.owner && teamsName && <Body muted>Belongs to {teamsName}.</Body>}
-          {['site', 'floor', 'locker'].includes(place.kind) && inside.length > 0 && (
-            <LinkRow
-              icon="map"
-              label="Map"
-              onPress={() => router.push({ pathname: '/places/map', params: { id: place.id } })}
-            />
-          )}
 
           {grid && inside.length > 0 && oneOnRight !== undefined && (
             <ShelfFront

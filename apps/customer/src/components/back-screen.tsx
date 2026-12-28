@@ -10,7 +10,7 @@ import {
   View,
   type ScrollView,
 } from 'react-native';
-import { LineIcon } from '@/components/line-icon';
+import { LineIcon, type LineIconName } from '@/components/line-icon';
 import { Button, Outcome } from '@/components/primitives';
 import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
@@ -20,6 +20,7 @@ export const goBack = () => (router.canGoBack() ? router.back() : router.replace
 
 export function BackScreen({
   title,
+  links = [],
   where,
   detail,
   settings,
@@ -30,6 +31,8 @@ export function BackScreen({
   children,
 }: {
   title: string;
+  /** Small, in brackets beside the title: other screens about it. */
+  links?: { icon: LineIconName; label: string; onPress: () => void }[];
   /** What it is in, before the detail. A tap shows it on the map. */
   where?: { text: string; onPress: () => void };
   detail?: string;
@@ -80,9 +83,24 @@ export function BackScreen({
               </Pressable>
             )}
           </View>
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {title}
+            </Text>
+            {links.map((link) => (
+              <Pressable
+                key={link.label}
+                accessibilityRole="button"
+                accessibilityLabel={link.label}
+                onPress={link.onPress}
+                style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={styles.linkText}>(</Text>
+                <LineIcon name={link.icon} size={16} color={colors.green} />
+                <Text style={styles.linkText}>{link.label})</Text>
+              </Pressable>
+            ))}
+          </View>
         </>
       }
     >
@@ -150,7 +168,17 @@ const useStyles = themedStyles((colors) => ({
     paddingRight: 12,
   },
   backText: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
-  title: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
+  // A link that does not fit goes on the next line.
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+  title: {
+    flexShrink: 1,
+    fontFamily: type.heading,
+    fontSize: 22,
+    lineHeight: 28,
+    color: colors.ink,
+  },
+  link: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  linkText: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.green },
   detail: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.muted },
   where: {
     alignSelf: 'flex-start',

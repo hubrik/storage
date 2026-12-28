@@ -236,7 +236,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
   await expect(button(page, 'Add an area')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
-  await button(page, 'Map').click();
+  await button(page, 'Show map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Shelf 1/, 'Shelf 1');
