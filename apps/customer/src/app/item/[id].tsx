@@ -12,6 +12,7 @@ import {
   getMyBookings,
   galleryPhotos,
   getMyItem,
+  giveThing,
   itemName,
   keepStored,
   listCategories,
@@ -25,6 +26,7 @@ import {
   startingPrices,
   suggestDetails,
   suggestedPrices,
+  whoseThing,
   withdrawItem,
   type BinToDeliver,
   type Category,
@@ -33,6 +35,7 @@ import {
   type ItemSite,
   type MyItem,
   type Suggestion,
+  type WhoseThing,
 } from '@storage/api';
 import * as Crypto from 'expo-crypto';
 import {
@@ -60,6 +63,7 @@ import { OwnThing } from '@/components/own-thing';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { PriceField } from '@/components/price-field';
 import { TimeChoices } from '@/components/time-choices';
+import { WhoseThingSection } from '@/components/whose-thing';
 import { ThingPhoto } from '@/components/thing-photo';
 import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
@@ -130,7 +134,10 @@ export default function ItemScreen() {
   /** Which photo they are looking at. */
   const [looking, setLooking] = useState<number>();
   const [canSuggest, setCanSuggest] = useState(false);
-  const ai = useSession().profile?.ai_allowed === true;
+  const { profile, session } = useSession();
+  const ai = profile?.ai_allowed === true;
+  /** Whose it is, and what they may do with it. */
+  const [belongs, setBelongs] = useState<WhoseThing | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion>();
   const [askedPrice, setAskedPrice] = useState<number | null>(null);
@@ -145,7 +152,7 @@ export default function ItemScreen() {
   const [site, setSite] = useState<ItemSite | null>(null);
   /** Its bin, when we can bring that to the door. */
   const [bin, setBin] = useState<BinToDeliver>();
-  const { accessTo } = useTeams();
+  const { accessTo, reload: reloadTeams } = useTeams();
 
   /** Show the item, without touching anything being typed or chosen. */
   const show = useCallback((next: MyItem) => {
@@ -174,8 +181,9 @@ export default function ItemScreen() {
     listCategories(supabase)
       .then(setCategories)
       .catch(() => undefined);
-    getMyItem(supabase, id)
-      .then((next) => {
+    Promise.all([getMyItem(supabase, id), whoseThing(supabase, id)])
+      .then(([next, whose]) => {
+        setBelongs(whose);
         show(next);
         startDetails(next);
         setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
@@ -266,8 +274,17 @@ export default function ItemScreen() {
   // Times are on the clock where the thing is.
   const timeZone = site?.timezone ?? OFFICE_TZ;
   const where = collectAt(site);
-  // Someone on the owner's team may only be allowed to look.
-  const { name: owner, team, canManage } = accessTo(item.owner_id, item.shared);
+  // Someone else, whose account it is in. What the team shares can be in their own.
+  const access = accessTo(item.owner_id, item.shared);
+  const theirAccount = item.owner_id !== session?.user.id;
+  const owner = theirAccount
+    ? access.name === 'Someone else'
+      ? (belongs?.whose ?? access.name)
+      : access.name
+    : null;
+  // Someone on the owner's team may only be allowed to look, or to move it.
+  const canManage = belongs?.can_change ?? false;
+  const belongsTo = belongs?.whose && (item.shared ? belongs.whose : `${belongs.whose}’s`);
   // In a place of their own: we do not have it, so we cannot sell it or bring it.
   const own = item.in_own_place;
   const changeable = canManage && !own && ['stored', 'for_sale'].includes(item.status);
@@ -399,7 +416,7 @@ export default function ItemScreen() {
                 <Text accessibilityRole="header" style={styles.h2}>
                   {name}
                 </Text>
-                {(team ?? owner) && <Text style={styles.small}>{team ?? `${owner}’s`}</Text>}
+                {belongsTo && <Text style={styles.small}>{belongsTo}</Text>}
                 {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
                 <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
                 {theirs && item.estimated_value != null && (
@@ -640,8 +657,27 @@ export default function ItemScreen() {
             item={item}
             name={name}
             canManage={canManage}
+            canMove={belongs?.can_move ?? false}
             beforeLeaving={flush}
             onChanged={() => getMyItem(supabase, id).then(show)}
+          />
+        )}
+        {belongs && belongs.goes_to.length > 0 && (
+          <WhoseThingSection
+            name={name}
+            belongs={belongs}
+            userId={session?.user.id ?? ''}
+            onGive={async (to) => {
+              await flush();
+              await giveThing(supabase, id, to);
+              // The team's list may be new, or gone.
+              await reloadTeams();
+              const whose = await whoseThing(supabase, id);
+              // Someone else's, in no place they share: they no longer see it.
+              if (!whose) return router.back();
+              setBelongs(whose);
+              await getMyItem(supabase, id).then(show);
+            }}
           />
         )}
         {!canManage && (
@@ -663,7 +699,9 @@ export default function ItemScreen() {
                   </Text>
                 ))}
               <Text style={styles.choiceSub}>
-                {owner} lets you look at this. Ask them if something should change.
+                {belongs && !belongs.can_move
+                  ? `${owner} lets you look at this. Ask them if something should change.`
+                  : `This belongs to ${owner}. Ask them if something should change.`}
               </Text>
             </View>
           </>

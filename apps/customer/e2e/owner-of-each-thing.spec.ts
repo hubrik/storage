@@ -1,0 +1,130 @@
+/// <reference types="node" />
+// Whose a thing is, apart from where it is: from the team to one person, and back.
+import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  acceptAgreement,
+  addOwnPlace,
+  addOwnThings,
+  answerTeamInvitation,
+  createStorageClient,
+  getLegalDocument,
+  inviteToTeam,
+  listTeamsIAmOn,
+  nameTeam,
+  shareOwnPlace,
+} from '@storage/api';
+import { axe, signInWithCode, smallTargets } from './helpers';
+
+const status = JSON.parse(
+  execSync('pnpm exec supabase status -o json', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
+) as { API_URL: string; SECRET_KEY: string; PUBLISHABLE_KEY: string };
+const client = (key: string) =>
+  createStorageClient(status.API_URL, key, { auth: { persistSession: false } });
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** The screens under the open one stay in the page, hidden. */
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
+const seen = (page: Page, text: string | RegExp) =>
+  expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
+
+async function make(name: string) {
+  const email = `${name.toLowerCase()}-${Date.now()}@storage.test`;
+  const svc = client(status.SECRET_KEY);
+  const { error } = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: `${name} Miller` },
+  });
+  expect(error).toBeNull();
+  await svc.from('profiles').update({ onboarded_at: new Date().toISOString() }).eq('email', email);
+  const db = client(status.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password: 'password123' });
+  await acceptAgreement(db, (await getLegalDocument(db, 'agreement')).version);
+  return { email, db };
+}
+
+test('a thing goes from the team to one person and back, and stays where it is', async ({
+  page,
+  browser,
+}) => {
+  const [robin, sam] = [await make('Robin'), await make('Sam')];
+  const [home, office, kayak] = [randomUUID(), randomUUID(), randomUUID()];
+  await addOwnPlace(robin.db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await addOwnPlace(robin.db, { id: office, kind: 'locker', name: 'Office', parentId: home });
+  await addOwnThings(robin.db, home, [{ id: kayak, title: 'Kayak', size: 'large' }]);
+  await nameTeam(robin.db, 'The Millers');
+  await shareOwnPlace(robin.db, home, true);
+  await shareOwnPlace(robin.db, office, false);
+  await inviteToTeam(robin.db, sam.email, { role: 'manage', spaceIds: [] });
+  await answerTeamInvitation(sam.db, (await listTeamsIAmOn(sam.db))[0]!.id, true);
+
+  // Robin gives the team's kayak to Sam.
+  await signInWithCode(page, robin.email);
+  await page.goto(`/item/${kayak}`);
+  await seen(page, 'It belongs to The Millers.');
+  await expect(button(page, 'Make it mine')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Give it to Sam Miller').click();
+  await seen(page, /^Only Sam can change or sell it then/);
+  expect(await axe(page)).toEqual([]);
+  await button(page, 'Yes, give it').click();
+
+  // It is in the shared home still, where Robin can move it but no more than that.
+  await seen(page, 'Sam Miller’s');
+  await seen(page, /^This belongs to Sam Miller\./);
+  await expect(page.getByText('Whose it is')).toHaveCount(0);
+  await expect(button(page, 'Take it off the list')).toHaveCount(0);
+  await expect(button(page, 'Move it')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+
+  // Sam sees whose it is, and adds something of their own there.
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    viewport: { width: 390, height: 844 },
+  });
+  const other = await context.newPage();
+  await signInWithCode(other, sam.email);
+  await other.getByRole('tab', { name: 'Places' }).click();
+  // Sam has the kayak now, so their own things come first. The tab before has the same buttons, so wait
+  // until this one is drawn.
+  await expect(
+    other.getByRole('heading', { name: 'My places' }).filter({ visible: true }),
+  ).toBeVisible();
+  await button(other, 'The Millers').last().click();
+  await button(other, /^Home/).click();
+  await expect(button(other, /Kayak.*Yours/)).toBeVisible();
+  await button(other, 'Add things').click();
+  await other.getByRole('radio', { name: /^Mine/ }).filter({ visible: true }).click();
+  await button(other, 'Type one without a photo').click();
+  await other.getByLabel('Name').filter({ visible: true }).fill('Guitar');
+  expect(await axe(other)).toEqual([]);
+  await button(other, 'Put it in Home').click();
+  await expect
+    .poll(async () => (await sam.db.from('items').select('title').eq('shared', false)).data?.length)
+    .toBe(2);
+
+  // Sam gives the kayak back, and cannot take it again.
+  await other.goto(`/item/${kayak}`);
+  await seen(other, 'It is yours.');
+  await button(other, 'Give it to The Millers').click();
+  await button(other, 'Yes, give it').click();
+  await seen(other, 'The Millers');
+  await expect(other.getByText('Whose it is')).toHaveCount(0);
+  await expect(button(other, 'Take it off the list')).toBeVisible();
+
+  // Robin sees whose the guitar is.
+  await page.goto(`/places/${home}`);
+  await expect(button(page, /Guitar.*Belongs to Sam Miller/)).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await context.close();
+});

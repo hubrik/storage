@@ -26,5 +26,7 @@ export const loadPlace = cache(async (param: string) => {
   const place = places.find((p) => p.id === id.data);
   if (!place) notFound();
   const canChange = on && whose.canManage && (whose.current.everything || place.shared);
-  return { supabase, places, place, canChange, mine, whose, plan };
+  /** Things need less than places do: someone who manages only some places can still move those. */
+  const canThings = on && whose.canManage;
+  return { supabase, places, place, canChange, canThings, mine, whose, plan };
 });

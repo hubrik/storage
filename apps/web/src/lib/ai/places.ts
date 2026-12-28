@@ -201,6 +201,10 @@ export function placeTools(server: McpServer, me: Asker) {
         )
         .min(1)
         .max(100),
+      their_own: z
+        .boolean()
+        .default(false)
+        .describe('In a shared space: they belong to this person, not to the team'),
     },
     run: async (_, a) => {
       const things = a.things.map((t) => ({
@@ -210,6 +214,7 @@ export function placeTools(server: McpServer, me: Asker) {
         brand: t.brand,
         model: t.model,
         estimate: t.worth === undefined ? undefined : toCents(t.worth),
+        own: a.their_own,
       }));
       await addOwnThings(me.db, a.place_id, things);
       return { done: true, things: things.map((t) => ({ id: t.id, name: t.title })) };

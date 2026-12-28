@@ -6,6 +6,7 @@ import {
   itemName,
   moveOwnFloor,
   moveOwnPlace,
+  ownerMark,
   pickupOwnPlace,
   placeNameSchema,
   removeOwnPlace,
@@ -134,7 +135,11 @@ function Place() {
   const here = things.filter((t) => t.location?.id === place.id);
   const all = new Set(withInside(places, place.id).map((p) => p.id));
   const holding = things.filter((t) => t.location && all.has(t.location.id));
-  const listed = holding.filter((t) => t.to_storage_at).length;
+  // Someone else's goes on their own pickup, not on this one.
+  const sendable = holding.filter(
+    (t) => own.owners[t.id]?.can_change && t.owner_id === own.ownerId,
+  );
+  const listed = sendable.filter((t) => t.to_storage_at).length;
   const leaving = own.leaving.filter((t) => t.home_location_id && all.has(t.home_location_id));
   const kind = labelKind(place.kind);
   const needsLabel = placeNeedsLabel(place);
@@ -181,7 +186,7 @@ function Place() {
     void run(
       () => pickupOwnPlace(supabase, place.id, on),
       on
-        ? `${count(holding.length, 'thing')} from ${place.name} ${holding.length === 1 ? 'is' : 'are'} on your pickup list.`
+        ? `${count(sendable.length, 'thing')} from ${place.name} ${sendable.length === 1 ? 'is' : 'are'} on your pickup list.`
         : `Nothing from ${place.name} is on your pickup list now.`,
       on,
     );
@@ -197,7 +202,7 @@ function Place() {
         if (own.ownerId) choose(shared ? teamKey(own.ownerId) : own.ownerId);
       },
       shared
-        ? `${place.name} belongs to ${teamsName} now, with everything in it.`
+        ? `${place.name} belongs to ${teamsName} now, with everything of yours in it.`
         : `${place.name} is only yours now, with everything in it.`,
     );
 
@@ -282,8 +287,8 @@ function Place() {
           }
           detail={
             place.shared
-              ? 'Your team stops seeing it and everything in it, except people you let see everything.'
-              : `It belongs to ${teamsName} then, with everything in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`
+              ? 'Your team stops seeing it and everything in it, except people you let see everything. What belongs to someone else stays on their own list.'
+              : `It belongs to ${teamsName} then, with everything of yours in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`
           }
           yes={place.shared ? 'Yes, only mine' : 'Yes, share it'}
           no="Keep it as it is"
@@ -376,10 +381,10 @@ function Place() {
       {open?.what === 'move' && (
         <>
           <SectionTitle>{`Where does ${place.name} go?`}</SectionTitle>
-          {holding.length > 0 && (
+          {sendable.length > 0 && (
             <ToStorage
-              detail={`Puts ${holding.length === 1 ? 'the thing' : `the ${holding.length} things`} in it on your pickup list. ${place.name} itself stays here.`}
-              on={listed === holding.length}
+              detail={`Puts ${sendable.length === 1 ? 'the thing' : `the ${sendable.length} things`} in it on your pickup list. ${place.name} itself stays here.`}
+              on={listed === sendable.length}
               busy={busy}
               onChange={toStorage}
             />
@@ -489,7 +494,9 @@ function Place() {
               key={t.id}
               photo={own.photoOf(t)}
               label={itemName(t)}
-              detail={t.to_storage_at ? 'On your pickup list' : undefined}
+              detail={[ownerMark(own.owners[t.id]), t.to_storage_at && 'On your pickup list']
+                .filter(Boolean)
+                .join(' · ')}
               mark={thingNeedsLabel(t) ? 'Needs a label' : undefined}
               onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
             />

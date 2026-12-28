@@ -9,6 +9,9 @@ import {
   mapPlanSchema,
   moveOwnFloor,
   moveOwnPlace,
+  moveOwnThing,
+  pickupOwnPlace,
+  pickupOwnThing,
   placeNameSchema,
   removeOwnPlace,
   renameOwnPlace,
@@ -20,6 +23,7 @@ import {
   type MapPlan,
   type ShelfPlan,
 } from '@storage/api';
+import { count } from '@storage/core';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -146,6 +150,69 @@ export async function movePlace(_prev: ActionResult, form: FormData): Promise<Ac
       (db, p) => moveOwnPlace(db, p.id, p.to),
     ),
     'Moved, with everything in it.',
+  );
+}
+
+const AT_ONCE = 10;
+const someThings = z.object({
+  ids: z.array(z.uuid()).min(1, 'Choose something first.').max(1000),
+  /** Another place at home, on the list for a pickup, or off that list. */
+  to: z.union([z.uuid('Choose where it goes.'), z.literal('pickup'), z.literal('stay')]),
+});
+export type ThingsMove = z.input<typeof someThings>;
+
+/** Shows it everywhere the things are listed. */
+function showThings() {
+  revalidatePath('/places', 'layout');
+  revalidatePath('/stuff', 'layout');
+  revalidatePath('/pickups');
+}
+
+/** Moves things at home, each on its own: when one cannot go, the others still do. */
+export async function moveThings(given: ThingsMove): Promise<ActionResult> {
+  const { supabase } = await requireCustomer();
+  const parsed = someThings.safeParse(given);
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Choose something first.' };
+  const { ids, to } = parsed.data;
+  const failed: unknown[] = [];
+  for (let i = 0; i < ids.length; i += AT_ONCE) {
+    const results = await Promise.allSettled(
+      ids
+        .slice(i, i + AT_ONCE)
+        .map((id) =>
+          to === 'pickup' || to === 'stay'
+            ? pickupOwnThing(supabase, id, to === 'pickup')
+            : moveOwnThing(supabase, id, to),
+        ),
+    );
+    failed.push(...results.flatMap((r) => (r.status === 'rejected' ? [r.reason] : [])));
+  }
+  showThings();
+  if (failed.length === 0) return { ok: true };
+  const why = errorMessage(failed[0]);
+  return {
+    ok: false,
+    message: ids.length === 1 ? why : `${failed.length} of ${ids.length} did not change. ${why}`,
+  };
+}
+
+/** Everything in a place on the list for a pickup, or off it. The place itself stays. */
+export async function pickupPlace(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  let on = false;
+  let things = 0;
+  const result = await change(
+    aPlace.extend({ on: z.enum(['yes', 'no']) }),
+    Object.fromEntries(form),
+    async (db, p) => {
+      on = p.on === 'yes';
+      things = await pickupOwnPlace(db, p.id, on);
+    },
+  );
+  if (result?.ok) showThings();
+  return done(
+    result,
+    `${count(things, 'thing')} ${things === 1 ? 'is' : 'are'} ${on ? 'on' : 'off'} the pickup list.`,
   );
 }
 

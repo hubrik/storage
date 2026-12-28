@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   aPlace,
@@ -16,6 +17,7 @@ import {
   makeLabels,
   moveFloor,
   movePlace,
+  pickupPlace,
   removePlace,
   renamePlace,
   sharePlace,
@@ -189,6 +191,46 @@ export function MoveForm({ id, choices }: { id: string; choices: { id: string; n
   );
 }
 
+/** All that is in a place to our storage, or not after all. */
+export function PickupForm({
+  id,
+  name,
+  things,
+  listed,
+  pickupHref,
+}: {
+  id: string;
+  name: string;
+  /** How many are in it, and how many of those are on the pickup list. */
+  things: number;
+  listed: number;
+  pickupHref: string;
+}) {
+  const on = listed < things;
+  const all = things === 1 ? 'the thing' : `all ${things} things`;
+  return (
+    <ActionForm
+      action={pickupPlace}
+      submit={on ? `Put ${all} in it on the pickup list` : `Take ${all} off the pickup list`}
+      buttonClass={plain}
+    >
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="on" value={on ? 'yes' : 'no'} />
+      <p className="text-sm text-muted">
+        For our storage. {name} itself stays here, and nothing leaves until a pickup is booked.
+        {listed > 0 && (
+          <>
+            {' '}
+            <Link href={pickupHref} className="font-semibold underline">
+              See what is on the list
+            </Link>
+          </>
+        )}
+      </p>
+    </ActionForm>
+  );
+}
+
 /** Gives it to the team, or takes it back. */
 export function ShareForm({
   id,
@@ -226,8 +268,8 @@ export function ShareForm({
       </p>
       <p className="text-sm">
         {shared
-          ? 'Your team stops seeing it and everything in it, except people you let see everything.'
-          : `It belongs to ${team} then, with everything in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`}
+          ? 'Your team stops seeing it and everything in it, except people you let see everything. What belongs to someone else stays on their own list.'
+          : `It belongs to ${team} then, with everything of yours in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`}
       </p>
     </ActionForm>
   );
@@ -264,7 +306,7 @@ export function RemoveForm({
       {parentId && <input type="hidden" name="parent_id" value={parentId} />}
       <p className="text-sm">
         The empty places in it go too, and their labels stop working. If there are still things in
-        it, take those out in the app first.
+        it, move those first.
       </p>
     </ActionForm>
   );

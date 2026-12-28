@@ -139,10 +139,10 @@ export function useSnaps(mayRead: boolean) {
   };
 
   /**
-   * Put everything on the list, then send the photos. Trying again after a failure adds nothing twice.
+   * Put everything on the list, then send the photos. `own`: theirs, in a shared space. Trying again after a failure adds nothing twice.
    * True when all of it is done.
    */
-  async function save(placeId: string, inBin: boolean): Promise<boolean> {
+  async function save(placeId: string, inBin: boolean, own = false): Promise<boolean> {
     setProblem(undefined);
     const all = rows;
     const fresh = all.filter((r) => !r.added);
@@ -155,6 +155,7 @@ export function useSnaps(mayRead: boolean) {
       model: r.model,
       estimate: r.estimate,
       sorted: r.sorted,
+      own,
     });
     try {
       for (let i = 0; i < fresh.length; i += 100)
