@@ -2,6 +2,7 @@
 import {
   accessLine,
   otherTeamLine,
+  shareBackWords,
   teamKey,
   type Space,
   type Team,
@@ -13,7 +14,7 @@ import { startTransition, useState, useTransition, type ReactNode } from 'react'
 import { danger, Field, plain, primary } from '@/components/action-form';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { AccessFields } from './access-fields';
-import { answer, changeAccess, invite, remove, saveTeamName } from './actions';
+import { answer, changeAccess, invite, remove, saveTeamName, shareMine } from './actions';
 
 const card = 'flex flex-col gap-3 rounded-xl border border-line bg-white p-4';
 const LOOK: TeamAccess = { role: 'view', spaceIds: null };
@@ -291,7 +292,14 @@ function Member({
 }
 
 /** The teams of others: invitations to answer first, then those they are on. */
-export function OtherTeams({ teams }: { teams: Team[] }) {
+export function OtherTeams({
+  teams,
+  sharedBack,
+}: {
+  teams: Team[];
+  /** The teams whose holder sees everything of theirs too, by id. */
+  sharedBack: string[];
+}) {
   const [result, setResult] = useState<ActionResult>(null);
   const joined = teams.filter((t) => t.joined);
   return (
@@ -311,7 +319,12 @@ export function OtherTeams({ teams }: { teams: Team[] }) {
           </h2>
           <ul className="flex flex-col gap-3">
             {joined.map((t) => (
-              <OtherTeam key={t.id} team={t} onDone={setResult} />
+              <OtherTeam
+                key={t.id}
+                team={t}
+                sharedBack={sharedBack.includes(t.id)}
+                onDone={setResult}
+              />
             ))}
           </ul>
         </section>
@@ -361,35 +374,82 @@ function Invitation({ team, onDone }: { team: Team; onDone: (result: ActionResul
   );
 }
 
-function OtherTeam({ team, onDone }: { team: Team; onDone: (result: ActionResult) => void }) {
+function OtherTeam({
+  team,
+  sharedBack,
+  onDone,
+}: {
+  team: Team;
+  sharedBack: boolean;
+  onDone: (result: ActionResult) => void;
+}) {
   const { id, owner_id, owner_name: owner } = team;
   const name = team.team_name ?? `the team of ${owner}`;
-  const [asking, setAsking] = useState(false);
-  const { busy, error, run } = useChange(onDone);
+  const words = shareBackWords(team);
+  const [asking, setAsking] = useState<'leave' | 'share'>();
+  const { busy, error, setError, run } = useChange((done) => {
+    onDone(done);
+    if (done) setAsking(undefined);
+  });
+  const cancel = () => {
+    setError(null);
+    setAsking(undefined);
+  };
   return (
     <li className={card}>
       <div className="[overflow-wrap:anywhere]">
         <p className="font-semibold">{team.team_name ?? owner}</p>
         {team.team_name && <p className="text-sm text-muted">Team of {owner}</p>}
         <p className="text-sm text-muted">{otherTeamLine(team)}</p>
+        {sharedBack && <p className="text-sm text-muted">{words.shared}</p>}
       </div>
-      {asking ? (
+      {asking === 'share' && (
+        <div role="group" aria-label={words.question} className="flex flex-col gap-3">
+          <p role="status">
+            <strong>{words.question}</strong> {words.detail}
+          </p>
+          <FormMessage state={error} />
+          <div className="flex flex-wrap gap-3">
+            {(['view', 'manage'] as const).map((role) => (
+              <button
+                key={role}
+                type="button"
+                disabled={busy}
+                onClick={() => run(() => shareMine({ id, role }, words.done))}
+                className={role === 'view' ? primary : plain}
+              >
+                {role === 'view' ? words.look : words.manage}
+              </button>
+            ))}
+            <button type="button" disabled={busy} onClick={cancel} className={plain}>
+              Keep them private
+            </button>
+          </div>
+        </div>
+      )}
+      {asking === 'leave' && (
         <Sure
           question={`Leave ${name}?`}
-          detail="You stop seeing what the team has, and what you added stays there. They can invite you again."
+          detail={`You stop seeing what the team has, and what you added stays there. They can invite you again.${sharedBack ? ` ${words.leaving}` : ''}`}
           yes="Yes, leave"
           no="Stay"
           busy={busy}
           error={error}
           onYes={() => run(() => remove(id, `You left ${name}.`))}
-          onNo={() => setAsking(false)}
+          onNo={cancel}
         />
-      ) : (
+      )}
+      {!asking && (
         <div className="flex flex-wrap gap-3">
           <Link href={`/stuff?of=${teamKey(owner_id)}`} className={`flex items-center ${plain}`}>
             See their things<span className="sr-only"> ({owner})</span>
           </Link>
-          <button type="button" onClick={() => setAsking(true)} className={plain}>
+          {!sharedBack && (
+            <button type="button" onClick={() => setAsking('share')} className={plain}>
+              {words.start}
+            </button>
+          )}
+          <button type="button" onClick={() => setAsking('leave')} className={plain}>
             Leave this team<span className="sr-only"> ({owner})</span>
           </button>
         </div>

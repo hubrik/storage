@@ -6,6 +6,7 @@ import {
   inviteToTeam,
   nameTeam,
   removeTeamMember,
+  shareBack,
   teamNameSchema,
   type StorageClient,
 } from '@storage/api';
@@ -74,6 +75,12 @@ export async function changeAccess(given: z.input<typeof newAccess>, name: strin
 /** Takes someone off, takes back an invitation, or leaves the team of someone else. */
 export async function remove(id: string, message: string) {
   return change(person, { id }, message, (db, p) => removeTeamMember(db, p.id));
+}
+
+const sharing = person.extend({ role: z.enum(['view', 'manage']) });
+/** With whoever started the team, by the id of the team. */
+export async function shareMine(given: z.input<typeof sharing>, message: string) {
+  return change(sharing, given, message, (db, s) => shareBack(db, s.id, s.role));
 }
 
 const reply = person.extend({ accept: z.boolean() });
