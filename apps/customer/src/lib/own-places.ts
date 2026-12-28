@@ -30,6 +30,13 @@ import { useTeams } from './teams';
 /** Where labels are printed and maps are drawn. */
 export const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL || 'https://stor.ist';
 
+/**
+ * Whether this person's places are switched on. Of someone else's account that cannot be read, so it is
+ * taken to be: the database checks when something is added or changed.
+ */
+export const placesOn = async (ownerId: string, isMine: boolean): Promise<boolean> =>
+  isMine ? mayChangeOwnPlaces(supabase, ownerId) : true;
+
 type Loaded = {
   for: string;
   places: OwnPlace[];
@@ -58,8 +65,7 @@ export function useOwnPlaces() {
         listOwnPlaces(supabase, ownerId),
         listItemsAtHome(supabase, ownerId),
         listMyItems(supabase, ownerId),
-        // Of someone else's account only what is in it can be read.
-        name === null ? mayChangeOwnPlaces(supabase, ownerId) : true,
+        placesOn(ownerId, name === null),
         getHomePlan(supabase, ownerId),
       ]);
       const owners = await whoseThings(
@@ -166,19 +172,19 @@ export function labelError(e: unknown): string {
 
 /** Whether whoever is chosen has places of their own, or may add them. For links to them. */
 export function useHasOwnPlaces(): boolean {
-  const { ownerId } = useTeams().current;
+  const { ownerId, name, canManage } = useTeams().current;
   const [has, setHas] = useState<string>();
   useEffect(() => {
     if (!ownerId) return;
     let gone = false;
-    Promise.all([mayChangeOwnPlaces(supabase, ownerId), listOwnPlaces(supabase, ownerId)])
+    Promise.all([placesOn(ownerId, name === null), listOwnPlaces(supabase, ownerId)])
       .then(([on, places]) => {
-        if (!gone && (on || places.length > 0)) setHas(ownerId);
+        if (!gone && ((on && canManage) || places.length > 0)) setHas(ownerId);
       })
       .catch(() => undefined);
     return () => {
       gone = true;
     };
-  }, [ownerId]);
+  }, [ownerId, name, canManage]);
   return !!ownerId && has === ownerId;
 }

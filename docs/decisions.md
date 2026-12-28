@@ -763,7 +763,7 @@ Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, fo
 
 ## From home to our storage (December 2026)
 
-Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon that shows it opens a menu. Moving something at home also offers a list for a pickup.
+Rik, Dec 28 2026: managing a place in the app is behind a settings icon at the top right of its page, instead of buttons on the page. It has the photo, size, name, move, label, sharing and removing. It replaces "Change or Move", which sat under Add things since Dec 26 2026. Moving something at home also offers a list for a pickup.
 
 - **A list first, a pickup later.** `items.to_storage_at` marks what is on the list. It stays private and at home until a pickup is booked, and the pickup form starts with it. Taking it off the form takes it off the list.
 - **Only the things go.** A bin or room of theirs stays at home; choosing it lists everything in it. The driver packs in our bins, and a label from home works at the door until then.
@@ -886,6 +886,7 @@ Rik, Dec 27 2026: a space can belong to the team or family, instead of to the pe
 - **Things in our storage keep whose they were.** What goes there from a shared space stays the team's.
 - **On the website, people who manage can now change places too,** as in the app. Before, they could only look there.
 - **Not there yet:** giving a space of your own to a team that someone else started, handing a team over to another person, and giving a thing in our storage to another account.
+- **Sharing one's own things back** (Rik, Dec 28 2026): a team works one way, from the person who started it to the members. A member can share their own things and places with that person, under **Teams you are on**, to look at or to manage. Each member decides, others on the team see none of it, and it is a seat on the member's own team, where it is changed or stopped. Nobody has to say yes again. That it is each member's choice is not yet confirmed by Rik.
 
 ## An owner for each thing (December 2026)
 

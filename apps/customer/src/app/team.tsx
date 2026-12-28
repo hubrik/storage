@@ -9,15 +9,19 @@ import {
   listMyTeam,
   listOwnPlaces,
   listTeamChanges,
+  listTeamsIShareWith,
   nameTeam,
   otherTeamLine,
   removeTeamMember,
+  shareBack,
+  shareBackWords,
   teamNameSchema,
   type Space,
   type Team,
   type TeamAccess,
   type TeamChange,
   type TeamMember,
+  type TeamRole,
 } from '@storage/api';
 import { sharedSpaces } from '@storage/core';
 import { radii } from '@storage/ui';
@@ -42,6 +46,8 @@ type Loaded = {
   changes: TeamChange[];
   /** The names of the shared spaces, without what is in them. */
   shared: string[];
+  /** The teams whose holder sees everything of theirs too. */
+  sharedBack: string[];
 };
 const LOOK: TeamAccess = { role: 'view', spaceIds: null };
 
@@ -62,13 +68,20 @@ export default function TeamScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [members, spaces, changes, places] = await Promise.all([
+      const [members, spaces, changes, sharedBack, places] = await Promise.all([
         listMyTeam(supabase),
         listMySpaces(supabase),
         listTeamChanges(supabase),
+        listTeamsIShareWith(supabase),
         userId ? listOwnPlaces(supabase, userId) : [],
       ]);
-      setLoaded({ members, spaces, changes, shared: sharedSpaces(places).map((p) => p.name) });
+      setLoaded({
+        members,
+        spaces,
+        changes,
+        sharedBack,
+        shared: sharedSpaces(places).map((p) => p.name),
+      });
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -145,7 +158,13 @@ export default function TeamScreen() {
         <>
           <SectionTitle>Teams you are on</SectionTitle>
           {teams.map((t) => (
-            <OtherTeam key={t.id} team={t} onLeft={reloadTeams} />
+            <OtherTeam
+              key={t.id}
+              team={t}
+              sharedBack={loaded?.sharedBack.includes(t.id)}
+              onShared={load}
+              onLeft={reloadTeams}
+            />
           ))}
         </>
       )}
@@ -405,9 +424,21 @@ function Member({
   );
 }
 
-function OtherTeam({ team, onLeft }: { team: Team; onLeft: () => Promise<void> }) {
+function OtherTeam({
+  team,
+  sharedBack,
+  onShared,
+  onLeft,
+}: {
+  team: Team;
+  /** Whoever started it sees their own things too. Undefined until it is known. */
+  sharedBack?: boolean;
+  onShared: () => Promise<void>;
+  onLeft: () => Promise<void>;
+}) {
   const styles = useStyles();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<'leave' | 'share'>();
+  const [shared, setShared] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -421,7 +452,23 @@ function OtherTeam({ team, onLeft }: { team: Team; onLeft: () => Promise<void> }
       setError(plainError(e, 'That did not work. Try again.'));
     } finally {
       setBusy(false);
-      setAsking(false);
+      setAsking(undefined);
+    }
+  }
+
+  const words = shareBackWords(team);
+  async function share(role: TeamRole) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await shareBack(supabase, team.id, role);
+      await onShared();
+      setShared(words.done);
+      setAsking(undefined);
+    } catch (e) {
+      setError(plainError(e, 'That did not work. Try again.'));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -431,19 +478,48 @@ function OtherTeam({ team, onLeft }: { team: Team; onLeft: () => Promise<void> }
         <Text style={styles.name}>{team.team_name ?? team.owner_name}</Text>
         {team.team_name && <Text style={styles.small}>Team of {team.owner_name}</Text>}
         <Text style={styles.small}>{otherTeamLine(team)}</Text>
+        {sharedBack && <Text style={styles.small}>{words.shared}</Text>}
       </View>
-      {asking ? (
+      {shared && sharedBack && <Outcome ok text={shared} />}
+      {asking === 'share' && (
+        <>
+          <Text accessibilityRole="alert" style={styles.name}>
+            {words.question}
+          </Text>
+          <Text style={styles.small}>{words.detail}</Text>
+          <Button label={words.look} busy={busy} onPress={() => void share('view')} />
+          <Button
+            label={words.manage}
+            variant="secondary"
+            busy={busy}
+            onPress={() => void share('manage')}
+          />
+          <Button
+            label="Keep them private"
+            variant="secondary"
+            busy={busy}
+            onPress={() => setAsking(undefined)}
+          />
+        </>
+      )}
+      {asking === 'leave' && (
         <Confirm
           question={`Leave ${team.team_name ?? `the team of ${team.owner_name}`}?`}
-          detail="You stop seeing what the team has, and what you added stays there. They can invite you again."
+          detail={`You stop seeing what the team has, and what you added stays there. They can invite you again.${sharedBack ? ` ${words.leaving}` : ''}`}
           yes="Yes, leave"
           no="Stay"
           busy={busy}
           onYes={() => void leave()}
-          onNo={() => setAsking(false)}
+          onNo={() => setAsking(undefined)}
         />
-      ) : (
-        <Button label="Leave this team" variant="secondary" onPress={() => setAsking(true)} />
+      )}
+      {!asking && (
+        <>
+          {sharedBack === false && (
+            <Button label={words.start} variant="secondary" onPress={() => setAsking('share')} />
+          )}
+          <Button label="Leave this team" variant="secondary" onPress={() => setAsking('leave')} />
+        </>
       )}
       {error && <Outcome text={error} />}
     </View>

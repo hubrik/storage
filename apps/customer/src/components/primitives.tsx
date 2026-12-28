@@ -56,7 +56,6 @@ export function Button({
   disabled,
   variant = 'primary',
   icon,
-  expanded,
 }: {
   label: string;
   onPress: () => void;
@@ -66,8 +65,6 @@ export function Button({
   variant?: 'primary' | 'secondary';
   /** In front of the label. */
   icon?: LineIconName;
-  /** It opens a menu right under it, with an arrow that says so, and this is whether it is open. */
-  expanded?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -76,7 +73,6 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ busy: !!busy, disabled: !!busy || !!disabled }}
-      aria-expanded={expanded}
       disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -101,9 +97,6 @@ export function Button({
           >
             {label}
           </Text>
-          {expanded !== undefined && (
-            <LineIcon name={expanded ? 'up' : 'down'} color={primary ? colors.white : colors.ink} />
-          )}
         </View>
       )}
     </Pressable>
