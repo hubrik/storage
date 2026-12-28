@@ -31,6 +31,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
+import { UpdateReady } from '@/components/update-ready';
 import { useColors } from '@/lib/theme';
 
 const BAR_HEIGHT = 66;
@@ -39,6 +40,8 @@ const ABOVE_BAR = 24;
 /** The usual height of the top part, until it has been measured. */
 const TOP_HEIGHT = 68;
 const MS = 200;
+/** These tabs have a form, and starting the app again would empty it. */
+const WITH_FORM = ['add', 'pickup'];
 /** A browser moves a list along when it gets longer, as when a search is cleared. A phone does not. */
 const STAY = Platform.OS === 'web' ? ({ overflowAnchor: 'none' } as ViewStyle) : undefined;
 
@@ -66,13 +69,24 @@ export function SlidingTabBar(props: BottomTabBarProps) {
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: away.get() * (height + ABOVE_BAR) }],
   }));
+  // Down to where the bar was, and no further.
+  const lower = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * BAR_HEIGHT }] }));
+  const open = props.state.routes[props.state.index]?.name ?? '';
   return (
-    <Animated.View
-      style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height }, slide]}
-      pointerEvents="box-none"
-    >
-      <BottomTabBar {...props} />
-    </Animated.View>
+    <>
+      <Animated.View
+        style={[{ position: 'absolute', left: 0, right: 0, bottom: height + ABOVE_BAR }, lower]}
+        pointerEvents="box-none"
+      >
+        <UpdateReady hidden={WITH_FORM.includes(open)} />
+      </Animated.View>
+      <Animated.View
+        style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height }, slide]}
+        pointerEvents="box-none"
+      >
+        <BottomTabBar {...props} />
+      </Animated.View>
+    </>
   );
 }
 

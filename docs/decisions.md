@@ -911,3 +911,12 @@ Rik, Dec 27 2026: a clear and easy way to delete things from My stuff and from t
 - **From home and on a pickup means deleted from both.** Taking it off the pickup only is done under Pickup.
 - **Several at once on My stuff** (Delete, then tap them), and one at a time on Check these and on the page of a thing. It always asks first, and there is no undo.
 - **They are hidden, not erased** (`items.removed_at`), as with things a driver takes off a list, because their history is kept.
+
+## Update ready button (December 2026)
+
+Rik, Dec 28 2026: the customer app should offer a new version, so testers don't have to close and reopen it. The rest here is how it was built, not yet confirmed by Rik.
+
+- **It looks for a new version** when the app starts, and when someone comes back to it, at most every ten minutes. It downloads in the background.
+- **Update ready** then shows above the tabs. Nothing starts again by itself. "Not now" puts it away, and the new version comes the next time the app starts.
+- **Not on Add and Pickup,** where starting again would empty a form.
+- The staff app does not have it yet.

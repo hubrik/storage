@@ -6,7 +6,7 @@ Expo builds both apps in its cloud and Apple's TestFlight installs them. They us
 
 A merge to `main` that touches the apps reaches the phones by itself (`.github/workflows/phone-apps.yml`):
 
-- **Most changes** go to the installed app as an update. Close the app fully and open it twice.
+- **Most changes** go to the installed app as an update. The customer app says **Update ready** above the tabs, with a button that starts it. The staff app has no such button yet: close it fully and open it twice.
 - **Native changes** (an Expo package, the icon, a permission) need a new build, which starts by itself. TestFlight offers it once Apple has processed it.
 
 **Apply migrations to staging before merging.** Otherwise the phones and the website run ahead of the database.
