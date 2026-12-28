@@ -73,6 +73,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   // Home is given to it, with what is in it.
   await button(page, /^Shared spaces/).click();
   await button(page, /^Home/).click();
+  await button(page, /^Settings of/).click();
   await button(page, 'Make it a shared space').click();
   await seen(page, /It belongs to The Millers then/);
   expect(await axe(page)).toEqual([]);
@@ -84,7 +85,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   // The garage stays Robin's.
   await button(page, /^Garage/).click();
   await expect(heading(page, 'Garage')).toHaveCount(1);
-  await button(page, 'Change or Move').click();
+  await button(page, /^Settings of/).click();
   await button(page, 'Make it only mine').click();
   await button(page, 'Yes, only mine').click();
   await seen(page, 'Garage is only yours now, with everything in it.');
@@ -126,7 +127,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   await button(other, 'Add a bin').click();
   await button(other, 'Add it, and label it later').click();
   await seen(other, 'Bin 1 is added.');
-  await button(other, 'Change or Move').click();
+  await button(other, /^Settings of/).click();
   await expect(button(other, 'Rename it')).toBeVisible();
   await expect(button(other, 'Make it only mine')).toHaveCount(0);
 

@@ -128,6 +128,8 @@ test('someone lists what is in their garage, and everything gets a label', async
 
   // What the bin looks like, and how big it is.
   await goTo(page, /^Bin 1/, 'Bin 1');
+  await expect(button(page, 'Add the size')).toHaveCount(0);
+  await button(page, /^Settings of/).click();
   await button(page, 'Add the size').click();
   await page.getByLabel('Width').fill('24');
   await button(page, 'Save the size').click();
@@ -138,6 +140,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Save the size').click();
   await expect(page.getByText('24 × 18 × 12 in')).toBeVisible();
+  await button(page, /^Settings of/).click();
   await button(page, 'Add a photo').click();
   const picking = page.waitForEvent('filechooser');
   await button(page, 'Choose a photo').click();
@@ -145,9 +148,11 @@ test('someone lists what is in their garage, and everything gets a label', async
     await picking
   ).setFiles({ name: 'bin.png', mimeType: 'image/png', buffer: await picture(page) });
   await expect(button(page, 'Photo of Bin 1')).toBeVisible({ timeout: 20_000 });
+  await button(page, /^Settings of/).click();
   await expect(button(page, 'Change photo')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Close the settings').click();
   await button(page, 'Photo of Bin 1').click();
   await button(page, 'Close the photos').click();
 

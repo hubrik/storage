@@ -763,7 +763,7 @@ Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, fo
 
 ## From home to our storage (December 2026)
 
-Rik, Dec 26 2026: "Change or Move" sits right under Add things, with an icon that shows it opens a menu. Moving something at home also offers a list for a pickup.
+Rik, Dec 28 2026: managing a place in the app is behind a settings icon at the top right of its page, instead of buttons on the page. It has the photo, size, name, move, label, sharing and removing. It replaces "Change or Move", which sat under Add things since Dec 26 2026. Moving something at home also offers a list for a pickup.
 
 - **A list first, a pickup later.** `items.to_storage_at` marks what is on the list. It stays private and at home until a pickup is booked, and the pickup form starts with it. Taking it off the form takes it off the list.
 - **Only the things go.** A bin or room of theirs stays at home; choosing it lists everything in it. The driver packs in our bins, and a label from home works at the door until then.

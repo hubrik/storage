@@ -27,61 +27,14 @@ const SIDES = [
   { side: 'height', label: 'Height' },
 ] as const;
 
-export function PlaceDetails({
-  place,
-  photo,
-  canChange,
-  onChanged,
-}: {
-  place: OwnPlace;
-  photo?: Photo;
-  canChange: boolean;
-  onChanged: () => Promise<void>;
-}) {
+/** Its photo and size, when it has them. */
+export function PlaceDetails({ place, photo }: { place: OwnPlace; photo?: Photo }) {
   const colors = useColors();
   const styles = useStyles();
   const showPhotos = useShowPhotos();
-  const [open, setOpen] = useState<'photo' | 'size'>();
-  const [typed, setTyped] = useState(() => sizeFields(place.kind, place));
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string>();
   const size = placeSizeText(place.kind, place);
 
-  function show(next: typeof open) {
-    setProblem(undefined);
-    setTyped(sizeFields(place.kind, place));
-    setOpen(next);
-  }
-
-  /** `change` answers false when they changed their mind. */
-  async function run(change: () => Promise<boolean | void>) {
-    setBusy(true);
-    setProblem(undefined);
-    try {
-      if ((await change()) === false) return;
-      await onChanged();
-      setOpen(undefined);
-    } catch (e) {
-      setProblem(plainError(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const add = (source: 'camera' | 'library') =>
-    run(async () => {
-      const jpeg = await pickPhoto(source);
-      if (!jpeg) return false;
-      await setPlacePhoto(supabase, place.id, Crypto.randomUUID(), jpeg);
-    });
-
-  function saveSize() {
-    const next = parseSize(place.kind, typed);
-    if (!next.ok) return setProblem(next.message);
-    void run(() => setPlaceSize(supabase, place.id, next.size));
-  }
-
-  if (!canChange && !photo && !size) return null;
+  if (!photo && !size) return null;
   return (
     <View style={{ gap: 12 }}>
       {photo && (
@@ -109,71 +62,100 @@ export function PlaceDetails({
           )}
         </View>
       )}
+    </View>
+  );
+}
 
-      {canChange && !open && (
-        <View style={styles.row}>
-          <View style={styles.side}>
-            <Button
-              label={place.photo_path ? 'Change photo' : 'Add a photo'}
-              variant="secondary"
-              onPress={() => show('photo')}
-            />
-          </View>
-          <View style={styles.side}>
-            <Button
-              label={size ? 'Change size' : 'Add the size'}
-              variant="secondary"
-              onPress={() => show('size')}
-            />
-          </View>
-        </View>
-      )}
-      {open === 'photo' && (
-        <>
-          <Button label="Take a photo" busy={busy} onPress={() => void add('camera')} />
-          <Button
-            label="Choose a photo"
-            variant="secondary"
-            busy={busy}
-            onPress={() => void add('library')}
-          />
-          {place.photo_path && (
-            <Button
-              label="Remove the photo"
-              variant="secondary"
-              busy={busy}
-              onPress={() => void run(() => removePlacePhoto(supabase, place.id))}
-            />
-          )}
-        </>
-      )}
-      {open === 'size' && (
-        <>
-          <Body
-            muted
-          >{`In ${UNIT_WORD[sizeUnit(place.kind)]}. Leave out what you do not know.`}</Body>
-          <View style={styles.row}>
-            {SIDES.map(({ side, label }) => (
-              <View key={side} style={styles.side}>
-                <Field
-                  label={label}
-                  value={typed[side]}
-                  onChangeText={(text) => {
-                    setTyped({ ...typed, [side]: text });
-                    setProblem(undefined);
-                  }}
-                  inputMode="decimal"
-                  maxLength={8}
-                />
-              </View>
-            ))}
-          </View>
-        </>
+type Change = {
+  place: OwnPlace;
+  onChanged: () => Promise<void>;
+  onCancel: () => void;
+};
+
+function useChange(onChanged: Change['onChanged']) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+
+  /** `change` answers false when they changed their mind. */
+  async function run(change: () => Promise<boolean | void>) {
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      if ((await change()) !== false) await onChanged();
+    } catch (e) {
+      setProblem(plainError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, problem, setProblem, run };
+}
+
+export function ChangePlacePhoto({ place, onChanged, onCancel }: Change) {
+  const { busy, problem, run } = useChange(onChanged);
+  const add = (source: 'camera' | 'library') =>
+    run(async () => {
+      const jpeg = await pickPhoto(source);
+      if (!jpeg) return false;
+      await setPlacePhoto(supabase, place.id, Crypto.randomUUID(), jpeg);
+    });
+  return (
+    <>
+      <Button label="Take a photo" busy={busy} onPress={() => void add('camera')} />
+      <Button
+        label="Choose a photo"
+        variant="secondary"
+        busy={busy}
+        onPress={() => void add('library')}
+      />
+      {place.photo_path && (
+        <Button
+          label="Remove the photo"
+          variant="secondary"
+          busy={busy}
+          onPress={() => void run(() => removePlacePhoto(supabase, place.id))}
+        />
       )}
       {problem && <Outcome text={problem} />}
-      {open === 'size' && <Button label="Save the size" busy={busy} onPress={saveSize} />}
-      {open && <Button label="Cancel" variant="secondary" onPress={() => show(undefined)} />}
-    </View>
+      <Button label="Cancel" variant="secondary" onPress={onCancel} />
+    </>
+  );
+}
+
+export function ChangePlaceSize({ place, onChanged, onCancel }: Change) {
+  const styles = useStyles();
+  const { busy, problem, setProblem, run } = useChange(onChanged);
+  const [typed, setTyped] = useState(() => sizeFields(place.kind, place));
+
+  function save() {
+    const next = parseSize(place.kind, typed);
+    if (!next.ok) return setProblem(next.message);
+    void run(() => setPlaceSize(supabase, place.id, next.size));
+  }
+
+  return (
+    <>
+      <Body muted>{`In ${UNIT_WORD[sizeUnit(place.kind)]}. Leave out what you do not know.`}</Body>
+      <View style={styles.row}>
+        {SIDES.map(({ side, label }) => (
+          <View key={side} style={styles.side}>
+            <Field
+              label={label}
+              value={typed[side]}
+              onChangeText={(text) => {
+                setTyped({ ...typed, [side]: text });
+                setProblem(undefined);
+              }}
+              inputMode="decimal"
+              maxLength={8}
+            />
+          </View>
+        ))}
+      </View>
+      {problem && <Outcome text={problem} />}
+      <Button label="Save the size" busy={busy} onPress={save} />
+      <Button label="Cancel" variant="secondary" onPress={onCancel} />
+    </>
   );
 }
 
