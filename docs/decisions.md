@@ -763,7 +763,7 @@ Rik, Dec 26 2026: a customer picks a bin and has it delivered to their house, fo
 
 ## From home to our storage (December 2026)
 
-Rik, Dec 28 2026: managing a place in the app is behind a settings icon at the top right of its page, instead of buttons on the page. It has the photo, size, name, move, label, sharing and removing. It replaces "Change or Move", which sat under Add things since Dec 26 2026. Moving something at home also offers a list for a pickup.
+Rik, Dec 28 2026: managing a place in the app is behind a settings icon at the top right of its page, instead of buttons on the page. It has the photo, size, name, move, label, sharing and removing. It replaces "Change or Move", which sat under Add things since Dec 26 2026. The same day: Shared space is a small link in brackets beside the title, and Show map one beside the number of things, instead of rows on the page. Moving something at home also offers a list for a pickup.
 
 - **A list first, a pickup later.** `items.to_storage_at` marks what is on the list. It stays private and at home until a pickup is booked, and the pickup form starts with it. Taking it off the form takes it off the list.
 - **Only the things go.** A bin or room of theirs stays at home; choosing it lists everything in it. The driver packs in our bins, and a label from home works at the door until then.
@@ -943,3 +943,14 @@ Rik, Dec 28 2026: **Delete** on My stuff becomes **Select**, and what is selecte
 - **Change ownership** offers the team, oneself and people on the team, by the same rules as on the page of one thing, and asks first.
 - **All of them or none.** `move_own_things`, `pickup_own_things` and `give_things` run the function for one thing on each, in one transaction, so no list is left half done.
 - **In the app only.** The website moves several from the page of a place.
+
+## One to-do page for places (December 2026)
+
+Rik, Dec 28 2026: one place in the customer app for everything that needs doing: add labels to places, and put things in places. Only places and bins are listed as needing a label; a single thing gets one from its own page when wanted. There, Move it comes first, then "Is this a large item?" and the label. The rest here is how it was built, not yet confirmed by Rik.
+
+- **To do** on My places replaces "Needs a label". It shows only while there is something to do.
+- **A thing has to be put away** when it is loose in a place, floor or area, or in no place at all. On a shelf, in a bin or on a spot of its own it is fine.
+- **A big thing that just stands in a room** gets a label of its own ("It stays there"), and is then off the list. So is what is on the pickup list.
+- **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
+- **Someone else's things in a shared space** are not on the list: they are theirs to put away.
+- The website does not have this page yet, and still marks loose things as needing a label.

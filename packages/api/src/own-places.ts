@@ -157,9 +157,26 @@ export async function moveOwnThing(db: StorageClient, itemId: string, placeId: s
 }
 
 /** All of them or none. */
-export async function moveOwnThings(db: StorageClient, ids: readonly string[], placeId: string) {
+export async function moveChosenThings(db: StorageClient, ids: readonly string[], placeId: string) {
   const { error } = await db.rpc('move_own_things', { p_ids: [...ids], p_location_id: placeId });
   check(error);
+}
+
+const AT_ONCE = 5;
+/** Several, each on its own: when one cannot go, the others still do. Returns what went wrong. */
+export async function moveOwnThings(
+  db: StorageClient,
+  itemIds: readonly string[],
+  placeId: string,
+): Promise<unknown[]> {
+  const failed: unknown[] = [];
+  for (let i = 0; i < itemIds.length; i += AT_ONCE) {
+    const results = await Promise.allSettled(
+      itemIds.slice(i, i + AT_ONCE).map((id) => moveOwnThing(db, id, placeId)),
+    );
+    failed.push(...results.flatMap((r) => (r.status === 'rejected' ? [r.reason] : [])));
+  }
+  return failed;
 }
 
 /** Everything in a place on the list for the next pickup, or off it. Returns how many things that are. */

@@ -6,7 +6,7 @@ import {
   itemName,
   listPlacesForThings,
   listThingsGoTo,
-  moveOwnThings,
+  moveChosenThings,
   pickupOwnThings,
   type MyItem,
   type PlaceForThing,
@@ -155,7 +155,7 @@ export function MoveSheet({
           }}
           onPick={(to) =>
             void run(
-              () => moveOwnThings(supabase, ids, to.id),
+              () => moveChosenThings(supabase, ids, to.id),
               () => onDone(`${nameOf(items)} ${one ? 'is' : 'are'} in ${to.name} now.`),
             )
           }

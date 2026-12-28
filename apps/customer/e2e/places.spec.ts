@@ -167,22 +167,22 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Put all 2 in Bin 1').click();
   await expect(page.getByText('In it (2)')).toBeVisible();
 
-  // One that is in no bin needs its own.
+  // One that is loose in a room can stay there, with a label of its own.
   await button(page, 'Back').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
   await button(page, 'Add things').click();
   await button(page, 'Type one without a photo').click();
   await page.getByLabel('Name', { exact: true }).last().fill('Ladder');
   await button(page, 'Put it in Back room').click();
-  await expect(heading(page, 'Needs a label')).toBeVisible();
+  await expect(heading(page, 'To do')).toBeVisible();
+  const ladder = page.getByRole('checkbox', { name: 'Ladder' }).filter({ visible: true });
+  await ladder.click();
   expect(await axe(page)).toEqual([]);
-  await button(page, /^Ladder/)
-    .last()
-    .click();
+  await button(page, 'It stays there: give it a label').click();
   await useLabel(page, codes[1]!);
-  await expect(heading(page, 'Needs a label')).toBeVisible();
+  await expect(heading(page, 'To do')).toBeVisible();
   await expect(button(page, /^Bin 2/)).toBeVisible();
-  await expect(button(page, /^Ladder/)).toHaveCount(0);
+  await expect(ladder).toHaveCount(0);
 
   // Scanning finds the ladder. Then it moves into the bin.
   await page.goto('/places/scan');
@@ -236,7 +236,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
   await expect(button(page, 'Add an area')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
-  await button(page, 'Map').click();
+  await button(page, 'Show map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Shelf 1/, 'Shelf 1');

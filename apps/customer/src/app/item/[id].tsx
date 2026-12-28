@@ -51,7 +51,7 @@ import {
 } from '@storage/core';
 import { radii, touch, type Colors } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -120,6 +120,9 @@ export default function ItemScreen() {
   const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** Where the page starts, under its top part. */
+  const start = useRef<ComponentRef<typeof View>>(null);
   const [item, setItem] = useState<MyItem>();
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [commissionBps, setCommissionBps] = useState(3000);
@@ -410,6 +413,7 @@ export default function ItemScreen() {
   return (
     <>
       <SlidingPage
+        ref={page}
         color={colors.white}
         keyboardDismissMode="on-drag"
         header={
@@ -470,6 +474,7 @@ export default function ItemScreen() {
           </>
         }
       >
+        <View ref={start} collapsable={false} />
         {item.status === 'for_sale' && !item.listed_at && (
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
@@ -663,6 +668,14 @@ export default function ItemScreen() {
             canMove={belongs?.can_move ?? false}
             beforeLeaving={flush}
             onChanged={() => getMyItem(supabase, id).then(show)}
+            // Just under the top part, which comes back on the way up.
+            onResult={(part) =>
+              start.current?.measureInWindow((_x, from) =>
+                part.measureInWindow((_left, to) =>
+                  page.current?.scrollTo({ y: Math.max(0, to - from), animated: true }),
+                ),
+              )
+            }
           />
         )}
         {belongs && belongs.goes_to.length > 0 && (

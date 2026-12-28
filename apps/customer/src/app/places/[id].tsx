@@ -32,7 +32,6 @@ import {
   placeNeedsLabel,
   placeSizeText,
   slotOneOnRight,
-  thingNeedsLabel,
   wayTo,
   withInside,
   type MapKind,
@@ -87,6 +86,10 @@ function Place() {
   const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean }>();
 
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  // What happened is said at the top, and the button may be far down.
+  useEffect(() => {
+    if (result) page.current?.scrollTo({ y: 0, animated: true });
+  }, [result]);
 
   const place = places.find((p) => p.id === id);
   const canPlaces = !!place && own.canChange(place);
@@ -226,6 +229,11 @@ function Place() {
     <BackScreen
       ref={page}
       title={place.name}
+      link={
+        place.shared && !own.owner
+          ? { icon: 'people', label: 'Shared space', onPress: () => router.push('/team') }
+          : undefined
+      }
       settings={
         canPlaces
           ? {
@@ -248,6 +256,15 @@ function Place() {
           : undefined
       }
       detail={spot || !above ? holds : `In ${above} · ${holds}`}
+      detailLink={
+        isRoom(place.kind) && inside.length > 0
+          ? {
+              icon: 'map',
+              label: 'Show map',
+              onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
+            }
+          : undefined
+      }
       onReload={own.reload}
     >
       {result && <Outcome text={result.text} ok={result.ok} />}
@@ -436,24 +453,7 @@ function Place() {
               }
             />
           )}
-          {place.shared && !own.owner && (
-            <LinkRow
-              icon="people"
-              label="Shared space"
-              detail={
-                mine.name ? `Belongs to ${mine.name}` : 'Give your team a name and invite people'
-              }
-              onPress={() => router.push('/team')}
-            />
-          )}
           {place.shared && own.owner && teamsName && <Body muted>Belongs to {teamsName}.</Body>}
-          {['site', 'floor', 'locker'].includes(place.kind) && inside.length > 0 && (
-            <LinkRow
-              icon="map"
-              label="Map"
-              onPress={() => router.push({ pathname: '/places/map', params: { id: place.id } })}
-            />
-          )}
 
           {grid && inside.length > 0 && oneOnRight !== undefined && (
             <ShelfFront
@@ -526,7 +526,6 @@ function Place() {
                   detail={[ownerMark(own.owners[t.id]), t.to_storage_at && 'On your pickup list']
                     .filter(Boolean)
                     .join(' · ')}
-                  mark={thingNeedsLabel(t) ? 'Needs a label' : undefined}
                   onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
                 />
               ))}

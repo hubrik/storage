@@ -6,6 +6,7 @@ import {
   nestedPlaces,
   choicesForAdding,
   choicesForPlace,
+  choicesForPuttingAway,
   choicesForThing,
   nextName,
   onMap,
@@ -13,7 +14,8 @@ import {
   ownPlacesIn,
   placeLine,
   placeNeedsLabel,
-  thingNeedsLabel,
+  thingCanUseLabel,
+  thingNeedsPlace,
   thingsInside,
   type OwnPlace,
 } from './own-places';
@@ -195,11 +197,37 @@ describe('own places', () => {
   it('knows what still needs a label', () => {
     expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);
     const thing = (kind: string, label_id: string | null = null, in_own_place = true) =>
-      thingNeedsLabel({ label_id, in_own_place, location: { kind } });
+      thingCanUseLabel({ label_id, in_own_place, location: { kind } });
     expect(thing('locker')).toBe(true);
     expect(thing('locker', 'x')).toBe(false);
     expect(thing('bin')).toBe(false);
     expect(thing('shelf', null, false)).toBe(false);
+  });
+  it('knows what still has to be put away', () => {
+    const thing = (kind: string | null, more: { label_id?: string; to_storage_at?: string } = {}) =>
+      thingNeedsPlace({
+        label_id: null,
+        to_storage_at: null,
+        in_own_place: true,
+        location: kind ? { kind } : null,
+        ...more,
+      });
+    expect(['site', 'floor', 'locker'].map((k) => thing(k))).toEqual([true, true, true]);
+    expect(['shelf', 'bin', 'spot'].map((k) => thing(k))).toEqual([false, false, false]);
+    // Its own label says that it stands there. In no place at all, that does not help.
+    expect(thing('locker', { label_id: 'x' })).toBe(false);
+    expect(thing(null, { label_id: 'x' })).toBe(true);
+    expect(thing('locker', { to_storage_at: '2027-01-01' })).toBe(false);
+  });
+  it('offers shelves and bins with a label to put things away', () => {
+    const picks = (oversized: boolean) =>
+      choicesForPuttingAway(places, { oversized })
+        .filter((c) => c.allowed)
+        .map((c) => c.place);
+    expect(picks(false).some((p) => p.kind === 'shelf')).toBe(true);
+    expect(picks(false).some((p) => p.kind === 'bin')).toBe(true);
+    expect(picks(false).some((p) => p.id === 'bin2')).toBe(false);
+    expect(picks(true).map((p) => p.kind)).not.toContain('bin');
   });
   it('counts on from the highest number', () => {
     expect(nextName(places, 'bin')).toBe('Bin 11');

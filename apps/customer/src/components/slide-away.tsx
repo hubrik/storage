@@ -183,6 +183,7 @@ export function SlidingScreen({
 /** A screen over the tabs, which scrolls under a top part that slides away. */
 export function SlidingPage({
   header,
+  footer,
   color,
   padding = 20,
   above = padding,
@@ -195,6 +196,8 @@ export function SlidingPage({
   'style' | 'contentContainerStyle' | 'onScroll' | 'onLayout' | 'refreshControl'
 > & {
   header: ReactNode;
+  /** Stays at the bottom, under what scrolls. */
+  footer?: ReactNode;
   color?: ColorValue;
   /** At the sides. */
   padding?: number;
@@ -211,6 +214,7 @@ export function SlidingPage({
       away={useSharedValue(0)}
       open
       header={header}
+      footer={footer}
       headerStyle={{ paddingTop: above, paddingHorizontal: padding, paddingBottom: 12 }}
       color={color ?? colors.paper}
       bottom={0}
@@ -240,6 +244,7 @@ function Sliding({
   open,
   hold = false,
   header,
+  footer,
   headerStyle,
   color,
   bottom,
@@ -250,6 +255,7 @@ function Sliding({
   open: boolean;
   hold?: boolean;
   header: ReactNode;
+  footer?: ReactNode;
   headerStyle: ViewStyle;
   color: ColorValue;
   bottom: number;
@@ -276,6 +282,7 @@ function Sliding({
         </Animated.View>
         {children({ top, bottom, scroll })}
       </View>
+      {footer}
     </SafeAreaView>
   );
 }

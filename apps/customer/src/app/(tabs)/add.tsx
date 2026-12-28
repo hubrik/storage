@@ -1,7 +1,7 @@
 // Add stuff, the plus in the tab bar. First the things, then where they go: a place of their own, or
 // our storage. The list stays here until it is saved or booked, also while they look at another tab.
 import { getMyOpenPickup } from '@storage/api';
-import { dayName, sharesLabel } from '@storage/core';
+import { dayName, isRoom } from '@storage/core';
 import { touch } from '@storage/ui';
 
 import { router, useFocusEffect } from 'expo-router';
@@ -158,10 +158,9 @@ export default function AddTab() {
             onStorage={toStorage}
             onPlaced={(place) => {
               setChoosing(false);
-              // Things in no bin each need a label of their own.
-              if (sharesLabel(place.kind))
-                router.push({ pathname: '/places/[id]', params: { id: place.id } });
-              else router.push('/places/needs-label');
+              // Loose in a room, they can go in a bin or on a shelf there.
+              if (isRoom(place.kind)) router.push('/places/to-do');
+              else router.push({ pathname: '/places/[id]', params: { id: place.id } });
             }}
           />
         </>

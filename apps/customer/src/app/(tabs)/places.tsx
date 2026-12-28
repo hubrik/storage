@@ -1,6 +1,6 @@
 // Places of their own: home, garage, cabin. What is in them is private.
 import { whoseTitle } from '@storage/api';
-import { canAddPlace, mainPlaces, PLACE_KIND, usedLine } from '@storage/core';
+import { canAddPlace, count, mainPlaces, PLACE_KIND, usedLine } from '@storage/core';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -23,7 +23,7 @@ import { useColors } from '@/lib/theme';
 export default function PlacesScreen() {
   const colors = useColors();
   const own = useOwnPlaces();
-  const { listed: places, owner, team, canPlaces, unlabelled, plan } = own;
+  const { listed: places, owner, team, canPlaces, toDo, plan } = own;
   const { mine } = useTeams();
   const [adding, setAdding] = useState(false);
   const [view, setView] = usePlacesView();
@@ -32,7 +32,10 @@ export default function PlacesScreen() {
   // The plan counts all of the account, not only what is in this list.
   const canAdd =
     canPlaces && !!plan && canAddPlace(plan, own.places.filter((p) => p.kind === 'site').length);
-  const waiting = unlabelled.places.length + unlabelled.things.length;
+  const waiting = [
+    toDo.labels.length > 0 && `${count(toDo.labels.length, 'label')} to add`,
+    toDo.things.length > 0 && `${count(toDo.things.length, 'thing')} to put in a place`,
+  ].filter(Boolean);
 
   const open = (id: string) => router.push({ pathname: '/places/[id]', params: { id } });
 
@@ -56,12 +59,12 @@ export default function PlacesScreen() {
           onPress={() => router.push('/places/scan')}
         />
       )}
-      {waiting > 0 && (
+      {waiting.length > 0 && (
         <LinkRow
           icon="list"
-          label="Needs a label"
-          mark={`${waiting} to do`}
-          onPress={() => router.push('/places/needs-label')}
+          label="To do"
+          mark={waiting.join(' · ')}
+          onPress={() => router.push('/places/to-do')}
         />
       )}
       {nested && (
@@ -134,8 +137,9 @@ export default function PlacesScreen() {
             onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/labels`)}
           />
           <Body muted>
-            Every bin needs a label, and so does a thing that is not in one. Print a sheet of them
-            on the website, with the same email. You can draw a map of each place there too.
+            Every bin needs a label. A big thing that is not in a bin can have one too. Print a
+            sheet of them on the website, with the same email. You can draw a map of each place
+            there too.
           </Body>
         </>
       )}

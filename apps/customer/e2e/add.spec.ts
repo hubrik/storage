@@ -88,8 +88,8 @@ test('the plus guides someone from their first place to a thing in it', async ({
   // No place yet: the first one is made here, and it goes in.
   await button(page, 'Home').click();
   await button(page, 'Add the place').click();
-  await expect(heading(page, 'Needs a label')).toBeVisible();
-  await expect(button(page, /^Floor lamp/)).toBeVisible();
+  await expect(heading(page, 'To do')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Floor lamp' })).toBeVisible();
 
   // The next time the list is empty, and there is a place to pick.
   await page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true }).click();
@@ -105,9 +105,9 @@ test('the plus guides someone from their first place to a thing in it', async ({
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, /^Home/).click();
-  await expect(heading(page, 'Needs a label')).toBeVisible();
-  await expect(button(page, /^Kettle/)).toBeVisible();
-  await expect(button(page, /^Toaster/)).toBeVisible();
+  await expect(heading(page, 'To do')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Kettle' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Toaster' })).toBeVisible();
 });
 
 test('scanning a bin puts the list in it', async ({ page }) => {
@@ -202,7 +202,7 @@ test('someone on a team can add things for the one whose team it is', async ({ p
   await button(page, 'Choose where it goes').click();
   await expect(heading(page, 'At Robin’s own place')).toBeVisible();
   await button(page, /^Home/).click();
-  await expect(heading(page, 'Needs a label')).toBeVisible();
+  await expect(heading(page, 'To do')).toBeVisible();
   const { data } = await db.from('items').select('title, location_id');
   expect(data).toEqual([{ title: 'Floor lamp', location_id: home }]);
 });

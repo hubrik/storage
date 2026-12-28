@@ -47,8 +47,8 @@ export function WhereTo({
   const [theirs, setTheirs] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
-  const { listed: places, canPlaces, canThings, unlabelled } = own;
-  const bins = unlabelled.places.length;
+  const { listed: places, canPlaces, canThings, toDo } = own;
+  const bins = toDo.labels.length;
   const them = rows.length === 1 ? 'it' : 'them';
   const full = tooMany(rows, own.plan);
 
@@ -217,7 +217,7 @@ export function WhereTo({
                 icon="list"
                 label="Label a bin"
                 mark={`${bins} ${bins === 1 ? 'has' : 'have'} no label yet, so nothing can go in`}
-                onPress={() => router.push('/places/needs-label')}
+                onPress={() => router.push('/places/to-do')}
               />
             )}
             <LinkRow
