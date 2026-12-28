@@ -92,7 +92,7 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
 
   // The basement was added last, so it is on top. It goes down.
   await page.goto(`/places/${basement}`);
-  await button(page, 'Change or Move').click();
+  await button(page, /^Settings of/).click();
   await expect(button(page, 'Move it up a floor')).toHaveCount(0);
   await button(page, 'Move it down a floor').click();
   await expect(page.getByText('Basement is one floor lower now.')).toBeVisible();
@@ -154,7 +154,7 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await signInWithCode(page, email);
 
   await page.goto(`/places/${crawlspace}`);
-  await button(page, 'Change or Move').click();
+  await button(page, /^Settings of/).click();
   await button(page, 'Change it to a floor').click();
   await expect(page.getByText(/^Crawlspace is a floor now, with everything in it/)).toBeVisible();
   await expect(button(page, /^Shelf A/)).toBeVisible();
@@ -166,7 +166,7 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await expect(page.getByLabel('Map of Crawlspace')).toBeVisible();
 
   await page.goto(`/places/${crawlspace}`);
-  await button(page, 'Change or Move').click();
+  await button(page, /^Settings of/).click();
   await button(page, 'Change it to an area').click();
   await expect(page.getByText('Crawlspace is an area now, with everything in it.')).toBeVisible();
   await expect(button(page, /^Shelf A/)).toBeVisible();

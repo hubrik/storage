@@ -71,21 +71,23 @@ async function binAtHome(page: Page) {
 test('what is in a bin at home goes on the pickup list, and is booked', async ({ page }) => {
   await binAtHome(page);
 
-  // Right under Add things, and it opens and closes.
-  const menu = button(page, 'Change or Move');
-  const above = await button(page, 'Add things').boundingBox();
-  const below = await menu.boundingBox();
-  expect((below?.y ?? 0) - ((above?.y ?? 0) + (above?.height ?? 0))).toBeLessThan(24);
-  await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  await menu.click();
-  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  // Everything about the bin itself is behind the icon at the top right.
+  const settings = button(page, 'Settings of Bin 1');
+  const at = await settings.boundingBox();
+  expect(at?.x ?? 0).toBeGreaterThan(300);
+  expect(at?.y ?? 999).toBeLessThan(60);
+  await expect(settings).toHaveAttribute('aria-expanded', 'false');
+  await settings.click();
+  const close = button(page, 'Close the settings');
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
   await expect(button(page, 'Remove it')).toBeVisible();
+  await expect(button(page, 'Add things')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await menu.click();
+  await close.click();
   await expect(button(page, 'Remove it')).toHaveCount(0);
 
-  await menu.click();
+  await settings.click();
   await button(page, 'Move it').click();
   await expect(button(page, /^To our storage/)).toBeVisible();
   expect(await axe(page)).toEqual([]);
