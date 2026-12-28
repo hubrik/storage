@@ -926,7 +926,8 @@ Rik, Dec 28 2026: the customer app should offer a new version, so testers don't 
 
 Rik, Dec 28 2026: **Delete** on My stuff becomes **Select**, and what is selected can be deleted, moved (also to our storage, by the pickup list) or given another owner. The rest here is how it was built, not yet confirmed by Rik.
 
-- **Anything can be selected** that at least one of the three can be done with. A button is grey when it can be done with none of them, and a line under the buttons says why. With only some, it does those and says how many.
+- **Anything can be selected** that at least one of the three can be done with. A button is grey when it can be done with none of them, and a line above the buttons says why. With only some, it does those and says how many.
+- **The buttons float at the bottom** (Rik, Dec 28 2026), so they stay in reach however far down the list is. They take the place of the tab bar until it is done or cancelled.
 - **Move** offers our storage first, then the places at home where all of them can go. It only puts them on the pickup list. Booking is a step of its own, with a link to it.
 - **Change ownership** offers the team, oneself and people on the team, by the same rules as on the page of one thing, and asks first.
 - **All of them or none.** `move_own_things`, `pickup_own_things` and `give_things` run the function for one thing on each, in one transaction, so no list is left half done.

@@ -81,6 +81,12 @@ test('several things are moved, sent to storage and given to the team at once', 
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
+  // The buttons are where the tab bar was, over the list, until it is done.
+  const tabs = page.getByRole('tablist');
+  const at = await button(page, 'Move').boundingBox();
+  expect(at!.y + at!.height).toBeGreaterThan(844 - 40);
+  await expect(tabs).toHaveCount(0);
+
   // To another place at home.
   await button(page, 'Move').click();
   await seen(page, 'Move 2 things');
@@ -92,6 +98,7 @@ test('several things are moved, sent to storage and given to the team at once', 
   expect(await smallTargets(page)).toEqual([]);
   await button(page, /^Garage/).click();
   await seen(page, '2 things are in Garage now.');
+  await expect(tabs).toBeVisible();
   expect(await where()).toEqual(['Lamp Garage', 'Rope Home', 'Skis Garage', 'Tent Home']);
 
   // To our storage.

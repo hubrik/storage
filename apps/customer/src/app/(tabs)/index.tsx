@@ -50,7 +50,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View, type ViewProps } fro
 import Animated from 'react-native-reanimated';
 import { AiQuestion } from '@/components/ai-help';
 import { Confirm } from '@/components/confirm';
-import { ChosenActions } from '@/components/chosen-actions';
+import { ChosenActions, ChosenCount } from '@/components/chosen-actions';
 import { GiveSheet, MoveSheet } from '@/components/chosen-sheets';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
@@ -388,7 +388,39 @@ function StuffOf() {
   const nothingYet = !loading && !error && things.length === 0;
   return (
     <SlidingScreen
-      hold={choosing}
+      bar={
+        choosing &&
+        (asking ? (
+          <Confirm
+            {...question}
+            detail={
+              stay > 0
+                ? `${question.detail} The other ${stay === 1 ? 'one stays' : `${stay} stay`}.`
+                : question.detail
+            }
+            no={toDelete.length === 1 ? 'Keep it' : 'Keep them'}
+            busy={deleting}
+            onYes={() => void deleteChosen()}
+            onNo={() => setAsking(false)}
+          />
+        ) : (
+          <ChosenActions
+            onDelete={toDelete.length > 0 ? () => setAsking(true) : undefined}
+            onMove={these('move').length > 0 ? () => setSheet('move') : undefined}
+            onGive={these('give').length > 0 ? () => setSheet('give') : undefined}
+            notes={[
+              picked.some((t) => !canDelete(t.item)) &&
+                'What we have for you cannot be moved or deleted here: bring it home first.',
+              picked.some((t) => t.item.status === 'expected') &&
+                'What waits for a pickup cannot be moved.',
+              picked.some((t) => t.whose && !t.whose.can_change) &&
+                'What belongs to someone else is only theirs to delete or give away.',
+              picked.some((t) => t.item.shared && t.item.owner_id !== userId) &&
+                'What is the team’s can only be given away by whoever holds its account.',
+            ]}
+          />
+        ))
+      }
       header={
         <>
           <ScreenTitle>{whoseTitle(current, 'stuff')}</ScreenTitle>
@@ -427,43 +459,17 @@ function StuffOf() {
               <BookPickup />
             </View>
           )}
-          {choosing && !asking && (
-            <ChosenActions
+          {choosing && (
+            <ChosenCount
               count={picked.length}
               all={onScreen.length}
               allChosen={allChosen}
               onAll={() => {
                 tapped();
+                setAsking(false);
                 setChosen(new Set(allChosen ? [] : onScreen.map((t) => t.id)));
               }}
               onCancel={stopChoosing}
-              onDelete={toDelete.length > 0 ? () => setAsking(true) : undefined}
-              onMove={these('move').length > 0 ? () => setSheet('move') : undefined}
-              onGive={these('give').length > 0 ? () => setSheet('give') : undefined}
-              notes={[
-                picked.some((t) => !canDelete(t.item)) &&
-                  'What we have for you cannot be moved or deleted here: bring it home first.',
-                picked.some((t) => t.item.status === 'expected') &&
-                  'What waits for a pickup cannot be moved.',
-                picked.some((t) => t.whose && !t.whose.can_change) &&
-                  'What belongs to someone else is only theirs to delete or give away.',
-                picked.some((t) => t.item.shared && t.item.owner_id !== userId) &&
-                  'What is the team’s can only be given away by whoever holds its account.',
-              ]}
-            />
-          )}
-          {choosing && asking && (
-            <Confirm
-              {...question}
-              detail={
-                stay > 0
-                  ? `${question.detail} The other ${stay === 1 ? 'one stays' : `${stay} stay`}.`
-                  : question.detail
-              }
-              no={toDelete.length === 1 ? 'Keep it' : 'Keep them'}
-              busy={deleting}
-              onYes={() => void deleteChosen()}
-              onNo={() => setAsking(false)}
             />
           )}
         </>

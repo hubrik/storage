@@ -48,6 +48,9 @@ const STAY = Platform.OS === 'web' ? ({ overflowAnchor: 'none' } as ViewStyle) :
 /** 0 when both are in place, 1 when both are gone. The tabs share it. */
 const Away = createContext<SharedValue<number> | undefined>(undefined);
 
+/** Whether a screen has a bar of its own where the tab bar is. */
+const Covered = createContext<[boolean, (covered: boolean) => void]>([false, () => undefined]);
+
 function useAway() {
   const away = useContext(Away);
   if (!away) throw new Error('Only for screens inside SlideAway');
@@ -59,12 +62,17 @@ export const useTabBarHeight = () => BAR_HEIGHT + useSafeAreaInsets().bottom;
 /** Around the tabs. */
 export function SlideAway({ children }: { children: ReactNode }) {
   const away = useSharedValue(0);
-  return <Away.Provider value={away}>{children}</Away.Provider>;
+  return (
+    <Away.Provider value={away}>
+      <Covered.Provider value={useState(false)}>{children}</Covered.Provider>
+    </Away.Provider>
+  );
 }
 
 /** The tab bar, over the bottom of the screen. */
 export function SlidingTabBar(props: BottomTabBarProps) {
   const away = useAway();
+  const [covered] = useContext(Covered);
   const height = useTabBarHeight();
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: away.get() * (height + ABOVE_BAR) }],
@@ -78,14 +86,16 @@ export function SlidingTabBar(props: BottomTabBarProps) {
         style={[{ position: 'absolute', left: 0, right: 0, bottom: height + ABOVE_BAR }, lower]}
         pointerEvents="box-none"
       >
-        <UpdateReady hidden={WITH_FORM.includes(open)} />
+        <UpdateReady hidden={covered || WITH_FORM.includes(open)} />
       </Animated.View>
-      <Animated.View
-        style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height }, slide]}
-        pointerEvents="box-none"
-      >
-        <BottomTabBar {...props} />
-      </Animated.View>
+      {!covered && (
+        <Animated.View
+          style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height }, slide]}
+          pointerEvents="box-none"
+        >
+          <BottomTabBar {...props} />
+        </Animated.View>
+      )}
     </>
   );
 }
@@ -113,28 +123,59 @@ type Room = { top: number; bottom: number; scroll: ReturnType<typeof useSliding>
  */
 export function SlidingScreen({
   header,
-  hold = false,
+  bar,
   children,
 }: {
   header: ReactNode;
-  /** Keeps both in place, while there is something in the top part to press at any time. */
-  hold?: boolean;
+  /** Floats at the bottom instead of the tab bar. The top part stays in place with it. */
+  bar?: ReactNode;
   children: (room: Room) => ReactNode;
 }) {
   const colors = useColors();
+  // Tabs opened before stay under this one, and share where the bars are.
+  const open = useIsFocused();
+  const [, cover] = useContext(Covered);
+  const covers = open && !!bar;
+  useEffect(() => {
+    if (!covers) return;
+    cover(true);
+    return () => cover(false);
+  }, [covers, cover]);
+  const tabBar = useTabBarHeight();
+  const inset = useSafeAreaInsets().bottom;
+  const [barHeight, setBarHeight] = useState(0);
   return (
     <Sliding
       away={useAway()}
-      // Tabs opened before stay under this one, and share where the bars are.
-      open={useIsFocused()}
-      hold={hold}
+      open={open}
+      hold={!!bar}
       header={header}
       headerStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}
       color={colors.paper}
-      bottom={useTabBarHeight()}
+      bottom={bar ? barHeight : tabBar}
       edges={['top']}
     >
-      {children}
+      {(room) => (
+        <>
+          {children(room)}
+          {bar && (
+            <View
+              pointerEvents="box-none"
+              onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                paddingHorizontal: 12,
+                paddingBottom: Math.max(inset, 12),
+              }}
+            >
+              {bar}
+            </View>
+          )}
+        </>
+      )}
     </Sliding>
   );
 }

@@ -1,20 +1,17 @@
-// What can be done with the things that are chosen on My stuff, above the list.
+// While things are being chosen on My stuff: how many are, above the list, and what can be done with them,
+// at the bottom of the screen.
 import { radii, touch } from '@storage/ui';
 import { Pressable, Text, View } from 'react-native';
 import { LineIcon, type LineIconName } from '@/components/line-icon';
 import { type } from '@/lib/fonts';
 import { themedStyles, useColors } from '@/lib/theme';
 
-export function ChosenActions({
+export function ChosenCount({
   count,
   all,
   allChosen,
   onAll,
   onCancel,
-  onDelete,
-  onMove,
-  onGive,
-  notes,
 }: {
   /** How many are chosen. */
   count: number;
@@ -23,6 +20,29 @@ export function ChosenActions({
   allChosen: boolean;
   onAll: () => void;
   onCancel: () => void;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.line}>
+      <Link label="Cancel" onPress={onCancel} />
+      <Text role="status" style={styles.count}>
+        {count === 0 ? 'Tap to select' : `${count} selected`}
+      </Text>
+      {all > 1 ? (
+        <Link label={allChosen ? 'Select none' : `Select all ${all}`} onPress={onAll} />
+      ) : (
+        <View />
+      )}
+    </View>
+  );
+}
+
+export function ChosenActions({
+  onDelete,
+  onMove,
+  onGive,
+  notes,
+}: {
   /** Each is left out when it can be done with none of them. */
   onDelete?: () => void;
   onMove?: () => void;
@@ -33,24 +53,13 @@ export function ChosenActions({
   const styles = useStyles();
   const why = notes.filter(Boolean).join(' ');
   return (
-    <View style={{ marginTop: 6, gap: 6 }}>
-      <View style={styles.line}>
-        <Link label="Cancel" onPress={onCancel} />
-        <Text role="status" style={styles.count}>
-          {count === 0 ? 'Tap to select' : `${count} selected`}
-        </Text>
-        {all > 1 ? (
-          <Link label={allChosen ? 'Select none' : `Select all ${all}`} onPress={onAll} />
-        ) : (
-          <View />
-        )}
-      </View>
+    <View style={styles.bar}>
+      {why !== '' && <Text style={styles.small}>{why}</Text>}
       <View style={styles.actions}>
         <Action icon="trash" label="Delete" onPress={onDelete} />
         <Action icon="move" label="Move" onPress={onMove} />
         <Action icon="people" label="Change ownership" onPress={onGive} />
       </View>
-      {why !== '' && <Text style={styles.small}>{why}</Text>}
     </View>
   );
 }
@@ -91,7 +100,13 @@ function Action({
 }
 
 const useStyles = themedStyles((colors) => ({
-  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  line: {
+    marginTop: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   count: { flexShrink: 1, fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   link: { minHeight: touch.min, minWidth: touch.min, justifyContent: 'center' },
   linkText: {
@@ -99,6 +114,15 @@ const useStyles = themedStyles((colors) => ({
     fontSize: 14,
     color: colors.ink,
     textDecorationLine: 'underline',
+  },
+  bar: {
+    gap: 8,
+    padding: 10,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.paper,
+    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 16, color: colors.shade }],
   },
   actions: { flexDirection: 'row', gap: 8 },
   // As wide as its words, and the rest shared out.
