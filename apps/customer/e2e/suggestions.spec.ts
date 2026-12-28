@@ -5,6 +5,9 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 // The setting, the photo and the answer are made up here, and nothing is saved, so this leaves the
 // test data alone. The function itself is tested in packages/api/integration.
+// A request that is still being answered when a test ends would fail the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 test('a suggestion from the photo fills in the name, notes, price and condition only when used', async ({
   page,
 }) => {

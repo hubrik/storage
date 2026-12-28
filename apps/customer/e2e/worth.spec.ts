@@ -4,6 +4,9 @@ import { axe, openApp, smallTargets } from './helpers';
 // The estimates are made up here, so this leaves the test data alone.
 const ESTIMATES: Record<string, number> = { 'Stand mixer': 14000, 'Sea kayak': 95000 };
 
+// A request that is still being answered when a test ends would fail the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 test('what everything is worth shows at the top, and selling starts from the estimate', async ({
   page,
 }) => {
