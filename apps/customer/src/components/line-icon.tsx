@@ -34,8 +34,10 @@ const PATHS = {
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c.8-3.6 3-5.5 6.5-5.5s5.7 1.9 6.5 5.5 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 15c1.9.8 3 2.4 3.5 5',
   message: 'M4 5h16v11H9l-5 4z',
   leave: 'M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9',
+  trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5',
   map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14 M15 6v14',
 } as const;
+export type LineIconName = keyof typeof PATHS;
 
 export function LineIcon({
   name,
@@ -43,7 +45,7 @@ export function LineIcon({
   color,
   width = 2,
 }: {
-  name: keyof typeof PATHS;
+  name: LineIconName;
   size?: number;
   color?: ColorValue;
   width?: number;

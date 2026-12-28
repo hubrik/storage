@@ -1,6 +1,7 @@
 // What the AI could not place, with its best guesses as buttons; what it sorted last, to keep or take
 // back; and a way to ask for the rest.
 import {
+  canDelete,
   categoryName,
   closeSort,
   guessChoices,
@@ -21,6 +22,7 @@ import { AiQuestion } from '@/components/ai-help';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { CategoryField } from '@/components/category-field';
 import { Confirm } from '@/components/confirm';
+import { DeleteThing } from '@/components/delete-thing';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { Pill } from '@/components/shop-filters';
 import { ThingPhoto, type Photo } from '@/components/thing-photo';
@@ -91,7 +93,7 @@ export default function SortingScreen() {
       title={toCheck.length > 0 ? 'Check these' : 'Sorting with AI'}
       detail={
         toCheck.length > 0
-          ? `The AI could not place ${toCheck.length === 1 ? 'this one' : `these ${toCheck.length}`}. Tap where ${toCheck.length === 1 ? 'it' : 'each'} belongs. What you choose, it never changes.`
+          ? `The AI could not place ${toCheck.length === 1 ? 'this one' : `these ${toCheck.length}`}. Tap where ${toCheck.length === 1 ? 'it' : 'each'} belongs. What you choose, it never changes. Delete what you do not need.`
           : owner || team
             ? whoseTitle(current, 'stuff')
             : undefined
@@ -116,6 +118,10 @@ export default function SortingScreen() {
             photo={url ? { url, path } : undefined}
             categories={categories}
             onFile={(category, kind) => void file(item.id, category, kind)}
+            onDeleted={() => {
+              setFiled((all) => [...all, item.id]);
+              void reload();
+            }}
           />
         );
       })}
@@ -200,11 +206,13 @@ function Check({
   photo,
   categories,
   onFile,
+  onDeleted,
 }: {
   item: MyItem;
   photo?: Photo;
   categories: Category[];
   onFile: (category: string, kind: string | null) => void;
+  onDeleted: () => void;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -254,6 +262,7 @@ function Check({
           )}
         </>
       )}
+      {canDelete(item) && <DeleteThing item={item} onDeleted={onDeleted} />}
     </View>
   );
 }

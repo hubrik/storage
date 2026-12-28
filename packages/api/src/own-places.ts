@@ -169,9 +169,12 @@ export async function pickupOwnThing(db: StorageClient, itemId: string, on: bool
   check(error);
 }
 
-/** Off the list for good. */
-export async function removeOwnThing(db: StorageClient, itemId: string) {
-  const { error } = await db.rpc('remove_own_thing', { p_item_id: itemId });
+/**
+ * Off the list for good: things at home, and things that wait for a pickup, which come off that too. All
+ * of them or none.
+ */
+export async function deleteThings(db: StorageClient, itemIds: readonly string[]) {
+  const { error } = await db.rpc('delete_things', { p_ids: [...itemIds] });
   check(error);
 }
 

@@ -98,14 +98,14 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   await expect(page.getByText('Long paddle').first()).toBeVisible();
 
   // What cannot be undone waits for a yes, and a yes is for that one thing.
-  const first = await ai.call('remove_thing_at_home', { id: paddle!.id });
+  const first = await ai.call('delete_thing', { id: paddle!.id });
   expect(first.data).toMatchObject({ done: false });
   expect(first.data.ask_the_person).toContain('Long paddle');
   const confirm_code = first.data.confirm_code as string;
-  const other = await ai.call('remove_thing_at_home', { id: kayak!.id, confirm_code });
+  const other = await ai.call('delete_thing', { id: kayak!.id, confirm_code });
   expect(other.data).toMatchObject({ done: false });
-  const removed = await ai.call('remove_thing_at_home', { id: paddle!.id, confirm_code });
-  expect(removed.words).toBe('Removed.');
+  const removed = await ai.call('delete_thing', { id: paddle!.id, confirm_code });
+  expect(removed.words).toBe('Deleted.');
   const left = (await ai.call('find_things')).data.things as { name: string }[];
   expect(left.map((t) => t.name)).toEqual(['Red kayak']);
 

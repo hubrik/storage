@@ -900,3 +900,13 @@ Rik, Dec 27 2026: someone can own a thing in a team space, and the team can own 
 - **When someone leaves, or a space is no longer shared,** each keeps what is theirs. A thing its owner can no longer get to stays on its owner's list, in no place, until they choose one.
 - **Sharing a space** gives the team what the account holder has in it. What belongs to others in there stays theirs.
 - **The free plan** counts a thing for the account that has the place it is in.
+
+## Deleting things (December 2026)
+
+Rik, Dec 27 2026: a clear and easy way to delete things from My stuff and from the AI's Check these screen, also when they were added for a pickup. The rest here is how it was built, not yet confirmed by Rik.
+
+- **What can be deleted:** things at home, and things we did not pick up yet, with or without a booked pickup. What we store, sell or bring back cannot be, because it is still there. It has to come home first.
+- **It comes off the pickup too.** When nothing is left on a pickup, the pickup is cancelled. While the driver is packing, the customer has to ask the driver.
+- **From home and on a pickup means deleted from both.** Taking it off the pickup only is done under Pickup.
+- **Several at once on My stuff** (Delete, then tap them), and one at a time on Check these and on the page of a thing. It always asks first, and there is no undo.
+- **They are hidden, not erased** (`items.removed_at`), as with things a driver takes off a list, because their history is kept.

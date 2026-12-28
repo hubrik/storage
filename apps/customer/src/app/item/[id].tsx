@@ -4,6 +4,7 @@ import {
   categoryName,
   bookCollection,
   bringHome,
+  canDelete,
   collectAt,
   deliveryOf,
   getBinsToDeliver,
@@ -55,9 +56,11 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { AiQuestion } from '@/components/ai-help';
+import { goBack } from '@/components/back-screen';
 import { CategoryField } from '@/components/category-field';
 import { ConditionField } from '@/components/condition-field';
 import { Confirm } from '@/components/confirm';
+import { DeleteThing } from '@/components/delete-thing';
 import { LineIcon } from '@/components/line-icon';
 import { OwnThing } from '@/components/own-thing';
 import { PhotoViewer } from '@/components/photo-viewer';
@@ -915,6 +918,20 @@ export default function ItemScreen() {
               </Text>
             )}
           </>
+        )}
+
+        {canManage && canDelete(item) && (
+          <View style={{ marginTop: 28 }}>
+            <DeleteThing
+              key={item.id}
+              item={item}
+              onDeleted={() => {
+                // What was typed has nowhere to go any more.
+                details.discard();
+                goBack();
+              }}
+            />
+          </View>
         )}
 
         {changeable && (

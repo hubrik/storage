@@ -66,6 +66,26 @@ export function thingsToCollect(
   ].map(thing);
 }
 
+/** What we have, or sold, cannot be deleted: only what is at home, or was not picked up yet. */
+export const canDelete = (item: Pick<MyItem, 'in_own_place' | 'status'>) =>
+  item.status === 'expected' || (item.in_own_place && item.status === 'stored');
+
+/** Asked before things are deleted. */
+export function askToDelete(items: readonly Pick<MyItem, 'title' | 'status'>[]) {
+  const [first] = items;
+  const one = items.length === 1;
+  const lines = [`${one ? 'Its' : 'Their'} details and photos go too. This cannot be undone.`];
+  if (items.some((i) => i.status === 'expected'))
+    lines.push(
+      `If a pickup is booked for ${one ? 'it' : 'them'}, ${one ? 'it comes' : 'they come'} off that. With nothing left to pick up, the pickup is cancelled.`,
+    );
+  return {
+    question: one && first ? `Delete ${itemName(first)}?` : `Delete ${items.length} things?`,
+    detail: lines.join(' '),
+    yes: one ? 'Yes, delete it' : `Yes, delete ${items.length} things`,
+  };
+}
+
 export function placeName(item: {
   location: { name: string; kind: string } | null;
   in_own_place?: boolean;
