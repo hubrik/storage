@@ -10,7 +10,7 @@ import {
 import { choicesForThing, placeLine, thingCanUseLabel, type OwnPlace } from '@storage/core';
 
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
 import { PlaceChoices } from '@/components/place-choices';
@@ -38,8 +38,8 @@ export function OwnThing({
   /** Saves what was typed. */
   beforeLeaving: () => Promise<void>;
   onChanged: () => Promise<void>;
-  /** There is something to read here now, this far down the page. */
-  onResult: (y: number) => void;
+  /** There is something to read in this part of the page now. */
+  onResult: (part: ComponentRef<typeof View>) => void;
 }) {
   const styles = useStyles();
   const holder = item.location?.owner_id;
@@ -70,14 +70,14 @@ export function OwnThing({
   const [open, setOpen] = useState<'move'>();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean }>();
-  const down = useRef(0);
+  const part = useRef<ComponentRef<typeof View>>(null);
   const say = useRef(onResult);
   useEffect(() => {
     say.current = onResult;
   });
   // Once it is on the screen: the list of places that was open is gone by then.
   useEffect(() => {
-    if (result) say.current(down.current);
+    if (result && part.current) say.current(part.current);
   }, [result]);
   const at = item.location;
   const holders = [...new Set(goesIn.map((p) => p.owner_id))];
@@ -103,12 +103,7 @@ export function OwnThing({
   }
 
   return (
-    <View
-      onLayout={(e) => {
-        down.current = e.nativeEvent.layout.y;
-      }}
-      style={{ gap: 10 }}
-    >
+    <View ref={part} style={{ gap: 10 }}>
       <Text style={styles.section}>Where it is</Text>
       {!at && <Body muted>In no place yet.</Body>}
       {/* The team's, in a private place of someone: its name says where, and there is no more to see. */}

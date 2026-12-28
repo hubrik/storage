@@ -122,7 +122,7 @@ export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
   /** Where the page starts, under its top part. */
-  const top = useRef(0);
+  const start = useRef<ComponentRef<typeof View>>(null);
   const [item, setItem] = useState<MyItem>();
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [commissionBps, setCommissionBps] = useState(3000);
@@ -474,11 +474,7 @@ export default function ItemScreen() {
           </>
         }
       >
-        <View
-          onLayout={(e) => {
-            top.current = e.nativeEvent.layout.y;
-          }}
-        />
+        <View ref={start} collapsable={false} />
         {item.status === 'for_sale' && !item.listed_at && (
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
@@ -673,8 +669,12 @@ export default function ItemScreen() {
             beforeLeaving={flush}
             onChanged={() => getMyItem(supabase, id).then(show)}
             // Just under the top part, which comes back on the way up.
-            onResult={(y) =>
-              page.current?.scrollTo({ y: Math.max(0, y - top.current - 24), animated: true })
+            onResult={(part) =>
+              start.current?.measureInWindow((_x, from) =>
+                part.measureInWindow((_left, to) =>
+                  page.current?.scrollTo({ y: Math.max(0, to - from), animated: true }),
+                ),
+              )
             }
           />
         )}
