@@ -127,7 +127,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await page.getByRole('button', { name: 'Yes, take them off' }).click();
   await expect(page.getByText('Sam Helper is off your team.')).toBeVisible();
   await sam.goto('/');
-  await expect(sam.getByText('Your shelves are ready')).toBeVisible();
+  await expect(sam.getByText('Store your stuff')).toBeVisible();
   await expect(sam.getByRole('group', { name: 'Whose things' })).toHaveCount(0);
   await context.close();
 });

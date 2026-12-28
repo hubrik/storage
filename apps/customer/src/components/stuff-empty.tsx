@@ -53,7 +53,7 @@ export function NothingStored({ onAdd, onBook }: { onAdd: () => void; onBook: ()
         />
       </Svg>
       <Text accessibilityRole="header" style={styles.h2}>
-        Your shelves are ready
+        Store your stuff
       </Text>
       <Text style={styles.text}>
         Take photos of your things and say where they are, so you always know what you have and

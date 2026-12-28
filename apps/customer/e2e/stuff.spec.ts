@@ -180,7 +180,7 @@ test('someone with nothing stored is shown how to start', async ({ page }) => {
     await route.fulfill({ response, json: [] });
   });
   await openApp(page);
-  await expect(page.getByRole('heading', { name: 'Your shelves are ready' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Store your stuff' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await page.getByRole('button', { name: 'Add item' }).click();
