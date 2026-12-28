@@ -40,7 +40,7 @@ import {
 } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import type { ScrollView } from 'react-native';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
@@ -222,21 +222,19 @@ function Place() {
       params: { kind, target: place.id, name: place.name },
     });
 
-  const links: ComponentProps<typeof BackScreen>['links'] = [];
-  if (place.shared && !own.owner)
-    links.push({ icon: 'people', label: 'Shared space', onPress: () => router.push('/team') });
-  if (isRoom(place.kind) && inside.length > 0)
-    links.push({
-      icon: 'map',
-      label: 'Show map',
-      onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
-    });
-
   return (
     <BackScreen
       ref={page}
       title={place.name}
-      links={links}
+      link={
+        isRoom(place.kind) && inside.length > 0
+          ? {
+              icon: 'map',
+              label: 'Show map',
+              onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
+            }
+          : undefined
+      }
       settings={
         canPlaces
           ? {
@@ -259,6 +257,11 @@ function Place() {
           : undefined
       }
       detail={spot || !above ? holds : `In ${above} · ${holds}`}
+      detailLink={
+        place.shared && !own.owner
+          ? { icon: 'people', label: 'Shared space', onPress: () => router.push('/team') }
+          : undefined
+      }
       onReload={own.reload}
     >
       {result && <Outcome text={result.text} ok={result.ok} />}

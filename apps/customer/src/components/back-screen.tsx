@@ -18,11 +18,32 @@ import { themedStyles, useColors } from '@/lib/theme';
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+type SmallLinkProps = { icon: LineIconName; label: string; onPress: () => void };
+
+/** Another screen about this one, small and in brackets. */
+function SmallLink({ icon, label, onPress }: SmallLinkProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+    >
+      <Text style={styles.linkText}>(</Text>
+      <LineIcon name={icon} size={16} color={colors.green} />
+      <Text style={styles.linkText}>{label})</Text>
+    </Pressable>
+  );
+}
+
 export function BackScreen({
   title,
-  links = [],
+  link,
   where,
   detail,
+  detailLink,
   settings,
   loading,
   problem,
@@ -31,11 +52,13 @@ export function BackScreen({
   children,
 }: {
   title: string;
-  /** Small, in brackets beside the title: other screens about it. */
-  links?: { icon: LineIconName; label: string; onPress: () => void }[];
+  /** Beside the title. */
+  link?: SmallLinkProps;
   /** What it is in, before the detail. A tap shows it on the map. */
   where?: { text: string; onPress: () => void };
   detail?: string;
+  /** Beside the detail. */
+  detailLink?: SmallLinkProps;
   /** An icon at the top right that opens what can be changed, and whether that is open. */
   settings?: { label: string; open: boolean; onPress: () => void };
   /** Nothing to show yet. */
@@ -83,42 +106,35 @@ export function BackScreen({
               </Pressable>
             )}
           </View>
-          <View style={styles.titleRow}>
+          <View style={styles.besides}>
             <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
-            {links.map((link) => (
-              <Pressable
-                key={link.label}
-                accessibilityRole="button"
-                accessibilityLabel={link.label}
-                onPress={link.onPress}
-                style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
-              >
-                <Text style={styles.linkText}>(</Text>
-                <LineIcon name={link.icon} size={16} color={colors.green} />
-                <Text style={styles.linkText}>{link.label})</Text>
-              </Pressable>
-            ))}
+            {link && <SmallLink {...link} />}
           </View>
         </>
       }
     >
-      {where ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Shows it on the map"
-          onPress={where.onPress}
-          style={({ pressed }) => [styles.where, pressed && { opacity: 0.6 }]}
-        >
-          <LineIcon name="map" size={20} color={colors.green} />
-          <Text style={[styles.detail, { flexShrink: 1 }]}>
-            <Text style={styles.whereText}>{where.text}</Text>
-            {!!detail && ` · ${detail}`}
-          </Text>
-        </Pressable>
-      ) : (
-        !!detail && <Text style={styles.detail}>{detail}</Text>
+      {(!!where || !!detail || !!detailLink) && (
+        <View style={styles.besides}>
+          {where ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Shows it on the map"
+              onPress={where.onPress}
+              style={({ pressed }) => [styles.where, pressed && { opacity: 0.6 }]}
+            >
+              <LineIcon name="map" size={20} color={colors.green} />
+              <Text style={[styles.detail, { flexShrink: 1 }]}>
+                <Text style={styles.whereText}>{where.text}</Text>
+                {!!detail && ` · ${detail}`}
+              </Text>
+            </Pressable>
+          ) : (
+            !!detail && <Text style={[styles.detail, { flexShrink: 1 }]}>{detail}</Text>
+          )}
+          {detailLink && <SmallLink {...detailLink} />}
+        </View>
       )}
       {problem ? (
         <>
@@ -169,7 +185,7 @@ const useStyles = themedStyles((colors) => ({
   },
   backText: { fontFamily: type.semibold, fontSize: 16, color: colors.ink },
   // A link that does not fit goes on the next line.
-  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+  besides: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
   title: {
     flexShrink: 1,
     fontFamily: type.heading,
@@ -181,7 +197,7 @@ const useStyles = themedStyles((colors) => ({
   linkText: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.green },
   detail: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.muted },
   where: {
-    alignSelf: 'flex-start',
+    flexShrink: 1,
     minHeight: touch.min,
     flexDirection: 'row',
     alignItems: 'center',
