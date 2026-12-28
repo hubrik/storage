@@ -139,7 +139,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             {tab('plus', 'Add stuff', '/add')}
             {ownPlaces && tab('home', 'My places', '/places')}
             {ownPlaces && line('scan', 'Scan a label', () => router.push('/places/scan'))}
-            {tab('truck', 'Pickup', '/pickup')}
+            {tab('truck', 'Transfer', '/pickup')}
             {line('box', 'Have a bin delivered', () => router.push('/delivery'))}
             {tab('money', 'Money', '/money')}
             {tab('shop', 'Shop', '/shop')}

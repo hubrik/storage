@@ -14,9 +14,8 @@ import { ThemeProvider, useColors } from '@/lib/theme';
 
 function RootStack() {
   const colors = useColors();
-  const { loading, session, profile, agreement } = useSession();
+  const { loading, session, profile } = useSession();
   const needsWelcome = !!session && !!profile && !profile.onboarded_at;
-  const needsAgreement = !!session && !needsWelcome && !!agreement;
   usePushNotifications(!!session);
   if (loading) {
     return (
@@ -37,10 +36,7 @@ function RootStack() {
       <Stack.Protected guard={needsWelcome}>
         <Stack.Screen name="welcome" />
       </Stack.Protected>
-      <Stack.Protected guard={needsAgreement}>
-        <Stack.Screen name="agreement" />
-      </Stack.Protected>
-      <Stack.Protected guard={!!session && !needsWelcome && !needsAgreement}>
+      <Stack.Protected guard={!!session && !needsWelcome}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="shop/[id]" options={{ presentation: 'modal' }} />

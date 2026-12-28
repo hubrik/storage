@@ -32,10 +32,12 @@ async function tidy() {
 test.beforeEach(tidy);
 test.afterAll(tidy);
 
-test('Pickup asks which of the four, and each opens', async ({ page }) => {
+test('Transfer asks which of the four, and each opens', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('tab', { name: 'Pickup' }).click();
-  await expect(heading(page, 'Pickup')).toBeVisible();
+  await page.getByRole('tab', { name: 'Transfer' }).click();
+  await expect(heading(page, 'Transfer')).toBeVisible();
+  await expect(heading(page, 'Put in storage')).toBeVisible();
+  await expect(heading(page, 'Retrieve from storage')).toBeVisible();
   await checks(page);
   for (const [choice, title] of [
     [/^Pick up/, 'Book a pickup'],
@@ -46,13 +48,13 @@ test('Pickup asks which of the four, and each opens', async ({ page }) => {
     await button(page, choice).click();
     await expect(heading(page, title)).toBeVisible();
     await button(page, 'Back').click();
-    await expect(heading(page, 'Pickup')).toBeVisible();
+    await expect(heading(page, 'Transfer')).toBeVisible();
   }
 });
 
 test('book a time to drop things off, see it, and cancel it', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('tab', { name: 'Pickup' }).click();
+  await page.getByRole('tab', { name: 'Transfer' }).click();
   await button(page, /^Drop off/).click();
   await expect(heading(page, 'Book a drop-off')).toBeVisible();
   await expect(page.getByLabel('Street address')).toHaveCount(0);
@@ -71,7 +73,7 @@ test('book a time to drop things off, see it, and cancel it', async ({ page }) =
   await expect(page.getByText(/^Booked for /)).toBeVisible();
   await checks(page);
 
-  // It says so on Pickup, and there is no pickup next to it.
+  // It says so on Transfer, and there is no pickup next to it.
   await button(page, 'Back').click();
   await expect(button(page, /^Drop off.*Booked for /)).toBeVisible();
   await button(page, /^Pick up/).click();
@@ -90,7 +92,7 @@ test('collect two things in one go', async ({ page }) => {
   await bringHome(db, books.data!.id);
 
   await openApp(page);
-  await page.getByRole('tab', { name: 'Pickup' }).click();
+  await page.getByRole('tab', { name: 'Transfer' }).click();
   await button(page, /^Retrieve/).click();
   await button(page, 'Pick what you want first').click();
   await expect(page.getByText('Pick at least one.')).toBeVisible();

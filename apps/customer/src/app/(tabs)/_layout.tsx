@@ -60,7 +60,7 @@ export default function TabsLayout() {
                 tabBarIcon: PlusIcon,
               }}
             />
-            <Tabs.Screen name="pickup" options={{ title: 'Pickup', tabBarIcon: icon('truck') }} />
+            <Tabs.Screen name="pickup" options={{ title: 'Transfer', tabBarIcon: icon('truck') }} />
             <Tabs.Screen name="shop" options={{ title: 'Shop', tabBarIcon: icon('shop') }} />
             {/* Opened from the menu, which leaves the plus in the middle. */}
             <Tabs.Screen name="money" options={{ title: 'Money', href: null }} />

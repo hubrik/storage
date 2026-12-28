@@ -58,7 +58,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   await expect(tabs).toHaveCount(5);
   await expect(tabs.nth(1)).toHaveAccessibleName('Places');
   await expect(tabs.nth(2)).toHaveAccessibleName('Add stuff');
-  await expect(tabs.nth(3)).toHaveAccessibleName('Pickup');
+  await expect(tabs.nth(3)).toHaveAccessibleName('Transfer');
   await tabs.nth(2).click();
   // The things come first.
   await expect(heading(page, 'What are you adding?')).toBeVisible();

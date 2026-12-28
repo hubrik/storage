@@ -31,7 +31,7 @@ test('with pickups in two cities, the place is chosen first and sets the days', 
   expect(made.error).toBeNull();
   try {
     await openApp(page);
-    await page.getByRole('tab', { name: 'Pickup' }).click();
+    await page.getByRole('tab', { name: 'Transfer' }).click();
     await page.getByRole('button', { name: /^Pick up/ }).click();
     await expect(page.getByText('Where are you?')).toBeVisible();
     await expect(page.getByText('Pick a place first.')).toBeVisible();

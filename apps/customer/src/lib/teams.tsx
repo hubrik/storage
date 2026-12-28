@@ -31,7 +31,7 @@ type TeamsState = {
   mine: MyTeamSpace;
   /** What they can choose from. */
   all: Inventory[];
-  /** What the Stuff, Places and Pickup tabs show. */
+  /** What the Stuff, Places and Transfer tabs show. */
   current: Omit<Inventory, 'ownerId'> & { ownerId?: string };
   choose: (key: string) => void;
   /** Whose a thing or place is, and what they may do with it. */
