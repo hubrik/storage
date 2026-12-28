@@ -32,7 +32,7 @@ export function StuffLoading({ list }: { list: boolean }) {
   );
 }
 
-export function NothingStored({ onBook }: { onBook: () => void }) {
+export function NothingStored({ onAdd, onBook }: { onAdd: () => void; onBook: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   return (
@@ -56,11 +56,16 @@ export function NothingStored({ onBook }: { onBook: () => void }) {
         Your shelves are ready
       </Text>
       <Text style={styles.text}>
-        Book a pickup and we collect your things. They show up here with photos, so you always know
-        what you have and where it is.
+        Take photos of your things and say where they are, so you always know what you have and
+        where to find it. Need more room? We can pick things up and store them for you.
       </Text>
-      <View style={{ alignSelf: 'stretch' }}>
-        <Button label="Book a pickup" onPress={onBook} />
+      <View style={styles.ways}>
+        <View style={{ flex: 1 }}>
+          <Button label="Add item" onPress={onAdd} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label="Book a pickup" variant="secondary" onPress={onBook} />
+        </View>
       </View>
     </View>
   );
@@ -107,6 +112,7 @@ const useStyles = themedStyles((colors) => ({
   },
   row: { height: 78, flexBasis: '100%', borderRadius: 16, backgroundColor: colors.border },
   nothing: { alignItems: 'center', gap: 14, paddingHorizontal: 12, marginVertical: 12 },
+  ways: { alignSelf: 'stretch', flexDirection: 'row', gap: 10 },
   h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
   text: {
     textAlign: 'center',

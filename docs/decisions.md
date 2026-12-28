@@ -919,5 +919,6 @@ Rik, Dec 28 2026: the storage agreement should only appear when a customer tries
 
 - **It opens when they tap Book** on a pickup, a drop-off or a delivery, with the whole text. **Accept and book** makes the booking at once. **Not now** goes back to the form with everything still filled in.
 - **The database decides,** as before: it refuses the booking until the version in force is accepted, and the app opens the agreement on that answer. So a new version is asked for at the next booking too, no longer when the app opens.
+- **An empty My stuff starts with adding too** (Rik, Dec 28 2026): Add item next to Book a pickup, and the words above them are about knowing what you have first.
 - **It can also be accepted under Account,** for someone whose team books for them, or whose things we take in at the unit.
 - **Intake by staff is still not blocked,** so staff ask for it at the unit (`docs/staff-guide.md`).
