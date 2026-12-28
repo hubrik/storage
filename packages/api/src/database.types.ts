@@ -5443,6 +5443,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      share_back: {
+        Args: { p_role: Database['public']['Enums']['team_role']; p_team_id: string };
+        Returns: string;
+      };
       share_own_place: { Args: { p_id: string; p_shared: boolean }; Returns: undefined };
       sign_off_pickup: {
         Args: { p_count: number; p_name: string; p_pickup_id: string };
@@ -5529,6 +5533,7 @@ export type Database = {
           team_name: string;
         }[];
       };
+      teams_i_share_with: { Args: Record<PropertyKey, never>; Returns: string[] };
       things_to_retrieve: {
         Args: { p_owner_id?: string };
         Returns: {

@@ -6,6 +6,7 @@ import {
   listOwnPlaces,
   listTeamChanges,
   listTeamsIAmOn,
+  listTeamsIShareWith,
 } from '@storage/api';
 import { OFFICE_TZ, sharedSpaces } from '@storage/core';
 import type { Metadata } from 'next';
@@ -22,11 +23,12 @@ export default async function TeamPage() {
   const { supabase, profile, customer } = await requireSignedIn('/account/team');
   // People who work for us have no team of their own.
   if (!customer) redirect('/account');
-  const [members, spaces, changes, teams, mine, places] = await Promise.all([
+  const [members, spaces, changes, teams, sharedBack, mine, places] = await Promise.all([
     listMyTeam(supabase),
     listMySpaces(supabase),
     listTeamChanges(supabase),
     listTeamsIAmOn(supabase),
+    listTeamsIShareWith(supabase),
     getMyTeamSpace(supabase),
     listOwnPlaces(supabase, profile.id),
   ]);
@@ -68,7 +70,7 @@ export default async function TeamPage() {
         )}
       </section>
       <MyTeam members={members} spaces={spaces} shares={mine.shared} />
-      <OtherTeams teams={teams} />
+      <OtherTeams teams={teams} sharedBack={sharedBack} />
       {changes.length > 0 && (
         <section aria-labelledby="changes" className="mt-8">
           <h2 id="changes" className="font-display text-xl font-bold">

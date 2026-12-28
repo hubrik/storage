@@ -18,6 +18,8 @@ import {
   removeTeamMember,
   requestEmailCode,
   sendFeedback,
+  shareBack,
+  shareBackWords,
   spaceName,
   teamName,
   teamNameSchema,
@@ -260,6 +262,24 @@ export function accountTools(server: McpServer, me: Asker) {
       if (a.answer === 'leave') await removeTeamMember(me.db, a.team_id);
       else await answerTeamInvitation(me.db, a.team_id, a.answer === 'accept');
       return 'Done.';
+    },
+  });
+
+  addTool(server, me, 'share_with_team_owner', {
+    title: 'Share their own things with whoever started a team',
+    description:
+      'A team works one way: whoever started it does not see what its members own. This lets them see everything of the person’s own too. For the teams of others, from get_account. To stop it, use remove_team_member.',
+    kind: 'change',
+    input: { team_id: z.uuid(), may: ACCESS.may },
+    ask: async (_, a) => {
+      const team = (await listTeamsIAmOn(me.db)).find((t) => t.id === a.team_id && t.joined);
+      if (!team) throw new Error('They are not on that team. See get_account.');
+      const words = shareBackWords(team);
+      return `${words.question} ${words.detail} ${a.may === 'manage' ? words.manage : words.look}.`;
+    },
+    run: async (_, a) => {
+      await shareBack(me.db, a.team_id, a.may);
+      return 'Shared.';
     },
   });
 

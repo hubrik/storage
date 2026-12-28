@@ -15,7 +15,7 @@ import {
   nameTeam,
   shareOwnPlace,
 } from '@storage/api';
-import { axe, signInWithCode, smallTargets } from './helpers';
+import { axe, openFromMenu, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -169,4 +169,43 @@ test('the list of a team shows all that is in its spaces, whoever owns it', asyn
   await expect(page.getByRole('checkbox', { name: /Guitar/ })).toBeDisabled();
   await button(page, 'Choose all 2').click();
   await expect(button(page, 'Delete 2')).toBeVisible();
+});
+
+test('someone on a team shares their own things with whoever started it, and stops', async ({
+  page,
+  browser,
+}) => {
+  const [robin, sam] = [await make('Robin'), await make('Sam')];
+  const [cabin, guitar] = [randomUUID(), randomUUID()];
+  await addOwnPlace(sam.db, { id: cabin, kind: 'site', name: 'Cabin', parentId: null });
+  await addOwnThings(sam.db, cabin, [{ id: guitar, title: 'Guitar', size: 'large' }]);
+  await inviteToTeam(robin.db, sam.email, { role: 'manage', spaceIds: null });
+  await answerTeamInvitation(sam.db, (await listTeamsIAmOn(sam.db))[0]!.id, true);
+
+  await signInWithCode(page, sam.email);
+  await openFromMenu(page, 'Account');
+  await button(page, 'Your team').click();
+  await button(page, 'Share my things with Robin').click();
+  await seen(page, 'Share your own things with Robin?');
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Robin can only look').click();
+  await seen(page, 'You share your own things with Robin.');
+  await seen(page, 'Can see everything');
+  expect(await axe(page)).toEqual([]);
+
+  // Robin has them as a list of its own, with nothing to say yes to.
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    viewport: { width: 390, height: 844 },
+  });
+  const other = await context.newPage();
+  await signInWithCode(other, robin.email);
+  await button(other, 'Sam Miller').click();
+  await expect(button(other, /Guitar/)).toBeVisible();
+
+  await button(page, 'Take off the team').click();
+  await button(page, 'Yes, take them off').click();
+  await expect(button(page, 'Share my things with Robin')).toBeVisible();
+  await context.close();
 });

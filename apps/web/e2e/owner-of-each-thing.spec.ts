@@ -173,3 +173,40 @@ test('the list of a team shows all that is in its spaces, whoever owns it', asyn
   await expect(theirs.filter({ hasText: 'Drill' })).toContainText('Belongs to Robin Miller');
   await expect(theirs).toHaveCount(3);
 });
+
+test('someone on a team shares their own things with whoever started it, and stops', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const [robin, sam] = [await make('Robin'), await make('Sam')];
+  const [cabin, guitar] = [randomUUID(), randomUUID()];
+  await addOwnPlace(sam.db, { id: cabin, kind: 'site', name: 'Cabin', parentId: null });
+  await addOwnThings(sam.db, cabin, [{ id: guitar, title: 'Guitar', size: 'large' }]);
+  await inviteToTeam(robin.db, sam.email, { role: 'manage', spaceIds: null });
+  await answerTeamInvitation(sam.db, (await listTeamsIAmOn(sam.db))[0]!.id, true);
+
+  await signIn(page, sam.email, '/account/team');
+  await page.getByRole('button', { name: 'Share my things with Robin' }).click(FIRST_VISIT);
+  await expect(page.getByText(/^Share your own things with Robin\?/)).toBeVisible();
+  await expectAccessible(page, 'My team');
+  await page.getByRole('button', { name: 'Robin can only look' }).click();
+  await expect(page.getByText('You share your own things with Robin.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'People on my team' })).toContainText(
+    'Can see everything',
+  );
+  await expectAccessible(page, 'My team');
+
+  // Robin has them as a list of its own, with nothing to say yes to.
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, robin.email, '/stuff');
+  await other.getByRole('link', { name: 'Sam Miller', exact: true }).click(FIRST_VISIT);
+  await expect(other.getByRole('heading', { name: 'Sam’s stuff' })).toBeVisible(FIRST_VISIT);
+  await expect(other.getByText('Guitar').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Take off the team' }).click();
+  await page.getByRole('button', { name: 'Yes, take them off' }).click();
+  await expect(page.getByRole('button', { name: 'Share my things with Robin' })).toBeVisible();
+  await other.goto('/stuff');
+  await expect(other.getByRole('link', { name: 'Sam Miller', exact: true })).toHaveCount(0);
+});

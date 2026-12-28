@@ -148,6 +148,34 @@ export async function listTeamsIAmOn(db: StorageClient): Promise<Team[]> {
   return z.array(teamSchema).parse(data);
 }
 
+/** Of the teams they are on: those whose holder sees everything of theirs too, by the id of the team. */
+export async function listTeamsIShareWith(db: StorageClient): Promise<string[]> {
+  const { data, error } = await db.rpc('teams_i_share_with');
+  if (error) fail(error);
+  return z.array(z.uuid()).parse(data);
+}
+
+/** Lets whoever started a team see or manage everything of the signed-in customer's own. */
+export async function shareBack(db: StorageClient, teamId: string, role: TeamRole) {
+  const { error } = await db.rpc('share_back', { p_team_id: teamId, p_role: role });
+  if (error) fail(error);
+}
+
+/** What sharing one's own things with whoever started a team says. */
+export function shareBackWords({ owner_name }: Pick<Team, 'owner_name'>) {
+  const who = firstName(owner_name);
+  return {
+    start: `Share my things with ${who}`,
+    question: `Share your own things with ${who}?`,
+    detail: `${who} then sees all your things and places, and your pickups with their address. Your bills, card and payouts stay private. Others on the team see none of it.`,
+    look: `${who} can only look`,
+    manage: `${who} can manage them too`,
+    done: `${who} can see your things now. Change or stop it under the people on your team.`,
+    shared: `You share your own things with ${who}.`,
+    leaving: `${who} still sees your own things until you take them off your team.`,
+  };
+}
+
 /** "You can manage what the team shares" */
 export const otherTeamLine = (t: Pick<Team, 'role' | 'everything' | 'shared' | 'own'>): string =>
   `You can ${t.role === 'manage' ? 'manage' : 'see'} ${

@@ -885,6 +885,7 @@ Rik, Dec 27 2026: a space can belong to the team or family, instead of to the pe
 - **Things in our storage keep whose they were.** What goes there from a shared space stays the team's.
 - **On the website, people who manage can now change places too,** as in the app. Before, they could only look there.
 - **Not there yet:** giving a space of your own to a team that someone else started, handing a team over to another person, and giving a thing in our storage to another account.
+- **Sharing one's own things back** (Rik, Dec 28 2026): a team works one way, from the person who started it to the members. A member can share their own things and places with that person, under **Teams you are on**, to look at or to manage. Each member decides, others on the team see none of it, and it is a seat on the member's own team, where it is changed or stopped. Nobody has to say yes again. That it is each member's choice is not yet confirmed by Rik.
 
 ## An owner for each thing (December 2026)
 
