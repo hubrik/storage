@@ -932,3 +932,14 @@ Rik, Dec 28 2026: the customer app should offer a new version, so testers don't 
 - **Update ready** then shows above the tabs. Nothing starts again by itself. "Not now" puts it away, and the new version comes the next time the app starts.
 - **Not on Add and Transfer,** where starting again would empty a form.
 - The staff app does not have it yet.
+
+## One to-do page for places (December 2026)
+
+Rik, Dec 28 2026: one place in the customer app for everything that needs doing: add labels to places, and put things in places. Only places and bins are listed as needing a label; a single thing gets one from its own page when wanted. There, Move it comes first, then "Is this a large item?" and the label. The rest here is how it was built, not yet confirmed by Rik.
+
+- **To do** on My places replaces "Needs a label". It shows only while there is something to do.
+- **A thing has to be put away** when it is loose in a place, floor or area, or in no place at all. On a shelf, in a bin or on a spot of its own it is fine.
+- **A big thing that just stands in a room** gets a label of its own ("It stays there"), and is then off the list. So is what is on the pickup list.
+- **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
+- **Someone else's things in a shared space** are not on the list: they are theirs to put away.
+- The website does not have this page yet, and still marks loose things as needing a label.

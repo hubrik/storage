@@ -43,7 +43,7 @@ function RootStack() {
         <Stack.Screen name="sorting" />
         <Stack.Screen name="places/[id]" />
         <Stack.Screen name="places/add-things" />
-        <Stack.Screen name="places/needs-label" />
+        <Stack.Screen name="places/to-do" />
         <Stack.Screen name="places/scan" />
         <Stack.Screen name="places/map" />
         <Stack.Screen name="edit-account" options={{ presentation: 'modal' }} />

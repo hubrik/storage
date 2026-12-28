@@ -7,10 +7,10 @@ import {
   type MyItem,
   type PlaceForThing,
 } from '@storage/api';
-import { choicesForThing, placeLine, thingNeedsLabel, type OwnPlace } from '@storage/core';
+import { choicesForThing, placeLine, thingCanUseLabel, type OwnPlace } from '@storage/core';
 
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
 import { PlaceChoices } from '@/components/place-choices';
@@ -28,6 +28,7 @@ export function OwnThing({
   canMove,
   beforeLeaving,
   onChanged,
+  onResult,
 }: {
   item: MyItem;
   name: string;
@@ -37,6 +38,8 @@ export function OwnThing({
   /** Saves what was typed. */
   beforeLeaving: () => Promise<void>;
   onChanged: () => Promise<void>;
+  /** There is something to read in this part of the page now. */
+  onResult: (part: ComponentRef<typeof View>) => void;
 }) {
   const styles = useStyles();
   const holder = item.location?.owner_id;
@@ -67,6 +70,15 @@ export function OwnThing({
   const [open, setOpen] = useState<'move'>();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean }>();
+  const part = useRef<ComponentRef<typeof View>>(null);
+  const say = useRef(onResult);
+  useEffect(() => {
+    say.current = onResult;
+  });
+  // Once it is on the screen: the list of places that was open is gone by then.
+  useEffect(() => {
+    if (result && part.current) say.current(part.current);
+  }, [result]);
   const at = item.location;
   const holders = [...new Set(goesIn.map((p) => p.owner_id))];
   // Until they are here, as if it is one of them: the page must not move under a finger.
@@ -91,7 +103,7 @@ export function OwnThing({
   }
 
   return (
-    <View style={{ gap: 10 }}>
+    <View ref={part} style={{ gap: 10 }}>
       <Text style={styles.section}>Where it is</Text>
       {!at && <Body muted>In no place yet.</Body>}
       {/* The team's, in a private place of someone: its name says where, and there is no more to see. */}
@@ -113,13 +125,16 @@ export function OwnThing({
       )}
       {canMove && !open && (
         <>
-          {canManage && thingNeedsLabel(item) && (
-            <Body muted>It is in no bin, so it needs a label of its own to be found by.</Body>
-          )}
+          <Button
+            label={at ? 'Move it' : 'Put it in a place'}
+            variant={at ? 'secondary' : 'primary'}
+            onPress={() => setOpen('move')}
+          />
+          {canManage && thingCanUseLabel(item) && <Body>Is this a large item?</Body>}
           {canManage && !inBin && at && (
             <Button
               label={item.label_id ? 'Give it another label' : 'Put a label on it'}
-              variant={item.label_id ? 'secondary' : 'primary'}
+              variant="secondary"
               onPress={() =>
                 router.push({
                   pathname: '/places/scan',
@@ -128,7 +143,6 @@ export function OwnThing({
               }
             />
           )}
-          <Button label="Move it" variant="secondary" onPress={() => setOpen('move')} />
         </>
       )}
       {open === 'move' && (

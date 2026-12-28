@@ -94,7 +94,7 @@ export default function ScanScreen() {
     return (
       <BackScreen title="A blank label" detail="What did you stick it on?">
         {problem && <Outcome text={problem} />}
-        {own.unlabelled.places.filter(own.canChange).map((p) => {
+        {own.toDo.labels.filter(own.canChange).map((p) => {
           const kind = labelKind(p.kind);
           return (
             kind && (
@@ -107,7 +107,7 @@ export default function ScanScreen() {
             )
           );
         })}
-        {own.unlabelled.things.map((t) => (
+        {own.labelable.map((t) => (
           <LinkRow
             key={t.id}
             photo={own.photoOf(t)}

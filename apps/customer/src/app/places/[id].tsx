@@ -32,7 +32,6 @@ import {
   placeNeedsLabel,
   placeSizeText,
   slotOneOnRight,
-  thingNeedsLabel,
   wayTo,
   withInside,
   type MapKind,
@@ -87,6 +86,10 @@ function Place() {
   const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean }>();
 
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  // What happened is said at the top, and the button may be far down.
+  useEffect(() => {
+    if (result) page.current?.scrollTo({ y: 0, animated: true });
+  }, [result]);
 
   const place = places.find((p) => p.id === id);
   const canPlaces = !!place && own.canChange(place);
@@ -523,7 +526,6 @@ function Place() {
                   detail={[ownerMark(own.owners[t.id]), t.to_storage_at && 'On your pickup list']
                     .filter(Boolean)
                     .join(' · ')}
-                  mark={thingNeedsLabel(t) ? 'Needs a label' : undefined}
                   onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
                 />
               ))}
