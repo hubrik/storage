@@ -57,6 +57,7 @@ import { BackScreen } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
 import { PickupChoices } from '@/components/pickup-choices';
 import { TimeChoices } from '@/components/time-choices';
+import { AgreementFirst } from '@/components/legal-button';
 import { WhoseThings } from '@/components/whose-things';
 import { addCard as saveCard, NO_CARD_YET } from '@/lib/card';
 import { type } from '@/lib/fonts';
@@ -144,6 +145,8 @@ function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean })
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
   const [asking, setAsking] = useState(false);
+  /** The storage agreement is open, and booking goes on once it is accepted. */
+  const [agreeing, setAgreeing] = useState(false);
   const [kept, setKept] = useState<string[]>([]);
   /** Listed at home, but not on this pickup: it is booked already, or full. */
   const [later, setLater] = useState(0);
@@ -315,13 +318,15 @@ function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean })
     } catch (e) {
       const hint = e instanceof ActionError ? e.hint : undefined;
       if (hint === 'no_card' && !owner) setCardFirst(true);
+      // The first booking, or a new version since: they read and accept it now.
+      if (hint === 'agreement' && !owner) return setAgreeing(true);
       setProblem({
         where: 'book',
         text:
           owner && hint === 'no_card'
             ? `${owner} has to add a card in their own app first.`
             : owner && hint === 'agreement'
-              ? `${owner} has to accept the storage agreement in their own app first.`
+              ? `${owner} has to accept the storage agreement first, in their own app under Account.`
               : plainError(e, 'Check what you picked and try again.'),
       });
     } finally {
@@ -405,6 +410,15 @@ function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean })
       }
     >
       <View>
+        <AgreementFirst
+          visible={agreeing}
+          customerId={ownerId}
+          onAccepted={() => {
+            setAgreeing(false);
+            void book();
+          }}
+          onClose={() => setAgreeing(false)}
+        />
         <WhoseThings />
         {notice && (
           <Text accessibilityRole="alert" style={styles.notice}>

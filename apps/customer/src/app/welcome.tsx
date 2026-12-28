@@ -10,29 +10,31 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { themedStyles, useColors } from '@/lib/theme';
 
+// Organizing comes first. Our storage has one screen, the last.
 const STEPS = [
   {
     title: 'Welcome to STOR.IST',
     points: [
-      'Book a pickup and list what we are collecting. A driver comes to your door.',
-      'We label and photograph everything, and keep it safe in our storage.',
-      'Every thing you store shows here, with its photo.',
+      'See everything you own in one place, and know where it is.',
+      'Tap the plus and take photos of your things. Each one gets its own page.',
+      'Start small: one shelf or one closet is plenty.',
     ],
   },
   {
-    title: 'Sell what you no longer need',
+    title: 'A place for everything',
     points: [
-      'Tap a thing, choose Sell, and set your price and the lowest price you would take.',
-      'We list it in our shop and elsewhere, and hand it to the buyer.',
-      'Your share comes off your bill straight away. Once the buyer can no longer return it, you can have it paid to your bank.',
+      'Under Places, set up your home the way it is: rooms, shelves and boxes.',
+      'Search under Stuff to see which room, shelf or box something is in.',
+      'Share with your family or a team, so everyone can find things.',
     ],
   },
   {
-    title: 'Bring things home any time',
+    title: 'Need more room?',
     points: [
-      'Tap Bring home and pick a time to collect it.',
-      'Your bill comes once a month and is charged to your card. Add a card under Money.',
-      'We will send a notification when things arrive, sell or are ready to collect.',
+      'We can keep things for you in our storage. Under Transfer, book a pickup or a time to drop them off.',
+      'We label and photograph each thing, so you still see it here. Have it delivered or collect it when you want it back.',
+      'Something you no longer need? We can sell it for you from storage.',
+      'Storage is up to you. You pay for it only if you use it.',
     ],
   },
 ];

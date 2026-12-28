@@ -224,7 +224,7 @@ Accepted for the pilot, not changed:
 
   The edge functions read the caller's address from `cf-connecting-ip`, which Cloudflare sets in front of hosted Supabase and which a client cannot forge; `x-forwarded-for` (client-settable) is only the local fallback. Check on staging that `cf-connecting-ip` arrives; if it does not, the limit can be dodged by a determined caller. If counting fails, the request goes through ("fails open"): a broken counter should not take the shop down.
 
-- **Onboarding.** A new customer sees a three-step welcome once, after first sign-in: how storing works, selling, and bringing things home. `profiles.onboarded_at` records it. Existing and seeded people are marked as having seen it.
+- **Onboarding.** A new customer sees a three-step welcome once, after first sign-in: seeing what you own, a place for everything at home, and our storage. Organizing is the main thing, and storage has one screen, the last (Rik, Dec 28 2026). `profiles.onboarded_at` records it. Existing and seeded people are marked as having seen it.
 - **Feedback.** "Send us feedback" on the Account screen opens a short form. The message is stored with the screen it came from and the app version. Sending twice keeps one (client id). Staff read it under **Back office → Feedback** and mark it handled.
 - **Staff guide** is `docs/staff-guide.md`. It is plain language, matches the button names in the apps, and is meant to be printed. **Dry-run checklist** is `docs/pilot-dry-run.md`.
 - **Returns after handover: built (decided in review).** You chose to add the rule. The plan's status table now has `handed_over → stored`, and `docs/build-plan.md`, `packages/core` and pgTAP 03 all say so.
@@ -316,7 +316,7 @@ Accepted for the pilot, not changed:
 - **Unpaid bills at the counter warn, they do not block.** Holding someone's things over a debt depends on the storage agreement and BC's Commercial Liens Act, so that is a decision for you and a lawyer. `handover_unpaid` is separate from `handover_check`.
 - **Lowest price** (`settings.minimum_price_cents`, $45 to start with). Things already for sale keep their price until it is changed. The local test data sets $1 and no card, so older tests still read as written.
 - **The storage agreement and privacy policy live in the database** (`legal_documents`), as plain text with every version kept. An admin publishes a new version in **Back office → Terms**, so a lawyer's changes need no developer. Version 1 of each is my draft and says so wherever it is shown. **The liability limit is left open in the draft**: it needs your insurer and lawyer.
-- **Accepting is recorded with the version and time** (`agreement_acceptances`). The customer app asks after the welcome, and again after a new agreement is published. A trigger on `pickups` refuses a booking without it. Intake by staff is not blocked, because the offline queue must never lose a thing.
+- **Accepting is recorded with the version and time** (`agreement_acceptances`). The customer app asks at the first booking (Rik, Dec 28 2026; it was after the welcome before), and again at the next booking after a new agreement is published. A trigger on `pickups` refuses a booking without it. Intake by staff is not blocked, because the offline queue must never lose a thing.
 - **Deleting an account** starts in the app (Account) or on the website (`/delete-account`, which Google Play asks for). It is refused, with the reasons, while anything is open: things with us, a sale in its return window or in dispute, a payout, an unpaid or not yet made bill, or credit we owe. The `delete-account` function then takes the name, contact details, addresses, card, photos and messages out, and removes the sign-in and the Stripe customer. Bills, sales, payouts and scan history stay, without a name. Names of things stay too, because they are on bills and orders.
 - **Their Stripe payout account is not deleted**, because it is theirs with Stripe and Stripe keeps its own records.
 - **Suggestions from photos** (`suggest-details`). The customer taps **Suggest from the photo**, sees a name, notes and price range, and chooses whether to use them. Nothing is sent or saved without a tap, their own notes are never replaced, and a photo taken at the door is sent only when the thing has no other (Rik, Dec 26 2026: the button is on every thing the customer can change; a pickup list is separate, see below). It uses Claude Opus 5.6, up to three photos a time and 100 suggestions a day for each person (`settings.ai_suggestions_per_day`; it was 30 until Rik raised it on Dec 26 2026). An admin can take the limit off for one customer (`profiles.ai_unlimited`), which also covers lists from photos. **It is off** (`settings.photo_suggestions`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. Anthropic keeps what is sent for up to 30 days, and the draft privacy policy says so.
@@ -564,7 +564,7 @@ Rik, Dec 25 2026: more than one person can manage an inventory or a space.
 - **Access is set-based:** `private.team_items(manage)` gives the things someone may see or manage, next to `private.my_items()`. A new function that a customer calls on a thing goes through `private.my_item`, which lets a manager in.
 - **Limits against spam:** ten people on a team and ten invitations an hour. The invitation email uses only the letters of the owner's name, so it cannot carry a link.
 - **People who work for us cannot be on a team,** and leave theirs when they start.
-- **Known limits.** Someone with only some places loses sight of a thing once it is on the collection shelf. Notices go only to the owner. An invited person accepts the storage agreement like any new customer. Saving someone's access drops places that are empty by then.
+- **Known limits.** Someone with only some places loses sight of a thing once it is on the collection shelf. Notices go only to the owner. An invited person is asked for the storage agreement only if they book something for themselves. Saving someone's access drops places that are empty by then.
 
 ## Customers' own places (December 2026)
 
@@ -824,7 +824,8 @@ Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple
 
 Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
 
-- **Tabs:** Stuff, Places, Add, Pickup, Shop. Money is in the menu.
+- **Pickup is called Transfer** (Rik, Dec 28 2026). It has two groups: **Put in storage** (Pick up, Drop off) and **Retrieve from storage** (Deliver, Retrieve).
+- **Tabs:** Stuff, Places, Add, Transfer, Shop. Money is in the menu.
 - **No card to My places on Stuff** (Rik, Dec 26 2026): Places has its own tab.
 - **No "Hi Rik," above My stuff** (Rik, Dec 26 2026).
 - **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.
@@ -909,9 +910,19 @@ Rik, Dec 27 2026: a clear and easy way to delete things from My stuff and from t
 
 - **What can be deleted:** things at home, and things we did not pick up yet, with or without a booked pickup. What we store, sell or bring back cannot be, because it is still there. It has to come home first.
 - **It comes off the pickup too.** When nothing is left on a pickup, the pickup is cancelled. While the driver is packing, the customer has to ask the driver.
-- **From home and on a pickup means deleted from both.** Taking it off the pickup only is done under Pickup.
+- **From home and on a pickup means deleted from both.** Taking it off the pickup only is done under Transfer.
 - **Several at once on My stuff** (Delete, then tap them), and one at a time on Check these and on the page of a thing. It always asks first, and there is no undo.
 - **They are hidden, not erased** (`items.removed_at`), as with things a driver takes off a list, because their history is kept.
+
+## The storage agreement only when storing (December 2026)
+
+Rik, Dec 28 2026: the storage agreement should only appear when a customer tries to use the storage service for the first time. Someone who only organizes their home never sees it. The rest here is how it was built, not yet confirmed by Rik.
+
+- **It opens when they tap Book** on a pickup, a drop-off or a delivery, with the whole text. **Accept and book** makes the booking at once. **Not now** goes back to the form with everything still filled in.
+- **The database decides,** as before: it refuses the booking until the version in force is accepted, and the app opens the agreement on that answer. So a new version is asked for at the next booking too, no longer when the app opens.
+- **An empty My stuff starts with adding too** (Rik, Dec 28 2026): Add item next to Book a pickup, and the words above them are about knowing what you have first.
+- **It can also be accepted under Account,** for someone whose team books for them, or whose things we take in at the unit.
+- **Intake by staff is still not blocked,** so staff ask for it at the unit (`docs/staff-guide.md`).
 
 ## Update ready button (December 2026)
 
@@ -919,5 +930,5 @@ Rik, Dec 28 2026: the customer app should offer a new version, so testers don't 
 
 - **It looks for a new version** when the app starts, and when someone comes back to it, at most every ten minutes. It downloads in the background.
 - **Update ready** then shows above the tabs. Nothing starts again by itself. "Not now" puts it away, and the new version comes the next time the app starts.
-- **Not on Add and Pickup,** where starting again would empty a form.
+- **Not on Add and Transfer,** where starting again would empty a form.
 - The staff app does not have it yet.

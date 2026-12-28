@@ -47,7 +47,7 @@ export default function Account() {
             onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
           />
           <AiSetting />
-          <LegalButton kind="agreement" label="Storage agreement" />
+          <LegalButton kind="agreement" label="Storage agreement" customerId={profile?.id} />
           <LegalButton kind="privacy" label="Privacy policy" />
           <Button
             label="Sign out"
