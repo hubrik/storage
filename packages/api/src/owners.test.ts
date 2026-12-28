@@ -3,6 +3,8 @@ import {
   giveBlocked,
   giveDetail,
   giveLabel,
+  givesHowMany,
+  canGive,
   ownerChoices,
   ownerMark,
   type GoesTo,
@@ -40,6 +42,28 @@ describe('giving a thing to someone', () => {
     expect(giveBlocked(to())).toBeUndefined();
     expect(giveBlocked(to({ blocked: 'place' }))).toContain('shared space');
     expect(giveBlocked(to({ blocked: 'stored' }))).toContain('Bring it home');
+  });
+});
+
+describe('giving several things at once', () => {
+  const some = { ...to(), item_ids: ['a', 'b'], stored: 0, place: 0 };
+  it('says how many can go, only when not all can', () => {
+    expect(givesHowMany(some, 2)).toBeUndefined();
+    expect(givesHowMany(some, 3)).toBe('2 of the 3 can go.');
+    expect(givesHowMany({ ...some, stored: 1, place: 2 }, 5)).toBe(
+      '2 of the 5 can go. We store 1 on your account: bring it home first. 2 are in a private place: move them to a shared space first.',
+    );
+    expect(givesHowMany({ ...some, item_ids: [] }, 1)).toBe('None of these can go now.');
+  });
+  it('speaks of them', () => {
+    expect(giveDetail(to(), 'me', true)).toBe(
+      'Only you can change or sell them then. The team still sees them while they are in a shared space.',
+    );
+  });
+  it('is for the owner, while it is not gone', () => {
+    expect(canGive({ owner_id: 'me', status: 'stored' }, 'me')).toBe(true);
+    expect(canGive({ owner_id: 'me', status: 'sold' }, 'me')).toBe(false);
+    expect(canGive({ owner_id: 'sam', status: 'stored' }, 'me')).toBe(false);
   });
 });
 

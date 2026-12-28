@@ -151,7 +151,7 @@ export function SortSheet({
   );
 }
 
-function CloseButton({ onPress }: { onPress: () => void }) {
+export function CloseButton({ onPress }: { onPress: () => void }) {
   const styles = useStyles();
   return (
     <Pressable

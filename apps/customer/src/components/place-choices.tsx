@@ -1,5 +1,6 @@
 // Pick one of the places, shown as they are inside each other, or scan the label of one.
-import { PLACE_KIND, type OwnPlace, type PlaceChoice } from '@storage/core';
+import type { PlaceForThing } from '@storage/api';
+import { choicesForThing, PLACE_KIND, type OwnPlace, type PlaceChoice } from '@storage/core';
 
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
@@ -36,6 +37,30 @@ export function PlaceChoices({
       )}
     </View>
   );
+}
+
+/** Where things at home can go: under whose places those are, when they are not all of one. */
+export function PlacesForThing({
+  places,
+  thing,
+  onPick,
+}: {
+  places: PlaceForThing[];
+  thing: { location_id: string | null; oversized: boolean };
+  onPick: (place: OwnPlace) => void;
+}) {
+  const holders = [...new Set(places.map((p) => p.owner_id))];
+  if (holders.length === 0) return <PlaceChoices choices={[]} onPick={onPick} />;
+  return holders.map((h) => {
+    const theirs = places.filter((p) => p.owner_id === h);
+    const whose = [...new Set(theirs.map((p) => p.whose ?? 'My places'))].join(', ');
+    return (
+      <View key={h} style={{ gap: 8 }}>
+        {holders.length > 1 && <Body muted>{whose}</Body>}
+        <PlaceChoices choices={choicesForThing(theirs, thing)} onPick={onPick} />
+      </View>
+    );
+  });
 }
 
 const useStyles = themedStyles((colors) => ({

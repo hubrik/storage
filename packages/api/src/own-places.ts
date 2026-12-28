@@ -156,6 +156,12 @@ export async function moveOwnThing(db: StorageClient, itemId: string, placeId: s
   check(error);
 }
 
+/** All of them or none. */
+export async function moveOwnThings(db: StorageClient, ids: readonly string[], placeId: string) {
+  const { error } = await db.rpc('move_own_things', { p_ids: [...ids], p_location_id: placeId });
+  check(error);
+}
+
 /** Everything in a place on the list for the next pickup, or off it. Returns how many things that are. */
 export async function pickupOwnPlace(db: StorageClient, id: string, on: boolean): Promise<number> {
   const { data, error } = await db.rpc('pickup_own_place', { p_id: id, p_on: on });
@@ -166,6 +172,12 @@ export async function pickupOwnPlace(db: StorageClient, id: string, on: boolean)
 /** One thing on the list for the next pickup, or off it. */
 export async function pickupOwnThing(db: StorageClient, itemId: string, on: boolean) {
   const { error } = await db.rpc('pickup_own_thing', { p_item_id: itemId, p_on: on });
+  check(error);
+}
+
+/** Several on the list for the next pickup, or off it. All of them or none. */
+export async function pickupOwnThings(db: StorageClient, ids: readonly string[], on: boolean) {
+  const { error } = await db.rpc('pickup_own_things', { p_ids: [...ids], p_on: on });
   check(error);
 }
 

@@ -4107,6 +4107,10 @@ export type Database = {
         Args: { p_item_id: string; p_owner_id: string; p_shared: boolean };
         Returns: undefined;
       };
+      give_things: {
+        Args: { p_ids: string[]; p_owner_id: string; p_shared: boolean };
+        Returns: undefined;
+      };
       hand_over: {
         Args: { p_item_code: string };
         Returns: {
@@ -4513,6 +4517,7 @@ export type Database = {
       move_own_floor: { Args: { p_id: string; p_up: boolean }; Returns: undefined };
       move_own_place: { Args: { p_id: string; p_to_id: string }; Returns: undefined };
       move_own_thing: { Args: { p_item_id: string; p_location_id: string }; Returns: undefined };
+      move_own_things: { Args: { p_ids: string[]; p_location_id: string }; Returns: undefined };
       my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
       my_sorting: { Args: { p_owner_id: string }; Returns: Json };
       my_spaces: {
@@ -4596,9 +4601,33 @@ export type Database = {
       pickup_dates: { Args: { p_count?: number; p_site_id: string }; Returns: string[] };
       pickup_own_place: { Args: { p_id: string; p_on: boolean }; Returns: number };
       pickup_own_thing: { Args: { p_item_id: string; p_on: boolean }; Returns: undefined };
+      pickup_own_things: { Args: { p_ids: string[]; p_on: boolean }; Returns: undefined };
       pickup_price: { Args: { p_site_id: string }; Returns: number };
       places_for_thing: {
         Args: { p_item_id: string };
+        Returns: {
+          depth: number;
+          floor: number;
+          height: number;
+          id: string;
+          kind: Database['public']['Enums']['location_kind'];
+          label: string;
+          level: number;
+          levels: number;
+          name: string;
+          owner_id: string;
+          parent_id: string;
+          photo_path: string;
+          shared: boolean;
+          slot: number;
+          slots: number;
+          things: number;
+          whose: string;
+          width: number;
+        }[];
+      };
+      places_for_things: {
+        Args: { p_ids: string[] };
         Returns: {
           depth: number;
           floor: number;
@@ -5534,6 +5563,17 @@ export type Database = {
         }[];
       };
       teams_i_share_with: { Args: Record<PropertyKey, never>; Returns: string[] };
+      things_go_to: {
+        Args: { p_ids: string[] };
+        Returns: {
+          item_ids: string[];
+          owner_id: string;
+          place: number;
+          shared: boolean;
+          stored: number;
+          whose: string;
+        }[];
+      };
       things_to_retrieve: {
         Args: { p_owner_id?: string };
         Returns: {
