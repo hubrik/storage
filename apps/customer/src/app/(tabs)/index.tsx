@@ -3,6 +3,8 @@ import {
   askToDelete,
   binNames,
   canDelete,
+  canGive,
+  canMove,
   deleteThings,
   deliveryOf,
   factsOf,
@@ -48,15 +50,18 @@ import { Pressable, RefreshControl, ScrollView, Text, View, type ViewProps } fro
 import Animated from 'react-native-reanimated';
 import { AiQuestion } from '@/components/ai-help';
 import { Confirm } from '@/components/confirm';
+import { ChosenActions, ChosenCount } from '@/components/chosen-actions';
+import { GiveSheet, MoveSheet } from '@/components/chosen-sheets';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { useShowPhotos } from '@/components/photo-viewer';
-import { Button, Outcome } from '@/components/primitives';
+import { Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
 import { SearchField } from '@/components/search-field';
 import { NothingFound, NothingStored, StuffLoading } from '@/components/stuff-empty';
 import { SortSheet, StuffFilterSheet } from '@/components/stuff-sheets';
+import { BookPickup } from '@/components/to-storage';
 import { SwipeAway } from '@/components/swipe-away';
 import { ThingCard, ThingRow } from '@/components/thing-card';
 import { Invitations, WhoseThings } from '@/components/whose-things';
@@ -64,6 +69,7 @@ import { type } from '@/lib/fonts';
 import { present } from '@/lib/present';
 import { plainError } from '@/lib/plain-error';
 import { usePutAway } from '@/lib/put-away';
+import { useSession } from '@/lib/session';
 import { linksTo, useStuff } from '@/lib/stuff';
 import { useStuffPrefs, type StuffView } from '@/lib/stuff-prefs';
 import { supabase } from '@/lib/supabase';
@@ -108,10 +114,6 @@ function toThing(item: MyItem, categories: Category[], whose?: WhoseInList): Thi
   return { ...factsOf(item), owner: ownerKey(item), item, find, whose };
 }
 
-/** What someone else has in a space of the team is theirs to delete. */
-const deletable = ({ item, whose }: Pick<Thing, 'item' | 'whose'>) =>
-  canDelete(item) && (whose?.can_change ?? true);
-
 /** "Estimated value $1,240", and what that is made of. */
 function Worth({
   worth: { cents, waiting },
@@ -147,16 +149,17 @@ function StuffOf() {
   const { name: owner, team, canManage } = current;
   const { items, owners, photos, categories, sameWords, sorting, bins, loading, error, reload } =
     useStuff();
+  const userId = useSession().session?.user.id;
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
   const [query, setQuery] = useState('');
-  const [sheet, setSheet] = useState<'filters' | 'sort'>();
+  const [sheet, setSheet] = useState<'filters' | 'sort' | 'move' | 'give'>();
   const [pulling, setPulling] = useState(false);
-  /** The things to delete, while they are being chosen. */
+  /** The things to delete, move or give away, while they are being chosen. */
   const [chosen, setChosen] = useState<ReadonlySet<string>>();
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [outcome, setOutcome] = useState<{ text: string; ok?: boolean }>();
+  const [outcome, setOutcome] = useState<{ text: string; ok?: boolean; pickup?: boolean }>();
 
   const things = useMemo(
     () =>
@@ -238,11 +241,33 @@ function StuffOf() {
   );
   const list = view === 'list';
   const choosing = chosen !== undefined;
+  /** What can be done with a thing. What someone else has in a space of the team stays theirs. */
+  const can = useCallback(
+    ({ item, whose }: Pick<Thing, 'item' | 'whose'>) => {
+      const change = whose?.can_change ?? canManage;
+      return {
+        delete: change && canDelete(item),
+        move: (whose?.can_move ?? canManage) && canMove(item),
+        store: change && canMove(item),
+        give: canGive(item, userId),
+      };
+    },
+    [canManage, userId],
+  );
+  const selectable = useCallback(
+    (t: Thing) => {
+      const { delete: del, move, give } = can(t);
+      return del || move || give;
+    },
+    [can],
+  );
   // One that changed in the meantime, or went, is not in it any more.
-  const toDelete = chosen
-    ? things.filter((t) => chosen.has(t.id) && deletable(t)).map((t) => t.item)
-    : [];
-  const onScreen = visible.filter(deletable);
+  const picked = chosen ? things.filter((t) => chosen.has(t.id) && selectable(t)) : [];
+  const these = (action: keyof ReturnType<typeof can>) =>
+    picked.filter((t) => can(t)[action]).map((t) => t.item);
+  const toDelete = these('delete');
+  const stay = picked.length - toDelete.length;
+  const onScreen = visible.filter(selectable);
   const allChosen = onScreen.length > 0 && onScreen.every((t) => chosen?.has(t.id));
 
   const choose = useCallback((id: string) => {
@@ -254,6 +279,14 @@ function StuffOf() {
       return next;
     });
   }, []);
+
+  /** After several were moved or given away. */
+  async function changed(text: string, pickup = false) {
+    setSheet(undefined);
+    stopChoosing();
+    setOutcome({ text, ok: true, pickup });
+    await reload();
+  }
 
   function stopChoosing() {
     setChosen(undefined);
@@ -333,13 +366,13 @@ function StuffOf() {
           bg={p.bg}
           photoCount={item.photos.length}
           chosen={chosen?.has(id)}
-          locked={choosing && !deletable(thing)}
+          locked={choosing && !selectable(thing)}
           onOpen={choosing ? choose : openThing}
           onPhotos={look}
         />
       );
     },
-    [photos, list, look, colors, chosen, choosing, choose],
+    [photos, list, look, colors, chosen, choosing, choose, selectable],
   );
   const renderItem = useCallback(
     ({ item: row }: { item: Row }) =>
@@ -351,10 +384,43 @@ function StuffOf() {
     [card, list, styles],
   );
 
+  const question = askToDelete(toDelete);
   const nothingYet = !loading && !error && things.length === 0;
   return (
     <SlidingScreen
-      hold={choosing}
+      bar={
+        choosing &&
+        (asking ? (
+          <Confirm
+            {...question}
+            detail={
+              stay > 0
+                ? `${question.detail} The other ${stay === 1 ? 'one stays' : `${stay} stay`}.`
+                : question.detail
+            }
+            no={toDelete.length === 1 ? 'Keep it' : 'Keep them'}
+            busy={deleting}
+            onYes={() => void deleteChosen()}
+            onNo={() => setAsking(false)}
+          />
+        ) : (
+          <ChosenActions
+            onDelete={toDelete.length > 0 ? () => setAsking(true) : undefined}
+            onMove={these('move').length > 0 ? () => setSheet('move') : undefined}
+            onGive={these('give').length > 0 ? () => setSheet('give') : undefined}
+            notes={[
+              picked.some((t) => !canDelete(t.item)) &&
+                'What we have for you cannot be moved or deleted here: bring it home first.',
+              picked.some((t) => t.item.status === 'expected') &&
+                'What waits for a pickup cannot be moved.',
+              picked.some((t) => t.whose && !t.whose.can_change) &&
+                'What belongs to someone else is only theirs to delete or give away.',
+              picked.some((t) => t.item.shared && t.item.owner_id !== userId) &&
+                'What is the team’s can only be given away by whoever holds its account.',
+            ]}
+          />
+        ))
+      }
       header={
         <>
           <ScreenTitle>{whoseTitle(current, 'stuff')}</ScreenTitle>
@@ -384,55 +450,26 @@ function StuffOf() {
           {outcome && (
             <View style={styles.chooseRow}>
               <View style={{ flex: 1 }}>
-                <Outcome {...outcome} />
+                <Outcome text={outcome.text} ok={outcome.ok} />
               </View>
             </View>
           )}
-          {choosing && !asking && (
-            <>
-              <View style={styles.chooseRow}>
-                <Button label="Cancel" variant="secondary" onPress={stopChoosing} />
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={toDelete.length > 0 ? `Delete ${toDelete.length}` : 'Delete'}
-                    icon="trash"
-                    disabled={toDelete.length === 0}
-                    onPress={() => setAsking(true)}
-                  />
-                </View>
-              </View>
-              <View style={styles.chooseLine}>
-                <Text style={[styles.small, { flex: 1 }]}>
-                  Tap what you want to delete.
-                  {visible.some((t) => !canDelete(t.item)) &&
-                    ' Things we have for you cannot be deleted: bring them home first.'}
-                  {visible.some((t) => canDelete(t.item) && !deletable(t)) &&
-                    ' What belongs to someone else is theirs to delete.'}
-                </Text>
-                {onScreen.length > 1 && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      tapped();
-                      setChosen(new Set(allChosen ? [] : onScreen.map((t) => t.id)));
-                    }}
-                    style={styles.clear}
-                  >
-                    <Text style={styles.clearText}>
-                      {allChosen ? 'Choose none' : `Choose all ${onScreen.length}`}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
-            </>
+          {outcome?.pickup && !choosing && (
+            <View style={{ marginTop: 8 }}>
+              <BookPickup />
+            </View>
           )}
-          {choosing && asking && (
-            <Confirm
-              {...askToDelete(toDelete)}
-              no={toDelete.length === 1 ? 'Keep it' : 'Keep them'}
-              busy={deleting}
-              onYes={() => void deleteChosen()}
-              onNo={() => setAsking(false)}
+          {choosing && (
+            <ChosenCount
+              count={picked.length}
+              all={onScreen.length}
+              allChosen={allChosen}
+              onAll={() => {
+                tapped();
+                setAsking(false);
+                setChosen(new Set(allChosen ? [] : onScreen.map((t) => t.id)));
+              }}
+              onCancel={stopChoosing}
             />
           )}
         </>
@@ -592,19 +629,19 @@ function StuffOf() {
                           </Text>
                           <LineIcon name="down" size={16} />
                         </Pressable>
-                        {canManage && !choosing && things.some(deletable) && (
+                        {!choosing && things.some(selectable) && (
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel="Delete things"
+                            accessibilityLabel="Select things"
                             onPress={() => {
                               tapped();
                               setOutcome(undefined);
                               setChosen(new Set());
                             }}
-                            style={[styles.sort, styles.delete]}
+                            style={[styles.sort, styles.select]}
                           >
-                            <LineIcon name="trash" size={18} />
-                            <Text style={styles.tabText}>Delete</Text>
+                            <LineIcon name="select" size={18} />
+                            <Text style={styles.tabText}>Select</Text>
                           </Pressable>
                         )}
                         <View role="group" aria-label="View" style={styles.views}>
@@ -673,6 +710,22 @@ function StuffOf() {
               }}
             />
           )}
+          {sheet === 'move' && (
+            <MoveSheet
+              items={these('move')}
+              toStore={these('store')}
+              onClose={() => setSheet(undefined)}
+              onDone={changed}
+            />
+          )}
+          {sheet === 'give' && userId && (
+            <GiveSheet
+              items={these('give')}
+              userId={userId}
+              onClose={() => setSheet(undefined)}
+              onDone={changed}
+            />
+          )}
           {sheet === 'sort' && (
             <SortSheet
               value={sort}
@@ -719,7 +772,6 @@ const useStyles = themedStyles((colors) => ({
   worthTotal: { fontFamily: type.heading, fontSize: 26, color: colors.ink },
   error: { fontFamily: type.body, fontSize: 14, color: colors.danger },
   chooseRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  chooseLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   searchRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   filterButton: {
     minWidth: touch.min + 6,
@@ -767,7 +819,7 @@ const useStyles = themedStyles((colors) => ({
   },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sort: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  delete: { marginLeft: 'auto', marginRight: 6, paddingHorizontal: 10 },
+  select: { marginLeft: 'auto', marginRight: 6, paddingHorizontal: 10 },
   views: {
     flexDirection: 'row',
     padding: 3,

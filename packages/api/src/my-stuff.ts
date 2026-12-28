@@ -70,6 +70,10 @@ export function thingsToCollect(
 export const canDelete = (item: Pick<MyItem, 'in_own_place' | 'status'>) =>
   item.status === 'expected' || (item.in_own_place && item.status === 'stored');
 
+/** To another place at home, or to our storage. What waits for a pickup is on its way already. */
+export const canMove = (item: Pick<MyItem, 'in_own_place' | 'status'>) =>
+  item.in_own_place && item.status === 'stored';
+
 /** Asked before things are deleted. */
 export function askToDelete(items: readonly Pick<MyItem, 'title' | 'status'>[]) {
   const [first] = items;

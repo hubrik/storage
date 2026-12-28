@@ -911,7 +911,7 @@ Rik, Dec 27 2026: a clear and easy way to delete things from My stuff and from t
 - **What can be deleted:** things at home, and things we did not pick up yet, with or without a booked pickup. What we store, sell or bring back cannot be, because it is still there. It has to come home first.
 - **It comes off the pickup too.** When nothing is left on a pickup, the pickup is cancelled. While the driver is packing, the customer has to ask the driver.
 - **From home and on a pickup means deleted from both.** Taking it off the pickup only is done under Transfer.
-- **Several at once on My stuff** (Delete, then tap them), and one at a time on Check these and on the page of a thing. It always asks first, and there is no undo.
+- **Several at once on My stuff** (Select, then tap them), and one at a time on Check these and on the page of a thing. It always asks first, and there is no undo.
 - **They are hidden, not erased** (`items.removed_at`), as with things a driver takes off a list, because their history is kept.
 
 ## The storage agreement only when storing (December 2026)
@@ -932,6 +932,17 @@ Rik, Dec 28 2026: the customer app should offer a new version, so testers don't 
 - **Update ready** then shows above the tabs. Nothing starts again by itself. "Not now" puts it away, and the new version comes the next time the app starts.
 - **Not on Add and Transfer,** where starting again would empty a form.
 - The staff app does not have it yet.
+
+## Selecting things on My stuff (December 2026)
+
+Rik, Dec 28 2026: **Delete** on My stuff becomes **Select**, and what is selected can be deleted, moved (also to our storage, by the pickup list) or given another owner. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Anything can be selected** that at least one of the three can be done with. A button is grey when it can be done with none of them, and a line above the buttons says why. With only some, it does those and says how many.
+- **The buttons float at the bottom** (Rik, Dec 28 2026), so they stay in reach however far down the list is. They take the place of the tab bar until it is done or cancelled.
+- **Move** offers our storage first, then the places at home where all of them can go. It only puts them on the pickup list. Booking is a step of its own, with a link to it.
+- **Change ownership** offers the team, oneself and people on the team, by the same rules as on the page of one thing, and asks first.
+- **All of them or none.** `move_own_things`, `pickup_own_things` and `give_things` run the function for one thing on each, in one transaction, so no list is left half done.
+- **In the app only.** The website moves several from the page of a place.
 
 ## One to-do page for places (December 2026)
 

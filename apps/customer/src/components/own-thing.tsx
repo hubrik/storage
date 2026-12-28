@@ -7,13 +7,13 @@ import {
   type MyItem,
   type PlaceForThing,
 } from '@storage/api';
-import { choicesForThing, placeLine, thingCanUseLabel, type OwnPlace } from '@storage/core';
+import { placeLine, thingCanUseLabel, type OwnPlace } from '@storage/core';
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
-import { PlaceChoices } from '@/components/place-choices';
+import { PlacesForThing } from '@/components/place-choices';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
@@ -80,7 +80,6 @@ export function OwnThing({
     if (result && part.current) say.current(part.current);
   }, [result]);
   const at = item.location;
-  const holders = [...new Set(goesIn.map((p) => p.owner_id))];
   // Until they are here, as if it is one of them: the page must not move under a finger.
   const isAt = places?.find((p) => p.id === at?.id);
   const opens = !places || !!isAt;
@@ -161,28 +160,13 @@ export function OwnThing({
               }
             />
           )}
-          {holders.length === 0 && <PlaceChoices choices={[]} onPick={() => undefined} />}
-          {holders.map((h) => {
-            const theirs = goesIn.filter((p) => p.owner_id === h);
-            const whose = [...new Set(theirs.map((p) => p.whose ?? 'My places'))].join(', ');
-            return (
-              <View key={h} style={{ gap: 8 }}>
-                {holders.length > 1 && <Body muted>{whose}</Body>}
-                <PlaceChoices
-                  choices={choicesForThing(theirs, {
-                    location_id: at?.id ?? null,
-                    oversized: item.size_category === 'oversized',
-                  })}
-                  onPick={(to) =>
-                    void run(
-                      () => moveOwnThing(supabase, item.id, to.id),
-                      `It is in ${to.name} now.`,
-                    )
-                  }
-                />
-              </View>
-            );
-          })}
+          <PlacesForThing
+            places={goesIn}
+            thing={{ location_id: at?.id ?? null, oversized: item.size_category === 'oversized' }}
+            onPick={(to) =>
+              void run(() => moveOwnThing(supabase, item.id, to.id), `It is in ${to.name} now.`)
+            }
+          />
           <Button label="Cancel" variant="secondary" onPress={() => setOpen(undefined)} />
         </>
       )}

@@ -138,6 +138,69 @@ export async function listPlacesForThing(db: StorageClient, id: string): Promise
   return z.array(placeForThingSchema).parse(data);
 }
 
+/** Every place at home where all of these can go. None when one of them cannot be moved. */
+export async function listPlacesForThings(
+  db: StorageClient,
+  ids: readonly string[],
+): Promise<PlaceForThing[]> {
+  const { data, error } = await db.rpc('places_for_things', { p_ids: [...ids] });
+  check(error);
+  return z.array(placeForThingSchema).parse(data);
+}
+
+const goToSchema = goesToSchema.omit({ blocked: true }).extend({
+  /** The ones that can go to them now. */
+  item_ids: z.array(z.uuid()),
+  /** How many cannot, because we store them on this account. */
+  stored: z.number().int(),
+  /** How many cannot, because the other could not get to where they are. */
+  place: z.number().int(),
+});
+export type ThingsGoTo = z.infer<typeof goToSchema>;
+
+/** Who several things can be given to. */
+export async function listThingsGoTo(
+  db: StorageClient,
+  ids: readonly string[],
+): Promise<ThingsGoTo[]> {
+  const { data, error } = await db.rpc('things_go_to', { p_ids: [...ids] });
+  check(error);
+  return z.array(goToSchema).parse(data);
+}
+
+/** All of them or none. */
+export async function giveThings(
+  db: StorageClient,
+  ids: readonly string[],
+  to: Pick<GoesTo, 'owner_id' | 'shared'>,
+) {
+  const { error } = await db.rpc('give_things', {
+    p_ids: [...ids],
+    p_owner_id: to.owner_id,
+    p_shared: to.shared,
+  });
+  check(error);
+}
+
+/** Only its owner can, and not what was sold or handed over. */
+export const canGive = (item: Pick<MyItem, 'owner_id' | 'status'>, userId: string | undefined) =>
+  item.owner_id === userId && !['sold', 'handed_over', 'returned'].includes(item.status);
+
+/** How many of the chosen things can go to them, when not all can, and what is in the way. */
+export function givesHowMany(to: ThingsGoTo, chosen: number): string | undefined {
+  const can = to.item_ids.length;
+  if (can === chosen) return undefined;
+  return [
+    can === 0 ? 'None of these can go now.' : `${can} of the ${chosen} can go.`,
+    to.stored > 0 &&
+      `We store ${to.stored} on your account: bring ${to.stored === 1 ? 'it' : 'them'} home first.`,
+    to.place > 0 &&
+      `${to.place} ${to.place === 1 ? 'is' : 'are'} in a private place: move ${to.place === 1 ? 'it' : 'them'} to a shared space first.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export async function giveThing(
   db: StorageClient,
   id: string,
@@ -164,13 +227,20 @@ export const giveBlocked = ({ blocked }: Pick<GoesTo, 'blocked'>): string | unde
       : undefined;
 
 /** What it means, to read before saying yes. */
-export function giveDetail(to: GoesTo, userId: string): string {
+export function giveDetail(
+  to: Pick<GoesTo, 'owner_id' | 'shared' | 'whose'>,
+  userId: string,
+  many = false,
+): string {
   const mine = to.owner_id === userId;
+  const [it, goes, sells, is] = many
+    ? ['them', 'They go', 'they sell', 'they are']
+    : ['it', 'It goes', 'it sells', 'it is'];
   if (to.shared)
     return mine
-      ? 'Everyone on the team sees it, and those who manage can change and sell it. Money from a sale still comes to you.'
-      : `It goes to the account of ${to.whose}, with the money if it sells. Only the person who has that account can give it back.`;
+      ? `Everyone on the team sees ${it}, and those who manage can change and sell ${it}. Money from a sale still comes to you.`
+      : `${goes} to the account of ${to.whose}, with the money if ${sells}. Only the person who has that account can give ${it} back.`;
   if (mine)
-    return 'Only you can change or sell it then. The team still sees it while it is in a shared space.';
-  return `Only ${firstName(to.whose ?? 'they')} can change or sell it then, and gets the money. You cannot take it back yourself.`;
+    return `Only you can change or sell ${it} then. The team still sees ${it} while ${is} in a shared space.`;
+  return `Only ${firstName(to.whose ?? 'they')} can change or sell ${it} then, and gets the money. You cannot take ${it} back yourself.`;
 }

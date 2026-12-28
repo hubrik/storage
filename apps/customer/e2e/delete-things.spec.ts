@@ -81,7 +81,7 @@ test.describe('someone with things at home and on a pickup', () => {
     await signInWithCode(page, email);
 
     // Several at once.
-    await button(page, 'Delete things').click();
+    await button(page, 'Select things').click();
     await expect(button(page, 'Delete')).toBeDisabled();
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
@@ -91,7 +91,7 @@ test.describe('someone with things at home and on a pickup', () => {
     await box(page, /Rope/).click();
     await expect(box(page, /Box 1/)).toBeChecked();
     await expect(box(page, /Rope/)).not.toBeChecked();
-    await button(page, 'Delete 2').click();
+    await button(page, 'Delete').click();
     await expect(page.getByText('Delete 2 things?')).toBeVisible();
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
@@ -125,9 +125,9 @@ test.describe('someone with things at home and on a pickup', () => {
     await expect(button(page, /Chair/)).toHaveCount(0);
 
     // And all that is left.
-    await button(page, 'Delete things').click();
-    await button(page, 'Choose all 2').click();
-    await button(page, 'Delete 2').click();
+    await button(page, 'Select things').click();
+    await button(page, 'Select all 2').click();
+    await button(page, 'Delete').click();
     await button(page, 'Yes, delete 2 things').click();
     await expect.poll(left).toEqual([]);
   });
@@ -135,7 +135,6 @@ test.describe('someone with things at home and on a pickup', () => {
 
 test('what we store cannot be deleted', async ({ page }) => {
   await openApp(page);
-  // Nothing of Maya's is at home or waiting, so the button is not there until something is.
   await expect(button(page, /Stand mixer/)).toBeVisible();
   await page.route('**/rest/v1/items*', async (route) => {
     const response = await route.fetch();
@@ -145,10 +144,17 @@ test('what we store cannot be deleted', async ({ page }) => {
     return route.fulfill({ response, json: [more, ...(body as object[])] });
   });
   await page.reload();
-  await button(page, 'Delete things').click();
-  await expect(box(page, /Stand mixer/)).toBeDisabled();
-  await expect(box(page, /Old box/)).toBeEnabled();
-  await expect(page.getByText(/Things we have for you cannot be deleted/)).toBeVisible();
+  await button(page, 'Select things').click();
+  await box(page, /Stand mixer/).click();
+  await expect(button(page, 'Delete')).toBeDisabled();
+  await expect(button(page, 'Move')).toBeDisabled();
+  await expect(page.getByText(/What we have for you cannot be moved or deleted/)).toBeVisible();
+  // With one that can be, only that one goes.
+  await box(page, /Old box/).click();
+  await button(page, 'Delete').click();
+  await expect(page.getByText('Delete Old box?')).toBeVisible();
+  await expect(page.getByText(/The other one stays\./)).toBeVisible();
+  await button(page, 'Keep it').click();
   expect(await axe(page)).toEqual([]);
   await button(page, 'Cancel').click();
   await expect(button(page, /Stand mixer/)).toBeVisible();

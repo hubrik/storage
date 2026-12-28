@@ -163,12 +163,35 @@ test('the list of a team shows all that is in its spaces, whoever owns it', asyn
   await expect(button(page, /Tent/)).toBeVisible();
   await button(page, 'Remove filter: The Millers').click();
 
-  // What is Sam's is Sam's to delete.
-  await button(page, 'Delete things').click();
-  await seen(page, /What belongs to someone else is theirs to delete/);
-  await expect(page.getByRole('checkbox', { name: /Guitar/ })).toBeDisabled();
-  await button(page, 'Choose all 2').click();
-  await expect(button(page, 'Delete 2')).toBeVisible();
+  // Sam's can be moved around, and is Sam's to delete and give away.
+  await button(page, 'Select things').click();
+  await page.getByRole('checkbox', { name: /Guitar/ }).click();
+  await expect(button(page, 'Delete')).toBeDisabled();
+  await expect(button(page, 'Change ownership')).toBeDisabled();
+  await expect(button(page, 'Move')).toBeEnabled();
+  await seen(page, /What belongs to someone else is only theirs to delete or give away/);
+
+  // All three to where Sam can get to: not the office. Only Robin's two can go to our storage.
+  await button(page, 'Select all 3').click();
+  await button(page, 'Move').click();
+  await seen(page, 'Move 3 things');
+  await seen(page, 'Puts 2 things on your pickup list.');
+  await seen(page, /There is no other place it can go yet/);
+  await button(page, 'Close').click();
+
+  // The team's tent and Robin's drill become Sam's.
+  await button(page, 'Change ownership').click();
+  await seen(page, 'Who should own 2 things?');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(button(page, /^The Millers.*1 of the 2 can go/)).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, /^Sam Miller/).click();
+  await seen(page, 'Give Tent to Sam Miller?');
+  expect(await axe(page)).toEqual([]);
+  await button(page, 'Yes, give it').click();
+  await seen(page, 'Tent belongs to Sam Miller now.');
+  await expect(button(page, /Tent.*Belongs to Sam Miller/)).toBeVisible();
 });
 
 test('someone on a team shares their own things with whoever started it, and stops', async ({
