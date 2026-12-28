@@ -40,6 +40,8 @@ export type ListedThing = StuffFacts & {
   group: CustomerGroup;
   label: string;
   meta: string;
+  /** "Belongs to Sam Helper", when it is not of whoever the list is about. */
+  mark?: string;
   photo?: string;
   /** Where all its photos are, the main one first. */
   photos: string[];
@@ -60,12 +62,15 @@ export function StuffList({
   things: listed,
   categories,
   sameWords,
+  owners,
   of,
   theirs = false,
 }: {
   things: ListedThing[];
   categories: Category[];
   sameWords: SameWord[];
+  /** Whose things there are, when they are not all of one. */
+  owners: StuffChoice[];
   /** Whose things they are, for the address. */
   of?: string;
   /** Not only their own. */
@@ -118,7 +123,11 @@ export function StuffList({
         : [{ key: '', count: visible.length, things: visible }],
     [visible, sort, categories],
   );
-  const worth = useMemo(() => totalWorth(listed), [listed]);
+  // Of those whose things are picked, so that what a team owns can be told from what is in its spaces.
+  const worth = useMemo(
+    () => totalWorth(filterStuff(listed, { ...ALL_STUFF, owners: filters.owners })),
+    [listed, filters.owners],
+  );
   const filterCount = stuffFilterCount(filters);
   const narrowed = !!q.trim() || filterCount > 0 || filters.group !== 'all';
 
@@ -205,7 +214,7 @@ export function StuffList({
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[15rem_1fr]">
         <Filters
-          choices={stuffChoices(categories, filters)}
+          choices={stuffChoices(categories, filters, owners)}
           counts={counts}
           on={filters}
           count={filterCount}
@@ -298,6 +307,7 @@ function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{t.title}</span>
           <span className="block text-sm text-muted">{t.meta}</span>
+          {t.mark && <span className="block text-sm text-muted">{t.mark}</span>}
         </span>
         <span className="text-right text-sm">
           <span className="block font-semibold" style={{ color: fg }}>
@@ -323,6 +333,7 @@ function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
         <span className="block p-3">
           <span className="line-clamp-2 leading-snug font-semibold">{t.title}</span>
           <span className="mt-1 block text-sm text-muted">{t.meta}</span>
+          {t.mark && <span className="block text-sm text-muted">{t.mark}</span>}
         </span>
       </Link>
       {t.photo && (

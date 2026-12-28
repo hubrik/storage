@@ -1,4 +1,4 @@
-// "My stuff": everything they own, to search, filter and sort, as photos or as a list.
+// "My stuff": everything they own, or that is in the spaces of a team, to search, filter and sort, as photos or as a list.
 import {
   askToDelete,
   binNames,
@@ -9,6 +9,9 @@ import {
   galleryPhotos,
   itemName,
   listPhoto,
+  ownerChoices,
+  ownerKey,
+  ownerMark,
   shelveStuff,
   sortLine,
   sortNews,
@@ -21,6 +24,7 @@ import {
   wordsOf,
   type Category,
   type MyItem,
+  type WhoseInList,
 } from '@storage/api';
 import {
   ALL_STUFF,
@@ -67,7 +71,7 @@ import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
 
-type Thing = StuffFacts & { item: MyItem; find: Searchable };
+type Thing = StuffFacts & { item: MyItem; find: Searchable; whose?: WhoseInList };
 
 /** One line of the list: a heading, or a thing, or two side by side. */
 type Row =
@@ -99,9 +103,14 @@ const VIEWS: { key: StuffView; label: string }[] = [
   { key: 'list', label: 'List' },
 ];
 
-function toThing(item: MyItem, categories: Category[]): Thing {
-  return { ...factsOf(item), item, find: searchable(wordsOf(item, categories)) };
+function toThing(item: MyItem, categories: Category[], whose?: WhoseInList): Thing {
+  const find = searchable([...wordsOf(item, categories), whose?.whose]);
+  return { ...factsOf(item), owner: ownerKey(item), item, find, whose };
 }
+
+/** What someone else has in a space of the team is theirs to delete. */
+const deletable = ({ item, whose }: Pick<Thing, 'item' | 'whose'>) =>
+  canDelete(item) && (whose?.can_change ?? true);
 
 /** "Estimated value $1,240", and what that is made of. */
 function Worth({
@@ -136,7 +145,7 @@ function StuffOf() {
   const styles = useStyles();
   const { current } = useTeams();
   const { name: owner, team, canManage } = current;
-  const { items, photos, categories, sameWords, sorting, bins, loading, error, reload } =
+  const { items, owners, photos, categories, sameWords, sorting, bins, loading, error, reload } =
     useStuff();
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
@@ -150,8 +159,9 @@ function StuffOf() {
   const [outcome, setOutcome] = useState<{ text: string; ok?: boolean }>();
 
   const things = useMemo(
-    () => items.filter((i) => i.status !== 'returned').map((i) => toThing(i, categories)),
-    [items, categories],
+    () =>
+      items.filter((i) => i.status !== 'returned').map((i) => toThing(i, categories, owners[i.id])),
+    [items, categories, owners],
   );
   const search = useMemo(() => findThings(query, things, sameWords), [query, things, sameWords]);
   const counts = useMemo(() => countStuff(search.found, filters), [search, filters]);
@@ -192,28 +202,47 @@ function StuffOf() {
       }
     );
   }, [items]);
-  const worth = useMemo(() => totalWorth(things), [things]);
+  // Of those whose things are picked, so that what a team owns can be told from what is in its spaces.
+  const worth = useMemo(
+    () => totalWorth(filterStuff(things, { ...ALL_STUFF, owners: filters.owners })),
+    [things, filters.owners],
+  );
+  const whoseChoices = useMemo(
+    () => ownerChoices({ items: things.map((t) => t.item), owners }, current),
+    [things, owners, current],
+  );
   const [sortingAway, putSortingAway] = usePutAway('sorting');
   const [worthAway, putWorthAway] = usePutAway('worth');
-  const line = canManage && sorting && sortLine(sortNews(sorting, items));
+  // Sorting is about what is on this account, not about what others have in its spaces.
+  const line =
+    canManage &&
+    sorting &&
+    sortLine(
+      sortNews(
+        sorting,
+        items.filter((i) => !owners[i.id]),
+      ),
+    );
 
   const words = query.trim();
   const filterCount = stuffFilterCount(filters);
   const narrowed = !!words || filterCount > 0 || filters.group !== 'all';
   const applied = useMemo(
     () =>
-      stuffChoices(categories, filters).flatMap(({ part, choices }) =>
+      stuffChoices(categories, filters, whoseChoices).flatMap(({ part, choices }) =>
         choices
           .filter((c) => (filters[part] as string[]).includes(c.key))
           .map((c) => ({ ...c, part })),
       ),
-    [categories, filters],
+    [categories, filters, whoseChoices],
   );
   const list = view === 'list';
   const choosing = chosen !== undefined;
   // One that changed in the meantime, or went, is not in it any more.
-  const toDelete = chosen ? items.filter((i) => chosen.has(i.id) && canDelete(i)) : [];
-  const onScreen = visible.filter((t) => canDelete(t.item));
+  const toDelete = chosen
+    ? things.filter((t) => chosen.has(t.id) && deletable(t)).map((t) => t.item)
+    : [];
+  const onScreen = visible.filter(deletable);
   const allChosen = onScreen.length > 0 && onScreen.every((t) => chosen?.has(t.id));
 
   const choose = useCallback((id: string) => {
@@ -285,7 +314,8 @@ function StuffOf() {
   );
 
   const card = useCallback(
-    ({ id, item }: Thing) => {
+    (thing: Thing) => {
+      const { id, item, whose } = thing;
       const p = present(item, colors);
       const path = listPhoto(item);
       const url = path && photos[path];
@@ -296,13 +326,14 @@ function StuffOf() {
           id={id}
           name={itemName(item)}
           meta={p.meta}
+          note={ownerMark(whose)}
           chip={p.label}
           photo={url ? { url, path } : undefined}
           fg={p.fg}
           bg={p.bg}
           photoCount={item.photos.length}
           chosen={chosen?.has(id)}
-          locked={choosing && !canDelete(item)}
+          locked={choosing && !deletable(thing)}
           onOpen={choosing ? choose : openThing}
           onPhotos={look}
         />
@@ -373,8 +404,10 @@ function StuffOf() {
               <View style={styles.chooseLine}>
                 <Text style={[styles.small, { flex: 1 }]}>
                   Tap what you want to delete.
-                  {onScreen.length < visible.length &&
+                  {visible.some((t) => !canDelete(t.item)) &&
                     ' Things we have for you cannot be deleted: bring them home first.'}
+                  {visible.some((t) => canDelete(t.item) && !deletable(t)) &&
+                    ' What belongs to someone else is theirs to delete.'}
                 </Text>
                 {onScreen.length > 1 && (
                   <Pressable
@@ -559,7 +592,7 @@ function StuffOf() {
                           </Text>
                           <LineIcon name="down" size={16} />
                         </Pressable>
-                        {canManage && !choosing && things.some((t) => canDelete(t.item)) && (
+                        {canManage && !choosing && things.some(deletable) && (
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel="Delete things"
@@ -629,6 +662,7 @@ function StuffOf() {
               things={search.found}
               filters={filters}
               categories={categories}
+              owners={whoseChoices}
               onClose={() => setSheet(undefined)}
               onApply={(next) => {
                 setSheet(undefined);

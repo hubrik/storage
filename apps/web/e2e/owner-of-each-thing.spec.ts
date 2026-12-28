@@ -122,3 +122,54 @@ test('a thing goes from the team to one person and back, and stays where it is',
     'Belongs to Robin Miller',
   );
 });
+
+test('the list of a team shows all that is in its spaces, whoever owns it', async ({ page }) => {
+  test.setTimeout(90_000);
+  const [robin, sam] = [await make('Robin'), await make('Sam')];
+  const [home, office, tent, drill, guitar, safe] = Array.from({ length: 6 }, () => randomUUID());
+  await addOwnPlace(robin.db, { id: home!, kind: 'site', name: 'Home', parentId: null });
+  await addOwnPlace(robin.db, { id: office!, kind: 'locker', name: 'Office', parentId: home! });
+  await nameTeam(robin.db, 'The Millers');
+  await shareOwnPlace(robin.db, home!, true);
+  await shareOwnPlace(robin.db, office!, false);
+  await addOwnThings(robin.db, home!, [{ id: tent!, title: 'Tent', size: 'large' }]);
+  await addOwnThings(robin.db, home!, [{ id: drill!, title: 'Drill', size: 'small', own: true }]);
+  await addOwnThings(robin.db, office!, [{ id: safe!, title: 'Safe', size: 'large' }]);
+  await inviteToTeam(robin.db, sam.email, { role: 'manage', spaceIds: [] });
+  await answerTeamInvitation(sam.db, (await listTeamsIAmOn(sam.db))[0]!.id, true);
+  await addOwnThings(sam.db, home!, [{ id: guitar!, title: 'Guitar', size: 'large', own: true }]);
+
+  await signIn(page, robin.email, '/stuff');
+  await page.getByRole('link', { name: 'The Millers', exact: true }).click(FIRST_VISIT);
+  const things = page.getByRole('region', { name: 'Things' });
+  const thing = (name: string) => things.getByRole('listitem').filter({ hasText: name });
+  await expect(thing('Guitar')).toContainText('Belongs to Sam Miller', FIRST_VISIT);
+  await expect(thing('Drill')).toContainText('Yours');
+  await expect(thing('Tent')).not.toContainText(/Belongs|Yours/);
+  // The office is Robin's alone.
+  await expect(things.getByRole('listitem')).toHaveCount(3);
+  await expectAccessible(page, 'My stuff');
+
+  // Only what the team owns, and it stays that way when the page is loaded again.
+  await page.getByRole('checkbox', { name: 'The Millers' }).check();
+  await expect(things.getByRole('listitem')).toHaveCount(1);
+  await expect(page).toHaveURL(/whose=team-/);
+  await page.reload();
+  await expect(thing('Tent')).toBeVisible();
+  await expect(things.getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+
+  // From someone else's thing, back to the same list.
+  await thing('Guitar').getByRole('link').click();
+  await page.getByRole('link', { name: 'All our stuff' }).click(FIRST_VISIT);
+  await expect(things.getByRole('listitem')).toHaveCount(3, FIRST_VISIT);
+
+  // Sam sees the same, with their own marked.
+  const other = await (await page.context().browser()!.newContext()).newPage();
+  await signIn(other, sam.email, '/stuff');
+  await other.getByRole('link', { name: 'The Millers', exact: true }).click(FIRST_VISIT);
+  const theirs = other.getByRole('region', { name: 'Things' }).getByRole('listitem');
+  await expect(theirs.filter({ hasText: 'Guitar' })).toContainText('Yours', FIRST_VISIT);
+  await expect(theirs.filter({ hasText: 'Drill' })).toContainText('Belongs to Robin Miller');
+  await expect(theirs).toHaveCount(3);
+});

@@ -20,6 +20,7 @@ describe('the address of My stuff', () => {
         places: ['bin', 'own'],
         sizes: ['large'],
         needs: ['details'],
+        owners: ['team-robin', 'sam'],
       },
       sort: 'worth',
       view: 'list',

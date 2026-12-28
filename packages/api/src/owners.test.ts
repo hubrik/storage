@@ -3,6 +3,7 @@ import {
   giveBlocked,
   giveDetail,
   giveLabel,
+  ownerChoices,
   ownerMark,
   type GoesTo,
   type WhoseInList,
@@ -56,5 +57,51 @@ describe('the owner in a list of what is in a place', () => {
     expect(ownerMark(w({ as_place: true }))).toBeUndefined();
     expect(ownerMark(w({ whose: null }))).toBe('Yours');
     expect(ownerMark(w({ whose: 'Sam Helper' }))).toBe('Belongs to Sam Helper');
+  });
+});
+
+describe('filtering the list of a team by whose it is', () => {
+  const millers = { ownerId: 'robin', team: 'The Millers' };
+  const item = (id: string, owner_id: string, shared = false) => ({ id, owner_id, shared });
+  const owned = (item_id: string, whose: string | null): WhoseInList => ({
+    item_id,
+    whose,
+    as_place: false,
+    can_change: false,
+    can_move: false,
+  });
+
+  it('offers the team, their own, then the others by name', () => {
+    const items = [
+      item('kayak', 'robin', true),
+      item('guitar', 'sam'),
+      item('piano', 'alex'),
+      item('drill', 'robin'),
+      item('amp', 'sam'),
+    ];
+    const owners = {
+      guitar: owned('guitar', 'Sam Helper'),
+      piano: owned('piano', 'Alex Helper'),
+      drill: owned('drill', null),
+      amp: owned('amp', 'Sam Helper'),
+    };
+    expect(ownerChoices({ items, owners }, millers)).toEqual([
+      { key: 'team-robin', label: 'The Millers' },
+      { key: 'robin', label: 'Mine' },
+      { key: 'alex', label: 'Alex Helper' },
+      { key: 'sam', label: 'Sam Helper' },
+    ]);
+  });
+
+  it('offers nothing when all of it is the team’s, or it is the list of one person', () => {
+    expect(ownerChoices({ items: [item('kayak', 'robin', true)], owners: {} }, millers)).toEqual(
+      [],
+    );
+    expect(
+      ownerChoices(
+        { items: [item('drill', 'robin')], owners: { drill: owned('drill', null) } },
+        { ownerId: 'robin', team: null },
+      ),
+    ).toEqual([]);
   });
 });

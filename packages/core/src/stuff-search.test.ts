@@ -125,6 +125,12 @@ const stuff = [
 const ids = (all: StuffFacts[]) => all.map((t) => t.id);
 
 describe('filters', () => {
+  it('tell the things of a team from those of one person', () => {
+    const all = [fact({ name: 'Kayak', owner: 'team' }), fact({ name: 'Guitar', owner: 'sam' })];
+    expect(ids(filterStuff(all, ALL_STUFF, NOW))).toEqual(['Kayak', 'Guitar']);
+    expect(ids(filterStuff(all, { ...ALL_STUFF, owners: ['sam'] }, NOW))).toEqual(['Guitar']);
+    expect(countStuff(all, ALL_STUFF, NOW).owners).toEqual({ team: 1, sam: 1 });
+  });
   it('take any choice within a part, and every part', () => {
     const f = { ...ALL_STUFF, kinds: ['outdoors', 'kitchen'] };
     expect(ids(filterStuff(stuff, f, NOW))).toEqual(['Kayak', 'apron', 'Tent']);

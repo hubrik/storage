@@ -3,14 +3,15 @@ import {
   getBinsToDeliver,
   getSorting,
   listCategories,
-  listMyItems,
   listPhoto,
   listSameWords,
+  listStuff,
   photoUrls,
   type BinToDeliver,
   type Category,
   type MyItem,
   type Sorting,
+  type WhoseInList,
 } from '@storage/api';
 import type { SameWord } from '@storage/core';
 import { useFocusEffect } from 'expo-router';
@@ -20,6 +21,8 @@ import { useTeams } from './teams';
 
 export type Stuff = {
   items: MyItem[];
+  /** Of the things that are not of whoever is chosen, by their id. */
+  owners: Record<string, WhoseInList>;
   /** Links to photos, by path. */
   photos: Record<string, string>;
   categories: Category[];
@@ -58,8 +61,11 @@ export async function linksTo(
 
 export function useStuff(): Stuff {
   const { current, reload: reloadTeams } = useTeams();
-  const { ownerId, shared } = current;
-  const [items, setItems] = useState<MyItem[]>([]);
+  const { ownerId, shared, team } = current;
+  const [{ items, owners }, setStuff] = useState<Pick<Stuff, 'items' | 'owners'>>({
+    items: [],
+    owners: {},
+  });
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [sameWords, setSameWords] = useState<SameWord[]>([]);
@@ -85,17 +91,17 @@ export function useStuff(): Stuff {
       .then(setBins)
       .catch(() => undefined);
     try {
-      const next = await listMyItems(supabase, ownerId, shared);
-      setItems(next);
+      const next = await listStuff(supabase, { ownerId, shared, team });
+      setStuff(next);
       setError(undefined);
       setLoading(false);
-      setPhotos(await linksTo(next.flatMap((i) => listPhoto(i) ?? [])));
+      setPhotos(await linksTo(next.items.flatMap((i) => listPhoto(i) ?? [])));
     } catch {
       setError('Could not load the things. Pull down to try again.');
     } finally {
       setLoading(false);
     }
-  }, [ownerId, shared, reloadTeams]);
+  }, [ownerId, shared, team, reloadTeams]);
 
   // Right after signing in the screen is not told that it has come into view, so the first load does
   // not wait for that.
@@ -118,6 +124,7 @@ export function useStuff(): Stuff {
 
   return {
     items,
+    owners,
     photos,
     categories,
     sameWords,
