@@ -1,6 +1,7 @@
 'use client';
 import {
   addOne,
+  AI_HELP,
   count,
   countOf,
   lastOf,
@@ -40,6 +41,7 @@ export function BookForm({
   kept,
   later,
   agreement,
+  aiTeam,
   ownerId,
   of,
   shared,
@@ -52,6 +54,8 @@ export function BookForm({
   later: number;
   /** The storage agreement they still have to accept. */
   agreement?: number;
+  /** What they said before about our team using AI. Null: not asked. */
+  aiTeam: boolean | null;
   /** Someone whose team they are on. Left out: for themselves. */
   ownerId?: string;
   /** Whose things to show after it. */
@@ -67,6 +71,7 @@ export function BookForm({
   // Taken off the list: not booked, but the first to come back when they want one more after all.
   const [takenOff, setTakenOff] = useState<PickupThing[]>([]);
   const [agreed, setAgreed] = useState(false);
+  const [ai, setAi] = useState(aiTeam === true);
   const [problem, setProblem] = useState<Problem>();
   const [busy, startBooking] = useTransition();
   const form = useRef<HTMLFormElement>(null);
@@ -118,6 +123,7 @@ export function BookForm({
       ownerId,
       of,
       agreement,
+      aiTeam: ai === (aiTeam === true) ? undefined : ai,
     };
     startBooking(async () => {
       const result = await bookAPickup(booking);
@@ -292,6 +298,21 @@ export function BookForm({
           className={control}
         />
       </label>
+
+      {!ownerId && (
+        <label className="flex min-h-11 items-start gap-3">
+          <input
+            type="checkbox"
+            checked={ai}
+            onChange={(e) => setAi(e.target.checked)}
+            className="mt-0.5 size-5 shrink-0"
+          />
+          <span>
+            {AI_HELP.atPickup}
+            <span className="block text-sm text-muted">{AI_HELP.atPickupMore}</span>
+          </span>
+        </label>
+      )}
 
       {agreement != null && (
         <div data-part="agreement" className="flex flex-col gap-2">

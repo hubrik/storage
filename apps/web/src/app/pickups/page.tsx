@@ -78,7 +78,12 @@ export default async function PickupsPage({
       ) : open ? (
         <OpenPickup db={supabase} pickup={open} whose={whose} />
       ) : canManage ? (
-        <NewPickup db={supabase} whose={whose} cardSaved={card === 'saved'} />
+        <NewPickup
+          aiTeam={profile.ai_team}
+          db={supabase}
+          whose={whose}
+          cardSaved={card === 'saved'}
+        />
       ) : (
         <p className="mt-4">No pickup is booked. {team?.owner_name} can book one.</p>
       )}
@@ -169,7 +174,17 @@ async function OpenPickup({ db, pickup, whose }: { db: Db; pickup: Pickup; whose
   );
 }
 
-async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardSaved: boolean }) {
+async function NewPickup({
+  db,
+  whose,
+  cardSaved,
+  aiTeam,
+}: {
+  db: Db;
+  whose: Whose;
+  cardSaved: boolean;
+  aiTeam: boolean | null;
+}) {
   const { team, ownerId } = whose;
   const [all, items, address, noCard, agreement] = await Promise.all([
     listSites(db),
@@ -227,6 +242,7 @@ async function NewPickup({ db, whose, cardSaved }: { db: Db; whose: Whose; cardS
             kept={toCollect.slice(0, MAX_PICKUP_THINGS)}
             later={Math.max(0, toCollect.length - MAX_PICKUP_THINGS)}
             agreement={agreement?.version}
+            aiTeam={aiTeam}
             ownerId={team?.owner_id}
             of={whose.of}
             shared={whose.current.team !== null}

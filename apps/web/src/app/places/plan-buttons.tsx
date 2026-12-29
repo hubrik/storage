@@ -1,5 +1,5 @@
 'use client';
-import { startHomePlan } from '@storage/api';
+import { acceptAppTerms, startHomePlan } from '@storage/api';
 import { useState } from 'react';
 import { ActionForm, danger, plain, primary } from '@/components/action-form';
 import { FormMessage } from '@/components/form-message';
@@ -8,16 +8,46 @@ import { useStripePage } from '@/lib/use-stripe-page';
 import { cancelPlan, keepPlan } from './actions';
 
 /** To Stripe's page to pay, and back to the plan. */
-export function StartPlanButton({ price }: { price: string }) {
+export function StartPlanButton({
+  price,
+  terms,
+}: {
+  price: string;
+  /** The version of the terms that they still have to accept. */
+  terms?: number;
+}) {
   const { busy, error, open } = useStripePage();
+  const [agreed, setAgreed] = useState(false);
+
+  async function start() {
+    const db = createClient();
+    if (terms != null) {
+      if (!agreed) throw new Error('Read the terms and tick the box first.');
+      await acceptAppTerms(db, terms);
+    }
+    return startHomePlan(db);
+  }
+
   return (
     <div className="flex flex-col items-start gap-2">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void open(() => startHomePlan(createClient()))}
-        className={primary}
-      >
+      {terms != null && (
+        <label className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+            className="size-5 shrink-0"
+          />
+          <span>
+            I am 19 or older, I have read the{' '}
+            <a href="/app-terms" target="_blank" className="font-semibold underline">
+              app and plan terms
+            </a>{' '}
+            and I accept them
+          </span>
+        </label>
+      )}
+      <button type="button" disabled={busy} onClick={() => void open(start)} className={primary}>
         {busy ? 'Opening Stripe…' : `Get Unlimited for ${price} a month`}
       </button>
       <FormMessage state={error ? { ok: false, message: error } : null} />

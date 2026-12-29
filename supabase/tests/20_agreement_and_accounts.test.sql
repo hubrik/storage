@@ -22,7 +22,7 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- Reading ---------------------------------------------------------------------------------------
 select tests.act_as_anon();
-select is((select count(*)::int from public.legal_documents where draft), 10, 'visitors can read every version of all three documents, and all are drafts');
+select is((select count(*)::int from public.legal_documents where draft), 12, 'visitors can read every version of all four documents, and all are drafts');
 select throws_ok($$ insert into public.legal_documents (kind, version, title, body) values ('privacy', 9, 'Mine', repeat('x', 30)) $$,
   '42501', null, 'visitors cannot write one');
 select throws_ok($$ select public.accept_agreement(1) $$, '42501', null, 'visitors cannot accept');

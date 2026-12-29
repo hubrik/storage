@@ -33,6 +33,12 @@ export function PublishForm({ doc }: { doc: LegalDocument }) {
             drop-off or a delivery.
           </p>
         )}
+        {doc.kind === 'app_terms' && (
+          <p className="text-sm">
+            People accept the new version the next time they buy the plan. Nobody is emailed about
+            it by itself: tell the people who have the plan now, 30 days before it counts for them.
+          </p>
+        )}
         <FormMessage state={state} />
         <button
           type="submit"

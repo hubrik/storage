@@ -55,6 +55,19 @@ async function start(stripe: Stripe, db: Db, customerId: string): Promise<Respon
   if (apple.data.length > 0)
     return errorResponse('You have this plan already, paid through Apple.', 409);
 
+  // They read what they buy first. The page asks, and this makes sure.
+  const terms = await db
+    .from('legal_documents')
+    .select('version, app_terms_acceptances(customer_id)')
+    .eq('kind', 'app_terms')
+    .eq('app_terms_acceptances.customer_id', customerId)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (terms.error) throw new Error(terms.error.message);
+  if (terms.data && terms.data.app_terms_acceptances.length === 0)
+    return errorResponse('Read and accept the app and plan terms first.', 409);
+
   const customer = await stripeCustomerOf(stripe, db, customerId);
   // Stripe is asked, not the database: its message about a plan just bought may still be on its way.
   const plans = await stripe.subscriptions.list({ customer, limit: 100 });

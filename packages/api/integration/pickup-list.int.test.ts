@@ -6,7 +6,7 @@ import {
   listPickupPhoto,
   lookupLabel,
   sendQueueOp,
-  setAiAllowed,
+  setAiChoices,
 } from '../src';
 import { AnthropicStandIn } from './anthropic-stand-in';
 import { accept, newCustomer } from './customers';
@@ -107,10 +107,15 @@ describe('a pickup listed from one photo', () => {
     claude.asked.length = 0;
   });
 
-  it('leaves out a customer who said no', async () => {
-    await setAiAllowed(customer.db, false);
-    await expect(ask()).rejects.toThrow('said no to AI');
-    await setAiAllowed(customer.db, true);
+  it('leaves out a customer who did not say yes to our team using AI', async () => {
+    await svc.from('profiles').update({ ai_team: null }).eq('id', customer.id);
+    await expect(ask()).rejects.toThrow('has not said yes to AI');
+    // A yes to suggestions for themselves is not a yes to this.
+    await setAiChoices(customer.db, { suggest: true, auto: true });
+    await expect(ask()).rejects.toThrow('has not said yes to AI');
+    await setAiChoices(customer.db, { team: false });
+    await expect(ask()).rejects.toThrow('has not said yes to AI');
+    await setAiChoices(customer.db, { team: true });
     expect(claude.asked).toHaveLength(0);
   });
 

@@ -1,6 +1,7 @@
 'use client';
 // We ask before anything of theirs goes to an AI service, and they can change their answer.
-import { AI_HELP } from '@storage/core';
+import type { AiChoices } from '@storage/api';
+import { AI_CHOICES, AI_HELP, type AiChoice } from '@storage/core';
 import { useState, useTransition } from 'react';
 import { answerAi } from '@/app/account/actions';
 import { plain, primary } from './action-form';
@@ -9,9 +10,9 @@ import { FormMessage, type ActionResult } from './form-message';
 function useAnswer() {
   const [error, setError] = useState<ActionResult>(null);
   const [busy, start] = useTransition();
-  const answer = (yes: boolean) =>
+  const answer = (choices: AiChoices) =>
     start(async () => {
-      const result = await answerAi(yes);
+      const result = await answerAi(choices);
       setError(result?.ok ? null : result);
     });
   return { busy, error, answer };
@@ -31,13 +32,33 @@ export function AiQuestion({ allowed }: { allowed: boolean | null }) {
         {AI_HELP.title}
       </h2>
       <p>{AI_HELP.what}</p>
+      <p>{AI_HELP.asked}</p>
+      <p>{AI_HELP.always}</p>
       <p>{AI_HELP.privacy}</p>
       <p>{AI_HELP.later}</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={busy} onClick={() => answer(true)} className={primary}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => answer({ suggest: true, auto: false })}
+          className={primary}
+        >
+          {AI_HELP.onlyAsked}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => answer({ suggest: true, auto: true })}
+          className={primary}
+        >
           {AI_HELP.yes}
         </button>
-        <button type="button" disabled={busy} onClick={() => answer(false)} className={plain}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => answer({ suggest: false, auto: false })}
+          className={plain}
+        >
           {AI_HELP.no}
         </button>
       </div>
@@ -46,8 +67,8 @@ export function AiQuestion({ allowed }: { allowed: boolean | null }) {
   );
 }
 
-/** On the account page: how it stands, and the other way around. */
-export function AiSetting({ allowed }: { allowed: boolean | null }) {
+/** On the account page: each choice on its own. */
+export function AiSetting({ on }: { on: Record<AiChoice, boolean> }) {
   const { busy, error, answer } = useAnswer();
   return (
     <section
@@ -57,12 +78,26 @@ export function AiSetting({ allowed }: { allowed: boolean | null }) {
       <h2 id="ai-help" className="font-display text-xl font-bold">
         AI help
       </h2>
-      <p>{allowed ? AI_HELP.on : allowed === false ? AI_HELP.off : AI_HELP.notAsked}</p>
-      {!allowed && <p className="text-sm text-muted">{AI_HELP.what}</p>}
+      <p>
+        Tick when we may send names and photos of your things to Anthropic, an AI service in the
+        United States.
+      </p>
+      {AI_CHOICES.map(({ choice, label, detail }) => (
+        <label key={choice} className="flex min-h-11 items-start gap-3">
+          <input
+            type="checkbox"
+            checked={on[choice]}
+            disabled={busy}
+            onChange={(e) => answer({ [choice]: e.target.checked })}
+            className="mt-0.5 size-5 shrink-0"
+          />
+          <span>
+            <span className="font-semibold">{label}</span>
+            <span className="block text-sm text-muted">{detail}</span>
+          </span>
+        </label>
+      ))}
       <p className="text-sm text-muted">{AI_HELP.privacy}</p>
-      <button type="button" disabled={busy} onClick={() => answer(!allowed)} className={plain}>
-        {allowed ? AI_HELP.turnOff : AI_HELP.turnOn}
-      </button>
       <FormMessage state={error} />
     </section>
   );

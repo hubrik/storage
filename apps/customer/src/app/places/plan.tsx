@@ -1,13 +1,14 @@
 // What they have at home, what is free, and the monthly plan. On an iPhone it is sold here.
-import { getHomePlan, moneyDay } from '@storage/api';
+import { appTermsToAccept, getHomePlan, moneyDay } from '@storage/api';
 import { APPLE_SUBSCRIPTIONS_URL, formatPrice, usedLine, type HomePlan } from '@storage/core';
 import { useFocusEffect } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { BackScreen } from '@/components/back-screen';
-import { LegalButton } from '@/components/legal-button';
+import { LegalButton, TermsFirst } from '@/components/legal-button';
 import { Body, Button, ErrorText, Outcome } from '@/components/primitives';
+import { plainError } from '@/lib/plain-error';
 import { SELLS_PLAN, usePlanStore } from '@/lib/plan-store';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -19,6 +20,10 @@ export default function PlanScreen() {
   const me = useSession().profile?.id;
   const [plan, setPlan] = useState<HomePlan>();
   const [problem, setProblem] = useState<string>();
+  /** The terms are open, and buying goes on once they are accepted. */
+  const [accepting, setAccepting] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [notYet, setNotYet] = useState<string>();
 
   const reload = useCallback(async () => {
     if (!me) return;
@@ -35,6 +40,21 @@ export default function PlanScreen() {
     }, [reload]),
   );
   const store = usePlanStore(me, () => void reload());
+
+  /** Our terms first, unless they accepted the ones in force. */
+  async function buy() {
+    if (!me) return;
+    setChecking(true);
+    setNotYet(undefined);
+    try {
+      if (await appTermsToAccept(supabase, me)) setAccepting(true);
+      else store.buy();
+    } catch (e) {
+      setNotYet(plainError(e, 'Could not open the terms. Check your connection and try again.'));
+    } finally {
+      setChecking(false);
+    }
+  }
 
   return (
     <BackScreen
@@ -64,8 +84,18 @@ export default function PlanScreen() {
               </Body>
               <Button
                 label={`Get Unlimited for ${store.price} a month`}
-                onPress={store.buy}
-                busy={!!store.busy}
+                onPress={() => void buy()}
+                busy={checking || !!store.busy}
+              />
+              {notYet && <ErrorText>{notYet}</ErrorText>}
+              <TermsFirst
+                visible={accepting}
+                customerId={me}
+                onAccepted={() => {
+                  setAccepting(false);
+                  store.buy();
+                }}
+                onClose={() => setAccepting(false)}
               />
             </>
           ) : (
@@ -81,8 +111,9 @@ export default function PlanScreen() {
             onPress={store.restore}
             busy={!!store.busy}
           />
+          <LegalButton kind="app_terms" label="App and plan terms" customerId={me} />
           <Button
-            label="Terms of use"
+            label="Apple’s terms of use"
             variant="secondary"
             onPress={() => void WebBrowser.openBrowserAsync(APPLE_TERMS)}
           />

@@ -6,6 +6,7 @@ import {
   bookPickupSchema,
   cancelPickup,
   pickupOwnThing,
+  setAiChoices,
 } from '@storage/api';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -22,6 +23,8 @@ const ofSchema = z.string().max(60).optional();
 const bookingSchema = bookPickupSchema.extend({
   /** The storage agreement they just ticked, when they had not accepted the one in force. */
   agreement: z.number().int().optional(),
+  /** May our team use AI on photos of these. Left out when it is as they said before. */
+  aiTeam: z.boolean().optional(),
   /** Whose things to show after it. */
   of: ofSchema,
 });
@@ -32,9 +35,10 @@ export async function bookAPickup(given: Booking): Promise<ActionResult> {
   const parsed = bookingSchema.safeParse(given);
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check what you picked.' };
-  const { agreement, of, ...booking } = parsed.data;
+  const { agreement, aiTeam, of, ...booking } = parsed.data;
   try {
     if (agreement != null && !booking.ownerId) await acceptAgreement(supabase, agreement);
+    if (aiTeam != null && !booking.ownerId) await setAiChoices(supabase, { team: aiTeam });
     await bookPickup(supabase, booking);
   } catch (e) {
     // A card or a new agreement may be needed since the page was opened: show it.

@@ -30,6 +30,7 @@ const FOOTER = [
   {
     title: 'Legal',
     links: [
+      { href: '/app-terms', label: 'App and plan terms' },
       { href: '/buyer-terms', label: 'Buyer terms' },
       { href: '/terms', label: 'Storage agreement' },
       { href: '/privacy', label: 'Privacy policy' },

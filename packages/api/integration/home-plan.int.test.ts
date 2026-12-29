@@ -10,8 +10,9 @@ import {
   setHomeUnlimited,
   startCardSetup,
   startHomePlan,
+  type StorageClient,
 } from '../src';
-import { newCustomer } from './customers';
+import { acceptTerms, newCustomer } from './customers';
 import { API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
 import { StripeStandIn } from './stripe-stand-in';
 import { sendWebhook } from './stripe-webhook';
@@ -34,6 +35,12 @@ async function checkPlans() {
     headers: { authorization: `Bearer ${SECRET_KEY}` },
   });
   expect(res.status).toBe(200);
+}
+
+/** They accept the terms, and go to Stripe's page. */
+async function start(db: StorageClient): Promise<string> {
+  await acceptTerms(db);
+  return startHomePlan(db);
 }
 
 /** They pay on Stripe's page, and Stripe tells us. */
@@ -59,7 +66,8 @@ it('starts, is cancelled, kept, and ends', async () => {
 
   // Two tabs: only the last page can be paid.
   stripe.nextCard = 'visa';
-  const first = await startHomePlan(ida.db);
+  await expect(startHomePlan(ida.db)).rejects.toThrow('accept the app and plan terms');
+  const first = await start(ida.db);
   const url = await startHomePlan(ida.db);
   expect(() => stripe.payForPlan(idIn(first))).toThrow();
   const [, call] = stripe.callsTo('POST', '/v1/checkout/sessions');
@@ -115,7 +123,7 @@ it('starts, is cancelled, kept, and ends', async () => {
 it('tries a failed payment again with a new card, and stops at once if they cancel then', async () => {
   const ola = await newCustomer('Ola');
   stripe.nextCard = 'visa';
-  const plan = await pay(await startHomePlan(ola.db));
+  const plan = await pay(await start(ola.db));
   await send('customer.subscription.updated', stripe.changePlan(plan, { status: 'past_due' }));
   expect(await getHomePlan(ola.db, ola.id)).toMatchObject({ unlimited: true, status: 'past_due' });
 
@@ -145,7 +153,7 @@ it('tries a failed payment again with a new card, and stops at once if they canc
 
 it('keeps what was paid, what went back, and disputes', async () => {
   const ivo = await newCustomer('Ivo');
-  const plan = await pay(await startHomePlan(ivo.db));
+  const plan = await pay(await start(ivo.db));
   const paid = () => listPlanPayments(ivo.db, ivo.id);
   expect(await paid()).toMatchObject([{ amount_cents: 1500, refunded_cents: 0, dispute: null }]);
 
@@ -175,7 +183,7 @@ it('keeps what was paid, what went back, and disputes', async () => {
 
 it('finds out every day what no message told us', async () => {
   const lea = await newCustomer('Lea');
-  const session = stripe.payForPlan(idIn(await startHomePlan(lea.db)));
+  const session = stripe.payForPlan(idIn(await start(lea.db)));
   const plan = session.subscription!;
   expect((await getHomePlan(lea.db, lea.id)).unlimited).toBe(false);
 
@@ -196,7 +204,7 @@ it('finds out every day what no message told us', async () => {
 
 it('handles a message again when the first try stopped halfway', async () => {
   const kim = await newCustomer('Kim');
-  const session = stripe.payForPlan(idIn(await startHomePlan(kim.db)));
+  const session = stripe.payForPlan(idIn(await start(kim.db)));
   const event = {
     id: `evt_${randomUUID()}`,
     type: 'checkout.session.completed',
@@ -231,7 +239,7 @@ it('is only for customers, and an admin can give it for free', async () => {
 
 it('leaves other subscriptions of the same customer alone', async () => {
   const eva = await newCustomer('Eva');
-  const plan = await pay(await startHomePlan(eva.db));
+  const plan = await pay(await start(eva.db));
   const other = stripe.changePlan(plan, {
     metadata: { kind: 'something_else' },
     status: 'canceled',

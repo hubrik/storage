@@ -239,8 +239,18 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
     .click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('You use 0 of 1 area and 0 of 50 things.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Get Unlimited for $15 a month' })).toBeVisible();
+  const buy = page.getByRole('button', { name: 'Get Unlimited for $15 a month' });
+  await expect(buy).toBeVisible();
   await expectAccessible(page, 'Your plan');
+  // The terms come first.
+  await buy.click();
+  await expect(page.getByText('Read the terms and tick the box first.')).toBeVisible();
+  const tick = page.getByRole('checkbox', { name: /^I am 19 or older/ });
+  await expect(tick).not.toBeChecked();
+  await expect(page.getByRole('link', { name: 'app and plan terms' })).toHaveAttribute(
+    'href',
+    '/app-terms',
+  );
 
   // Back from Stripe, the page waits for the confirmation by itself.
   await page.goto('/places/plan?plan=started');

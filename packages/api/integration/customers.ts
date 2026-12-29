@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   acceptAgreement,
+  acceptAppTerms,
   bookPickup,
   cancelPickup,
   createCustomer,
@@ -42,7 +43,10 @@ export async function newCustomer(name: string) {
   const email = `${name.toLowerCase()}-${Date.now()}@storage.test`;
   const { profile } = await createCustomer(staff, { email, full_name: name });
   await serviceClient().auth.admin.updateUserById(profile.id, { password: 'password123' });
-  await serviceClient().from('profiles').update({ ai_allowed: true }).eq('id', profile.id);
+  await serviceClient()
+    .from('profiles')
+    .update({ ai_allowed: true, ai_auto: true, ai_team: true })
+    .eq('id', profile.id);
   return { id: profile.id, email, db: await signedIn(email) };
 }
 
@@ -67,6 +71,11 @@ export async function listedThing(db: StorageClient, title: string) {
 
 export async function accept(db: StorageClient) {
   await acceptAgreement(db, (await getLegalDocument(db, 'agreement')).version);
+}
+
+/** They read the app and plan terms, which comes before buying the plan. */
+export async function acceptTerms(db: StorageClient) {
+  await acceptAppTerms(db, (await getLegalDocument(db, 'app_terms')).version);
 }
 
 /** Puts a photo on a thing. Returns where it is stored. */

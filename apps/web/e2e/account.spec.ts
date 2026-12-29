@@ -127,6 +127,10 @@ test('book a pickup, add a photo, cancel it, and find the list kept', async ({ p
   await book.click();
   await expect(page.getByText('Read the storage agreement and tick the box first.')).toBeVisible();
   await page.getByRole('checkbox', { name: /storage agreement/ }).check();
+  // Our driver uses AI only after a yes, which is not ticked for them.
+  const ai = page.getByRole('checkbox', { name: /^STOR\.IST may use AI/ });
+  await expect(ai).not.toBeChecked();
+  await ai.check();
   await expectAccessible(page, 'Pickups');
   await book.click();
 
@@ -147,6 +151,7 @@ test('book a pickup, add a photo, cancel it, and find the list kept', async ({ p
   await expect(page.getByLabel('Boxes', { exact: true })).toHaveText('2');
   await expect(page.getByLabel('Bikes', { exact: true })).toHaveText('1');
   await expect(page.getByLabel('Address')).toHaveValue('12 Baker St, Nelson');
+  await expect(ai).toBeChecked();
   // Accepted once is enough.
   await expect(page.getByRole('checkbox', { name: /storage agreement/ })).toHaveCount(0);
 });

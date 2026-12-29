@@ -71,7 +71,7 @@ const payoutSchema = z.object({
 });
 
 const acceptedSchema = z.object({
-  kind: z.enum(['agreement', 'privacy', 'buyer_terms']),
+  kind: z.enum(['agreement', 'privacy', 'buyer_terms', 'app_terms']),
   version: z.number().int(),
   accepted_at: z.string(),
 });
@@ -130,7 +130,7 @@ export async function listCustomerHistory(
 ) {
   const end = page * pageSize;
   const mine = customer.id;
-  const [scans, pickups, bookings, orders, bills, payouts, accepted] = await Promise.all([
+  const [scans, pickups, bookings, orders, bills, payouts, accepted, terms] = await Promise.all([
     everyRow(
       (from, to) =>
         db
@@ -198,6 +198,14 @@ export async function listCustomerHistory(
         .select('kind, version, accepted_at')
         .eq('customer_id', mine)
         .order('kind')
+        .order('version')
+        .range(from, to),
+    ),
+    everyRow((from, to) =>
+      db
+        .from('app_terms_acceptances')
+        .select('kind, version, accepted_at')
+        .eq('customer_id', mine)
         .order('version')
         .range(from, to),
     ),
@@ -276,7 +284,7 @@ export async function listCustomerHistory(
       })),
     ...z
       .array(acceptedSchema)
-      .parse(accepted)
+      .parse([...accepted, ...terms])
       .map((a) => ({
         key: `${a.kind} ${a.version}`,
         at: a.accepted_at,

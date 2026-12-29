@@ -1,10 +1,11 @@
 // We ask before anything of theirs goes to an AI service, and they can change their answer.
-import { setAiAllowed } from '@storage/api';
-import { AI_HELP } from '@storage/core';
+import { setAiChoices, type AiChoices } from '@storage/api';
+import { AI_CHOICES, AI_HELP } from '@storage/core';
 import { radii } from '@storage/ui';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { SectionTitle } from '@/components/back-screen';
+import { CheckRow } from '@/components/check-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
@@ -16,13 +17,13 @@ function useAnswer(onAnswered?: (yes: boolean) => unknown) {
   const { refreshProfile } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  async function answer(yes: boolean) {
+  async function answer(choices: AiChoices) {
     setBusy(true);
     setError(undefined);
     try {
-      await setAiAllowed(supabase, yes);
+      await setAiChoices(supabase, choices);
       await refreshProfile();
-      await onAnswered?.(yes);
+      await onAnswered?.(choices.suggest === true);
     } catch (e) {
       setError(plainError(e, 'That did not work. Try again.'));
     } finally {
@@ -33,50 +34,81 @@ function useAnswer(onAnswered?: (yes: boolean) => unknown) {
 }
 
 /** The question, until they answer it. After a no, one line that says so. */
-export function AiQuestion({ onAnswered }: { onAnswered?: (yes: boolean) => unknown }) {
+export function AiQuestion({
+  about = 'suggest',
+  onAnswered,
+}: {
+  /** What waits for the answer: a suggestion from a photo, or sorting by itself. */
+  about?: 'suggest' | 'auto';
+  onAnswered?: (yes: boolean) => unknown;
+}) {
   const styles = useStyles();
   const { profile } = useSession();
   const { busy, error, answer } = useAnswer(onAnswered);
-  if (!profile || profile.ai_allowed) return null;
-  if (profile.ai_allowed === false) return <Body muted>{AI_HELP.offHere}</Body>;
+  if (!profile) return null;
+  const chosen = about === 'auto' ? profile.ai_auto : profile.ai_allowed;
+  if (chosen) return null;
+  if (chosen === false) return <Body muted>{AI_HELP.offHere}</Body>;
   return (
     <View style={styles.box}>
       <Text accessibilityRole="header" style={styles.title}>
         {AI_HELP.title}
       </Text>
       <Text style={styles.text}>{AI_HELP.what}</Text>
+      <Text style={styles.text}>{AI_HELP.asked}</Text>
+      <Text style={styles.text}>{AI_HELP.always}</Text>
       <Text style={styles.text}>{AI_HELP.privacy}</Text>
       <Text style={styles.text}>{AI_HELP.later}</Text>
-      <Button label={AI_HELP.yes} busy={busy} onPress={() => void answer(true)} />
+      <Button
+        label={AI_HELP.onlyAsked}
+        busy={busy}
+        onPress={() => void answer({ suggest: true, auto: false })}
+      />
+      <Button
+        label={AI_HELP.yes}
+        busy={busy}
+        onPress={() => void answer({ suggest: true, auto: true })}
+      />
       <Button
         label={AI_HELP.no}
         variant="secondary"
         busy={busy}
-        onPress={() => void answer(false)}
+        onPress={() => void answer({ suggest: false, auto: false })}
       />
       {error && <Outcome text={error} />}
     </View>
   );
 }
 
-/** Under Account: how it stands, and the other way around. */
+/** Under Account: each choice on its own. */
 export function AiSetting() {
   const { profile } = useSession();
   const { busy, error, answer } = useAnswer();
   if (!profile) return null;
-  const on = profile.ai_allowed === true;
+  const on = {
+    suggest: profile.ai_allowed === true,
+    auto: profile.ai_auto === true,
+    team: profile.ai_team === true,
+  };
   return (
     <View style={{ gap: 10 }}>
       <SectionTitle>AI help</SectionTitle>
-      <Body>{on ? AI_HELP.on : profile.ai_allowed === false ? AI_HELP.off : AI_HELP.notAsked}</Body>
-      {!on && <Body muted>{AI_HELP.what}</Body>}
+      <Body>
+        Tick when we may send names and photos of your things to Anthropic, an AI service in the
+        United States.
+      </Body>
+      {AI_CHOICES.map(({ choice, label, detail }) => (
+        <CheckRow
+          key={choice}
+          label={label}
+          detail={detail}
+          on={on[choice]}
+          onPress={() => {
+            if (!busy) void answer({ [choice]: !on[choice] });
+          }}
+        />
+      ))}
       <Body muted>{AI_HELP.privacy}</Body>
-      <Button
-        label={on ? AI_HELP.turnOff : AI_HELP.turnOn}
-        variant="secondary"
-        busy={busy}
-        onPress={() => void answer(!on)}
-      />
       {error && <Outcome text={error} />}
     </View>
   );

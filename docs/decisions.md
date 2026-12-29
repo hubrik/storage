@@ -864,13 +864,13 @@ Rik, Dec 26 2026: a demo account, `review@stor.ist`, with a fixed code instead o
 
 Apple asks this of apps (guideline 5.1.2(i)): say that personal data goes to an AI service, name it, and get a yes first. Before this, names went for a price and a category without a question. How it was built, not yet confirmed by Rik.
 
-- **One question for everything:** naming from photos, sorting and estimates. The same words in the app and on the website (`packages/core/src/ai-help.ts`), with what is sent, to whom and for how long.
+- **One question for everything** (now three choices, see "App terms, age and AI choices"): naming from photos, sorting and estimates. The same words in the app and on the website (`packages/core/src/ai-help.ts`), with what is sent, to whom and for how long.
 - **It is asked where it matters,** on My stuff and where AI would help, and not on a screen that blocks the app. Everything works without it.
 - **No answer counts as a no.** Existing customers are asked too. Their things stay in line, so a yes later still gets them prices and categories.
 - **The answer is kept in one place** (`profiles.ai_allowed`, with when), and the database and the functions check it, not only the screens. It is changed under Account, in the app and on the website.
 - **In a team, two people must have said yes:** the owner, and the one who asks.
 - **A customer's own AI cannot say yes for them.** Connecting one is a yes of its own, at `/connect`.
-- **At a pickup, only a no stops the driver's photo list.** That photo is taken by us, and the privacy policy says so. After a no the driver types the list.
+- **At a pickup, only a no stops the driver's photo list.** No longer so: see "App terms, age and AI choices".
 - **Not covered:** photos that staff take at the unit before they choose whose things they are.
 
 ## Shared spaces (December 2026)
@@ -954,3 +954,16 @@ Rik, Dec 28 2026: one place in the customer app for everything that needs doing:
 - **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
 - **Someone else's things in a shared space** are not on the list: they are theirs to put away.
 - **On the website** too, only places and bins are marked as needing a label (Rik, Dec 28 2026). It does not have the To do page yet.
+
+## App terms, age and AI choices (December 2026)
+
+Rik, Dec 28 2026, after a legal review: the home app opens first, storage and selling later. This is drafted and built for a lawyer to check. The rest here is how it was built, not yet confirmed by Rik.
+
+- **The app and the Unlimited plan have terms of their own** (`app_terms`, at `/app-terms`), apart from the storage agreement. Version 1 and version 4 of the privacy policy are drafts that no lawyer has checked.
+- **They are accepted before paying,** with a tick that also says the person is 19 or older. On the website `home-plan` refuses without it. On the iPhone the app asks before Apple's screen opens: once Apple has taken the money, our server takes the plan as it is.
+- **A copy goes by email when a plan starts:** what was bought, the price, the next payment, how to cancel, and the full terms. Also from an older app that did not ask, with the terms in force.
+- **Acceptances are in `app_terms_acceptances`,** not in `agreement_acceptances`: apps already on phones read that one by version number only, and would mix the two up.
+- **Accounts are for people 19 and older,** the age of majority in BC. We say it when someone makes an account, and do not ask for a birthday.
+- **AI has three choices:** when I ask (`ai_allowed`), by itself (`ai_auto`: sorting and values), and our team at pickups and in storage (`ai_team`). An earlier yes counts for the first two, which the question named. It does not count for our team, so nobody's pickup photos go to AI until they say yes on the pickup form or under Account.
+- **Still not covered:** photos that staff take at the unit before they choose whose things they are.
+- **A new version emails nobody.** The drafts promise 30 days' notice of changes and higher prices, so someone has to send that until it is built.

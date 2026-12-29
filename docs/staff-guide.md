@@ -252,7 +252,7 @@ Something about as big as a bin that does not fit in one, such as a trunk or an 
 ## The storage agreement and privacy
 
 - Customers accept the storage agreement when they book their first pickup, drop-off or delivery, not when they sign up. If staff add a customer at the unit, ask them to sign in on their phone and accept it under **Account**, **Storage agreement**, before you store anything.
-- **Back office → Terms** shows the agreement, the privacy policy and the buyer terms. To change one, an admin pastes the full new text and presses **Publish**. Every customer is asked to accept a new agreement the next time they book.
+- **Back office → Terms** shows the app and plan terms, the agreement, the privacy policy and the buyer terms. To change one, an admin pastes the full new text and presses **Publish**. Every customer is asked to accept a new agreement the next time they book.
 - Set **Email for privacy questions** in **Back office → Settings**.
 - Customers delete their own account in the app, under **Account**, or on the website at `/delete-account`. It tells them what has to finish first, such as things still with us or an unpaid bill.
 

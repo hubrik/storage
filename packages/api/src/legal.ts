@@ -7,7 +7,7 @@ function fail(error: { message: string; code?: string; hint?: string | null }): 
   throw new ActionError(error.message, error.code, error.hint ?? undefined);
 }
 
-export const legalKindSchema = z.enum(['agreement', 'privacy', 'buyer_terms']);
+export const legalKindSchema = z.enum(['agreement', 'privacy', 'buyer_terms', 'app_terms']);
 export type LegalKind = z.infer<typeof legalKindSchema>;
 
 export const legalDocumentSchema = z.object({
@@ -52,6 +52,27 @@ export async function agreementToAccept(
 
 export async function acceptAgreement(db: StorageClient, version: number) {
   const { error } = await db.rpc('accept_agreement', { p_version: version });
+  if (error) fail(error);
+}
+
+/** The app and plan terms, when this customer still has to accept the version in force. */
+export async function appTermsToAccept(
+  db: StorageClient,
+  userId: string,
+): Promise<LegalDocument | null> {
+  const terms = await getLegalDocument(db, 'app_terms');
+  const { data, error } = await db
+    .from('app_terms_acceptances')
+    .select('version')
+    .eq('customer_id', userId)
+    .eq('version', terms.version)
+    .maybeSingle();
+  if (error) fail(error);
+  return data ? null : terms;
+}
+
+export async function acceptAppTerms(db: StorageClient, version: number) {
+  const { error } = await db.rpc('accept_app_terms', { p_version: version });
   if (error) fail(error);
 }
 

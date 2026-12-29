@@ -22,7 +22,12 @@ export default async function CreateAccountPage() {
         </p>
         <CreateAccountForm />
         <p className="mt-6 text-sm text-muted">
-          How we handle your details is in our{' '}
+          STOR.IST is for people 19 and older. By creating an account you say that you are, and you
+          agree to our{' '}
+          <Link href="/app-terms" className="font-semibold underline">
+            app and plan terms
+          </Link>
+          . How we handle your details is in our{' '}
           <Link href="/privacy" className="font-semibold underline">
             privacy policy
           </Link>

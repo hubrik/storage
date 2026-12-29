@@ -135,6 +135,43 @@ export type Database = {
           },
         ];
       };
+      app_terms_acceptances: {
+        Row: {
+          accepted_at: string;
+          customer_id: string;
+          kind: Database['public']['Enums']['legal_kind'];
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          customer_id: string;
+          kind?: Database['public']['Enums']['legal_kind'];
+          version: number;
+        };
+        Update: {
+          accepted_at?: string;
+          customer_id?: string;
+          kind?: Database['public']['Enums']['legal_kind'];
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'app_terms_acceptances_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'app_terms_acceptances_kind_version_fkey';
+            columns: ['kind', 'version'];
+            isOneToOne: false;
+            referencedRelation: 'legal_documents';
+            referencedColumns: ['kind', 'version'];
+          },
+        ];
+      };
       categories: {
         Row: {
           name: string;
@@ -2095,6 +2132,8 @@ export type Database = {
         Row: {
           ai_allowed: boolean | null;
           ai_answered_at: string | null;
+          ai_auto: boolean | null;
+          ai_team: boolean | null;
           ai_unlimited: boolean;
           card_brand: string | null;
           card_last4: string | null;
@@ -2120,6 +2159,8 @@ export type Database = {
         Insert: {
           ai_allowed?: boolean | null;
           ai_answered_at?: string | null;
+          ai_auto?: boolean | null;
+          ai_team?: boolean | null;
           ai_unlimited?: boolean;
           card_brand?: string | null;
           card_last4?: string | null;
@@ -2144,6 +2185,8 @@ export type Database = {
         Update: {
           ai_allowed?: boolean | null;
           ai_answered_at?: string | null;
+          ai_auto?: boolean | null;
+          ai_team?: boolean | null;
           ai_unlimited?: boolean;
           card_brand?: string | null;
           card_last4?: string | null;
@@ -3305,6 +3348,7 @@ export type Database = {
     };
     Functions: {
       accept_agreement: { Args: { p_version: number }; Returns: string };
+      accept_app_terms: { Args: { p_version: number }; Returns: string };
       account_deletion_blockers: { Args: Record<PropertyKey, never>; Returns: string[] };
       add_own_place: {
         Args: {
@@ -5365,6 +5409,10 @@ export type Database = {
         }[];
       };
       set_ai_allowed: { Args: { p_allowed: boolean }; Returns: undefined };
+      set_ai_choices: {
+        Args: { p_auto?: boolean; p_suggest?: boolean; p_team?: boolean };
+        Returns: undefined;
+      };
       set_ai_unlimited: { Args: { p_customer_id: string; p_on: boolean }; Returns: undefined };
       set_channel_cursor: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
@@ -5444,6 +5492,8 @@ export type Database = {
         Returns: {
           ai_allowed: boolean | null;
           ai_answered_at: string | null;
+          ai_auto: boolean | null;
+          ai_team: boolean | null;
           ai_unlimited: boolean;
           card_brand: string | null;
           card_last4: string | null;
@@ -5718,7 +5768,7 @@ export type Database = {
         | 'payout'
         | 'adjustment'
         | 'tax';
-      legal_kind: 'agreement' | 'privacy' | 'buyer_terms';
+      legal_kind: 'agreement' | 'privacy' | 'buyer_terms' | 'app_terms';
       listing_goal: 'listed' | 'ended';
       listing_status: 'pending' | 'active' | 'ended' | 'failed';
       location_kind: 'region' | 'site' | 'floor' | 'locker' | 'shelf' | 'bin' | 'spot';
@@ -5894,7 +5944,7 @@ export const Constants = {
         'adjustment',
         'tax',
       ],
-      legal_kind: ['agreement', 'privacy', 'buyer_terms'],
+      legal_kind: ['agreement', 'privacy', 'buyer_terms', 'app_terms'],
       listing_goal: ['listed', 'ended'],
       listing_status: ['pending', 'active', 'ended', 'failed'],
       location_kind: ['region', 'site', 'floor', 'locker', 'shelf', 'bin', 'spot'],

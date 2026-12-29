@@ -17,7 +17,7 @@ Prices were checked on December 22, 2026. The free Supabase plan is not enough: 
 
 ## 1. Before anything else (You)
 
-- [ ] A lawyer has checked the storage agreement and privacy policy. The liability limit is filled in, with your insurer. See `docs/decisions.md`.
+- [ ] A lawyer has checked the app and plan terms, the storage agreement and the privacy policy. The liability limit is filled in, with your insurer. See `docs/decisions.md`.
 - [ ] The business is registered. Stripe asks for it before it turns on live payments.
 - [ ] The GitHub repository is private (**Settings → General → Danger Zone → Change visibility**). It is public now.
 - [ ] You have a domain for the website and for email.

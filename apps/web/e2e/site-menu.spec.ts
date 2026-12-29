@@ -41,6 +41,7 @@ test('a visitor gets one menu everywhere, and the home page leads to the app', a
     '/how-it-works',
     '/about',
     '/terms',
+    '/app-terms',
     '/sign-in?next=/stuff',
   ]) {
     await page.goto(path);

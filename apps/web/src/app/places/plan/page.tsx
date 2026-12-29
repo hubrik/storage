@@ -1,4 +1,4 @@
-import { getHomePlan, mayChangeOwnPlaces, moneyDay } from '@storage/api';
+import { appTermsToAccept, getHomePlan, mayChangeOwnPlaces, moneyDay } from '@storage/api';
 import {
   APPLE_SUBSCRIPTIONS_URL,
   formatCents,
@@ -31,6 +31,7 @@ export default async function PlanPage({
     getHomePlan(supabase, profile.id),
     mayChangeOwnPlaces(supabase, profile.id),
   ]);
+  const terms = plan.unlimited ? null : await appTermsToAccept(supabase, profile.id);
   const waiting = came === 'started' && !plan.unlimited;
   return (
     <div className="max-w-2xl">
@@ -52,14 +53,21 @@ export default async function PlanPage({
         ) : plan.unlimited ? (
           <Unlimited plan={plan} started={came === 'started'} canAdd={on} />
         ) : (
-          <Free plan={plan} />
+          <Free plan={plan} terms={terms?.version} />
         )}
       </div>
     </div>
   );
 }
 
-function Free({ plan }: { plan: HomePlan }) {
+function Free({
+  plan,
+  terms,
+}: {
+  plan: HomePlan;
+  /** The version of the terms that they still have to accept. */
+  terms?: number;
+}) {
   const price = formatCents(plan.price_cents);
   return (
     <>
@@ -76,8 +84,11 @@ function Free({ plan }: { plan: HomePlan }) {
         <h2 id="unlimited" className={title}>
           Unlimited, {price} a month
         </h2>
-        <p>As many areas and things as you like. Cancel any time.</p>
-        <StartPlanButton price={price} />
+        <p>
+          As many areas and things as you like. {price} is charged every month until you cancel, and
+          you can cancel any time.
+        </p>
+        <StartPlanButton price={price} terms={terms} />
       </section>
     </>
   );
