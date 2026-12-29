@@ -196,6 +196,7 @@ test('change the details, sell, change the price, and bring it home', async ({ p
   await page.getByLabel('Asking price').fill('ten');
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
   await page.getByLabel('Asking price').fill('1,200');
+  await page.getByLabel('Replacement cost').fill('3,000');
   await page.getByLabel('Notes for buyers').fill('Two paddles come with it.');
   await expectAccessible(page, 'Old canoe');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -203,6 +204,7 @@ test('change the details, sell, change the price, and bring it home', async ({ p
   await expect(page.getByRole('heading', { name: 'Cedar canoe', level: 1 })).toBeVisible();
   await expect(page.getByText('Langley')).toBeVisible();
   await expect(page.getByText('Two paddles come with it.')).toBeVisible();
+  await expect(page.getByText('$3,000', { exact: true })).toBeVisible();
   await page.getByLabel('Your photo').setInputFiles(photo());
   await expect(page.getByText('Photo added.')).toBeVisible();
 
@@ -225,13 +227,14 @@ test('change the details, sell, change the price, and bring it home', async ({ p
   await expect(choice.getByText('The price is $1,100.50 now.')).toBeVisible();
   const { data: item } = await svc
     .from('items')
-    .select('status, list_price, floor_price, brand, condition')
+    .select('status, list_price, floor_price, replacement_cost, brand, condition')
     .eq('id', id)
     .single();
   expect(item).toEqual({
     status: 'for_sale',
     list_price: 110050,
     floor_price: 100000,
+    replacement_cost: 300000,
     brand: 'Langley',
     condition: 'good',
   });

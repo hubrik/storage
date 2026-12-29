@@ -2,6 +2,7 @@
 import {
   setItemCategory,
   setMyItemKind,
+  setMyReplacementCost,
   setMySaleDetails,
   updateMyItem,
   type MyItem,
@@ -18,6 +19,7 @@ type Details = {
   kind: string | null;
   brand: string;
   model: string;
+  replacementCost: number | null;
 } & SaleDetails;
 const EMPTY: Details = {
   title: '',
@@ -31,6 +33,7 @@ const EMPTY: Details = {
   color: '',
   askingPrice: null,
   lowestPrice: null,
+  replacementCost: null,
 };
 const PAUSE_MS = 800;
 
@@ -57,6 +60,7 @@ export function useItemDetails(id: string) {
       color: item.color ?? '',
       askingPrice: item.list_price,
       lowestPrice: item.floor_price,
+      replacementCost: item.replacement_cost,
     };
     latest.current = next;
     saved.current = next;
@@ -82,6 +86,7 @@ export function useItemDetails(id: string) {
           color: latest.current.color.trim(),
           askingPrice: latest.current.askingPrice,
           lowestPrice: latest.current.lowestPrice,
+          replacementCost: latest.current.replacementCost,
         };
         const was = saved.current;
         const words = next.title !== was.title || next.description !== was.description;
@@ -94,7 +99,8 @@ export function useItemDetails(id: string) {
           next.color !== was.color ||
           next.askingPrice !== was.askingPrice ||
           next.lowestPrice !== was.lowestPrice;
-        if (!words && !make && !kind && !sale) return;
+        const again = next.replacementCost !== was.replacementCost;
+        if (!words && !make && !kind && !sale && !again) return;
         setError(undefined);
         try {
           setStatus('saving');
@@ -110,7 +116,8 @@ export function useItemDetails(id: string) {
             saved.current = { ...saved.current, kind: next.kind };
           }
           if (sale) {
-            await setMySaleDetails(supabase, id, next);
+            // An emptied lowest price is emptied.
+            await setMySaleDetails(supabase, id, { ...next, lowestPrice: next.lowestPrice ?? 0 });
             const { condition, conditionNote, color, askingPrice, lowestPrice } = next;
             saved.current = {
               ...saved.current,
@@ -120,6 +127,10 @@ export function useItemDetails(id: string) {
               askingPrice,
               lowestPrice,
             };
+          }
+          if (again) {
+            await setMyReplacementCost(supabase, id, next.replacementCost);
+            saved.current = { ...saved.current, replacementCost: next.replacementCost };
           }
           if (words) {
             if (!next.title) throw new Error('Give it a name, so we can save your notes.');

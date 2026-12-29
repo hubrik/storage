@@ -88,6 +88,7 @@ const oneThing = (name: string, size = 'medium') => ({
       kind: null,
       size,
       price: 25,
+      replacement: 60,
       sure: true,
       booking_line: null,
       box: { left: 0, top: 0, right: 500, bottom: 500 },
@@ -182,7 +183,7 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
       (
         await svc
           .from('items')
-          .select('title, owner_id, status, estimated_value, item_photos(kind)')
+          .select('title, owner_id, status, estimated_value, replacement_cost, item_photos(kind)')
           .eq('location_id', place)
           .order('title')
       ).data;
@@ -191,6 +192,8 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
       owner_id: JORDAN,
       status: 'stored',
       estimated_value,
+      // From the same photo, so there is one when there is an estimate.
+      replacement_cost: estimated_value && 6000,
       item_photos: [{ kind: 'intake' }],
     });
     await expect.poll(() => stored(bin.id), { timeout: 30_000 }).toEqual([thing('Blue helmet')]);

@@ -117,6 +117,7 @@ test('things from photos go straight on a shelf, each with its own label', async
     kind: null,
     size: 'oversized',
     price: 25,
+    replacement: 60,
     sure: true,
     booking_line: null,
     box: { left: 0, top: 0, right: 500, bottom: 500 },

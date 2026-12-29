@@ -254,6 +254,8 @@ export function thingTools(server: McpServer, me: Asker) {
           condition: item.condition,
           condition_note: item.condition_note,
           lowest_price: item.floor_price === null ? undefined : formatCents(item.floor_price),
+          replacement_cost:
+            item.replacement_cost === null ? undefined : formatCents(item.replacement_cost),
           checked_for_the_shop: item.listed_at !== null,
           kept_at: site && { name: site.name, address: site.address, city: site.city },
           collection: booking && {
@@ -271,7 +273,7 @@ export function thingTools(server: McpServer, me: Asker) {
   addTool(server, me, 'edit_thing', {
     title: 'Change the details of a thing',
     description:
-      'Changes the name, notes, category, brand, model, color, condition or price that is noted for a thing. Send only what changes; an empty text clears it. Once we have checked a thing for the shop, only its name and notes can change. This does not put it up for sale.',
+      'Changes the name, notes, category, brand, model, color, condition, price or replacement cost that is noted for a thing. Send only what changes; an empty text clears it. Once we have checked a thing for the shop, only its name, notes and replacement cost can change. This does not put it up for sale.',
     kind: 'change',
     input: {
       id,
@@ -286,6 +288,10 @@ export function thingTools(server: McpServer, me: Asker) {
       condition_note: z.string().optional().describe('Marks, faults and missing parts'),
       asking_price: dollars.optional().describe('In dollars'),
       lowest_price: dollars.optional().describe('In dollars'),
+      replacement_cost: dollars
+        .nullable()
+        .optional()
+        .describe('What it would cost to buy again, new, in dollars'),
     },
     run: async (_, a) => {
       const was = await getMyItem(me.db, a.id);
@@ -307,16 +313,20 @@ export function thingTools(server: McpServer, me: Asker) {
           conditionNote: a.condition_note ?? was.condition_note ?? '',
           askingPrice: a.asking_price === undefined ? undefined : toCents(a.asking_price),
           lowestPrice: a.lowest_price === undefined ? undefined : toCents(a.lowest_price),
+          replacementCost:
+            a.replacement_cost == null ? a.replacement_cost : toCents(a.replacement_cost),
         }),
       );
       const [now, categories] = await Promise.all([getMyItem(me.db, a.id), listCategories(me.db)]);
       const onlyNameAndNotes =
         was.listed_at !== null &&
-        Object.keys(a).some((k) => !['id', 'newId', 'name', 'notes'].includes(k));
+        Object.keys(a).some(
+          (k) => !['id', 'newId', 'name', 'notes', 'replacement_cost'].includes(k),
+        );
       return {
         done: true,
         note: onlyNameAndNotes
-          ? 'We have checked this one for the shop, so only its name and notes were changed.'
+          ? 'We have checked this one for the shop, so only its name, notes and replacement cost were changed.'
           : undefined,
         thing: inList(now, [], categories),
       };
@@ -364,14 +374,15 @@ export function thingTools(server: McpServer, me: Asker) {
   addTool(server, me, 'suggest_details', {
     title: 'Suggest details from the photos',
     description:
-      'Asks STOR.IST to read the photos of a thing and suggest a name, description, category, condition and price. Changes nothing: save what the person likes with edit_thing. There is a daily limit.',
+      'Asks STOR.IST to read the photos of a thing and suggest a name, description, category, condition, price and replacement cost. Changes nothing: save what the person likes with edit_thing. There is a daily limit.',
     kind: 'look',
     input: { id },
     run: async (_, a) => {
-      const { price, ...rest } = await suggestDetails(me.db, a.id);
+      const { price, replacement, ...rest } = await suggestDetails(me.db, a.id);
       return {
         ...rest,
         price: price && { low: formatCents(price.low), ask: formatCents(price.ask) },
+        replacement_cost: replacement === null ? undefined : formatCents(replacement),
       };
     },
   });

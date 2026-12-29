@@ -189,7 +189,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   await useLabel(page, codes[1]!);
   await expect(heading(page, 'Ladder')).toBeVisible();
   await expect(page.getByText('What should happen to it?')).toHaveCount(0);
-  await expect(page.getByText('Asking price')).toHaveCount(0);
+  await expect(page.getByLabel('Asking price', { exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Move it').click();

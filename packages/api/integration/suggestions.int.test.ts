@@ -19,6 +19,7 @@ const LAMP = {
   name: 'Brass table lamp',
   notes: 'Brass lamp with a green shade.',
   price: { low: 40, ask: 60 },
+  replacement: 149.99,
   category: 'home',
   brand: ' Acme ',
   model: null,
@@ -61,6 +62,7 @@ describe('suggestions from photos', () => {
       title: LAMP.name,
       description: LAMP.notes,
       price: { low: 4000, ask: 6000 },
+      replacement: 15000,
       category: { slug: 'home', name: 'Home and decor' },
       brand: 'Acme',
       model: null,
@@ -81,6 +83,7 @@ describe('suggestions from photos', () => {
       color: ' ',
       condition: null,
       marks: null,
+      replacement: 0,
     };
     expect(await suggestDetails(me.db, id)).toMatchObject({
       category: null,
@@ -88,6 +91,7 @@ describe('suggestions from photos', () => {
       color: null,
       condition: null,
       marks: null,
+      replacement: null,
     });
     // Nothing is saved until the customer uses it.
     const { data } = await serviceClient().from('items').select('title').eq('id', id).single();

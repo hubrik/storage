@@ -31,6 +31,8 @@ export type Details = {
   conditionNote: string;
   /** As typed. Empty: no price. */
   price: string;
+  /** What it costs to buy again, as typed. */
+  replacement: string;
 };
 type Props = {
   id: string;
@@ -39,7 +41,7 @@ type Props = {
   minPrice: number;
   /** We have checked it for the shop: only the name and notes are still theirs to change. */
   checked: boolean;
-  /** Not for a thing that is for sale, whose price is under Sell it, or in a place of their own. */
+  /** Not for a thing that is for sale, whose price is under Sell it. */
   priced: boolean;
   /** In a place of their own, where there are no buyers. */
   own: boolean;
@@ -103,13 +105,17 @@ function DetailsForm({
     onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
   });
   const condition = itemConditionSchema.safeParse(d.condition).data ?? null;
+  // The least we sell for says nothing about a thing at home.
+  const least = own ? 100 : minPrice;
   // A price from before the minimum went up may stay as it is.
-  const min = Math.min(minPrice, parsePrice(details.price, 0) ?? minPrice);
+  const min = Math.min(least, parsePrice(details.price, 0) ?? least);
   const price = parsePrice(d.price, min);
   const badPrice = priced && !checked && price == null && d.price.trim() !== '';
+  const replacement = parsePrice(d.replacement, 0);
+  const badReplacement = replacement == null && d.replacement.trim() !== '';
 
   function apply(s: Suggestion) {
-    const prices = priced ? suggestedPrices(s.price, minPrice) : null;
+    const prices = priced ? suggestedPrices(s.price, least) : null;
     set({
       title: s.title,
       // Notes they wrote themselves are never replaced.
@@ -127,6 +133,7 @@ function DetailsForm({
             condition: s.condition ?? d.condition,
             ...(d.conditionNote.trim() ? {} : { conditionNote: s.marks ?? '' }),
           }),
+      ...(s.replacement != null ? { replacement: priceText(s.replacement) } : {}),
       ...(prices ? { price: priceText(prices.listPrice) } : {}),
     });
     if (prices) setLowest(prices.floorPrice);
@@ -136,7 +143,7 @@ function DetailsForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (badPrice) return;
+        if (badPrice || badReplacement) return;
         setError(null);
         startSaving(async () => {
           const result = await saveDetails({
@@ -150,6 +157,7 @@ function DetailsForm({
             color: d.color,
             condition,
             conditionNote: d.conditionNote,
+            replacementCost: replacement,
             ...(priced ? { askingPrice: price, lowestPrice: price == null ? null : lowest } : {}),
           });
           // In a transition of its own: the form closes when the page has the new details.
@@ -220,12 +228,24 @@ function DetailsForm({
                 optional
               />
               <p className="mt-1 text-sm text-muted">
-                What you would ask for it. It is not for sale until you choose Sell it.
+                What you would ask for it.{!own && ' It is not for sale until you choose Sell it.'}
               </p>
             </div>
           )}
         </>
       )}
+      <div>
+        <PriceField
+          label="Replacement cost"
+          text={d.replacement}
+          onChange={(next) => set({ replacement: next })}
+          min={0}
+          optional
+        />
+        <p className="mt-1 text-sm text-muted">
+          What it would cost to buy it again, new. Buyers never see this.
+        </p>
+      </div>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {own ? 'Notes' : 'Notes for buyers'}
         <textarea
@@ -240,7 +260,7 @@ function DetailsForm({
       </label>
       <FormMessage state={error} />
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={busy || badPrice} className={primary}>
+        <button type="submit" disabled={busy || badPrice || badReplacement} className={primary}>
           {busy ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={() => onClose(null)} className={plain}>
@@ -288,8 +308,8 @@ function Suggest({
           {busy ? 'Looking at the photo…' : 'Suggest from the photo'}
         </button>
         <p className="text-sm text-muted">
-          Fills in the {own ? 'brand, colour' : 'price'}, condition and more for you to check. Sends
-          the photos of this thing to an AI service (Anthropic).
+          Fills in the price, replacement cost, condition and more for you to check. Sends the
+          photos of this thing to an AI service (Anthropic).
         </p>
         <FormMessage state={error ? { ok: false, message: error } : null} />
       </div>
@@ -320,6 +340,7 @@ function Suggest({
             ` We sell things for ${formatCents(minPrice)} or more, so it may be better as part of a lot.`}
         </p>
       )}
+      {s.replacement != null && <p>Costs about {formatCents(s.replacement)} to buy again, new.</p>}
       <p className="text-sm">
         This is a guess from the photo. Check it before you {own ? 'use it' : 'sell'}.
         {hasNotes && ' Your own notes stay as they are.'}

@@ -12,7 +12,14 @@ import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
 import { reportError, serve } from '../_shared/sentry.ts';
 import { readPlace, readShelves, shelvesText, SORT_RULES } from '../_shared/sorting.ts';
-import { readWorth, WORTH_RULES, worthField } from '../_shared/worth.ts';
+import {
+  readReplacement,
+  readWorth,
+  REPLACEMENT_RULES,
+  replacementField,
+  WORTH_RULES,
+  worthField,
+} from '../_shared/worth.ts';
 
 const PER_DAY = 150;
 // One photo for each thing takes many more of them, and each costs far less.
@@ -47,6 +54,7 @@ const listSchema = z.object({
           'small: fits in a shoebox. medium: fits in a backpack. large: fills most of a storage bin of about 100 litres. oversized: does not fit in that bin',
         ),
       price: worthField,
+      replacement: replacementField,
       category: z
         .string()
         .nullable()
@@ -80,6 +88,7 @@ List every thing in the photo once.
 - When several entries are the same kind of thing, tell them apart by colour or by a brand you can read ("Pink climbing rope", "Olive climbing rope").
 ${MAKE_RULES}
 ${WORTH_RULES}
+${REPLACEMENT_RULES}
 - Give each thing a category and a kind from the list below.
 ${SORT_RULES}
 - Look over the whole photo, edges and background too, before you finish. A missed thing is worse than a doubtful one, because the customer relies on this list.
@@ -214,6 +223,7 @@ ${one ? ONE : 'List the things in this photo.'}`,
           ...readMake(t),
           size: t.size,
           estimate: readWorth(t.price),
+          replacement: readReplacement(t.replacement),
           sorted: readPlace(shelves, t),
           sure: t.sure,
           booked_id: (t.booking_line && booked[t.booking_line - 1]?.id) || null,
