@@ -19,8 +19,12 @@ xcodebuild build-for-testing -project Watch.xcodeproj -scheme Watch -destination
 xcrun simctl bootstatus "$watch" -b
 xcrun simctl install "$watch" build/Build/Products/Debug-watchsimulator/Watch.app
 xcrun simctl launch "$watch" ist.stor.customer.watchkitapp || true
+# GitHub's small Macs sometimes lose the test runner halfway, with the app still running well. What
+# failed runs once more, and every failure is printed.
 status=0
 xcodebuild test-without-building -project Watch.xcodeproj -scheme Watch -destination "id=$watch" \
-  -derivedDataPath build -resultBundlePath result.xcresult -quiet || status=$?
+  -derivedDataPath build -resultBundlePath result.xcresult -quiet \
+  -retry-tests-on-failure -test-iterations 2 || status=$?
+xcrun xcresulttool get test-results tests --path result.xcresult --compact || true
 xcrun xcresulttool export attachments --path result.xcresult --output-path pictures || true
 exit $status

@@ -38,3 +38,5 @@ schemes:
         WatchUITests: [test]
     test:
       targets: [WatchUITests]
+      # A recording of the whole test is too much for a small Mac.
+      captureScreenshotsAutomatically: false

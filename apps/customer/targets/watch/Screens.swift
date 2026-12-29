@@ -168,7 +168,7 @@ struct PutScreen: View {
       $0.canMove && $0.placeId != id && !(place?.kind == "bin" && $0.tooBig)
     }
     List {
-      if let wrong { Wrong(text: wrong) }
+      if let wrong { Wrong(text: wrong).padding(.horizontal, 4) }
       let out = all.filter { $0.backTo != nil }
       if !out.isEmpty { Section("Out now") { lines(out) } }
       let rest = all.filter { $0.backTo == nil }
@@ -231,7 +231,7 @@ struct ThingScreen: View {
           }
           .padding(.horizontal, 4)
           if let said { Text(said).font(.footnote).foregroundStyle(Color.ivory).padding(.horizontal, 4) }
-          if let wrong { Wrong(text: wrong) }
+          if let wrong { Wrong(text: wrong).padding(.horizontal, 4) }
           buttons(thing)
         }
         .task(id: thing.photo) {
