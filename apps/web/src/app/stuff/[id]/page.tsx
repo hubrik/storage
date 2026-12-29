@@ -203,6 +203,7 @@ export default async function ThingPage({ params }: Props) {
         (item.estimated_value === 0 ? 'Not much' : formatCents(item.estimated_value)),
     ],
     [owner ? 'Price' : 'Your price', item.list_price != null && formatCents(item.list_price)],
+    ['Replacement cost', item.replacement_cost != null && formatCents(item.replacement_cost)],
     ['Category', categoryName(categories, item.category, item.kind)],
     [
       'Brand and model',
@@ -352,11 +353,13 @@ export default async function ThingPage({ params }: Props) {
                   condition: item.condition ?? '',
                   conditionNote: item.condition_note ?? '',
                   price: item.list_price == null ? '' : priceText(item.list_price),
+                  replacement:
+                    item.replacement_cost == null ? '' : priceText(item.replacement_cost),
                 }}
                 categories={categories}
                 minPrice={rules.minPrice}
                 checked={item.listed_at != null}
-                priced={item.status !== 'for_sale' && !item.in_own_place}
+                priced={item.status !== 'for_sale'}
                 own={item.in_own_place}
                 canSuggest={rules.canSuggest}
                 aiAllowed={aiAllowed}

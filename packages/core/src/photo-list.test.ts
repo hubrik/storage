@@ -108,6 +108,7 @@ describe('nameThing', () => {
     maybe_brand: null,
     maybe_model: 'Boreo',
     estimate: 3500,
+    replacement: 9900,
     sorted: { category: 'outdoors', kind: 'climbing' },
     booked_id: 'line',
   };
@@ -122,6 +123,7 @@ describe('nameThing', () => {
         brand: 'Petzl',
         maybe: { model: 'Boreo' },
         estimate: 3500,
+        replacement: 9900,
         sorted: { category: 'outdoors', kind: 'climbing' },
         taking: true,
         naming: false,
@@ -137,6 +139,7 @@ describe('nameThing', () => {
     expect(mine?.title).toBe('My helmet');
     // The price was for what the photo shows, which may not be what they typed.
     expect(mine?.estimate).toBeUndefined();
+    expect(mine?.replacement).toBeUndefined();
     expect(mine?.sorted).toBeUndefined();
   });
   it('leaves a thing that is no longer waiting alone', () => {
@@ -153,13 +156,16 @@ describe('changeThing', () => {
     brand: 'Petzl',
     taking: true,
     estimate: 4000,
+    replacement: 9900,
   };
   it('drops the estimate when it becomes another thing', () => {
     expect(changeThing(rope, { title: 'Old rope' }).estimate).toBeUndefined();
+    expect(changeThing(rope, { title: 'Old rope' }).replacement).toBeUndefined();
     expect(changeThing(rope, { brand: '', model: '' }).estimate).toBeUndefined();
   });
   it('keeps it for a tick, a size or a space', () => {
     expect(changeThing(rope, { taking: false }).estimate).toBe(4000);
+    expect(changeThing(rope, { taking: false }).replacement).toBe(9900);
     expect(changeThing(rope, { size: 'large' }).estimate).toBe(4000);
     expect(changeThing(rope, { title: 'Rope ' }).estimate).toBe(4000);
   });

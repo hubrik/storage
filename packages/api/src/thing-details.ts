@@ -6,6 +6,7 @@ import {
   getMyItem,
   itemDetailsSchema,
   setMyItemKind,
+  setMyReplacementCost,
   setMySaleDetails,
   updateMyItem,
 } from './customer';
@@ -22,9 +23,11 @@ export const thingDetailsSchema = itemDetailsSchema.extend({
   color: z.string().trim().max(60),
   condition: itemConditionSchema.nullable(),
   conditionNote: z.string().trim().max(500),
-  /** Left out where the form has no price: for sale, or in a place of their own. */
+  /** Left out where the form has no price: for sale. */
   askingPrice: cents.nullable().optional(),
   lowestPrice: cents.nullable().optional(),
+  /** Left out: stays as it is. */
+  replacementCost: cents.nullable().optional(),
 });
 
 /** Saves only what changed. */
@@ -58,6 +61,8 @@ export async function saveThingDetails(db: StorageClient, d: z.infer<typeof thin
         lowestPrice,
       });
   }
+  if (d.replacementCost !== undefined && d.replacementCost !== was.replacement_cost)
+    await setMyReplacementCost(db, d.id, d.replacementCost);
   if (d.title !== was.title || (d.description ?? '') !== (was.description ?? ''))
     await updateMyItem(db, d.id, d);
 }

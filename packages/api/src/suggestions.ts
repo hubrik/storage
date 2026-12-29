@@ -2,6 +2,7 @@ import { itemConditionSchema, photoBoxSchema } from '@storage/core';
 import { z } from 'zod';
 import { invoke } from './billing';
 import type { StorageClient } from './client';
+import { aFifthLess } from './customer';
 import { ActionError } from './pickups';
 
 /** Read on the thing: filled in. Recognised only: a guess, for a person to confirm. */
@@ -17,6 +18,8 @@ export const suggestionSchema = z.object({
   description: z.string(),
   /** In cents; null when the photos do not show enough to price it. */
   price: z.object({ low: z.number().int(), ask: z.number().int() }).nullable(),
+  /** What it would cost to buy again, new, in cents. */
+  replacement: z.number().int().nullable().default(null),
   category: z.object({ slug: z.string(), name: z.string() }).nullable(),
   ...makeSchema,
   color: z.string().max(60).nullable().default(null),
@@ -39,6 +42,8 @@ const pickupListSchema = z.object({
       size: z.enum(['small', 'medium', 'large', 'oversized']),
       /** What it would sell for second-hand, in cents. */
       estimate: z.number().int().nullable().default(null),
+      /** What it would cost to buy again, new, in cents. */
+      replacement: z.number().int().nullable().default(null),
       /** Where it belongs. Null when that is not clear from the photo: it is sorted later. */
       sorted: z
         .object({ category: z.string(), kind: z.string().nullable() })
@@ -91,6 +96,10 @@ export function suggestedPrices(
   if (!price || price.ask < minimum) return null;
   return { listPrice: price.ask, floorPrice: Math.max(price.low, minimum) };
 }
+
+/** The prices that follow from what we think it is worth: shown until its owner sets their own. */
+export const pricesFromEstimate = (estimate: number | null, minimum: number) =>
+  suggestedPrices(estimate ? { low: aFifthLess(estimate), ask: estimate } : null, minimum);
 
 /** Whether this customer has no daily limit on suggestions and lists from photos. */
 export async function hasUnlimitedAi(db: StorageClient, customerId: string): Promise<boolean> {

@@ -20,6 +20,7 @@ import {
   moveCollection,
   photoUrls,
   placeName,
+  pricesFromEstimate,
   sellerShare,
   sellItem,
   setMyMainPhoto,
@@ -293,6 +294,13 @@ export default function ItemScreen() {
   const belongsTo = belongs?.whose && (item.shared ? belongs.whose : `${belongs.whose}’s`);
   // In a place of their own: we do not have it, so we cannot sell it or bring it.
   const own = item.in_own_place;
+  // The least we sell for says nothing about a thing at home.
+  const least = own ? 100 : minPrice;
+  const estimated = pricesFromEstimate(item.estimated_value, least);
+  const lowest =
+    details.lowestPrice != null && details.askingPrice != null
+      ? Math.min(details.lowestPrice, details.askingPrice)
+      : details.lowestPrice;
   const changeable = canManage && !own && ['stored', 'for_sale'].includes(item.status);
   const delivery = deliveryOf(item);
   const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
@@ -346,9 +354,8 @@ export default function ItemScreen() {
   }
 
   function applySuggestion(s: Suggestion) {
-    // A thing already for sale keeps its price until they change it, and one at home has no price.
-    const newPrices =
-      item?.status === 'for_sale' || item?.in_own_place ? null : suggestedPrices(s.price, minPrice);
+    // A thing already for sale keeps its price until they change it.
+    const newPrices = item?.status === 'for_sale' ? null : suggestedPrices(s.price, least);
     details.change({
       title: s.title,
       // Notes they wrote themselves are never replaced.
@@ -367,6 +374,7 @@ export default function ItemScreen() {
             condition: s.condition ?? details.condition,
             ...(details.conditionNote.trim() ? {} : { conditionNote: s.marks ?? '' }),
           }),
+      replacementCost: s.replacement ?? details.replacementCost,
       ...(newPrices ? { askingPrice: newPrices.listPrice, lowestPrice: newPrices.floorPrice } : {}),
     });
     if (newPrices) {
@@ -706,6 +714,7 @@ export default function ItemScreen() {
                 item.color,
                 item.condition && `${conditionInfo(item.condition).label} condition`,
                 item.condition_note,
+                item.replacement_cost && `${formatCents(item.replacement_cost)} to buy again, new`,
                 item.description,
               ]
                 .filter(Boolean)
@@ -749,6 +758,11 @@ export default function ItemScreen() {
                           ` We sell things for ${formatCents(minPrice)} or more, so it may be better as part of a lot.`}
                       </Text>
                     )}
+                    {suggestion.replacement != null && (
+                      <Text style={styles.homeText}>
+                        Costs about {formatCents(suggestion.replacement)} to buy again, new.
+                      </Text>
+                    )}
                     <Text style={styles.choiceSub}>
                       This is a guess from the photo. Check it before you {own ? 'use it' : 'sell'}.
                       {details.description.trim() ? ' Your own notes stay as they are.' : ''}
@@ -784,8 +798,8 @@ export default function ItemScreen() {
                       </Text>
                     </Pressable>
                     <Text style={styles.choiceSub}>
-                      Fills in the {own ? 'brand, colour' : 'price'}, condition and more for you to
-                      check. Sends the photos of this thing to an AI service (Anthropic).
+                      Fills in the prices, replacement cost, condition and more for you to check.
+                      Sends the photos of this thing to an AI service (Anthropic).
                     </Text>
                   </>
                 )}
@@ -882,25 +896,60 @@ export default function ItemScreen() {
                     ]}
                   />
                 </View>
-                {item.status !== 'for_sale' && !own && (
+              </View>
+            )}
+            <View style={{ marginTop: 12, gap: 12 }}>
+              <View style={{ gap: 6 }}>
+                <PriceField
+                  label="Replacement cost"
+                  value={details.replacementCost}
+                  optional
+                  onChange={(replacementCost) => details.change({ replacementCost })}
+                />
+                <Text style={styles.choiceSub}>
+                  What it would cost to buy it again, new. Buyers never see this.
+                </Text>
+              </View>
+              {!item.listed_at && item.status !== 'for_sale' && (
+                <>
+                  <PriceField
+                    label="Asking price"
+                    value={details.askingPrice}
+                    guess={estimated?.listPrice}
+                    min={least}
+                    optional
+                    onChange={(askingPrice) => {
+                      details.change({ askingPrice });
+                      if (askingPrice != null) setAskedPrice(askingPrice);
+                    }}
+                  />
                   <View style={{ gap: 6 }}>
                     <PriceField
-                      label="Asking price"
-                      value={details.askingPrice}
-                      min={minPrice}
+                      label="Lowest price"
+                      value={lowest}
+                      guess={
+                        estimated && Math.min(estimated.floorPrice, details.askingPrice ?? Infinity)
+                      }
+                      min={least}
+                      max={details.askingPrice ?? undefined}
                       optional
-                      onChange={(askingPrice) => {
-                        details.change({ askingPrice });
-                        if (askingPrice != null) setAskedPrice(askingPrice);
+                      onChange={(lowestPrice) => {
+                        details.change({ lowestPrice });
+                        if (lowestPrice != null) setAskedFloor(lowestPrice);
                       }}
                     />
                     <Text style={styles.choiceSub}>
-                      What you would ask for it. It is not for sale until you choose Sell it.
+                      {estimated && (details.askingPrice == null || details.lowestPrice == null)
+                        ? 'Prices in grey are our estimate. Type your own to change them. '
+                        : ''}
+                      {own
+                        ? 'What you would ask for it, and the least you would take.'
+                        : 'What you would ask for it, and the least you would take. It is not for sale until you choose Sell it.'}
                     </Text>
                   </View>
-                )}
-              </View>
-            )}
+                </>
+              )}
+            </View>
             <Text style={[styles.label, { marginTop: 12 }]} nativeID="notes-label">
               {own ? 'Notes' : 'Notes for buyers'}
             </Text>

@@ -30,6 +30,7 @@ export default function LabelThing() {
     model?: string;
     /** In cents. */
     estimate?: string;
+    replacement?: string;
     /** Its category, and the kind within it. */
     category?: string;
     sort?: string;
@@ -151,6 +152,9 @@ export default function LabelThing() {
                   ...(params.model ? { model: params.model } : {}),
                   ...(params.estimate && (!isNew || title.trim() === params.title)
                     ? { estimate: Number(params.estimate) }
+                    : {}),
+                  ...(params.replacement && (!isNew || title.trim() === params.title)
+                    ? { replacement: Number(params.replacement) }
                     : {}),
                   ...(params.category && (!isNew || title.trim() === params.title)
                     ? { sorted: { category: params.category, kind: params.sort ?? null } }

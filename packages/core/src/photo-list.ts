@@ -69,6 +69,8 @@ export type ListedThing = {
   maybe?: Make;
   /** What it would sell for second-hand, in cents. A guess, for the thing under this name. */
   estimate?: number;
+  /** What it would cost to buy again, new, in cents. Also for the thing under this name. */
+  replacement?: number;
   /** Where it belongs, from its photo, for the thing under this name. */
   sorted?: Sorted;
   /** Ticked: it goes in the bin. */
@@ -85,6 +87,7 @@ export type NamedThing = {
   maybe_brand: string | null;
   maybe_model: string | null;
   estimate: number | null;
+  replacement: number | null;
   sorted: Sorted | null;
   booked_id: string | null;
 };
@@ -112,6 +115,7 @@ export function nameThing<T extends ListedThing>(
           maybe: { brand: found.maybe_brand ?? undefined, model: found.maybe_model ?? undefined },
           // A name the driver typed may be of something else, so that one is priced and sorted later.
           estimate: t.title.trim() ? undefined : (found.estimate ?? undefined),
+          replacement: t.title.trim() ? undefined : (found.replacement ?? undefined),
           sorted: t.title.trim() ? undefined : (found.sorted ?? undefined),
           naming: false,
         }
@@ -146,7 +150,11 @@ export function changeThing<T extends ListedThing>(thing: T, to: Partial<T>): T 
     (to.title !== undefined && to.title.trim() !== thing.title.trim()) ||
     ('brand' in to && to.brand !== thing.brand) ||
     ('model' in to && to.model !== thing.model);
-  return { ...thing, ...to, ...(renamed ? { estimate: undefined, sorted: undefined } : {}) };
+  return {
+    ...thing,
+    ...to,
+    ...(renamed ? { estimate: undefined, replacement: undefined, sorted: undefined } : {}),
+  };
 }
 
 /** What can go into the bin now, and what is ticked but needs its own label. */

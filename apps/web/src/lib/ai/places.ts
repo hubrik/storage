@@ -197,6 +197,9 @@ export function placeTools(server: McpServer, me: Asker) {
             brand: z.string().trim().max(60).optional(),
             model: z.string().trim().max(80).optional(),
             worth: dollars.optional().describe('What it would sell for second-hand, in dollars'),
+            replacement_cost: dollars
+              .optional()
+              .describe('What it would cost to buy again, new, in dollars'),
           }),
         )
         .min(1)
@@ -214,6 +217,7 @@ export function placeTools(server: McpServer, me: Asker) {
         brand: t.brand,
         model: t.model,
         estimate: t.worth === undefined ? undefined : toCents(t.worth),
+        replacement: t.replacement_cost === undefined ? undefined : toCents(t.replacement_cost),
         own: a.their_own,
       }));
       await addOwnThings(me.db, a.place_id, things);
