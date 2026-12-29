@@ -122,6 +122,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(page.getByText('Bin 2 is added.')).toBeVisible();
   await goTo(page, /^Bin 2/, 'Bin 2');
   await expect(page.getByText(/This bin has no label yet/)).toBeVisible();
+  await expect(button(page, 'Add a label')).toBeVisible();
   await expect(button(page, 'Add things')).toHaveCount(0);
   await button(page, 'Back').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
@@ -200,7 +201,10 @@ test('someone lists what is in their garage, and everything gets a label', async
   await page.goto('/places/scan');
   await useLabel(page, codes[2]!);
   await expect(heading(page, 'A blank label')).toBeVisible();
-  await button(page, /^Shelf 1/).click();
+  // The first Shelf 1 is to put the label on the shelf itself.
+  await button(page, /^Shelf 1/)
+    .last()
+    .click();
   await expect(heading(page, 'Bin 3')).toBeVisible();
 
   // All of it is in the list of their things, found by name.

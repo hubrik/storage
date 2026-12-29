@@ -209,11 +209,11 @@ export async function deleteThings(db: StorageClient, itemIds: readonly string[]
   check(error);
 }
 
-/** Put a blank label on a bin, shelf, spot or thing. One that was on it stops working. */
+/** Put a blank label on a place or thing. One that was on it stops working. A room is a whole place, floor or area. */
 export async function labelOwn(
   db: StorageClient,
   code: string,
-  target: { kind: 'bin' | 'shelf' | 'spot' | 'item'; id: string },
+  target: { kind: 'bin' | 'shelf' | 'spot' | 'room' | 'item'; id: string },
 ) {
   const { error } = await db.rpc('label_own', {
     p_code: code,
