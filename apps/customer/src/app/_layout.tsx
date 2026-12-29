@@ -11,12 +11,14 @@ import { usePushNotifications } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 import { TeamsProvider } from '@/lib/teams';
 import { ThemeProvider, useColors } from '@/lib/theme';
+import { useWatch } from '@/lib/watch';
 
 function RootStack() {
   const colors = useColors();
   const { loading, session, profile } = useSession();
   const needsWelcome = !!session && !!profile && !profile.onboarded_at;
   usePushNotifications(!!session);
+  useWatch(loading ? undefined : (session?.user.id ?? null));
   if (loading) {
     return (
       <View

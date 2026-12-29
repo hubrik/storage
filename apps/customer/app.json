@@ -71,7 +71,8 @@
           "recordAudioAndroid": false
         }
       ],
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,

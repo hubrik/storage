@@ -563,5 +563,6 @@
     "check-plans": { "verify_jwt": false },
     "apple-plan": { "verify_jwt": false },
     "apple-webhook": { "verify_jwt": false },
+    "watch-sign-in": { "verify_jwt": false },
   },
 }

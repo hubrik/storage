@@ -8,9 +8,9 @@ export const serverConfigured = !!(
 );
 // The client cannot be created without a URL; an unconfigured build shows a notice instead.
 export const serverUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://not-configured.invalid';
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'not-configured';
+export const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'not-configured';
 
-export const supabase = createStorageClient(serverUrl, key, {
+export const supabase = createStorageClient(serverUrl, publishableKey, {
   auth: {
     // AsyncStorage needs a window on web; during static rendering there is none.
     ...(Platform.OS !== 'web' || typeof window !== 'undefined' ? { storage: AsyncStorage } : {}),

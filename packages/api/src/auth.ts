@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { invoke } from './billing';
 import type { StorageClient } from './client';
 
 export const emailSchema = z.string().trim().toLowerCase().email();
@@ -45,4 +46,13 @@ export async function verifyEmailCode(db: StorageClient, email: string, code: st
       : await db.auth.verifyOtp({ email: parsed, token, type: 'email' });
   if (error) throw error;
   return data.session;
+}
+
+/**
+ * A one-time token that signs in someone's Apple Watch, for the phone to hand over. The watch trades
+ * it for a session of its own.
+ */
+export async function askWatchToken(db: StorageClient): Promise<string> {
+  const answer = await invoke(db, 'watch-sign-in', {});
+  return z.object({ token_hash: z.string().min(1) }).parse(answer).token_hash;
 }
