@@ -975,3 +975,6 @@ Rik, Dec 29 2026: an Apple Watch app where someone can easily move things, such 
 - **The watch has a session of its own,** made by the `watch-sign-in` function for the phone's account. Customers only: our team signs in with a second step.
 - **Written in Swift,** because React Native does not run on a watch.
 - **Not in it:** adding things, labels, pickups, and anything that costs money.
+- **What is used last shows first,** three bins, shelves or spots that something went into or came out of on this watch.
+- **Which address someone is at** (Rik, Dec 29 2026) shows that address's places first. Someone says so once, with **I am here now** on the page of the whole place. Only for who has more than one address, and nobody is asked for their location before tapping it. The spots stay on the watch: we never get them, and signing out clears them. A phone or browser therefore does not know them either.
+- **Not which room or bin.** GPS is too rough indoors, and a watch app can use neither NFC tags nor Apple's beacon ranging. A small Bluetooth beacon in each area is an idea to try first.

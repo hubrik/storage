@@ -103,6 +103,26 @@ struct Home: Codable {
     return names.joined(separator: ", ")
   }
 
+  /// The whole place it is in: "Home". Itself, when it is one.
+  func whole(_ id: String?) -> Place? {
+    guard var top = place(id) else { return nil }
+    while let up = place(top.parentId) { top = up }
+    return top
+  }
+
+  /// Homes and other addresses, to tell apart by where someone is.
+  var addresses: [Place] {
+    places(in: nil).filter { $0.kind == "site" }
+  }
+
+  /// Bins, shelves and spots used last, only the ones at one address when that is known.
+  func used(_ recent: [String], at address: String?) -> [Place] {
+    Array(
+      recent.compactMap { place($0) }
+        .filter { !$0.isRoom && (address == nil || whole($0.id)?.id == address) }
+        .prefix(3))
+  }
+
   /// Taken out, and not put back yet.
   var out: [Thing] {
     things.filter { $0.backTo != nil }.sorted { Home.byName($0.name, $1.name) }
@@ -133,8 +153,7 @@ struct Home: Codable {
     let from = self.place(things[i].placeId)
     let wasAway = from.map { !$0.isRoom } ?? false
     things[i].backTo = place.isRoom && wasAway ? from?.id : nil
-    var top = place
-    while let up = self.place(top.parentId) { top = up }
+    let top = whole(place.id) ?? place
     things[i].outTo = place.isRoom || !top.isRoom ? nil : top.id
     things[i].placeId = place.id
     things[i].place = place.name

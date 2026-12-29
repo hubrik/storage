@@ -39,30 +39,41 @@ struct SignInScreen: View {
 struct StartScreen: View {
   @Environment(Model.self) private var model
 
-  /// With one home there is nothing to choose first.
-  private var top: [Place] {
+  /// The whole place someone is at. With only one there is nothing to choose first.
+  private var here: Place? {
     let whole = model.home.places(in: nil)
-    guard whole.count == 1, let home = whole.first else { return whole }
-    return model.home.places(in: home.id) + [home]
+    return whole.count == 1 ? whole.first : model.home.place(model.here)
   }
 
   var body: some View {
+    let here = self.here
+    let others = model.home.places(in: nil).filter { $0.id != here?.id }
+    let used = model.home.used(model.recent, at: here?.id)
     List {
       NavigationLink(value: Route.find) { Line(name: "Find a thing", icon: "magnifyingglass") }
       if let problem = model.problem { Wrong(text: problem) }
       if !model.home.out.isEmpty {
         Section("Out now") { ThingLines(things: model.home.out) }
       }
-      if !top.isEmpty {
-        Section("My places") {
-          ForEach(top) { place in
-            NavigationLink(value: Route.place(place.id)) {
-              Line(
-                name: place.name, detail: place.whose ?? "", icon: place.icon,
-                count: model.home.count(in: place.id))
-            }
+      if !used.isEmpty {
+        Section("Used last") { lines(used, around: true) }
+      }
+      if let here {
+        Section(others.isEmpty ? "My places" : "You are at \(here.name)") {
+          lines(model.home.places(in: here.id) + [here])
+        }
+      }
+      if !others.isEmpty {
+        Section(here == nil ? "My places" : "Other places") {
+          lines(others)
+          if model.spots.isEmpty, model.home.addresses.count > 1 {
+            Text("Open one and tap I am here now. Then it shows first whenever you are there.")
+              .font(.footnote).foregroundStyle(Color.soft)
           }
         }
+      }
+      if here != nil || !others.isEmpty {
+        EmptyView()
       } else if model.loading {
         ProgressView()
       } else if model.problem == nil {
@@ -72,7 +83,17 @@ struct StartScreen: View {
     }
     .navigationTitle("STOR.IST")
     .onPine()
-    .refreshable { await model.load() }
+    .refreshable { await model.wake() }
+  }
+
+  private func lines(_ places: [Place], around: Bool = false) -> some View {
+    ForEach(places) { place in
+      NavigationLink(value: Route.place(place.id)) {
+        Line(
+          name: place.name, detail: around ? model.home.around(place.id) : place.whose ?? "",
+          icon: place.icon, count: model.home.count(in: place.id))
+      }
+    }
   }
 }
 
@@ -147,6 +168,8 @@ struct PlaceScreen: View {
         Text(place == nil ? "This place is not there any more." : "Nothing in here yet.")
           .foregroundStyle(Color.soft)
       }
+      // With one address there is nothing to tell apart.
+      if let place, place.kind == "site", model.home.addresses.count > 1 { SpotLines(place: place) }
     }
     .navigationTitle(place?.name ?? "")
     .onPine()
@@ -154,6 +177,45 @@ struct PlaceScreen: View {
 }
 
 /// What goes in a place: what is out comes first.
+/// Tells the watch where a whole place is, so that it shows first there.
+struct SpotLines: View {
+  @Environment(Model.self) private var model
+  let place: Place
+  @State private var busy = false
+  @State private var wrong: String?
+
+  var body: some View {
+    Section {
+      if model.spots[place.id] == nil {
+        Button {
+          busy = true
+          Task {
+            wrong = await model.saveSpot(place)
+            busy = false
+          }
+        } label: {
+          HStack {
+            Line(name: "I am here now", icon: "location")
+            if busy {
+              Spacer(minLength: 0)
+              ProgressView().frame(width: 20)
+            }
+          }
+        }
+        .disabled(busy)
+      } else {
+        Button { model.forgetSpot(place) } label: { Line(name: "Forget where this is", icon: "location.slash") }
+      }
+      if let wrong { Wrong(text: wrong) }
+    } footer: {
+      Text(
+        model.spots[place.id] == nil
+          ? "Then it shows first whenever you are here. Your location stays on this watch."
+          : "It shows first whenever you are here.")
+    }
+  }
+}
+
 struct PutScreen: View {
   @Environment(Model.self) private var model
   @Environment(\.dismiss) private var dismiss

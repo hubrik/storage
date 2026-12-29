@@ -8,6 +8,8 @@ For customers: find a thing, take it out of its bin, put it back, or move it, fr
 - **Put back in Bin 3** moves it to where it was. Where that is comes from the history of its moves, so it also works for what was taken out on the phone.
 - **Move it** lists the places it can go, the last used ones first. **Put something in**, on a place, starts from the other side.
 - Things in STOR.IST storage can be found, not moved: getting those back takes a booking.
+- **Used last** has the bins and shelves something last went into or came out of, on this watch.
+- With more than one address, **I am here now** on the page of a whole place makes it show first whenever they are there. The location stays on the watch. Both the watch app and the iPhone app need the words that ask for it (`targets/watch/Info.plist` and `app.json`), or Apple may not show the question.
 - It works by itself on Wi-Fi or mobile data. Without a connection it shows the last list, and a move says that it did not work. Moves are not kept for later, because someone may have moved the thing in the meantime.
 
 ## Signing in

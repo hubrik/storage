@@ -31,21 +31,31 @@ const START = {
   'Fishing rod': 'garage',
   Skis: 'garage',
 };
+// Signed in with the token "two", someone has a second address.
+const cabin = [
+  place('cabin', null, 'site', 'Cabin'),
+  place('loft', 'cabin', 'locker', 'Loft'),
+  place('bin20', 'loft', 'bin', 'Bin 20'),
+];
+let two = false;
+const all = () => (two ? [...places, ...cabin] : places);
+
 let things;
 const reset = () => {
   things = Object.entries(START).map(([name, at]) => ({ id: name, name, at, back: null }));
 };
 reset();
 
-const isRoom = (id) => ['home', 'garage', 'crawl'].includes(id);
-const nameOf = (id) => places.find((p) => p.id === id)?.name;
+const isRoom = (id) => ['home', 'garage', 'crawl', 'cabin', 'loft'].includes(id);
+const nameOf = (id) => all().find((p) => p.id === id)?.name;
 const answers = {
-  '/auth/v1/verify': () => {
+  '/auth/v1/verify': ({ token_hash }) => {
+    two = token_hash === 'two';
     reset();
     return { access_token: 'a', refresh_token: 'r', expires_in: 3600, user: { id: 'maya' } };
   },
   '/rest/v1/rpc/watch_home': () => ({
-    places,
+    places: all(),
     things: [
       ...things.map((t) => ({
         ...{ id: t.id, name: t.name, with_us: false, place_id: t.at, place: nameOf(t.at) },
@@ -58,7 +68,7 @@ const answers = {
       },
     ],
   }),
-  '/rest/v1/rpc/places_for_things': () => places.map(({ id }) => ({ id, label: 'ABCD2345' })),
+  '/rest/v1/rpc/places_for_things': () => all().map(({ id }) => ({ id, label: 'ABCD2345' })),
   '/rest/v1/rpc/move_own_thing': ({ p_item_id, p_location_id }) => {
     const thing = things.find((t) => t.id === p_item_id);
     // One that is always refused, to see how that looks.

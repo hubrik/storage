@@ -44,6 +44,36 @@ final class HomeTests: XCTestCase {
     XCTAssertEqual(home.whereIs(home.thing("Piano")!), "In STOR.IST storage")
   }
 
+  func testUsedLast() {
+    var two = home
+    two.places += [place("cabin", in: nil, "site", "Cabin"), place("bin20", in: "cabin", "bin", "Bin 20")]
+    XCTAssertEqual(two.whole("bin2")?.id, "home")
+    XCTAssertEqual(two.whole("cabin")?.id, "cabin")
+    XCTAssertEqual(two.addresses.map(\.id), ["cabin", "home"])
+    let recent = ["bin20", "garage", "gone", "bin10", "bin2", "shelf"]
+    XCTAssertEqual(two.used(recent, at: nil).map(\.id), ["bin20", "bin10", "bin2"])
+    XCTAssertEqual(two.used(recent, at: "home").map(\.id), ["bin10", "bin2", "shelf"])
+    XCTAssertEqual(two.used(recent, at: "cabin").map(\.id), ["bin20"])
+  }
+
+  func testWhereSomeoneIs() {
+    let home = Spot(latitude: 49.5, longitude: -117.3)
+    // A thousandth of a degree north is 111 metres.
+    let yard = Spot(latitude: 49.501, longitude: -117.3)
+    let shop = Spot(latitude: 49.51, longitude: -117.3)
+    let cabin = Spot(latitude: 49.9, longitude: -117.0)
+    XCTAssertEqual(home.distance(to: yard), 111, accuracy: 1)
+    let spots = ["home": home, "cabin": cabin]
+    XCTAssertEqual(Here.place(at: Fix(spot: yard, off: 20), among: spots), "home")
+    XCTAssertNil(Here.place(at: Fix(spot: shop, off: 20), among: spots))
+    XCTAssertNil(Here.place(at: Fix(spot: home, off: 3000), among: spots))
+    XCTAssertNil(Here.place(at: Fix(spot: home, off: 20), among: [:]))
+    // A neighbour's place: close by the nearest one wins, unless the watch is not that sure.
+    let both = ["home": home, "next": yard]
+    XCTAssertEqual(Here.place(at: Fix(spot: home, off: 20), among: both), "home")
+    XCTAssertNil(Here.place(at: Fix(spot: home, off: 200), among: both))
+  }
+
   func testOutAndBack() {
     home.moved("Tent", to: home.place("home")!)
     XCTAssertEqual(home.out.map(\.name), ["Tent"])

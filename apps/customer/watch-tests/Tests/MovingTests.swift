@@ -8,9 +8,9 @@ final class MovingTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  private func open(signedIn: Bool = true) {
+  private func open(signedIn: Bool = true, token: String = "once") {
     app.launchEnvironment["STORIST_TEST_URL"] = "http://127.0.0.1:55396"
-    if signedIn { app.launchEnvironment["STORIST_TEST_TOKEN"] = "once" }
+    if signedIn { app.launchEnvironment["STORIST_TEST_TOKEN"] = token }
     app.launch()
     // The first connection of a watch that has just started can take a while.
     if signedIn { _ = app.staticTexts["Find a thing"].waitForExistence(timeout: 60) }
@@ -65,6 +65,8 @@ final class MovingTests: XCTestCase {
     for _ in 0..<4 { app.navigationBars.buttons.firstMatch.tap() }
     _ = find("Out now")
     picture("5-out-now")
+    _ = find("Used last")
+    _ = find("Bin 3")
     tap("Tent")
     tap("Put back in Bin 3")
     _ = find("It is back in Bin 3")
@@ -96,6 +98,22 @@ final class MovingTests: XCTestCase {
     _ = find("In here")
     _ = find("Fishing rod")
     picture("11-in")
+  }
+
+  /// Two addresses, and the watch says it is at the one that was just saved.
+  func testKnowsWhichAddress() {
+    open(token: "two")
+    _ = find("Cabin")
+    tap("Home")
+    tap("I am here now")
+    _ = find("Forget where this is")
+    picture("13-here-now")
+    app.navigationBars.buttons.firstMatch.tap()
+    _ = find("You are at Home")
+    _ = find("Garage")
+    picture("14-at-home")
+    _ = find("Other places")
+    _ = find("Cabin")
   }
 
   func testWaitsForThePhone() {

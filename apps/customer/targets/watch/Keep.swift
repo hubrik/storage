@@ -48,10 +48,19 @@ enum Keep {
     try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
   }
 
-  /// The places things last went to, the last one first.
+  /// The places things last went to or came from, the last one first.
   static var recent: [String] {
     get { UserDefaults.standard.stringArray(forKey: "recent") ?? [] }
     set { UserDefaults.standard.set(newValue, forKey: "recent") }
+  }
+
+  /// Where someone's whole places are, by the id of the place. Only on this watch.
+  static var spots: [String: Spot] {
+    get {
+      UserDefaults.standard.data(forKey: "spots")
+        .flatMap { try? JSONDecoder().decode([String: Spot].self, from: $0) } ?? [:]
+    }
+    set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "spots") }
   }
 
   /// The question to the phone that has no answer yet.
