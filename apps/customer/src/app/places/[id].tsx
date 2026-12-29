@@ -28,6 +28,7 @@ import {
   ownPlacesIn,
   ownShelfGrid,
   PLACE_KIND,
+  placeCanUseLabel,
   placeLine,
   placeNeedsLabel,
   placeSizeText,
@@ -37,10 +38,11 @@ import {
   type MapKind,
   type OwnPlace,
 } from '@storage/core';
+import { radii } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import type { ScrollView } from 'react-native';
+import { Text, View, type ScrollView } from 'react-native';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
@@ -52,10 +54,12 @@ import { ChangePlacePhoto, ChangePlaceSize, PlaceDetails } from '@/components/pl
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { ShelfFront } from '@/components/shelf-front';
+import { type } from '@/lib/fonts';
 import { labelKind, placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
+import { themedStyles } from '@/lib/theme';
 
 type Open =
   | { what: 'add'; kind: MapKind }
@@ -76,6 +80,7 @@ export default function PlaceScreen() {
 }
 
 function Place() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const own = useOwnPlaces();
   const { places, things, canThings, plan } = own;
@@ -128,6 +133,20 @@ function Place() {
       gone = true;
     };
   }, [places, id]);
+  // Back from scanning a label for it: say that it worked. Undefined until the place is loaded.
+  const [label, setLabel] = useState<string | null>();
+  if (place && place.label !== label) {
+    setLabel(place.label);
+    if (label !== undefined && place.label) {
+      setOpen(undefined);
+      setResult({
+        text: label
+          ? `${place.name} has a new label now. The old one stopped working.`
+          : `${place.name} has a label now. Scan it to see what is in here.`,
+        ok: true,
+      });
+    }
+  }
   if (!place)
     return (
       <BackScreen
@@ -149,7 +168,6 @@ function Place() {
   );
   const listed = sendable.filter((t) => t.to_storage_at).length;
   const leaving = own.leaving.filter((t) => t.home_location_id && all.has(t.home_location_id));
-  const kind = labelKind(place.kind);
   const needsLabel = placeNeedsLabel(place);
   const above = placeLine(places, place.parent_id);
   const spot = onMap(places, place.id);
@@ -218,12 +236,17 @@ function Place() {
         : `${place.name} is only yours now, with everything in it.`,
     );
 
-  const scanLabel = () =>
-    kind &&
+  const scanLabel = () => {
     router.push({
       pathname: '/places/scan',
-      params: { kind, target: place.id, name: place.name },
+      params: {
+        kind: labelKind(place.kind),
+        target: place.id,
+        name: place.name,
+        ...(place.label && { again: 'yes' }),
+      },
     });
+  };
 
   return (
     <BackScreen
@@ -307,6 +330,11 @@ function Place() {
             variant="secondary"
             onPress={() => start({ what: 'size' })}
           />
+          <Button
+            label={place.label ? 'Change the label' : 'Add a label'}
+            variant="secondary"
+            onPress={scanLabel}
+          />
           {place.kind !== 'site' && (
             <Button label="Move it" variant="secondary" onPress={() => start({ what: 'move' })} />
           )}
@@ -340,13 +368,6 @@ function Place() {
                     : `${place.name} is an area now, with everything in it.`,
                 )
               }
-            />
-          )}
-          {kind && !needsLabel && (
-            <Button
-              label={place.label ? 'Give it another label' : 'Put a label on it'}
-              variant="secondary"
-              onPress={scanLabel}
             />
           )}
           {!own.owner && isRoom(place.kind) && (
@@ -420,7 +441,7 @@ function Place() {
           detail={
             inside.length > 0
               ? 'The empty places in it go too, and their labels stop working.'
-              : kind
+              : place.label
                 ? 'Its label stops working.'
                 : undefined
           }
@@ -436,14 +457,24 @@ function Place() {
         <>
           <PlaceDetails place={place} photo={own.placePhoto(place)} />
 
-          {needsLabel && (
-            <>
+          {placeCanUseLabel(place) && (canPlaces || needsLabel) && (
+            <View style={styles.noLabel}>
+              <Text style={styles.noLabelTitle}>This {word} has no label yet</Text>
               <Body>
-                This {word} has no label yet. Everything in it is found by that label, so put one on
-                before you add things.
+                {needsLabel
+                  ? 'Everything in it is found by that label, so put one on before you add things.'
+                  : 'Put one on it, and a scan shows what is in here.'}
               </Body>
-              {canPlaces && <Button label="Put a label on it" onPress={scanLabel} />}
-            </>
+              {canPlaces && (
+                <Button
+                  label="Add a label"
+                  icon="scan"
+                  // Where things can go in without one, adding those stays the main button.
+                  variant={needsLabel ? 'primary' : 'secondary'}
+                  onPress={scanLabel}
+                />
+              )}
+            </View>
           )}
           {canThings && !needsLabel && open?.what !== 'add' && (
             <Button
@@ -544,3 +575,15 @@ function Place() {
     </BackScreen>
   );
 }
+
+const useStyles = themedStyles((colors) => ({
+  noLabel: {
+    padding: 16,
+    gap: 10,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.saleTint,
+  },
+  noLabelTitle: { fontFamily: type.semibold, fontSize: 17, lineHeight: 23, color: colors.ink },
+}));

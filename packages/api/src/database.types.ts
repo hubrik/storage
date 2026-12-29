@@ -5814,7 +5814,7 @@ export type Database = {
         | 'return_requested'
         | 'ready'
         | 'returned';
-      label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot';
+      label_target: 'bin' | 'item' | 'bag' | 'shelf' | 'spot' | 'room';
       ledger_type:
         | 'storage'
         | 'intake'
@@ -5989,7 +5989,7 @@ export const Constants = {
         'ready',
         'returned',
       ],
-      label_target: ['bin', 'item', 'bag', 'shelf', 'spot'],
+      label_target: ['bin', 'item', 'bag', 'shelf', 'spot', 'room'],
       ledger_type: [
         'storage',
         'intake',

@@ -308,7 +308,7 @@ export const labelLookupSchema = z.object({
   code: z.string().optional(),
   bound: z.boolean().optional(),
   retired: z.boolean().optional(),
-  target_type: z.enum(['bin', 'item', 'bag', 'shelf', 'spot']).nullable().optional(),
+  target_type: z.enum(['bin', 'item', 'bag', 'shelf', 'spot', 'room']).nullable().optional(),
   target_id: z.string().uuid().nullable().optional(),
   location_name: z.string().nullable().optional(),
   item_count: z.number().nullable().optional(),

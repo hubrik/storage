@@ -121,7 +121,6 @@ export default function ToDoScreen() {
           <SectionTitle>{`Add labels to places (${toDo.labels.length})`}</SectionTitle>
           <Body muted>Stick a blank label on it, tap it here, and scan the label.</Body>
           {toDo.labels.map((p) => {
-            const kind = labelKind(p.kind);
             return (
               <LinkRow
                 key={p.id}
@@ -129,8 +128,8 @@ export default function ToDoScreen() {
                 label={p.name}
                 detail={placeLine(places, p.parent_id)}
                 onPress={() =>
-                  canChange(p) && kind
-                    ? label({ kind, id: p.id }, p.name)
+                  canChange(p)
+                    ? label({ kind: labelKind(p.kind), id: p.id }, p.name)
                     : router.push({ pathname: '/places/[id]', params: { id: p.id } })
                 }
               />
