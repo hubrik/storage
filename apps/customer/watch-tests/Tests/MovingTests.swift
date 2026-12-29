@@ -12,6 +12,8 @@ final class MovingTests: XCTestCase {
     app.launchEnvironment["STORIST_TEST_URL"] = "http://127.0.0.1:55396"
     if signedIn { app.launchEnvironment["STORIST_TEST_TOKEN"] = "once" }
     app.launch()
+    // The first connection of a watch that has just started can take a while.
+    if signedIn { _ = app.staticTexts["Find a thing"].waitForExistence(timeout: 60) }
   }
 
   private func picture(_ name: String) {

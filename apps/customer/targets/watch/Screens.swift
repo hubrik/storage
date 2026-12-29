@@ -19,9 +19,13 @@ struct SignInScreen: View {
           Text("Signing in…").font(.headline)
           ProgressView()
         } else {
-          Text("Open STOR.IST on your iPhone").font(.headline)
-          Text("Sign in there, and keep it near. Your watch follows by itself.")
-            .font(.footnote).foregroundStyle(Color.soft)
+          if let problem = model.problem {
+            Text(problem).font(.headline)
+          } else {
+            Text("Open STOR.IST on your iPhone").font(.headline)
+            Text("Sign in there, and keep it near. Your watch follows by itself.")
+              .font(.footnote).foregroundStyle(Color.soft)
+          }
           Button("Try again") { model.ask() }
         }
       }
@@ -212,15 +216,21 @@ struct ThingScreen: View {
     ScrollView {
       if let thing = model.home.thing(id) {
         VStack(alignment: .leading, spacing: 8) {
-          if let photo {
-            AsyncImage(url: photo) { $0.resizable().scaledToFill() } placeholder: { Color.card }
-              .frame(maxWidth: .infinity).frame(height: 84)
-              .clipShape(RoundedRectangle(cornerRadius: 12))
-              .accessibilityHidden(true)
+          // Small, so that the button below shows without scrolling.
+          HStack(spacing: 8) {
+            if let photo {
+              AsyncImage(url: photo) { $0.resizable().scaledToFill() } placeholder: { Color.card }
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+              Text(thing.name).font(.headline).foregroundStyle(Color.ivory)
+              place(thing)
+            }
           }
-          Text(thing.name).font(.headline).foregroundStyle(Color.ivory)
-          place(thing)
-          if let said { Text(said).font(.footnote).foregroundStyle(Color.ivory) }
+          .padding(.horizontal, 4)
+          if let said { Text(said).font(.footnote).foregroundStyle(Color.ivory).padding(.horizontal, 4) }
           if let wrong { Wrong(text: wrong) }
           buttons(thing)
         }

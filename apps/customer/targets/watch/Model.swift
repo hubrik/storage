@@ -8,7 +8,7 @@ final class Model {
   private(set) var home = Home()
   /// Nothing to show yet, and on its way.
   private(set) var loading = false
-  /// Why the list could not be loaded again.
+  /// Why the list could not be loaded again, or why signing in did not work.
   private(set) var problem: String?
   /// Signing in with what the phone sent.
   private(set) var signingIn = false
@@ -47,6 +47,7 @@ final class Model {
 
   /// Asks the phone again, with a new question: the answer to the last one may be too old.
   func ask() {
+    problem = nil
     Keep.asks = UUID().uuidString
     tell()
   }
@@ -76,9 +77,10 @@ final class Model {
 
   private func signIn(url: String, key: String, token: String) async {
     signingIn = true
+    problem = nil
     defer { signingIn = false }
     do {
-      let session = try await Api.signIn(url: url, key: key, token: token)
+      let session = try await tried(3) { try await Api.signIn(url: url, key: key, token: token) }
       Keep.save(session)
       Keep.asks = ""
       use(session)
@@ -86,9 +88,18 @@ final class Model {
       await load()
     } catch Problem.offline {
       // The token is still good: it is tried again when the app is opened, or with the button.
+      problem = words(Problem.offline)
     } catch {
       ask()
     }
+  }
+
+  /// A watch that just woke up is often without a connection for a few seconds.
+  private func tried<T>(_ times: Int, _ work: () async throws -> T) async throws -> T {
+    for time in 1..<times {
+      do { return try await work() } catch Problem.offline { try await Task.sleep(for: .seconds(2 * time)) }
+    }
+    return try await work()
   }
 
   /// When the app comes on the screen.
