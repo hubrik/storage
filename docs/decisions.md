@@ -964,3 +964,14 @@ Rik, Dec 28 2026: one place in the customer app for everything that needs doing:
 - **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
 - **Someone else's things in a shared space** are not on the list: they are theirs to put away.
 - **On the website** too, only places and bins are marked as needing a label (Rik, Dec 28 2026). It does not have the To do page yet.
+
+## Apple Watch app (December 2026)
+
+Rik, Dec 29 2026: an Apple Watch app where someone can easily move things, such as taking something out of a bin and putting it back. The rest here is how it was built, not yet confirmed by Rik. How it works and the first build: `docs/watch-app.md`.
+
+- **Taken out is a move, not a new status.** The thing goes to the whole place it is in, and what it was in before is read from its history. So the phone, the website and the to-do page need nothing new.
+- **Where it goes out to** is as far up as the person may put it: someone who shares only the crawlspace takes a thing out into the crawlspace.
+- **Every place someone sees is in one list,** their own and those shared with them, with whose it is under the name. The phone shows one at a time; on a watch, choosing first would be one more step.
+- **The watch has a session of its own,** made by the `watch-sign-in` function for the phone's account. Customers only: our team signs in with a second step.
+- **Written in Swift,** because React Native does not run on a watch.
+- **Not in it:** adding things, labels, pickups, and anything that costs money.

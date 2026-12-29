@@ -45,6 +45,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 ## Layout
 
 - `apps/customer`, `apps/staff`: Expo + Expo Router. Routes in `src/app`, other code in `src/lib` and `src/components`.
+- `apps/customer/targets/watch`: the Apple Watch app, in Swift, inside the iPhone app (`docs/watch-app.md`).
 - `apps/web`: Next.js App Router. `/admin` is the back office, `/` the home page, `/shop` the shop. Session refresh is in `src/proxy.ts` (Next 16 renamed middleware to proxy).
 - `packages/core`: types, status rules, money and pricing maths, zod schemas. No framework code.
 - `packages/api`: typed Supabase client and query functions; generated `database.types.ts`.
