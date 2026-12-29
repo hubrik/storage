@@ -506,7 +506,7 @@ function StuffOf() {
                 {/* Stays until it is answered. */}
                 {sorting?.ask && !choosing && things.length > 0 && (
                   <View style={{ marginBottom: 10 }}>
-                    <AiQuestion onAnswered={reload} />
+                    <AiQuestion about="auto" onAnswered={reload} />
                   </View>
                 )}
                 {line && !choosing && !sortingAway && (

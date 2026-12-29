@@ -33,7 +33,8 @@ function Current({ doc, href, editable }: { doc: LegalDocument; href: string; ed
 
 export default async function LegalAdminPage() {
   const { supabase, role } = await requireTeam();
-  const [agreement, privacy, buyer] = await Promise.all([
+  const [appTerms, agreement, privacy, buyer] = await Promise.all([
+    getLegalDocument(supabase, 'app_terms'),
     getLegalDocument(supabase, 'agreement'),
     getLegalDocument(supabase, 'privacy'),
     getLegalDocument(supabase, 'buyer_terms'),
@@ -47,6 +48,7 @@ export default async function LegalAdminPage() {
           {role !== 'admin' && ' Only admins can publish a new one.'}
         </p>
       </div>
+      <Current doc={appTerms} href="/app-terms" editable={role === 'admin'} />
       <Current doc={agreement} href="/terms" editable={role === 'admin'} />
       <Current doc={privacy} href="/privacy" editable={role === 'admin'} />
       <Current doc={buyer} href="/buyer-terms" editable={role === 'admin'} />

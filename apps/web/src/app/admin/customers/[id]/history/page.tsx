@@ -21,6 +21,7 @@ const ACCEPTED = {
   agreement: 'Accepted the storage agreement',
   privacy: 'Accepted the privacy policy',
   buyer_terms: 'Accepted the buyer terms',
+  app_terms: 'Accepted the app and plan terms',
 };
 const CHANNEL = { storefront: 'in the shop', ebay: 'on eBay', facebook: 'on Facebook' };
 const BILL = {

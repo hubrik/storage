@@ -1,16 +1,18 @@
 -- Asking first: nothing of a customer's goes to an AI service before they say yes, or after a no.
 begin;
-select plan(22);
+select plan(33);
 
 \set staff  '''00000000-0000-4000-a000-000000000002'''
 \set maya   '''00000000-0000-4000-a000-000000000011'''
 \set jordan '''00000000-0000-4000-a000-000000000012'''
 
 update public.settings set pickup_photo_lists = true;
+create function pg_temp.choices(p_id uuid) returns text language sql security definer as
+  $$ select concat_ws(',', coalesce(ai_allowed::text, '?'), coalesce(ai_auto::text, '?'), coalesce(ai_team::text, '?')) from public.profiles where id = p_id $$;
 create function pg_temp.answer(p_id uuid) returns boolean language sql security definer as
   $$ select ai_allowed from public.profiles where id = p_id $$;
 grant execute on all functions in schema pg_temp to authenticated, anon, service_role;
-update public.profiles set ai_allowed = null, ai_answered_at = null where id = :maya;
+update public.profiles set ai_allowed = null, ai_auto = null, ai_team = null, ai_answered_at = null where id = :maya;
 delete from private.estimate_queue;
 delete from private.sort_queue;
 insert into private.estimate_queue (item_id, not_before)
@@ -58,6 +60,25 @@ select ok((select ai_answered_at is not null from public.profiles where id = :ma
 select set_config('request.jwt.claims', '{"role":"service_role"}', true); set local role service_role;
 select results_eq($$ select title from public.take_estimates(100) $$, array['Stand mixer'], 'and is priced');
 select is(public.take_sorting(40, 8)->'things'->0->>'title', 'Stand mixer', 'and sorted');
+
+-- Three choices, each on its own
+reset role; select tests.act_as(:maya);
+select is(pg_temp.choices(:maya), 'true,true,false', 'the old question is about suggestions and sorting, and a no was a no to our team too');
+select throws_ok($$ select public.set_ai_choices() $$, '22023', null, 'something has to be chosen');
+select lives_ok($$ select public.set_ai_choices(p_auto => false) $$, 'she stops what happens by itself');
+select is(pg_temp.choices(:maya), 'true,false,false', 'and only that');
+select is(public.my_sorting(:maya)->>'on', 'false', 'so nothing is sorted');
+select is(public.my_sorting(:maya)->>'ask', 'false', 'and she is not asked again');
+select lives_ok($$ select public.set_ai_choices(p_team => true) $$, 'our team may');
+select is(pg_temp.choices(:maya), 'true,false,true', 'and nothing else changed');
+reset role; update private.estimate_queue set not_before = now() - interval '1 hour', tries = 0;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true); set local role service_role;
+select ok(not exists (select 1 from public.take_estimates(100) where title = 'Stand mixer'), 'her things are not priced');
+reset role; select tests.act_as_anon();
+select throws_ok($$ select public.set_ai_choices(true) $$, '42501', null, 'a visitor has nothing to choose');
+reset role; select tests.act_as(:maya);
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || '{"client_id":"x","session_id":"00000000-0000-4000-a000-0000000000ff"}')::text, true);
+select throws_like($$ select public.set_ai_choices(p_team => true) $$, 'Only you can change this%', 'and an AI does not choose for her');
 
 -- Someone else's list
 reset role; select tests.act_as(:staff);

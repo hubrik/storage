@@ -20,4 +20,5 @@ export * from './site-map';
 export * from './place-size';
 export * from './own-places';
 export * from './home-plan';
+export * from './plan-order';
 export * from './person-name';

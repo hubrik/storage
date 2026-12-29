@@ -10,6 +10,7 @@ export function CreateAccountForm() {
     step: 'details',
     name: '',
     email: '',
+    adult: false,
   });
   const [code, setCode] = useState('');
 
@@ -38,6 +39,15 @@ export function CreateAccountForm() {
               defaultValue={state.email}
               className={field}
             />
+          </label>
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              name="adult"
+              defaultChecked={state.adult}
+              className="size-5 shrink-0"
+            />
+            <span>I am 19 or older</span>
           </label>
         </>
       ) : (

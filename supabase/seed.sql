@@ -158,4 +158,5 @@ insert into public.pickup_items (pickup_id, item_id) values
 
 -- Phase 8: seeded people have already seen the customer app welcome.
 -- They also said yes to AI, which is asked in the app and on the website.
-update public.profiles set onboarded_at = now(), ai_allowed = true, ai_answered_at = now();
+update public.profiles set onboarded_at = now(), ai_allowed = true, ai_auto = true,
+  ai_team = true, ai_answered_at = now(), adult_at = now();

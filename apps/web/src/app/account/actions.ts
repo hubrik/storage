@@ -1,5 +1,5 @@
 'use server';
-import { myDetailsSchema, setAiAllowed, updateMyDetails } from '@storage/api';
+import { myDetailsSchema, setAiChoices, updateMyDetails, type AiChoices } from '@storage/api';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
@@ -24,11 +24,17 @@ export async function saveMyDetails(_prev: ActionResult, form: FormData): Promis
   return { ok: true, message: 'Saved' };
 }
 
-/** May we send the names and photos of their things to an AI service? */
-export async function answerAi(yes: boolean): Promise<ActionResult> {
+const choicesSchema = z.object({
+  suggest: z.boolean().optional(),
+  auto: z.boolean().optional(),
+  team: z.boolean().optional(),
+});
+
+/** What of their things may go to an AI service. */
+export async function answerAi(choices: AiChoices): Promise<ActionResult> {
   const { supabase } = await requireSignedIn('/account');
   try {
-    await setAiAllowed(supabase, z.boolean().parse(yes));
+    await setAiChoices(supabase, choicesSchema.parse(choices));
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }

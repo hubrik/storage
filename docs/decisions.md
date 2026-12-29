@@ -874,13 +874,13 @@ Rik, Dec 26 2026: a demo account, `review@stor.ist`, with a fixed code instead o
 
 Apple asks this of apps (guideline 5.1.2(i)): say that personal data goes to an AI service, name it, and get a yes first. Before this, names went for a price and a category without a question. How it was built, not yet confirmed by Rik.
 
-- **One question for everything:** naming from photos, sorting and estimates. The same words in the app and on the website (`packages/core/src/ai-help.ts`), with what is sent, to whom and for how long.
+- **One question for everything** (now three choices, see "App terms, age and AI choices"): naming from photos, sorting and estimates. The same words in the app and on the website (`packages/core/src/ai-help.ts`), with what is sent, to whom and for how long.
 - **It is asked where it matters,** on My stuff and where AI would help, and not on a screen that blocks the app. Everything works without it.
 - **No answer counts as a no.** Existing customers are asked too. Their things stay in line, so a yes later still gets them prices and categories.
 - **The answer is kept in one place** (`profiles.ai_allowed`, with when), and the database and the functions check it, not only the screens. It is changed under Account, in the app and on the website.
 - **In a team, two people must have said yes:** the owner, and the one who asks.
 - **A customer's own AI cannot say yes for them.** Connecting one is a yes of its own, at `/connect`.
-- **At a pickup, only a no stops the driver's photo list.** That photo is taken by us, and the privacy policy says so. After a no the driver types the list.
+- **At a pickup, only a no stops the driver's photo list.** No longer so: see "App terms, age and AI choices".
 - **Not covered:** photos that staff take at the unit before they choose whose things they are.
 
 ## Shared spaces (December 2026)
@@ -964,6 +964,21 @@ Rik, Dec 28 2026: one place in the customer app for everything that needs doing:
 - **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
 - **Someone else's things in a shared space** are not on the list: they are theirs to put away.
 - **On the website** too, only places and bins are marked as needing a label (Rik, Dec 28 2026). It does not have the To do page yet.
+
+## App terms, age and AI choices (December 2026)
+
+Rik, Dec 28 2026, after a legal review: the home app opens first, storage and selling later. Rik then shared answers to our questions with revised texts (app terms version 1, privacy policy version 4). They name no lawyer and call themselves proposed, so both stay marked as drafts until Rik says who signed them off. The rest here is how it was built, not yet confirmed by Rik.
+
+- **The app and the Unlimited plan have terms of their own** (`app_terms`, at `/app-terms`), apart from the storage agreement. The texts are as we got them, except where they did not match the app: areas instead of rooms, replacement cost, and which photos go to AI.
+- **An order to check comes before paying,** on the website and in the iPhone app: who sells it, what is in it and what is not, the price, when it renews and how to cancel (`packages/core/src/plan-order.ts`). Two ticks, both empty at first: living in British Columbia, and accepting the terms. Each purchase needs its own (`app_terms_acceptances` has a row for each), and `home-plan` wants one from the last day.
+- **Unlimited is only for people in British Columbia for now.** They say so themselves. Apple can only limit sales by country.
+- **On the iPhone the server cannot refuse:** once Apple has taken the money, it takes the plan as it is.
+- **The copy by email is the whole order and the terms they accepted.** Nothing watches yet for a copy that bounces.
+- **Who sells the plan** is in Settings (`business_name` and the fields beside it), and shows as just STOR.IST until an admin fills it in. `scripts/preflight.mjs` checks that it is.
+- **Accounts are for people 19 and older,** the age of majority in BC. Everyone ticks it once (`profiles.adult_at`, `confirm_adult`): when they make an account, or on their next visit. No birthday is asked.
+- **AI has three choices, each with its own question:** when I ask (`ai_allowed`), by itself (`ai_auto`: sorting and values), and our team at pickups and in storage (`ai_team`). A yes to one is never a yes to another. A yes from before the split counts for the first two, which that question named, and not for our team.
+- **No photo goes to AI while nobody knows whose the thing is.** In the staff app, Add things from photos starts with the customer. With "I do not know yet" the names are typed.
+- **Not built yet:** notice of a higher price 30 to 60 days ahead, which the texts promise, and refunds for part of a month when we close an account. Both are done by hand.
 
 ## Labels on any place at home (December 2026)
 

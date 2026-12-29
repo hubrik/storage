@@ -45,7 +45,7 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel('6-digit code').fill(await latestCode(email));
 }
 
-/** Someone who has accepted the agreement, signed in outside the browser. */
+/** Someone who accepted the agreement and said yes to our team using AI, signed in outside the browser. */
 export async function newCustomer(called: string) {
   const svc = admin();
   const name = `${called} ${Date.now().toString(36)}`;
@@ -70,5 +70,11 @@ export async function newCustomer(called: string) {
     .single();
   if (agreementError) throw agreementError;
   await customer.rpc('accept_agreement', { p_version: agreement.version as number });
+  const { error: aiError } = await customer.rpc('set_ai_choices', {
+    p_suggest: false,
+    p_auto: false,
+    p_team: true,
+  });
+  if (aiError) throw aiError;
   return { id: made.user.id, name, email, db: customer };
 }

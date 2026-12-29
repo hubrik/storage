@@ -239,8 +239,30 @@ test('the plan page shows what is free, what is paid, and what an admin gave', a
     .click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByText('You use 0 of 1 area and 0 of 50 things.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Get Unlimited for $15 a month' })).toBeVisible();
+  const buy = page.getByRole('button', { name: 'Get Unlimited for $15 a month' });
+  await expect(buy).toBeVisible();
   await expectAccessible(page, 'Your plan');
+  // The order and the terms come first.
+  await buy.click();
+  const order = page.getByRole('region', { name: 'Check your order' });
+  await expect(order.getByText('No tax is added, so the total is $15 CAD.')).toBeVisible();
+  await expect(order.getByText('STOR.IST', { exact: true }).first()).toBeVisible();
+  await order.getByText('Read the app and plan terms', { exact: true }).click();
+  await expect(order.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  await expectAccessible(page, 'Your plan');
+  const pay = order.getByRole('button', { name: 'Subscribe for $15 a month' });
+  await pay.click();
+  await expect(order.getByText(/^For now Unlimited is only for people who live in/)).toBeVisible();
+  const [bc, terms] = [
+    order.getByRole('checkbox', { name: 'I live in British Columbia' }),
+    order.getByRole('checkbox', { name: /^I have read the app and plan terms/ }),
+  ];
+  await expect(terms).not.toBeChecked();
+  await bc.check();
+  await pay.click();
+  await expect(order.getByText('Read the terms and tick the box first.')).toBeVisible();
+  await order.getByRole('button', { name: 'No thanks' }).click();
+  await expect(buy).toBeVisible();
 
   // Back from Stripe, the page waits for the confirmation by itself.
   await page.goto('/places/plan?plan=started');

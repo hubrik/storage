@@ -48,23 +48,30 @@ test('the AI button comes after a yes, and AI can be turned off', async ({ page 
   try {
     await signIn(page, email, `/stuff/${kettle}`);
     await page.getByRole('button', { name: 'Change the details' }).click();
-    const question = page.getByRole('region', { name: 'May AI name and sort your things?' });
+    const question = page.getByRole('region', { name: /^Send photos you choose to Anthropic/ });
     const suggest = page.getByRole('button', { name: 'Suggest from the photo' });
     await expect(question).toContainText('Anthropic in the United States');
     await expect(suggest).toHaveCount(0);
     await accessible(page);
-    await question.getByRole('button', { name: 'Yes, use AI' }).click();
+    await question.getByRole('button', { name: 'Yes, when I ask' }).click();
     await expect(suggest).toBeVisible();
     await expect(question).toHaveCount(0);
 
     await page.goto('/account');
     const setting = page.getByRole('region', { name: 'AI help' });
-    await expect(setting).toContainText('AI is on.');
+    const choice = (name: RegExp) => setting.getByRole('checkbox', { name });
+    await expect(choice(/^When I ask/)).toBeChecked();
+    await expect(choice(/^By itself/)).not.toBeChecked();
+    await expect(choice(/^At pickups and in storage/)).not.toBeChecked();
     await accessible(page);
-    await setting.getByRole('button', { name: 'Turn AI off' }).click();
-    await expect(setting).toContainText('AI is off.');
-    const { data } = await db.from('profiles').select('ai_allowed').single();
-    expect(data?.ai_allowed).toBe(false);
+    await choice(/^When I ask/).click();
+    await expect(choice(/^When I ask/)).not.toBeChecked();
+    await expect
+      .poll(
+        async () =>
+          (await db.from('profiles').select('ai_allowed, ai_auto, ai_team').single()).data,
+      )
+      .toEqual({ ai_allowed: false, ai_auto: null, ai_team: null });
 
     await page.goto(`/stuff/${kettle}`);
     await page.getByRole('button', { name: 'Change the details' }).click();

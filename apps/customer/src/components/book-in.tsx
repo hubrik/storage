@@ -19,6 +19,7 @@ import {
   pickupDaysToOffer,
   pickupPriceLine,
   pickupWhen,
+  setAiChoices,
   siteLabel,
   thingsToCollect,
   type CollectionSlot,
@@ -27,6 +28,7 @@ import {
 } from '@storage/api';
 import {
   addOne,
+  AI_HELP,
   count,
   dayName,
   firstName,
@@ -54,6 +56,7 @@ import {
   View,
 } from 'react-native';
 import { BackScreen } from '@/components/back-screen';
+import { CheckRow } from '@/components/check-row';
 import { Confirm } from '@/components/confirm';
 import { PickupChoices } from '@/components/pickup-choices';
 import { TimeChoices } from '@/components/time-choices';
@@ -63,6 +66,7 @@ import { addCard as saveCard, NO_CARD_YET } from '@/lib/card';
 import { type } from '@/lib/fonts';
 import { pickAndUpload } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
+import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
 import { getToBook, setToBook } from '@/lib/to-book';
@@ -127,6 +131,7 @@ function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean })
   const colors = useColors();
   const styles = useStyles();
   const { ownerId, name: owner, team, canManage } = useTeams().current;
+  const { profile, refreshProfile } = useSession();
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Pickup | null>(null);
   const [openSite, setOpenSite] = useState<Site>();
@@ -141,6 +146,8 @@ function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean })
   const [notes, setNotes] = useState('');
   const [listed, setListed] = useState(() => (withList ? getToBook() : undefined));
   const [things, setThings] = useState<PickupThing[]>(listed?.things ?? []);
+  /** May our team use AI on photos of these. Undefined: as they said before. */
+  const [aiTeam, setAiTeam] = useState<boolean>();
   const [cardFirst, setCardFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
@@ -296,6 +303,10 @@ function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean })
         things: things.map((t) => ({ ...t, shared: team !== null })),
         ownerId: owner ? ownerId : undefined,
       };
+      if (!owner && aiTeam !== undefined && aiTeam !== profile?.ai_team) {
+        await setAiChoices(supabase, { team: aiTeam });
+        await refreshProfile();
+      }
       const time = offer?.times.find((t) => t.id === when);
       if (dropOff) await bookDropOff(supabase, { ...both, windowId: when });
       else await bookPickup(supabase, { ...both, siteId, date: when, address });
@@ -716,6 +727,17 @@ function Booking({ dropOff, withList }: { dropOff: boolean; withList: boolean })
               placeholderTextColor={colors.muted}
               style={styles.input}
             />
+
+            {!owner && (
+              <View style={{ marginTop: 20 }}>
+                <CheckRow
+                  label={AI_HELP.atPickup}
+                  detail={AI_HELP.atPickupMore}
+                  on={aiTeam ?? profile?.ai_team === true}
+                  onPress={() => setAiTeam(!(aiTeam ?? profile?.ai_team === true))}
+                />
+              </View>
+            )}
 
             {cardFirst && (
               <>

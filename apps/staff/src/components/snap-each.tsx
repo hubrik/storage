@@ -12,6 +12,7 @@ import { themedStyles } from '@/lib/theme';
 
 export function SnapEach({
   list,
+  typed,
   onCheck,
 }: {
   list: {
@@ -21,6 +22,8 @@ export function SnapEach({
     snap: (shot: Shot) => void;
     undoSnap: () => void;
   };
+  /** The names do not fill in by themselves. */
+  typed?: boolean;
   onCheck: () => void;
 }) {
   const styles = useStyles();
@@ -39,7 +42,11 @@ export function SnapEach({
   return (
     <>
       <Heading>Snap each thing</Heading>
-      <Body>One photo for each thing. Keep going: the names fill in by themselves.</Body>
+      <Body>
+        {typed
+          ? 'One photo for each thing. You type the names on the list.'
+          : 'One photo for each thing. Keep going: the names fill in by themselves.'}
+      </Body>
       <PhotoStep
         label="Snap"
         each={(shot) => {

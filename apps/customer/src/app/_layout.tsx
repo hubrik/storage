@@ -15,7 +15,8 @@ import { ThemeProvider, useColors } from '@/lib/theme';
 function RootStack() {
   const colors = useColors();
   const { loading, session, profile } = useSession();
-  const needsWelcome = !!session && !!profile && !profile.onboarded_at;
+  const needsAge = !!session && !!profile && !profile.adult_at;
+  const needsWelcome = !needsAge && !!session && !!profile && !profile.onboarded_at;
   usePushNotifications(!!session);
   if (loading) {
     return (
@@ -33,10 +34,13 @@ function RootStack() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
+      <Stack.Protected guard={needsAge}>
+        <Stack.Screen name="adults-only" />
+      </Stack.Protected>
       <Stack.Protected guard={needsWelcome}>
         <Stack.Screen name="welcome" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session && !needsWelcome}>
+      <Stack.Protected guard={!!session && !needsAge && !needsWelcome}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="shop/[id]" options={{ presentation: 'modal' }} />
@@ -53,6 +57,9 @@ function RootStack() {
         <Stack.Screen name="delivery" options={{ presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+      {/* Also for someone who is not 19 yet. */}
+      <Stack.Protected guard={!!session && !needsWelcome}>
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>

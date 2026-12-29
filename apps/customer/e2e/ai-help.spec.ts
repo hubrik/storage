@@ -28,7 +28,9 @@ const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 const question = (page: Page) =>
   page
-    .getByRole('heading', { name: 'May AI name and sort your things?' })
+    .getByRole('heading', {
+      name: /^(Send photos you choose to Anthropic|May AI sort your things by itself)/,
+    })
     .filter({ visible: true });
 
 async function picture(page: Page) {
@@ -65,14 +67,14 @@ test('photos go to the AI after a yes, not before, and it can be turned off', as
   const home = randomUUID();
   await addOwnPlace(db, { id: home, kind: 'site', name: 'Home', parentId: null });
   await addOwnThings(db, home, [{ id: randomUUID(), title: 'Old kettle', size: 'small' }]);
-  const answer = async () =>
-    (await db.from('profiles').select('ai_allowed').single()).data?.ai_allowed;
+  const choices = async () =>
+    (await db.from('profiles').select('ai_allowed, ai_auto, ai_team').single()).data!;
 
   // AI is switched off for everyone in the test data. Here it is on.
   await page.route('**/rest/v1/rpc/my_sorting*', async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
-    const ask = (await answer()) === null;
+    const ask = (await choices()).ai_auto === null;
     await route.fulfill({ response, json: { ...(await response.json()), ask } });
   });
   let sent = 0;
@@ -89,7 +91,7 @@ test('photos go to the AI after a yes, not before, and it can be turned off', as
 
   await signInWithCode(page, email);
   await expect(question(page)).toBeVisible();
-  await expect(page.getByText(/Anthropic in the United States/)).toBeVisible();
+  await expect(page.getByText(/Anthropic, an AI service in the United States/)).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
@@ -107,21 +109,30 @@ test('photos go to the AI after a yes, not before, and it can be turned off', as
   expect(sent).toBe(0);
 
   // After a yes it is read.
-  await button(page, 'Yes, use AI').click();
+  await button(page, 'Yes, when I ask').click();
   await expect(name).toHaveValue('Floor lamp');
   await expect(question(page)).toHaveCount(0);
   expect(sent).toBe(1);
-  expect(await answer()).toBe(true);
+  expect(await choices()).toEqual({ ai_allowed: true, ai_auto: null, ai_team: null });
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'My stuff', exact: true })).toBeVisible();
+  // Sorting by itself is another question.
+  await expect(question(page)).toBeVisible();
+  await button(page, 'No thanks').click();
   await expect(question(page)).toHaveCount(0);
+  expect(await choices()).toEqual({ ai_allowed: true, ai_auto: false, ai_team: null });
   await openFromMenu(page, 'Account');
-  await expect(page.getByText(/^AI is on\./)).toBeVisible();
+  const choice = (name: RegExp) => page.getByRole('checkbox', { name }).filter({ visible: true });
+  await expect(choice(/^When I ask/)).toBeChecked();
+  await expect(choice(/^By itself/)).not.toBeChecked();
+  await expect(choice(/^At pickups and in storage/)).not.toBeChecked();
   expect(await axe(page)).toEqual([]);
-  await button(page, 'Turn AI off').click();
-  await expect(page.getByText(/^AI is off\. You type/)).toBeVisible();
-  expect(await answer()).toBe(false);
+  await choice(/^At pickups and in storage/).click();
+  await expect(choice(/^At pickups and in storage/)).toBeChecked();
+  await choice(/^When I ask/).click();
+  await expect(choice(/^When I ask/)).not.toBeChecked();
+  expect(await choices()).toEqual({ ai_allowed: false, ai_auto: false, ai_team: true });
 
   await page.goto(`/places/add-things?id=${home}`);
   await expect(page.getByText('AI is off. You can turn it on under Account.')).toBeVisible();

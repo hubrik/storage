@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       'create-account',
       'returns',
       'contact',
+      'app-terms',
       'buyer-terms',
       'terms',
       'privacy',

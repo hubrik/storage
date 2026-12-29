@@ -15,9 +15,22 @@ export async function getMyProfile(db: StorageClient): Promise<Profile | null> {
   return data;
 }
 
-/** May we send the names and photos of their things to an AI service? They can change it any time. */
-export async function setAiAllowed(db: StorageClient, allowed: boolean) {
-  const { error } = await db.rpc('set_ai_allowed', { p_allowed: allowed });
+export type AiChoices = {
+  /** Photos, when they ask for suggestions. */
+  suggest?: boolean;
+  /** Names and photos, by itself, to sort and price things. */
+  auto?: boolean;
+  /** Photos that our drivers and staff take of their things. */
+  team?: boolean;
+};
+
+/** What may go to an AI service. What is left out stays as it was. They can change it any time. */
+export async function setAiChoices(db: StorageClient, { suggest, auto, team }: AiChoices) {
+  const { error } = await db.rpc('set_ai_choices', {
+    p_suggest: suggest,
+    p_auto: auto,
+    p_team: team,
+  });
   if (error) throw new ActionError(error.message, error.code, error.hint ?? undefined);
 }
 

@@ -7,6 +7,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { BackScreen } from '@/components/back-screen';
 import { LegalButton } from '@/components/legal-button';
+import { PlanOrder } from '@/components/plan-order';
 import { Body, Button, ErrorText, Outcome } from '@/components/primitives';
 import { SELLS_PLAN, usePlanStore } from '@/lib/plan-store';
 import { useSession } from '@/lib/session';
@@ -19,6 +20,8 @@ export default function PlanScreen() {
   const me = useSession().profile?.id;
   const [plan, setPlan] = useState<HomePlan>();
   const [problem, setProblem] = useState<string>();
+  /** Their order is open. Buying goes on once they accept it. */
+  const [ordering, setOrdering] = useState(false);
 
   const reload = useCallback(async () => {
     if (!me) return;
@@ -62,10 +65,20 @@ export default function PlanScreen() {
                 charges it to your Apple Account every month until you cancel. You can cancel any
                 time in the settings of your iPhone, at least a day before the next payment.
               </Body>
+              <Body>For now it is only for people who live in British Columbia.</Body>
               <Button
                 label={`Get Unlimited for ${store.price} a month`}
-                onPress={store.buy}
+                onPress={() => setOrdering(true)}
                 busy={!!store.busy}
+              />
+              <PlanOrder
+                visible={ordering}
+                price={store.price}
+                onAccepted={() => {
+                  setOrdering(false);
+                  store.buy();
+                }}
+                onClose={() => setOrdering(false)}
               />
             </>
           ) : (
@@ -81,8 +94,9 @@ export default function PlanScreen() {
             onPress={store.restore}
             busy={!!store.busy}
           />
+          <LegalButton kind="app_terms" label="App and plan terms" />
           <Button
-            label="Terms of use"
+            label="Apple’s terms of use"
             variant="secondary"
             onPress={() => void WebBrowser.openBrowserAsync(APPLE_TERMS)}
           />

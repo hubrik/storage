@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireSignedIn } from '@/lib/auth';
 import { connectHref, whereItGoes } from '@/lib/ai/words';
-import { StartPlanButton } from '../places/plan-buttons';
 import { AnswerForm } from './answer-form';
 
 const box = 'mt-6 rounded-xl border border-line bg-white p-5';
@@ -33,7 +32,9 @@ export default async function ConnectPage({
         Using your own AI is part of the Unlimited plan, for {formatCents(plan.price_cents)} a
         month. Once you have the plan, connect your AI again.
         <span className="mt-4 block">
-          <StartPlanButton price={formatCents(plan.price_cents)} />
+          <Link href="/places/plan" className="font-semibold underline">
+            See the Unlimited plan
+          </Link>
         </span>
       </Message>
     );
@@ -57,16 +58,18 @@ export default async function ConnectPage({
       <div className={`${box} flex flex-col gap-4 [overflow-wrap:anywhere]`}>
         <p>
           It can do what you can do as {profile.email}: see and change your things and places, sell,
-          book pickups and deliveries, and see your bills and your team.
+          book pickups and deliveries, and see your bills and your team. That includes what others
+          share with you.
         </p>
         <p>
           We ask it to check with you before anything that costs money or cannot be undone. Your
           card, your bank account and deleting your account stay with you, here.
         </p>
         <p>
-          What it reads goes to the company that makes it. It calls itself {name}, and you go back
-          to <strong>{whereItGoes(data.redirect_uri)}</strong>. Only say yes if you just asked for
-          this there.
+          What it reads goes to the company that makes it, maybe outside Canada, and that company
+          can keep a copy after you disconnect. It calls itself {name}, and you go back to{' '}
+          <strong>{whereItGoes(data.redirect_uri)}</strong>. Only say yes if you just asked for this
+          there.
         </p>
         <AnswerForm id={id} name={name} />
       </div>

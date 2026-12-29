@@ -1,7 +1,7 @@
 import { getLegalDocument, getPrivacyEmail, type LegalKind } from '@storage/api';
-import { legalBlocks } from '@storage/core';
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { LegalBody } from './legal-body';
 import { publicClient } from '@/lib/supabase/public';
 import { OFFICE_TZ } from '@storage/core';
 
@@ -18,19 +18,7 @@ export async function LegalPage({ kind }: { kind: LegalKind }) {
           This is a draft for testing. A lawyer has not checked it.
         </p>
       )}
-      {legalBlocks(doc.body).map((b, i) =>
-        b.kind === 'heading' ? (
-          <h2 key={i} className="mt-4 font-display text-xl font-bold">
-            {b.text}
-          </h2>
-        ) : b.kind === 'point' ? (
-          <p key={i} className="relative pl-5 before:absolute before:left-1 before:content-['•']">
-            {b.text}
-          </p>
-        ) : (
-          <p key={i}>{b.text}</p>
-        ),
-      )}
+      <LegalBody body={doc.body} />
       {kind === 'privacy' && (
         <p className="mt-4">
           {email && (

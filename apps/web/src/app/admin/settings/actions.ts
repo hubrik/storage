@@ -23,6 +23,13 @@ const percent = (label: string) =>
     .max(100)
     .transform((p) => Math.round(p * 100));
 
+const optionalText = (label: string, most: number) =>
+  z
+    .string()
+    .trim()
+    .max(most, `${label}: that is too long`)
+    .transform((v) => v || null);
+
 const formSchema = z.object({
   bin_price: dollars('Bin price'),
   oversized_price: dollars('Oversized price'),
@@ -33,6 +40,12 @@ const formSchema = z.object({
   payout_minimum: dollars('Payout minimum'),
   privacy_email: z
     .union([z.literal(''), z.email('Email for privacy questions: give a valid email')])
+    .transform((v) => v || null),
+  business_name: optionalText('Legal name', 200),
+  business_address: optionalText('Business address', 300),
+  support_phone: optionalText('Phone', 40),
+  support_email: z
+    .union([z.literal(''), z.email('Email for help: give a valid email')])
     .transform((v) => v || null),
   minimum_price: dollars('Lowest price').refine((c) => c >= 100, 'Lowest price: at least $1'),
   return_window_days: z.coerce.number().int().min(0).max(365),
@@ -90,6 +103,10 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       free_rooms: f.free_rooms,
       free_things: f.free_things,
       privacy_email: f.privacy_email,
+      business_name: f.business_name,
+      business_address: f.business_address,
+      support_email: f.support_email,
+      support_phone: f.support_phone,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',
       ai_suggestions_per_day: f.suggestions_per_day,

@@ -5,7 +5,7 @@ import {
   inviteToTeam,
   listMyTeam,
   listTeamsIAmOn,
-  setAiAllowed,
+  setAiChoices,
   setUnlimitedAi,
   suggestDetails,
 } from '../src';
@@ -224,12 +224,12 @@ describe('suggestions from photos', () => {
       await serviceClient().from('profiles').update({ ai_allowed: null }).eq('id', me.id);
       await expect(suggestDetails(me.db, id)).rejects.toThrow('AI is off');
       await expect(suggestDetails(helper.db, id)).rejects.toThrow('The owner has not turned AI on');
-      await setAiAllowed(me.db, true);
-      await setAiAllowed(helper.db, false);
+      await setAiChoices(me.db, { suggest: true });
+      await setAiChoices(helper.db, { suggest: false });
       await expect(suggestDetails(helper.db, id)).rejects.toThrow('AI is off');
       expect(claude.asked).toHaveLength(before);
     } finally {
-      await setAiAllowed(me.db, true);
+      await setAiChoices(me.db, { suggest: true });
     }
     claude.answer = LAMP;
     expect(await suggestDetails(me.db, id)).toMatchObject({ title: LAMP.name });

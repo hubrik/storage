@@ -34,6 +34,7 @@ async function rows(path) {
 for (const [kind, name] of [
   ['agreement', 'Storage agreement'],
   ['privacy', 'Privacy policy'],
+  ['app_terms', 'App and plan terms'],
 ]) {
   await check(`${name} is final`, async () => {
     const [doc] = await rows(
@@ -46,6 +47,13 @@ for (const [kind, name] of [
 await check('Email for privacy questions is set', async () => {
   const [settings] = await rows('storefront_settings?select=privacy_email');
   return !settings?.privacy_email && 'add it in Back office → Settings';
+});
+await check('The business that sells the plan is named', async () => {
+  const [settings] = await rows(
+    'storefront_settings?select=business_name,business_address,support_email,support_phone',
+  );
+  const missing = Object.entries(settings ?? {}).filter(([, v]) => !v);
+  return missing.length > 0 && 'fill in "Who sells the plan" in Back office → Settings';
 });
 await check('There are no test users', async () => {
   for (const who of ['admin', 'staff', 'driver', 'maya', 'jordan']) {

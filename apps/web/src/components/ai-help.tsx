@@ -1,6 +1,8 @@
 'use client';
 // We ask before anything of theirs goes to an AI service, and they can change their answer.
-import { AI_HELP } from '@storage/core';
+import type { AiChoices } from '@storage/api';
+import { AI_CHOICES, AI_HELP, AI_QUESTIONS, type AiChoice } from '@storage/core';
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { answerAi } from '@/app/account/actions';
 import { plain, primary } from './action-form';
@@ -9,36 +11,59 @@ import { FormMessage, type ActionResult } from './form-message';
 function useAnswer() {
   const [error, setError] = useState<ActionResult>(null);
   const [busy, start] = useTransition();
-  const answer = (yes: boolean) =>
+  const answer = (choices: AiChoices) =>
     start(async () => {
-      const result = await answerAi(yes);
+      const result = await answerAi(choices);
       setError(result?.ok ? null : result);
     });
   return { busy, error, answer };
 }
 
 /** The question, until they answer it. After a no, one line that says so. */
-export function AiQuestion({ allowed }: { allowed: boolean | null }) {
+export function AiQuestion({
+  about,
+  allowed,
+}: {
+  /** What waits for the answer: a suggestion from a photo, or sorting by itself. */
+  about: keyof typeof AI_QUESTIONS;
+  allowed: boolean | null;
+}) {
   const { busy, error, answer } = useAnswer();
   if (allowed) return null;
   if (allowed === false) return <p className="text-sm text-muted">{AI_HELP.offHere}</p>;
+  const { title, what, yes, no } = AI_QUESTIONS[about];
   return (
     <section
       aria-labelledby="ai-question"
       className="flex flex-col gap-3 rounded-2xl border border-green bg-green-tint p-5"
     >
       <h2 id="ai-question" className="font-display text-xl font-bold">
-        {AI_HELP.title}
+        {title}
       </h2>
-      <p>{AI_HELP.what}</p>
+      <p>{what}</p>
       <p>{AI_HELP.privacy}</p>
-      <p>{AI_HELP.later}</p>
+      <p>
+        {AI_HELP.later}{' '}
+        <Link href="/privacy" target="_blank" className="font-semibold underline">
+          {AI_HELP.more}
+        </Link>
+      </p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={busy} onClick={() => answer(true)} className={primary}>
-          {AI_HELP.yes}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => answer({ [about]: true })}
+          className={primary}
+        >
+          {yes}
         </button>
-        <button type="button" disabled={busy} onClick={() => answer(false)} className={plain}>
-          {AI_HELP.no}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => answer({ [about]: false })}
+          className={plain}
+        >
+          {no}
         </button>
       </div>
       <FormMessage state={error} />
@@ -46,8 +71,8 @@ export function AiQuestion({ allowed }: { allowed: boolean | null }) {
   );
 }
 
-/** On the account page: how it stands, and the other way around. */
-export function AiSetting({ allowed }: { allowed: boolean | null }) {
+/** On the account page: each choice on its own. */
+export function AiSetting({ on }: { on: Record<AiChoice, boolean> }) {
   const { busy, error, answer } = useAnswer();
   return (
     <section
@@ -57,12 +82,26 @@ export function AiSetting({ allowed }: { allowed: boolean | null }) {
       <h2 id="ai-help" className="font-display text-xl font-bold">
         AI help
       </h2>
-      <p>{allowed ? AI_HELP.on : allowed === false ? AI_HELP.off : AI_HELP.notAsked}</p>
-      {!allowed && <p className="text-sm text-muted">{AI_HELP.what}</p>}
+      <p>
+        Tick when we may send names, details and photos of your things to Anthropic, an AI service
+        in the United States.
+      </p>
+      {AI_CHOICES.map(({ choice, label, detail }) => (
+        <label key={choice} className="flex min-h-11 items-start gap-3">
+          <input
+            type="checkbox"
+            checked={on[choice]}
+            disabled={busy}
+            onChange={(e) => answer({ [choice]: e.target.checked })}
+            className="mt-0.5 size-5 shrink-0"
+          />
+          <span>
+            <span className="font-semibold">{label}</span>
+            <span className="block text-sm text-muted">{detail}</span>
+          </span>
+        </label>
+      ))}
       <p className="text-sm text-muted">{AI_HELP.privacy}</p>
-      <button type="button" disabled={busy} onClick={() => answer(!allowed)} className={plain}>
-        {allowed ? AI_HELP.turnOff : AI_HELP.turnOn}
-      </button>
       <FormMessage state={error} />
     </section>
   );

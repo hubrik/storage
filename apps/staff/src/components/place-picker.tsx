@@ -56,7 +56,12 @@ function notHere(label: LabelLookup | null): string | null {
   return null;
 }
 
-export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void }) {
+export function PlacePicker({
+  onPlace,
+}: {
+  /** Returns why it cannot be this place, if so. */
+  onPlace: (place: ChosenPlace) => string | undefined;
+}) {
   const [byName, setByName] = useState(false);
   /** A scanned label that is not on anything yet. */
   const [blank, setBlank] = useState<string>();
@@ -71,8 +76,9 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
     setError(undefined);
     try {
       const { owner } = await listPlaceThings(supabase, id, place.kind);
+      const no = onPlace({ ...place, owner });
+      if (no) return refuse(no);
       feedback.ok();
-      onPlace({ ...place, owner });
     } catch (e) {
       feedback.error();
       setError(plainError(e, 'No signal. Try again in a moment. Your photos are still here.'));

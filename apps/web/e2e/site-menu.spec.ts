@@ -41,6 +41,7 @@ test('a visitor gets one menu everywhere, and the home page leads to the app', a
     '/how-it-works',
     '/about',
     '/terms',
+    '/app-terms',
     '/sign-in?next=/stuff',
   ]) {
     await page.goto(path);
@@ -160,6 +161,9 @@ test('a visitor creates an account from the home page', async ({ page }) => {
   await page.getByLabel('Name').fill('Ola Loft');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send me a code' }).click();
+  await expect(page.getByText('Tick the box if you are 19 or older.')).toBeVisible(FIRST_VISIT);
+  await page.getByLabel('I am 19 or older').check();
+  await page.getByRole('button', { name: 'Send me a code' }).click();
   await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible(FIRST_VISIT);
   await expectAccessible(page);
   await page.getByLabel('6-digit code').fill('000000');
@@ -167,6 +171,22 @@ test('a visitor creates an account from the home page', async ({ page }) => {
   await page.getByLabel('6-digit code').fill(await latestCode(email));
   await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
   await expect(page.getByRole('button', { name: /your account/ })).toHaveText('OL, your account');
+  // An account from before we asked gets the question once, and then goes where it was going.
+  const svc = createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const said = await svc.from('profiles').select('adult_at').eq('email', email).single();
+  expect(said.data?.adult_at).toBeTruthy();
+  await svc.from('profiles').update({ adult_at: null }).eq('email', email);
+  await page.goto('/money');
+  await expect(page.getByRole('heading', { name: 'One question first' })).toBeVisible(FIRST_VISIT);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Tick the box if you are 19 or older.')).toBeVisible(FIRST_VISIT);
+  await page.getByLabel('I am 19 or older').check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page).toHaveURL(/\/money$/, FIRST_VISIT);
+  await page.goto('/stuff');
   // Two equal ways to start: the app (a code to scan on a computer, a button on a phone), or a pickup.
   const start = page.getByRole('region', {
     name: 'Nothing here yet. How would you like to start?',

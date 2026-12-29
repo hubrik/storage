@@ -1,5 +1,5 @@
 // Things snapped at the unit: check them, then add them all to one bin, shelf or floor spot at once.
-import { listPickupPhoto } from '@storage/api';
+import { ActionError, listPickupPhoto } from '@storage/api';
 import { changeThing, splitForBin, type ContainerKind } from '@storage/core';
 import { useState } from 'react';
 import type { PhotoRow } from '@/components/photo-list-row';
@@ -16,7 +16,8 @@ export type Into = {
   labels?: Record<string, string>;
 };
 
-export function useBinList() {
+/** @param ownerId Whose things these are. While nobody knows, no photo goes to the AI. */
+export function useBinList(ownerId: string | undefined) {
   const [rows, setRows] = useState<PhotoRow[]>([]);
   const [problem, setProblem] = useState<string>();
   const queue = useQueue();
@@ -25,15 +26,19 @@ export function useBinList() {
     kept,
     setRows,
     setProblem,
-    ask: (photo) =>
-      listPickupPhoto(supabase, {
+    ask: async (photo) => {
+      if (!ownerId)
+        throw new ActionError('Type the names. AI may only help once you know whose they are.');
+      return listPickupPhoto(supabase, {
         pickupId: null,
+        ownerId,
         photo: photo.base64,
         width: photo.width,
         height: photo.height,
         listed: [],
         one: true,
-      }),
+      });
+    },
   });
   const { bin, own } = splitForBin(rows);
 

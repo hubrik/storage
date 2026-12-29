@@ -69,6 +69,11 @@ export default function SignIn() {
               />
               {error && <ErrorText>{error}</ErrorText>}
               <Button label="Send me a code" onPress={sendCode} busy={busy} />
+              <Body muted>
+                STOR.IST is for people 19 and older. By making an account you agree to the app
+                terms.
+              </Body>
+              <LegalButton kind="app_terms" label="App and plan terms" />
               <LegalButton kind="privacy" label="Privacy policy" />
             </>
           ) : (

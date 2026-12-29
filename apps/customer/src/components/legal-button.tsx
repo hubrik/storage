@@ -4,7 +4,6 @@ import {
   getLegalDocument,
   getPrivacyEmail,
   type LegalDocument,
-  type LegalKind,
 } from '@storage/api';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, ScrollView } from 'react-native';
@@ -16,8 +15,15 @@ import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
+/** What can be opened here. The plan's terms are accepted with an order: see plan-order.tsx. */
+const TITLES = {
+  agreement: 'Storage agreement',
+  privacy: 'Privacy policy',
+  app_terms: 'App and plan terms',
+} as const;
+type Kind = keyof typeof TITLES;
 /**
- * Opens the storage agreement or the privacy policy over the screen it is on. Not a route: it has
+ * Opens one of our legal texts over the screen it is on. Not a route: it has
  * to work signed out too, and the router opens the app on any route that is always allowed.
  */
 export function LegalButton({
@@ -25,9 +31,9 @@ export function LegalButton({
   label,
   customerId,
 }: {
-  kind: LegalKind;
+  kind: Kind;
   label: string;
-  /** Whose agreement it is: they can accept it here too. */
+  /** Who has to accept the agreement: they can do that here too. */
   customerId?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -61,7 +67,8 @@ export function AgreementFirst({
   );
 }
 
-function Sheet({
+/** A page that slides over the screen it is on. */
+export function Sheet({
   visible,
   onClose,
   children,
@@ -83,7 +90,7 @@ function Legal({
   onAccepted,
   onClose,
 }: {
-  kind: LegalKind;
+  kind: Kind;
   customerId?: string;
   /** Given when a booking waits for it. */
   onAccepted?: () => void;
@@ -97,18 +104,18 @@ function Legal({
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const booking = onAccepted !== undefined;
+  const first = onAccepted !== undefined;
+  const mine = kind === 'agreement' ? customerId : undefined;
 
   const load = useCallback(async () => {
     try {
-      const waiting =
-        kind === 'agreement' && customerId ? await agreementToAccept(supabase, customerId) : null;
+      const waiting = mine ? await agreementToAccept(supabase, mine) : null;
       setDocument(waiting ?? (await getLegalDocument(supabase, kind)));
       setToAccept(waiting !== null);
     } catch {
       setFailed(true);
     }
-  }, [kind, customerId]);
+  }, [kind, mine]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
@@ -140,8 +147,8 @@ function Legal({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
-        <Heading>{kind === 'agreement' ? 'Storage agreement' : 'Privacy policy'}</Heading>
-        {booking && <Body muted>Please read this before we store anything for you.</Body>}
+        <Heading>{TITLES[kind]}</Heading>
+        {first && <Body muted>Please read this before we store anything for you.</Body>}
         {document ? (
           <LegalText document={document} />
         ) : failed ? (
@@ -161,15 +168,15 @@ function Legal({
             />
             {error && <ErrorText>{error}</ErrorText>}
             <Button
-              label={booking ? 'Accept and book' : 'Accept'}
+              label={first ? 'Accept and book' : 'Accept'}
               busy={busy}
               onPress={() => void accept(document.version)}
             />
           </>
         )}
-        {document && !toAccept && customerId && <Body>You have accepted this agreement.</Body>}
+        {document && mine && !toAccept && !first && <Body>You have accepted this agreement.</Body>}
         {email && <Body>Questions about privacy? Write to {email}.</Body>}
-        <Button label={booking ? 'Not now' : 'Close'} variant="secondary" onPress={onClose} />
+        <Button label={first ? 'Not now' : 'Close'} variant="secondary" onPress={onClose} />
       </ScrollView>
     </SafeAreaView>
   );

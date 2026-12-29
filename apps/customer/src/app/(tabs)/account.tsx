@@ -48,6 +48,7 @@ export default function Account() {
           />
           <AiSetting />
           <LegalButton kind="agreement" label="Storage agreement" customerId={profile?.id} />
+          <LegalButton kind="app_terms" label="App and plan terms" />
           <LegalButton kind="privacy" label="Privacy policy" />
           <Button
             label="Sign out"

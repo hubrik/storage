@@ -27,7 +27,12 @@ export function Plans({
     {
       name: 'Unlimited',
       cents: plan.home_plan_price_cents,
-      points: ['As many rooms as you like', 'As many things as you like', 'All that Free has'],
+      points: [
+        'As many rooms as you like',
+        'As many things as you like',
+        'All that Free has',
+        'Only in British Columbia for now',
+      ],
       button: buttons && { ...buttons.unlimited, look: mainButton },
     },
   ];

@@ -1,16 +1,25 @@
-import { getHomePlan, mayChangeOwnPlaces, moneyDay } from '@storage/api';
+import {
+  getBusiness,
+  getHomePlan,
+  getLegalDocument,
+  mayChangeOwnPlaces,
+  moneyDay,
+} from '@storage/api';
 import {
   APPLE_SUBSCRIPTIONS_URL,
   formatCents,
   formatPrice,
+  planOrder,
   usedLine,
   type HomePlan,
 } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CardButton } from '@/components/card-button';
+import { LegalBody } from '@/components/legal-body';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { requireSignedIn } from '@/lib/auth';
+import { publicClient } from '@/lib/supabase/public';
 import { CancelPlanForm, KeepPlanForm, StartPlanButton } from '../plan-buttons';
 
 export const metadata: Metadata = { title: 'Your plan' };
@@ -52,14 +61,31 @@ export default async function PlanPage({
         ) : plan.unlimited ? (
           <Unlimited plan={plan} started={came === 'started'} canAdd={on} />
         ) : (
-          <Free plan={plan} />
+          <Free plan={plan}>
+            <Order price={formatCents(plan.price_cents)} />
+          </Free>
         )}
       </div>
     </div>
   );
 }
 
-function Free({ plan }: { plan: HomePlan }) {
+/** What they buy and on what terms, to check before they pay. */
+async function Order({ price }: { price: string }) {
+  const db = publicClient();
+  const [seller, terms] = await Promise.all([getBusiness(db), getLegalDocument(db, 'app_terms')]);
+  return (
+    <StartPlanButton
+      price={price}
+      order={planOrder({ seller, price, through: 'card' })}
+      terms={terms.version}
+    >
+      <LegalBody body={terms.body} />
+    </StartPlanButton>
+  );
+}
+
+function Free({ plan, children }: { plan: HomePlan; children: React.ReactNode }) {
   const price = formatCents(plan.price_cents);
   return (
     <>
@@ -76,8 +102,11 @@ function Free({ plan }: { plan: HomePlan }) {
         <h2 id="unlimited" className={title}>
           Unlimited, {price} a month
         </h2>
-        <p>As many areas and things as you like. Cancel any time.</p>
-        <StartPlanButton price={price} />
+        <p>
+          As many areas and things as you like. {price} is charged every month until you cancel, and
+          you can cancel any time. For now it is only for people who live in British Columbia.
+        </p>
+        {children}
       </section>
     </>
   );

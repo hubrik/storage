@@ -173,7 +173,7 @@ export default function SortingScreen() {
           )}
         </>
       )}
-      {sorting?.ask && <AiQuestion onAnswered={reload} />}
+      {sorting?.ask && <AiQuestion about="auto" onAnswered={reload} />}
       {unsorted > 0 && ownerId && (
         <>
           <Body>

@@ -39,7 +39,13 @@ export default async function AccountPage() {
       {customer ? (
         <>
           <AccountEmails main={profile.email ?? ''} extras={extras} />
-          <AiSetting allowed={profile.ai_allowed} />
+          <AiSetting
+            on={{
+              suggest: profile.ai_allowed === true,
+              auto: profile.ai_auto === true,
+              team: profile.ai_team === true,
+            }}
+          />
           <p className="mt-8 text-sm">
             <Link
               href="/delete-account"

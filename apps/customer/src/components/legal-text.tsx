@@ -1,6 +1,7 @@
 import type { LegalDocument } from '@storage/api';
-import { legalBlocks } from '@storage/core';
+import { legalBlocks, legalSpans } from '@storage/core';
 import { radii } from '@storage/ui';
+import * as WebBrowser from 'expo-web-browser';
 import { Text, View } from 'react-native';
 import { Body } from '@/components/primitives';
 import { type } from '@/lib/fonts';
@@ -23,11 +24,15 @@ export function LegalText({ document: d }: { document: LegalDocument }) {
           <View key={i} style={styles.point}>
             <View style={styles.dot} />
             <View style={{ flex: 1 }}>
-              <Body>{b.text}</Body>
+              <Body>
+                <Words text={b.text} />
+              </Body>
             </View>
           </View>
         ) : (
-          <Body key={i}>{b.text}</Body>
+          <Body key={i}>
+            <Words text={b.text} />
+          </Body>
         ),
       )}
       <Body muted>
@@ -35,6 +40,27 @@ export function LegalText({ document: d }: { document: LegalDocument }) {
         {new Date(d.published_at).toLocaleDateString('en-CA', { dateStyle: 'long' })}
       </Body>
     </View>
+  );
+}
+
+/** Goes inside a text, so it takes its colour and size. */
+function Words({ text }: { text: string }) {
+  const styles = useStyles();
+  return legalSpans(text).map((s, i) =>
+    s.href ? (
+      <Text
+        key={i}
+        accessibilityRole="link"
+        style={styles.link}
+        onPress={() => void WebBrowser.openBrowserAsync(s.href!)}
+      >
+        {s.text}
+      </Text>
+    ) : (
+      <Text key={i} style={s.bold ? styles.bold : styles.plain}>
+        {s.text}
+      </Text>
+    ),
   );
 }
 
@@ -47,6 +73,9 @@ const useStyles = themedStyles((colors) => ({
     borderRadius: radii.md,
     padding: 12,
   },
+  plain: { color: colors.ink },
+  bold: { fontFamily: type.semibold, color: colors.ink },
+  link: { fontFamily: type.semibold, color: colors.ink, textDecorationLine: 'underline' },
   heading: { fontFamily: type.bold, fontSize: 18, color: colors.ink, marginTop: 10 },
   point: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.green, marginTop: 9 },

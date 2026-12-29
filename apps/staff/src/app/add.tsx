@@ -1,4 +1,5 @@
-// Photos first: snap things or choose photos from the phone, check the names, then say where they go.
+// Whose things first, since AI may only name them with that customer's yes. Then snap things or choose
+// photos from the phone, check the names, and say where they go.
 
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -19,12 +20,27 @@ import { useColors } from '@/lib/theme';
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
-type Step = 'photos' | 'check' | 'place' | 'owner' | 'new-owner' | 'confirm' | 'labels';
+type Step =
+  | 'whose'
+  | 'new-whose'
+  | 'photos'
+  | 'check'
+  | 'place'
+  | 'owner'
+  | 'new-owner'
+  | 'confirm'
+  | 'labels';
+
+type Owner = NonNullable<ChosenPlace['owner']>;
+
+const nameOf = (owner: Owner) => owner.full_name ?? owner.email ?? 'a customer with no name';
 
 export default function AddThings() {
   const colors = useColors();
-  const list = useBinList();
-  const [step, setStep] = useState<Step>('photos');
+  /** Not there while nobody knows. Then the place says it, or staff do at the end. */
+  const [customer, setCustomer] = useState<Owner>();
+  const list = useBinList(customer?.id);
+  const [step, setStep] = useState<Step>('whose');
   const [place, setPlace] = useState<ChosenPlace>();
   /** On a shelf: the label each thing got, by row. */
   const [labels, setLabels] = useState<Record<string, string>>({});
@@ -36,7 +52,22 @@ export default function AddThings() {
   const unnamed = list.rows.filter((r) => r.naming && !r.title.trim()).length;
   const waiting = Math.max(list.snapped, list.rows.filter((r) => r.taking).length);
 
-  function setOwner(owner: NonNullable<ChosenPlace['owner']>) {
+  function start(whose?: Owner) {
+    setCustomer(whose);
+    setStep('photos');
+  }
+
+  /** A bin is one customer's, so it has to be the same one. */
+  function choosePlace(chosen: ChosenPlace): string | undefined {
+    if (customer && chosen.owner && chosen.owner.id !== customer.id)
+      return `${placeTitle(chosen)} is ${nameOf(chosen.owner)}’s. These things are ${nameOf(customer)}’s.`;
+    const owner = chosen.owner ?? customer ?? null;
+    setPlace({ ...chosen, owner });
+    setStep(owner ? 'confirm' : 'owner');
+    return undefined;
+  }
+
+  function setOwner(owner: Owner) {
     if (!place) return;
     setPlace({ ...place, owner });
     setStep('confirm');
@@ -81,9 +112,36 @@ export default function AddThings() {
           </Text>
         )}
 
+        {step === 'whose' && (
+          <>
+            <CustomerPicker onPick={start} onNew={() => setStep('new-whose')} />
+            <Body>If you do not know yet, you can take photos, and type the names yourself.</Body>
+            <Button label="I do not know yet" variant="secondary" onPress={() => start()} />
+            <Button label="Home" variant="secondary" onPress={() => router.back()} />
+          </>
+        )}
+
+        {step === 'new-whose' && (
+          <NewCustomerForm
+            saveLabel="Add this customer"
+            onSaved={start}
+            onBack={() => setStep('whose')}
+          />
+        )}
+
         {step === 'photos' && (
           <>
-            <SnapEach list={list} onCheck={() => setStep('check')} />
+            <Body>
+              {customer ? `For ${nameOf(customer)}.` : 'You do not know yet whose these are.'}
+            </Body>
+            <SnapEach list={list} typed={!customer} onCheck={() => setStep('check')} />
+            {list.snapped === 0 && list.rows.length === 0 && (
+              <Button
+                label={customer ? 'Things of someone else' : 'I know whose they are'}
+                variant="secondary"
+                onPress={() => setStep('whose')}
+              />
+            )}
             {leaving ? (
               <Confirm
                 question={`${things(waiting)} not in storage yet.`}
@@ -131,12 +189,7 @@ export default function AddThings() {
 
         {step === 'place' && (
           <>
-            <PlacePicker
-              onPlace={(chosen) => {
-                setPlace(chosen);
-                setStep(chosen.owner ? 'confirm' : 'owner');
-              }}
-            />
+            <PlacePicker onPlace={choosePlace} />
             <Button label="Back to the list" variant="secondary" onPress={() => setStep('check')} />
           </>
         )}
@@ -164,7 +217,7 @@ export default function AddThings() {
         {step === 'confirm' && place?.owner && (
           <ConfirmPlace
             place={place}
-            ownerName={place.owner.full_name ?? place.owner.email ?? 'a customer with no name'}
+            ownerName={nameOf(place.owner)}
             fits={place.kind === 'bin' ? list.bin.length : named}
             tooBig={place.kind === 'bin' ? list.own.length : 0}
             onAdd={() => {
