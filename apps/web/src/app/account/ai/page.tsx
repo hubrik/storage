@@ -1,8 +1,8 @@
 import { getHomePlan, moneyDay } from '@storage/api';
 import { formatCents } from '@storage/core';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { StartPlanButton } from '@/app/places/plan-buttons';
 import { ActionForm, plain } from '@/components/action-form';
 import { CopyButton } from '@/components/copy-button';
 import { requireSignedIn } from '@/lib/auth';
@@ -91,7 +91,9 @@ export default async function AiPage() {
             For {formatCents(plan.price_cents)} a month you can connect your AI, and list as many
             areas and things at home as you like. Cancel any time.
           </p>
-          <StartPlanButton price={formatCents(plan.price_cents)} />
+          <Link href="/places/plan" className="font-semibold underline">
+            See the Unlimited plan
+          </Link>
         </section>
       )}
       <section aria-labelledby="connected" className="mt-8">

@@ -1,11 +1,12 @@
 // We ask before anything of theirs goes to an AI service, and they can change their answer.
 import { setAiChoices, type AiChoices } from '@storage/api';
-import { AI_CHOICES, AI_HELP } from '@storage/core';
+import { AI_CHOICES, AI_HELP, AI_QUESTIONS } from '@storage/core';
 import { radii } from '@storage/ui';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { SectionTitle } from '@/components/back-screen';
 import { CheckRow } from '@/components/check-row';
+import { LegalButton } from '@/components/legal-button';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
@@ -23,7 +24,7 @@ function useAnswer(onAnswered?: (yes: boolean) => unknown) {
     try {
       await setAiChoices(supabase, choices);
       await refreshProfile();
-      await onAnswered?.(choices.suggest === true);
+      await onAnswered?.(Object.values(choices).includes(true));
     } catch (e) {
       setError(plainError(e, 'That did not work. Try again.'));
     } finally {
@@ -39,7 +40,7 @@ export function AiQuestion({
   onAnswered,
 }: {
   /** What waits for the answer: a suggestion from a photo, or sorting by itself. */
-  about?: 'suggest' | 'auto';
+  about?: keyof typeof AI_QUESTIONS;
   onAnswered?: (yes: boolean) => unknown;
 }) {
   const styles = useStyles();
@@ -49,32 +50,23 @@ export function AiQuestion({
   const chosen = about === 'auto' ? profile.ai_auto : profile.ai_allowed;
   if (chosen) return null;
   if (chosen === false) return <Body muted>{AI_HELP.offHere}</Body>;
+  const { title, what, yes, no } = AI_QUESTIONS[about];
   return (
     <View style={styles.box}>
       <Text accessibilityRole="header" style={styles.title}>
-        {AI_HELP.title}
+        {title}
       </Text>
-      <Text style={styles.text}>{AI_HELP.what}</Text>
-      <Text style={styles.text}>{AI_HELP.asked}</Text>
-      <Text style={styles.text}>{AI_HELP.always}</Text>
+      <Text style={styles.text}>{what}</Text>
       <Text style={styles.text}>{AI_HELP.privacy}</Text>
       <Text style={styles.text}>{AI_HELP.later}</Text>
+      <Button label={yes} busy={busy} onPress={() => void answer({ [about]: true })} />
       <Button
-        label={AI_HELP.onlyAsked}
-        busy={busy}
-        onPress={() => void answer({ suggest: true, auto: false })}
-      />
-      <Button
-        label={AI_HELP.yes}
-        busy={busy}
-        onPress={() => void answer({ suggest: true, auto: true })}
-      />
-      <Button
-        label={AI_HELP.no}
+        label={no}
         variant="secondary"
         busy={busy}
-        onPress={() => void answer({ suggest: false, auto: false })}
+        onPress={() => void answer({ [about]: false })}
       />
+      <LegalButton kind="privacy" label={AI_HELP.more} />
       {error && <Outcome text={error} />}
     </View>
   );
@@ -94,8 +86,8 @@ export function AiSetting() {
     <View style={{ gap: 10 }}>
       <SectionTitle>AI help</SectionTitle>
       <Body>
-        Tick when we may send names and photos of your things to Anthropic, an AI service in the
-        United States.
+        Tick when we may send names, details and photos of your things to Anthropic, an AI service
+        in the United States.
       </Body>
       {AI_CHOICES.map(({ choice, label, detail }) => (
         <CheckRow

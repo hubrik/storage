@@ -130,6 +130,8 @@ test('things from photos go straight on a shelf, each with its own label', async
     await svc.from('settings').update({ pickup_photo_lists: true }).eq('id', true);
     await signIn(page);
     await button('Add things from photos').click();
+    await page.getByLabel('Name, email or phone').fill('jordan');
+    await button(/^Jordan Customer/).click();
     await button('Snap').click();
     await expect(page.getByText('1 thing snapped')).toBeVisible();
     await expect.poll(() => claude.asked.length).toBe(1);
@@ -139,11 +141,6 @@ test('things from photos go straight on a shelf, each with its own label', async
     await expect(page.getByLabel('Name').nth(1)).toHaveValue('Suitcase');
     await button('Choose where 2 things go').click();
     await typeCode(page, shelf.code);
-    await expect(
-      page.getByText(`Customers share shelf ${shelf.name}. Whose things are these?`),
-    ).toBeVisible();
-    await page.getByLabel('Name, email or phone').fill('jordan');
-    await button(/^Jordan Customer/).click();
     await shot(page, 'staff-confirm');
     await button(`Add 2 things to shelf ${shelf.name}`).click();
 

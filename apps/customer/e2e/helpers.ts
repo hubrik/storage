@@ -1,5 +1,8 @@
+/// <reference types="node" />
+import { execSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { createStorageClient } from '@storage/api';
 
 export const MAILPIT = 'http://127.0.0.1:55324';
 export const EMAIL = 'maya@storage.test';
@@ -61,7 +64,26 @@ export async function openFromMenu(page: Page, name: string) {
   await expect(page.getByRole('button', { name: 'Close the menu' })).toHaveCount(0);
 }
 
+/** The people in most tests said long ago that they are 19 or older. */
+async function saidAdult(email: string) {
+  const status = JSON.parse(
+    execSync('pnpm exec supabase status -o json', {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }),
+  ) as { API_URL: string; SECRET_KEY: string };
+  const { error } = await createStorageClient(status.API_URL, status.SECRET_KEY, {
+    auth: { persistSession: false },
+  })
+    .from('profiles')
+    .update({ adult_at: new Date().toISOString() })
+    .eq('email', email)
+    .is('adult_at', null);
+  if (error) throw new Error(error.message);
+}
+
 export async function signInWithCode(page: Page, email = EMAIL) {
+  await saidAdult(email);
   await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
   await page.goto('/');
   await page.getByLabel('Email').fill(email);

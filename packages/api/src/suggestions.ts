@@ -66,6 +66,8 @@ export async function listPickupPhoto(
   input: {
     /** Null at the unit, where staff add things to a bin without a pickup. */
     pickupId: string | null;
+    /** At the unit: whose things these are. Without it staff get no list. */
+    ownerId?: string;
     /** JPEG, base64. */
     photo: string;
     width: number;
@@ -79,6 +81,7 @@ export async function listPickupPhoto(
   return pickupListSchema.parse(
     await invoke(db, 'list-pickup-photo', {
       pickup_id: input.pickupId,
+      owner_id: input.ownerId,
       photo: input.photo,
       width: input.width,
       height: input.height,

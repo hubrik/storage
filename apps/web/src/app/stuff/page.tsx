@@ -97,7 +97,7 @@ export default async function StuffPage({
       ))}
       {sorting?.ask && things.length > 0 && (
         <div className="mt-4">
-          <AiQuestion allowed={null} />
+          <AiQuestion about="auto" allowed={null} />
         </div>
       )}
       {line && (

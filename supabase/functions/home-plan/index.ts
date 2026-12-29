@@ -15,6 +15,8 @@ const bodySchema = z.object({ action: z.enum(['start', 'cancel', 'keep']) });
 
 const PAGE = 'places/plan';
 // Tags these sessions in the Stripe dashboard.
+/** How long after accepting the terms someone can go on to pay. */
+const ORDER_MS = 24 * 60 * 60 * 1000;
 const INTEGRATION_ID = 'storageai_home_plan_vkrwpzoe';
 
 /** The monthly price at Stripe for this amount. A changed price makes a new one. */
@@ -61,12 +63,14 @@ async function start(stripe: Stripe, db: Db, customerId: string): Promise<Respon
     .select('version, app_terms_acceptances(customer_id)')
     .eq('kind', 'app_terms')
     .eq('app_terms_acceptances.customer_id', customerId)
+    // For this order: a yes to an earlier one does not count.
+    .gte('app_terms_acceptances.accepted_at', new Date(Date.now() - ORDER_MS).toISOString())
     .order('version', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (terms.error) throw new Error(terms.error.message);
   if (terms.data && terms.data.app_terms_acceptances.length === 0)
-    return errorResponse('Read and accept the app and plan terms first.', 409);
+    return errorResponse('Check your order and accept the terms first.', 409);
 
   const customer = await stripeCustomerOf(stripe, db, customerId);
   // Stripe is asked, not the database: its message about a plan just bought may still be on its way.

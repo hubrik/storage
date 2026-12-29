@@ -967,13 +967,15 @@ Rik, Dec 28 2026: one place in the customer app for everything that needs doing:
 
 ## App terms, age and AI choices (December 2026)
 
-Rik, Dec 28 2026, after a legal review: the home app opens first, storage and selling later. This is drafted and built for a lawyer to check. The rest here is how it was built, not yet confirmed by Rik.
+Rik, Dec 28 2026, after a legal review: the home app opens first, storage and selling later. Rik then shared answers to our questions with revised texts (app terms version 1, privacy policy version 4). They name no lawyer and call themselves proposed, so both stay marked as drafts until Rik says who signed them off. The rest here is how it was built, not yet confirmed by Rik.
 
-- **The app and the Unlimited plan have terms of their own** (`app_terms`, at `/app-terms`), apart from the storage agreement. Version 1 and version 4 of the privacy policy are drafts that no lawyer has checked.
-- **They are accepted before paying,** with a tick that also says the person is 19 or older. On the website `home-plan` refuses without it. On the iPhone the app asks before Apple's screen opens: once Apple has taken the money, our server takes the plan as it is.
-- **A copy goes by email when a plan starts:** what was bought, the price, the next payment, how to cancel, and the full terms. Also from an older app that did not ask, with the terms in force.
-- **Acceptances are in `app_terms_acceptances`,** not in `agreement_acceptances`: apps already on phones read that one by version number only, and would mix the two up.
-- **Accounts are for people 19 and older,** the age of majority in BC. We say it when someone makes an account, and do not ask for a birthday.
-- **AI has three choices:** when I ask (`ai_allowed`), by itself (`ai_auto`: sorting and values), and our team at pickups and in storage (`ai_team`). An earlier yes counts for the first two, which the question named. It does not count for our team, so nobody's pickup photos go to AI until they say yes on the pickup form or under Account.
-- **Still not covered:** photos that staff take at the unit before they choose whose things they are.
-- **A new version emails nobody.** The drafts promise 30 days' notice of changes and higher prices, so someone has to send that until it is built.
+- **The app and the Unlimited plan have terms of their own** (`app_terms`, at `/app-terms`), apart from the storage agreement. The texts are as we got them, except where they did not match the app: areas instead of rooms, replacement cost, and which photos go to AI.
+- **An order to check comes before paying,** on the website and in the iPhone app: who sells it, what is in it and what is not, the price, when it renews and how to cancel (`packages/core/src/plan-order.ts`). Two ticks, both empty at first: living in British Columbia, and accepting the terms. Each purchase needs its own (`app_terms_acceptances` has a row for each), and `home-plan` wants one from the last day.
+- **Unlimited is only for people in British Columbia for now.** They say so themselves. Apple can only limit sales by country.
+- **On the iPhone the server cannot refuse:** once Apple has taken the money, it takes the plan as it is.
+- **The copy by email is the whole order and the terms they accepted.** Nothing watches yet for a copy that bounces.
+- **Who sells the plan** is in Settings (`business_name` and the fields beside it), and shows as just STOR.IST until an admin fills it in. `scripts/preflight.mjs` checks that it is.
+- **Accounts are for people 19 and older,** the age of majority in BC. Everyone ticks it once (`profiles.adult_at`, `confirm_adult`): when they make an account, or on their next visit. No birthday is asked.
+- **AI has three choices, each with its own question:** when I ask (`ai_allowed`), by itself (`ai_auto`: sorting and values), and our team at pickups and in storage (`ai_team`). A yes to one is never a yes to another. A yes from before the split counts for the first two, which that question named, and not for our team.
+- **No photo goes to AI while nobody knows whose the thing is.** In the staff app, Add things from photos starts with the customer. With "I do not know yet" the names are typed.
+- **Not built yet:** notice of a higher price 30 to 60 days ahead, which the texts promise, and refunds for part of a month when we close an account. Both are done by hand.

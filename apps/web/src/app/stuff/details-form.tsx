@@ -167,7 +167,7 @@ function DetailsForm({
       className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
     >
       <h2 className="font-display text-xl font-bold">Change the details</h2>
-      {canSuggest && !aiAllowed && <AiQuestion allowed={aiAllowed} />}
+      {canSuggest && !aiAllowed && <AiQuestion about="suggest" allowed={aiAllowed} />}
       {canSuggest && aiAllowed && (
         <Suggest
           id={id}

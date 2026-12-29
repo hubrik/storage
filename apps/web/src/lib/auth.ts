@@ -39,6 +39,8 @@ export async function requireAdmin() {
 export async function requireSignedIn(next: string) {
   const user = await currentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  // Asked once. Accounts made before we asked get the question on their next visit.
+  if (!user.profile.adult_at) redirect(`/adults-only?next=${encodeURIComponent(next)}`);
   return { ...user, customer: user.role === 'customer' };
 }
 

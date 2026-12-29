@@ -139,20 +139,26 @@ export type Database = {
         Row: {
           accepted_at: string;
           customer_id: string;
+          id: string;
           kind: Database['public']['Enums']['legal_kind'];
+          lives_in_bc: boolean;
           version: number;
         };
         ComputedFields: never;
         Insert: {
           accepted_at?: string;
           customer_id: string;
+          id?: string;
           kind?: Database['public']['Enums']['legal_kind'];
+          lives_in_bc: boolean;
           version: number;
         };
         Update: {
           accepted_at?: string;
           customer_id?: string;
+          id?: string;
           kind?: Database['public']['Enums']['legal_kind'];
+          lives_in_bc?: boolean;
           version?: number;
         };
         Relationships: [
@@ -2133,6 +2139,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          adult_at: string | null;
           ai_allowed: boolean | null;
           ai_answered_at: string | null;
           ai_auto: boolean | null;
@@ -2160,6 +2167,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          adult_at?: string | null;
           ai_allowed?: boolean | null;
           ai_answered_at?: string | null;
           ai_auto?: boolean | null;
@@ -2186,6 +2194,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          adult_at?: string | null;
           ai_allowed?: boolean | null;
           ai_answered_at?: string | null;
           ai_auto?: boolean | null;
@@ -2485,6 +2494,8 @@ export type Database = {
           ai_suggestions_per_day: number;
           bin_intake_fee_cents: number;
           bin_price_cents: number;
+          business_address: string | null;
+          business_name: string | null;
           card_required: boolean;
           commission_rate_bps: number;
           created_at: string;
@@ -2508,6 +2519,8 @@ export type Database = {
           second_step_required: boolean;
           shelf_price_cents: number;
           storage_tax_rate_bps: number;
+          support_email: string | null;
+          support_phone: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2515,6 +2528,8 @@ export type Database = {
           ai_suggestions_per_day?: number;
           bin_intake_fee_cents?: number;
           bin_price_cents?: number;
+          business_address?: string | null;
+          business_name?: string | null;
           card_required?: boolean;
           commission_rate_bps?: number;
           created_at?: string;
@@ -2538,12 +2553,16 @@ export type Database = {
           second_step_required?: boolean;
           shelf_price_cents?: number;
           storage_tax_rate_bps?: number;
+          support_email?: string | null;
+          support_phone?: string | null;
           updated_at?: string;
         };
         Update: {
           ai_suggestions_per_day?: number;
           bin_intake_fee_cents?: number;
           bin_price_cents?: number;
+          business_address?: string | null;
+          business_name?: string | null;
           card_required?: boolean;
           commission_rate_bps?: number;
           created_at?: string;
@@ -2567,6 +2586,8 @@ export type Database = {
           second_step_required?: boolean;
           shelf_price_cents?: number;
           storage_tax_rate_bps?: number;
+          support_email?: string | null;
+          support_phone?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -3254,6 +3275,8 @@ export type Database = {
         Row: {
           bin_intake_fee_cents: number;
           bin_price_cents: number;
+          business_address: string | null;
+          business_name: string | null;
           commission_rate_bps: number;
           free_rooms: number;
           free_things: number;
@@ -3263,11 +3286,15 @@ export type Database = {
           privacy_email: string | null;
           return_window_days: number;
           shelf_price_cents: number;
+          support_email: string | null;
+          support_phone: string | null;
         };
         ComputedFields: never;
         Insert: {
           bin_intake_fee_cents?: number | null;
           bin_price_cents?: number | null;
+          business_address?: string | null;
+          business_name?: string | null;
           commission_rate_bps?: number | null;
           free_rooms?: number | null;
           free_things?: number | null;
@@ -3277,10 +3304,14 @@ export type Database = {
           privacy_email?: string | null;
           return_window_days?: number | null;
           shelf_price_cents?: number | null;
+          support_email?: string | null;
+          support_phone?: string | null;
         };
         Update: {
           bin_intake_fee_cents?: number | null;
           bin_price_cents?: number | null;
+          business_address?: string | null;
+          business_name?: string | null;
           commission_rate_bps?: number | null;
           free_rooms?: number | null;
           free_things?: number | null;
@@ -3290,6 +3321,8 @@ export type Database = {
           privacy_email?: string | null;
           return_window_days?: number | null;
           shelf_price_cents?: number | null;
+          support_email?: string | null;
+          support_phone?: string | null;
         };
         Relationships: [];
       };
@@ -3351,7 +3384,7 @@ export type Database = {
     };
     Functions: {
       accept_agreement: { Args: { p_version: number }; Returns: string };
-      accept_app_terms: { Args: { p_version: number }; Returns: string };
+      accept_app_terms: { Args: { p_in_bc: boolean; p_version: number }; Returns: string };
       account_deletion_blockers: { Args: Record<PropertyKey, never>; Returns: string[] };
       add_own_place: {
         Args: {
@@ -3962,6 +3995,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      confirm_adult: { Args: Record<PropertyKey, never>; Returns: string };
       confirm_email_code: { Args: { p_code: string; p_email: string }; Returns: string };
       create_label_batch: {
         Args: { p_count: number };
@@ -5509,6 +5543,7 @@ export type Database = {
       set_user_role: {
         Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: {
+          adult_at: string | null;
           ai_allowed: boolean | null;
           ai_answered_at: string | null;
           ai_auto: boolean | null;

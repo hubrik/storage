@@ -113,6 +113,14 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await signIn(page);
     await button('Add things from photos').click();
 
+    // Whose things come first, because their photos go to the AI only with that customer's yes.
+    await button('I do not know yet').click();
+    await expect(page.getByText('You type the names on the list.')).toBeVisible();
+    await button('I know whose they are').click();
+    await page.getByLabel('Name, email or phone').fill('jordan');
+    await button(/^Jordan Customer/).click();
+    await expect(page.getByText('For Jordan Customer.')).toBeVisible();
+
     // One with the camera, one from the phone's photos.
     await button('Snap').click();
     await expect(page.getByText('1 thing snapped')).toBeVisible();
@@ -151,12 +159,10 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await button('Choose where 2 things go').click();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/2-where.png` });
 
-    // An empty bin has no owner yet, so it asks.
+    // An empty bin has no owner yet, so it becomes Jordan's.
     await typeCode(newCode());
     await expect(page.getByText('Not a STOR.IST label.')).toBeVisible();
     await typeCode(bin.code);
-    await page.getByLabel('Name, email or phone').fill('jordan');
-    await button(/^Jordan Customer/).click();
     await expect(page.getByText('For Jordan Customer.')).toBeVisible();
     await expect(page.getByText(/^1 thing is too big for a bin/)).toBeVisible();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/3-confirm.png` });
@@ -169,15 +175,18 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await button('Pick from a list').click();
     await page.getByLabel('Find a bin, shelf or spot').fill(spot.name);
     await button(new RegExp(`^Spot ${spot.name}`)).click();
-    await button(/^Jordan Customer/).click();
     await button(`Add 1 thing to spot ${spot.name}`).click();
     await expect(page.getByText(`1 thing added to spot ${spot.name}.`)).toBeVisible();
 
-    // Now the bin is Jordan's, so nobody has to say whose it is.
-    claude.answer = oneThing('Red rope');
+    // While nobody knows whose a thing is, its photo stays here. The bin says it is Jordan's.
+    await button('Things of someone else').click();
+    await button('I do not know yet').click();
     await button('Snap').click();
     await expect(page.getByText('1 thing snapped')).toBeVisible();
     await button('Check the list').click();
+    await expect(page.getByText(/^Type the names\./)).toBeVisible();
+    expect(claude.asked).toHaveLength(2);
+    await page.getByLabel('Name').fill('Red rope');
     await button('Choose where 1 thing goes').click();
     const stored = async (place: string) =>
       (
@@ -205,7 +214,21 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await button(`Add 1 thing to bin ${bin.name}`).click();
     await expect
       .poll(() => stored(bin.id), { timeout: 30_000 })
-      .toEqual([thing('Blue helmet'), thing('Red rope')]);
+      .toEqual([thing('Blue helmet'), thing('Red rope', null)]);
+
+    // Maya's things do not go in Jordan's bin.
+    await button('I know whose they are').click();
+    await page.getByLabel('Name, email or phone').fill('maya');
+    await button(/^Maya Customer/).click();
+    claude.answer = oneThing('Tin mug');
+    await button('Snap').click();
+    await button('Check the list').click();
+    await expect(page.getByLabel('Name')).toHaveValue('Tin mug');
+    await button('Choose where 1 thing goes').click();
+    await typeCode(bin.code);
+    await expect(
+      page.getByText(`Bin ${bin.name} is Jordan Customer’s. These things are Maya Customer’s.`),
+    ).toBeVisible();
   } finally {
     await svc.from('settings').update({ pickup_photo_lists: false }).eq('id', true);
     await claude.stop();
@@ -248,6 +271,8 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
 
   await signIn(page);
   await button('Add things from photos').click();
+  // Nobody knows yet whose these are, so the place asks.
+  await button('I do not know yet').click();
 
   // The label first, then which bin it is for.
   await snap('Tent');

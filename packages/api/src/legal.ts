@@ -55,25 +55,33 @@ export async function acceptAgreement(db: StorageClient, version: number) {
   if (error) fail(error);
 }
 
-/** The app and plan terms, when this customer still has to accept the version in force. */
-export async function appTermsToAccept(
-  db: StorageClient,
-  userId: string,
-): Promise<LegalDocument | null> {
-  const terms = await getLegalDocument(db, 'app_terms');
-  const { data, error } = await db
-    .from('app_terms_acceptances')
-    .select('version')
-    .eq('customer_id', userId)
-    .eq('version', terms.version)
-    .maybeSingle();
+/** For one order of the plan, right before paying. For now it is only sold in British Columbia. */
+export async function acceptAppTerms(db: StorageClient, version: number, livesInBc: boolean) {
+  const { error } = await db.rpc('accept_app_terms', { p_version: version, p_in_bc: livesInBc });
   if (error) fail(error);
-  return data ? null : terms;
 }
 
-export async function acceptAppTerms(db: StorageClient, version: number) {
-  const { error } = await db.rpc('accept_app_terms', { p_version: version });
+/** They say that they are 19 or older. Everyone with an account says so once. */
+export async function confirmAdult(db: StorageClient) {
+  const { error } = await db.rpc('confirm_adult');
   if (error) fail(error);
+}
+
+export type Business = {
+  business_name: string | null;
+  business_address: string | null;
+  support_email: string | null;
+  support_phone: string | null;
+};
+
+/** Who sells the plan. Null until an admin fills it in. */
+export async function getBusiness(db: StorageClient): Promise<Business> {
+  const { data, error } = await db
+    .from('storefront_settings')
+    .select('business_name, business_address, support_email, support_phone')
+    .single();
+  if (error) fail(error);
+  return data;
 }
 
 export const publishLegalSchema = z.object({

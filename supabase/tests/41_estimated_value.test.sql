@@ -77,7 +77,7 @@ select is((select public.save_estimates(jsonb_agg(jsonb_build_object('item_id', 
 reset role;
 select ok(exists (select 1 from private.estimate_queue where item_id = pg_temp.books()), 'and it still waits');
 select ok(exists (select 1 from cron.job where jobname = 'estimate-values'), 'the job is scheduled');
-select ok((select body like '%estimate what they are worth%' from public.legal_documents
+select ok((select body like '%sort things and estimate value%' from public.legal_documents
   where kind = 'privacy' order by version desc limit 1), 'the draft privacy policy says so');
 
 select * from finish();

@@ -49,7 +49,10 @@ test('a customer changes their name, adds an email and makes it the main one', a
     user_metadata: { full_name: 'Edie Before' },
   });
   expect(made.error).toBeNull();
-  await svc.from('profiles').update({ onboarded_at: new Date().toISOString() }).eq('email', first);
+  await svc
+    .from('profiles')
+    .update({ onboarded_at: new Date().toISOString(), adult_at: new Date().toISOString() })
+    .eq('email', first);
 
   await page.goto('/');
   await page.getByLabel('Email').fill(first);

@@ -32,6 +32,8 @@ const MAX_THINGS = 80;
 const bodySchema = z.object({
   // Null without a pickup: staff at the unit, or a customer in a place of their own.
   pickup_id: z.uuid().nullable(),
+  // At the unit: whose things these are, once staff know.
+  owner_id: z.uuid().nullish(),
   // About 6 MB of photo. The app sends around 1 MB.
   photo: z.string().min(1).max(8_000_000),
   width: z.number().int().min(1).max(2576),
@@ -159,8 +161,7 @@ serve('list-pickup-photo', async (req) => {
   const pickup = body.data.pickup_id ? await openPickup(db, body.data.pickup_id, caller) : null;
   if (pickup instanceof Response) return pickup;
 
-  // At the unit nobody has said yet whose things these are.
-  let ownerId = pickup?.customerId ?? null;
+  let ownerId = pickup?.customerId ?? body.data.owner_id ?? null;
   if (own) {
     const owner = await db.rpc('own_places_owner', { p_person_id: caller.id });
     if (owner.error) throw new Error(owner.error.message);

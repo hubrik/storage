@@ -58,6 +58,20 @@ test('a new customer sees the welcome once, accepts the agreement at the first b
   await page.getByRole('button', { name: 'Send me a code' }).click();
   await page.getByLabel('6-digit code').fill(await codeFor(email));
 
+  // Their age comes first. Someone younger can leave, or delete the account.
+  await expect(page.getByRole('heading', { name: 'One question first' })).toBeVisible({
+    timeout: 20_000,
+  });
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('heading', { name: 'Delete your account' })).toBeVisible();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Tick the box if you are 19 or older.')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'I am 19 or older' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toBeVisible({
     timeout: 20_000,
   });

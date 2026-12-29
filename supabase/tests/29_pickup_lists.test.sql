@@ -42,7 +42,7 @@ select is((select pickup_photo_lists from public.settings), false, 'a customer c
 select tests.act_as(:admin);
 update public.settings set pickup_photo_lists = true;
 select is((select pickup_photo_lists from public.settings), true, 'an admin can');
-select ok((select body like '%a driver or our staff may send photos of things you hand over%' from public.legal_documents
+select ok((select body like '%staff may send a photo of the things you hand over%' from public.legal_documents
   where kind = 'privacy' order by version desc limit 1),
   'the draft privacy policy says the pickup photo is sent');
 

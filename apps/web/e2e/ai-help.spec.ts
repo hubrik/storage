@@ -48,12 +48,12 @@ test('the AI button comes after a yes, and AI can be turned off', async ({ page 
   try {
     await signIn(page, email, `/stuff/${kettle}`);
     await page.getByRole('button', { name: 'Change the details' }).click();
-    const question = page.getByRole('region', { name: 'May AI name and sort your things?' });
+    const question = page.getByRole('region', { name: /^Send photos you choose to Anthropic/ });
     const suggest = page.getByRole('button', { name: 'Suggest from the photo' });
     await expect(question).toContainText('Anthropic in the United States');
     await expect(suggest).toHaveCount(0);
     await accessible(page);
-    await question.getByRole('button', { name: 'Only when I ask' }).click();
+    await question.getByRole('button', { name: 'Yes, when I ask' }).click();
     await expect(suggest).toBeVisible();
     await expect(question).toHaveCount(0);
 
@@ -71,7 +71,7 @@ test('the AI button comes after a yes, and AI can be turned off', async ({ page 
         async () =>
           (await db.from('profiles').select('ai_allowed, ai_auto, ai_team').single()).data,
       )
-      .toEqual({ ai_allowed: false, ai_auto: false, ai_team: null });
+      .toEqual({ ai_allowed: false, ai_auto: null, ai_team: null });
 
     await page.goto(`/stuff/${kettle}`);
     await page.getByRole('button', { name: 'Change the details' }).click();

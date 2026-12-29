@@ -96,7 +96,7 @@ export default async function CheckPage({
       )}
       {sorting.ask && (
         <div className="mt-6">
-          <AiQuestion allowed={null} />
+          <AiQuestion about="auto" allowed={null} />
         </div>
       )}
       {unsorted > 0 && <SortButton owner={ownerId} count={unsorted} />}

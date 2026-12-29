@@ -36,7 +36,7 @@ export function SnapIntoBin({
   onDone: () => void;
 }) {
   const colors = useColors();
-  const list = useBinList();
+  const list = useBinList(ownerId);
   const [checking, setChecking] = useState(false);
   const feedback = useFeedback();
   const waiting = Math.max(list.snapped, list.rows.filter((r) => r.taking).length);

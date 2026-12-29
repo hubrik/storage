@@ -1,5 +1,6 @@
 'use client';
 import { acceptAppTerms, startHomePlan } from '@storage/api';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ActionForm, danger, plain, primary } from '@/components/action-form';
 import { FormMessage } from '@/components/form-message';
@@ -7,51 +8,109 @@ import { createClient } from '@/lib/supabase/client';
 import { useStripePage } from '@/lib/use-stripe-page';
 import { cancelPlan, keepPlan } from './actions';
 
-/** To Stripe's page to pay, and back to the plan. */
+/** Their order to check, then Stripe's page to pay, and back to the plan. */
 export function StartPlanButton({
   price,
+  order,
   terms,
+  children,
 }: {
   price: string;
-  /** The version of the terms that they still have to accept. */
-  terms?: number;
+  order: { label: string; text: string }[];
+  /** The version of the terms that is shown. */
+  terms: number;
+  /** The terms themselves. */
+  children: React.ReactNode;
 }) {
   const { busy, error, open } = useStripePage();
+  const [checking, setChecking] = useState(false);
+  const [bc, setBc] = useState(false);
   const [agreed, setAgreed] = useState(false);
 
   async function start() {
+    if (!bc) throw new Error('For now Unlimited is only for people who live in British Columbia.');
+    if (!agreed) throw new Error('Read the terms and tick the box first.');
     const db = createClient();
-    if (terms != null) {
-      if (!agreed) throw new Error('Read the terms and tick the box first.');
-      await acceptAppTerms(db, terms);
-    }
+    await acceptAppTerms(db, terms, bc);
     return startHomePlan(db);
   }
 
-  return (
-    <div className="flex flex-col items-start gap-2">
-      {terms != null && (
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={(e) => setAgreed(e.target.checked)}
-            className="size-5 shrink-0"
-          />
-          <span>
-            I am 19 or older, I have read the{' '}
-            <a href="/app-terms" target="_blank" className="font-semibold underline">
-              app and plan terms
-            </a>{' '}
-            and I accept them
-          </span>
-        </label>
-      )}
-      <button type="button" disabled={busy} onClick={() => void open(start)} className={primary}>
-        {busy ? 'Opening Stripe…' : `Get Unlimited for ${price} a month`}
+  if (!checking)
+    return (
+      <button type="button" onClick={() => setChecking(true)} className={`self-start ${primary}`}>
+        Get Unlimited for {price} a month
       </button>
+    );
+  return (
+    <section aria-labelledby="order" className="flex flex-col items-start gap-3">
+      <h3 id="order" className="font-display text-lg font-bold">
+        Check your order
+      </h3>
+      <dl className="flex flex-col gap-3">
+        {order.map(({ label, text }) => (
+          <div key={label}>
+            <dt className="font-semibold">{label}</dt>
+            <dd className="[overflow-wrap:anywhere]">{text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        We email you this order with the terms. Something wrong with your name or email?{' '}
+        <Link href="/account" className="font-semibold underline">
+          Change your details
+        </Link>{' '}
+        first.
+      </p>
+      <details className="w-full rounded-xl border border-line p-3">
+        <summary className="min-h-8 cursor-pointer font-semibold">
+          Read the app and plan terms
+        </summary>
+        <div className="mt-2 flex flex-col gap-3">{children}</div>
+      </details>
+      <a href="/app-terms" target="_blank" className="font-semibold underline">
+        Open the terms to save or print
+      </a>
+      <a href="/privacy" target="_blank" className="font-semibold underline">
+        Privacy policy
+      </a>
+      <Tick on={bc} onChange={setBc}>
+        I live in British Columbia
+      </Tick>
+      <Tick on={agreed} onChange={setAgreed}>
+        I have read the app and plan terms and I accept them
+      </Tick>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled={busy} onClick={() => void open(start)} className={primary}>
+          {busy ? 'Opening Stripe…' : `Subscribe for ${price} a month`}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setChecking(false)} className={plain}>
+          No thanks
+        </button>
+      </div>
       <FormMessage state={error ? { ok: false, message: error } : null} />
-    </div>
+    </section>
+  );
+}
+
+function Tick({
+  on,
+  onChange,
+  children,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex min-h-11 items-center gap-3">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-5 shrink-0"
+      />
+      <span>{children}</span>
+    </label>
   );
 }
 

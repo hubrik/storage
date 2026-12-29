@@ -323,6 +323,10 @@ export const settingsSchema = z.object({
   minimum_price_cents: z.number().int().min(100),
   card_required: z.boolean(),
   privacy_email: z.email().nullable(),
+  business_name: z.string().max(200).nullable(),
+  business_address: z.string().max(300).nullable(),
+  support_email: z.email().nullable(),
+  support_phone: z.string().max(40).nullable(),
   photo_suggestions: z.boolean(),
   ai_suggestions_per_day: z.number().int().min(1).max(10000),
   pickup_photo_lists: z.boolean(),
@@ -337,7 +341,7 @@ export async function getSettings(db: StorageClient): Promise<Settings> {
   const { data, error } = await db
     .from('settings')
     .select(
-      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required, home_plan_price_cents, free_rooms, free_things',
+      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, business_name, business_address, support_email, support_phone, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required, home_plan_price_cents, free_rooms, free_things',
     )
     .single();
   if (error) fail(error);

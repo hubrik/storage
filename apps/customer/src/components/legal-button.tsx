@@ -1,8 +1,6 @@
 import {
   acceptAgreement,
-  acceptAppTerms,
   agreementToAccept,
-  appTermsToAccept,
   getLegalDocument,
   getPrivacyEmail,
   type LegalDocument,
@@ -17,32 +15,13 @@ import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
-/** What can be opened here, and how someone accepts the ones that need it. */
+/** What can be opened here. The plan's terms are accepted with an order: see plan-order.tsx. */
 const TITLES = {
   agreement: 'Storage agreement',
   privacy: 'Privacy policy',
   app_terms: 'App and plan terms',
 } as const;
 type Kind = keyof typeof TITLES;
-const ACCEPT = {
-  agreement: {
-    waiting: agreementToAccept,
-    accept: acceptAgreement,
-    before: 'Please read this before we store anything for you.',
-    tick: 'I have read this agreement and I accept it',
-    go: 'Accept and book',
-    done: 'You have accepted this agreement.',
-  },
-  app_terms: {
-    waiting: appTermsToAccept,
-    accept: acceptAppTerms,
-    before: 'Please read this before you buy the plan.',
-    tick: 'I am 19 or older, I have read these terms and I accept them',
-    go: 'Accept and go on',
-    done: 'You have accepted these terms.',
-  },
-} as const;
-
 /**
  * Opens one of our legal texts over the screen it is on. Not a route: it has
  * to work signed out too, and the router opens the app on any route that is always allowed.
@@ -54,7 +33,7 @@ export function LegalButton({
 }: {
   kind: Kind;
   label: string;
-  /** Who has to accept it: they can do that here too. */
+  /** Who has to accept the agreement: they can do that here too. */
   customerId?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -88,26 +67,8 @@ export function AgreementFirst({
   );
 }
 
-/** The app and plan terms, before the plan is bought. Accepting them goes on to paying. */
-export function TermsFirst({
-  visible,
-  customerId,
-  onAccepted,
-  onClose,
-}: {
-  visible: boolean;
-  customerId: string | undefined;
-  onAccepted: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <Sheet visible={visible} onClose={onClose}>
-      <Legal kind="app_terms" customerId={customerId} onAccepted={onAccepted} onClose={onClose} />
-    </Sheet>
-  );
-}
-
-function Sheet({
+/** A page that slides over the screen it is on. */
+export function Sheet({
   visible,
   onClose,
   children,
@@ -131,7 +92,7 @@ function Legal({
 }: {
   kind: Kind;
   customerId?: string;
-  /** Given when a booking or a purchase waits for it. */
+  /** Given when a booking waits for it. */
   onAccepted?: () => void;
   onClose: () => void;
 }) {
@@ -144,17 +105,17 @@ function Legal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const first = onAccepted !== undefined;
-  const terms = kind === 'privacy' ? null : ACCEPT[kind];
+  const mine = kind === 'agreement' ? customerId : undefined;
 
   const load = useCallback(async () => {
     try {
-      const waiting = terms && customerId ? await terms.waiting(supabase, customerId) : null;
+      const waiting = mine ? await agreementToAccept(supabase, mine) : null;
       setDocument(waiting ?? (await getLegalDocument(supabase, kind)));
       setToAccept(waiting !== null);
     } catch {
       setFailed(true);
     }
-  }, [kind, terms, customerId]);
+  }, [kind, mine]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
@@ -166,12 +127,11 @@ function Legal({
   }, [kind, load]);
 
   async function accept(version: number) {
-    if (!terms) return;
     if (!agreed) return setError('Tick the box to accept first.');
     setBusy(true);
     setError(undefined);
     try {
-      await terms.accept(supabase, version);
+      await acceptAgreement(supabase, version);
       if (onAccepted) return onAccepted();
       setToAccept(false);
     } catch (e) {
@@ -188,7 +148,7 @@ function Legal({
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
         <Heading>{TITLES[kind]}</Heading>
-        {first && terms && <Body muted>{terms.before}</Body>}
+        {first && <Body muted>Please read this before we store anything for you.</Body>}
         {document ? (
           <LegalText document={document} />
         ) : failed ? (
@@ -196,10 +156,10 @@ function Legal({
         ) : (
           <ActivityIndicator color={colors.green} />
         )}
-        {document && terms && toAccept && (
+        {document && toAccept && (
           <>
             <CheckRow
-              label={terms.tick}
+              label="I have read this agreement and I accept it"
               on={agreed}
               onPress={() => {
                 setAgreed(!agreed);
@@ -208,13 +168,13 @@ function Legal({
             />
             {error && <ErrorText>{error}</ErrorText>}
             <Button
-              label={first ? terms.go : 'Accept'}
+              label={first ? 'Accept and book' : 'Accept'}
               busy={busy}
               onPress={() => void accept(document.version)}
             />
           </>
         )}
-        {document && terms && !toAccept && customerId && !first && <Body>{terms.done}</Body>}
+        {document && mine && !toAccept && !first && <Body>You have accepted this agreement.</Body>}
         {email && <Body>Questions about privacy? Write to {email}.</Body>}
         <Button label={first ? 'Not now' : 'Close'} variant="secondary" onPress={onClose} />
       </ScrollView>

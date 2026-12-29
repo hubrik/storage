@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legalBlocks } from './legal';
+import { legalBlocks, legalSpans } from './legal';
 
 describe('legalBlocks', () => {
   it('reads headings, points and paragraphs, and joins wrapped lines', () => {
@@ -22,5 +22,19 @@ describe('legalBlocks', () => {
       { kind: 'text', text: 'Text' },
     ]);
     expect(legalBlocks(' \n\n')).toEqual([]);
+  });
+});
+
+describe('legalSpans', () => {
+  it('finds bold words and links, and leaves the rest as it is', () => {
+    expect(
+      legalSpans('**Free** is for [everyone](https://stor.ist/x). Name: [name] (soon)'),
+    ).toEqual([
+      { text: 'Free', bold: true },
+      { text: ' is for ' },
+      { text: 'everyone', href: 'https://stor.ist/x' },
+      { text: '. Name: [name] (soon)' },
+    ]);
+    expect(legalSpans('[no](javascript:alert)')).toEqual([{ text: '[no](javascript:alert)' }]);
   });
 });

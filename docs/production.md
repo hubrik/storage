@@ -113,7 +113,7 @@ The account for Apple's reviewers. They cannot open our emails, so `review@stor.
 ## 6. Settings in the back office
 
 - [ ] **Agreement:** publish the lawyer's text of both documents, with "draft" turned off.
-- [ ] **Settings:** prices, selling fee, lowest price, return window, saved card, email for privacy questions.
+- [ ] **Settings:** who sells the plan (legal name, address, phone, email), prices, selling fee, lowest price, return window, saved card, email for privacy questions.
 - [ ] **Locations:** each site's real address, city, phone, email, time zone and pickup days. A site opens to customers once it has a time zone. Then bins, shelves and labels.
 - [ ] Collection times for the first weeks.
 
@@ -123,7 +123,7 @@ The account for Apple's reviewers. They cannot open our emails, so `review@stor.
 node scripts/preflight.mjs https://<production-ref>.supabase.co <publishable-key> https://<website>
 ```
 
-It uses only the public key and changes nothing. It checks the agreement and privacy policy, that there are no test users, that every edge function is there, and that the public pages open. It cannot see secrets, Stripe or the store builds.
+It uses only the public key and changes nothing. It checks the agreement, the plan terms and the privacy policy, that the seller of the plan is named, that there are no test users, that every edge function is there, and that the public pages open. It cannot see secrets, Stripe or the store builds.
 
 Then do one real round yourself with a real card: a small sale, a refund, and a payout.
 

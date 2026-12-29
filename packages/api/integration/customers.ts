@@ -37,7 +37,7 @@ export async function putInShop(itemId: string) {
 
 const SITE_ID = '10000000-0000-4000-a000-000000000002';
 
-/** A new customer, signed in, who said yes to AI. */
+/** A new customer, signed in, who is 19 or older and said yes to AI. */
 export async function newCustomer(name: string) {
   const staff = await signedIn('staff@storage.test');
   const email = `${name.toLowerCase()}-${Date.now()}@storage.test`;
@@ -45,7 +45,12 @@ export async function newCustomer(name: string) {
   await serviceClient().auth.admin.updateUserById(profile.id, { password: 'password123' });
   await serviceClient()
     .from('profiles')
-    .update({ ai_allowed: true, ai_auto: true, ai_team: true })
+    .update({
+      adult_at: new Date().toISOString(),
+      ai_allowed: true,
+      ai_auto: true,
+      ai_team: true,
+    })
     .eq('id', profile.id);
   return { id: profile.id, email, db: await signedIn(email) };
 }
@@ -75,7 +80,7 @@ export async function accept(db: StorageClient) {
 
 /** They read the app and plan terms, which comes before buying the plan. */
 export async function acceptTerms(db: StorageClient) {
-  await acceptAppTerms(db, (await getLegalDocument(db, 'app_terms')).version);
+  await acceptAppTerms(db, (await getLegalDocument(db, 'app_terms')).version, true);
 }
 
 /** Puts a photo on a thing. Returns where it is stored. */

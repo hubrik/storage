@@ -22,6 +22,7 @@ export function PublishForm({ doc }: { doc: LegalDocument }) {
           />
           <span className="font-normal text-muted">
             Start a heading with ## and a point with a dash. Leave an empty line between paragraphs.
+            Put ** on both sides of bold words, and write a link as [words](https://address).
           </span>
         </label>
         <label className="flex items-center gap-2 text-sm font-semibold">
@@ -35,8 +36,9 @@ export function PublishForm({ doc }: { doc: LegalDocument }) {
         )}
         {doc.kind === 'app_terms' && (
           <p className="text-sm">
-            People accept the new version the next time they buy the plan. Nobody is emailed about
-            it by itself: tell the people who have the plan now, 30 days before it counts for them.
+            People accept the new version the next time they buy the plan. Those who have the plan
+            now keep the version they accepted, until they agree to this one. Nobody is emailed
+            about it by itself.
           </p>
         )}
         <FormMessage state={state} />

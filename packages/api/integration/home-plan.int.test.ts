@@ -66,7 +66,14 @@ it('starts, is cancelled, kept, and ends', async () => {
 
   // Two tabs: only the last page can be paid.
   stripe.nextCard = 'visa';
-  await expect(startHomePlan(ida.db)).rejects.toThrow('accept the app and plan terms');
+  await expect(startHomePlan(ida.db)).rejects.toThrow('accept the terms first');
+  // A yes to an order of some days ago is not one to this order.
+  await acceptTerms(ida.db);
+  await serviceClient()
+    .from('app_terms_acceptances')
+    .update({ accepted_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() })
+    .eq('customer_id', ida.id);
+  await expect(startHomePlan(ida.db)).rejects.toThrow('accept the terms first');
   const first = await start(ida.db);
   const url = await startHomePlan(ida.db);
   expect(() => stripe.payForPlan(idIn(first))).toThrow();

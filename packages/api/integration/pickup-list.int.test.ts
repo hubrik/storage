@@ -202,7 +202,7 @@ describe('a pickup listed from one photo', () => {
     expect(JSON.stringify(claude.asked.at(-1))).toContain('Return exactly one entry');
   });
 
-  it('works without a pickup for staff at the unit, and keeps what was read', async () => {
+  it('works without a pickup once staff at the unit know whose it is, and keeps what was read', async () => {
     const staff = await signedIn('staff@storage.test');
     claude.answer = { things: [{ ...seen('Blue helmet', 1), brand: 'Petzl' }] };
     const one = {
@@ -215,9 +215,11 @@ describe('a pickup listed from one photo', () => {
     };
     await expect(listPickupPhoto(driver, one)).rejects.toThrow('staff at the unit');
     await expect(listPickupPhoto(customer.db, one)).rejects.toThrow('for drivers');
-    const { things } = await listPickupPhoto(staff, one);
+    // While nobody knows whose it is, nobody has said yes to the AI.
+    await expect(listPickupPhoto(staff, one)).rejects.toThrow('Say whose things these are first');
+    const { things } = await listPickupPhoto(staff, { ...one, ownerId: customer.id });
     expect(things).toMatchObject([{ title: 'Blue helmet', brand: 'Petzl', booked_id: null }]);
-    expect(await lastAiUses(1)).toMatchObject([{ kind: 'photo_of_one', owner_id: null }]);
+    expect(await lastAiUses(1)).toMatchObject([{ kind: 'photo_of_one', owner_id: customer.id }]);
 
     const { data: site } = await svc.from('locations').select('id').eq('name', 'B1').single();
     const { data: bin } = await svc

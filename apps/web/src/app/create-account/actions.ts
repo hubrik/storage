@@ -1,5 +1,6 @@
 'use server';
 import {
+  confirmAdult,
   emailSchema,
   myDetailsSchema,
   otpSchema,
@@ -13,6 +14,8 @@ export type CreateState = {
   step: 'details' | 'code';
   name: string;
   email: string;
+  /** They ticked that they are 19 or older. */
+  adult: boolean;
   error?: string;
 };
 
@@ -25,11 +28,14 @@ export async function createAccountAction(prev: CreateState, form: FormData): Pr
     const typed = {
       name: again ? prev.name : String(form.get('name') ?? ''),
       email: again ? prev.email : String(form.get('email') ?? ''),
+      adult: again ? prev.adult : form.get('adult') === 'on',
     };
     const name = myDetailsSchema.shape.full_name.safeParse(typed.name);
     if (!name.success) return { step: 'details', ...typed, error: name.error.issues[0]!.message };
     const email = emailSchema.safeParse(typed.email);
     if (!email.success) return { step: 'details', ...typed, error: 'Enter a valid email address.' };
+    if (!typed.adult)
+      return { step: 'details', ...typed, error: 'Tick the box if you are 19 or older.' };
     try {
       await sendEmailCode(supabase, email.data, true, name.data);
     } catch (e) {
@@ -39,7 +45,7 @@ export async function createAccountAction(prev: CreateState, form: FormData): Pr
         error: e instanceof Error ? e.message : 'We could not send the code. Try again.',
       };
     }
-    return { step: 'code', name: name.data, email: email.data };
+    return { step: 'code', name: name.data, email: email.data, adult: true };
   }
 
   const code = otpSchema.safeParse(form.get('code'));
@@ -49,5 +55,7 @@ export async function createAccountAction(prev: CreateState, form: FormData): Pr
   } catch {
     return { ...prev, error: 'That code did not work. Check it, or ask for a new one.' };
   }
+  // When this fails, the next page asks it again.
+  await confirmAdult(supabase).catch(() => undefined);
   redirect('/stuff');
 }

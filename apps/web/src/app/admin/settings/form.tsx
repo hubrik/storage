@@ -296,6 +296,52 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
       </fieldset>
       <fieldset
         disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-2"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Who sells the plan</legend>
+        <p className="text-sm text-muted sm:col-span-2">
+          Shown to everyone on the order for the Unlimited plan, and in the copy that we email. BC
+          law asks for the full legal name.
+        </p>
+        <Field label="Legal name" hint="As registered, with Ltd. or Inc.">
+          <input
+            name="business_name"
+            type="text"
+            maxLength={200}
+            defaultValue={s.business_name ?? ''}
+            className={`${input} w-64`}
+          />
+        </Field>
+        <Field label="Business address" hint="Where letters reach you.">
+          <input
+            name="business_address"
+            type="text"
+            maxLength={300}
+            defaultValue={s.business_address ?? ''}
+            className={`${input} w-64`}
+          />
+        </Field>
+        <Field label="Email for help" hint="For support, billing and cancelling.">
+          <input
+            name="support_email"
+            type="email"
+            maxLength={200}
+            defaultValue={s.support_email ?? ''}
+            className={`${input} w-64`}
+          />
+        </Field>
+        <Field label="Phone" hint="For the same questions.">
+          <input
+            name="support_phone"
+            type="tel"
+            maxLength={40}
+            defaultValue={s.support_phone ?? ''}
+            className={`${input} w-64`}
+          />
+        </Field>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
         className="grid gap-4 rounded-xl border border-line bg-white p-4"
       >
         <legend className="px-1 font-display text-lg font-bold">Signing in</legend>
