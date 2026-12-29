@@ -26,5 +26,14 @@ xcodebuild test-without-building -project Watch.xcodeproj -scheme Watch -destina
   -derivedDataPath build -resultBundlePath result.xcresult -quiet \
   -retry-tests-on-failure -test-iterations 2 || status=$?
 xcrun xcresulttool get test-results tests --path result.xcresult --compact || true
+# A crash of the app counts, also when the second try went well.
+sleep 10
+crashes=$(find ~/Library/Logs/DiagnosticReports -name 'Watch-*' 2>/dev/null || true)
+for crash in $crashes; do
+  echo "== $crash"
+  head -c 6000 "$crash"
+  status=1
+done
+ls ~/Library/Logs/DiagnosticReports || true
 xcrun xcresulttool export attachments --path result.xcresult --output-path pictures || true
 exit $status
