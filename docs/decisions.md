@@ -964,3 +964,12 @@ Rik, Dec 28 2026: one place in the customer app for everything that needs doing:
 - **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
 - **Someone else's things in a shared space** are not on the list: they are theirs to put away.
 - **On the website** too, only places and bins are marked as needing a label (Rik, Dec 28 2026). It does not have the To do page yet.
+
+## Labels on any place at home (December 2026)
+
+Rik, Dec 29 2026: a place's settings in the customer app add or change its label, and the page of a place without one says so clearly, with a button. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Areas, floors and whole places can have a label too.** Before, only shelves, bins, spots and things could. In the database all three are one kind of label, `room`, so an area that becomes a floor keeps its label. Our own lockers and sites do not get one.
+- **The message** shows on areas, shelves, bins and spots. Not on a floor or a whole place, where nobody would stick one: there it is only in the settings.
+- **Only a bin or spot must have a label** before things go in. For the rest it is an offer, so To do and "Needs a label" still list only bins and spots.
+- **Scanning the label of an area** opens it, and when adding things it can be scanned as the place they go.

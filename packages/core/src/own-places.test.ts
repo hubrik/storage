@@ -13,6 +13,7 @@ import {
   otherKind,
   ownPlacesIn,
   placeLine,
+  placeCanUseLabel,
   placeNeedsLabel,
   thingCanUseLabel,
   thingNeedsPlace,
@@ -196,6 +197,14 @@ describe('own places', () => {
   });
   it('knows what still needs a label', () => {
     expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);
+    const bare = (kind: OwnPlace['kind']) => placeCanUseLabel(place('x', kind, null, 'X'));
+    expect(['locker', 'shelf', 'spot'].map((k) => bare(k as OwnPlace['kind']))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([bare('site'), bare('floor')]).toEqual([false, false]);
+    expect(placeCanUseLabel({ ...place('x', 'locker', null, 'X'), label: 'ABCD2345' })).toBe(false);
     const thing = (kind: string, label_id: string | null = null, in_own_place = true) =>
       thingCanUseLabel({ label_id, in_own_place, location: { kind } });
     expect(thing('locker')).toBe(true);
