@@ -11,8 +11,16 @@ watch=$(xcrun simctl list devices available -j | node -e '
   const all = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices);
   const some = all.filter(([os]) => os.includes("watchOS")).flatMap(([, d]) => d);
   console.log(some.filter((d) => d.name.includes("46mm")).at(-1)?.udid ?? some.at(-1).udid)')
+# A watch that has just started is too slow for the first test, so it starts during the build and
+# opens the app once before the tests do.
+xcrun simctl boot "$watch" || true
+xcodebuild build-for-testing -project Watch.xcodeproj -scheme Watch -destination "id=$watch" \
+  -derivedDataPath build -quiet
+xcrun simctl bootstatus "$watch" -b
+xcrun simctl install "$watch" build/Build/Products/Debug-watchsimulator/Watch.app
+xcrun simctl launch "$watch" ist.stor.customer.watchkitapp || true
 status=0
-xcodebuild test -project Watch.xcodeproj -scheme Watch -destination "id=$watch" \
-  -resultBundlePath result.xcresult -quiet || status=$?
+xcodebuild test-without-building -project Watch.xcodeproj -scheme Watch -destination "id=$watch" \
+  -derivedDataPath build -resultBundlePath result.xcresult -quiet || status=$?
 xcrun xcresulttool export attachments --path result.xcresult --output-path pictures || true
 exit $status

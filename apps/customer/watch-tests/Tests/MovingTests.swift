@@ -21,23 +21,27 @@ final class MovingTests: XCTestCase {
     add(shot)
   }
 
-  /// Any part of the screen whose words start like this, scrolled to when it is further down.
+  /// Any part of the screen whose words start like this. A list only has the rows that show, so it
+  /// looks further down, then further up.
   private func find(_ words: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
     let found = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words))
       .firstMatch
-    if !found.waitForExistence(timeout: 6) {
-      for _ in 0..<4 where !found.exists { app.swipeUp(velocity: .slow) }
-    }
+    _ = found.waitForExistence(timeout: 6)
+    for _ in 0..<4 where !found.exists { app.swipeUp(velocity: .slow) }
+    for _ in 0..<8 where !found.exists { app.swipeDown(velocity: .slow) }
     if !found.exists { picture("missing") }
     XCTAssert(found.exists, "\(words) is not on the screen", file: file, line: line)
-    for _ in 0..<4 where !found.isHittable { app.swipeUp(velocity: .slow) }
     return found
   }
 
   private func tap(_ words: String, file: StaticString = #filePath, line: UInt = #line) {
+    let found = find(words, file: file, line: line)
     let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
-    _ = find(words, file: file, line: line)
-    (button.exists ? button : find(words, file: file, line: line)).tap()
+    let target = button.exists ? button : found
+    // The watch does not take a tap on a row that is half off the screen.
+    let bottom = app.frame.height * 0.85
+    for _ in 0..<4 where target.frame.midY > bottom { app.swipeUp(velocity: .slow) }
+    target.tap()
   }
 
   func testTakesOutAndPutsBack() {

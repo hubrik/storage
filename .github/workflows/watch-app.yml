@@ -64,3 +64,11 @@ jobs:
           for key in CFBundleShortVersionString CFBundleVersion; do
             [ "$(plutil -extract $key raw "$app/Info.plist")" = "$(plutil -extract $key raw "$app/Watch/watch.app/Info.plist")" ]
           done
+      # The App Store wants the new and the old kind of watch processor.
+      - working-directory: apps/customer/ios
+        run: |
+          xcodebuild build -project STORIST.xcodeproj -target watch -sdk watchos -configuration Release \
+            SYMROOT="$PWD/watch-build" CODE_SIGNING_ALLOWED=NO -quiet
+          kinds=$(lipo -archs watch-build/Release-watchos/watch.app/watch)
+          echo "$kinds"
+          [[ " $kinds " == *" arm64 "* && " $kinds " == *" arm64_32 "* ]]

@@ -50,3 +50,4 @@ example
 /watch-tests/Watch.xcodeproj/
 /watch-tests/result.xcresult/
 /watch-tests/pictures/
+/watch-tests/build/
