@@ -5,7 +5,12 @@ cd "$(dirname "$0")"
 rm -rf result.xcresult pictures
 xcodegen --quiet
 node stand-in.mjs &
-trap 'kill %1' EXIT
+# How busy the Mac is, for when a test fails because everything is slow.
+(while sleep 30; do
+  echo "-- $(date -u +%T) load $(sysctl -n vm.loadavg)"
+  ps -Aceo pcpu,comm -r | sed -n 2,5p
+done) &
+trap 'kill %1 %2' EXIT
 # The newest 46 mm watch there is.
 watch=$(xcrun simctl list devices available -j | node -e '
   const all = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices);

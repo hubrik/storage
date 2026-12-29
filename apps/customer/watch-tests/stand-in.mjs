@@ -85,6 +85,8 @@ createServer((req, res) => {
   let body = '';
   req.on('data', (part) => (body += part));
   req.on('end', () => {
+    // In the log of a failed run this tells a slow watch from an app that never asked.
+    console.log(new Date().toISOString().slice(11, 23), req.url);
     if (req.url === '/storage/v1/object/tent.jpg')
       return res.writeHead(200, { 'content-type': 'image/jpeg' }).end(photo);
     const answer = answers[req.url]?.(JSON.parse(body || '{}'));

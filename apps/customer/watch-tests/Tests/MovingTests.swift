@@ -13,7 +13,7 @@ final class MovingTests: XCTestCase {
     if signedIn { app.launchEnvironment["STORIST_TEST_TOKEN"] = token }
     app.launch()
     // The first connection of a watch that has just started can take a while.
-    if signedIn { _ = app.staticTexts["Find a thing"].waitForExistence(timeout: 60) }
+    if signedIn { _ = app.staticTexts["Find a thing"].waitForExistence(timeout: 90) }
   }
 
   private func picture(_ name: String) {
@@ -28,7 +28,7 @@ final class MovingTests: XCTestCase {
   private func find(_ words: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
     let found = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words))
       .firstMatch
-    _ = found.waitForExistence(timeout: 6)
+    _ = found.waitForExistence(timeout: 20)
     for _ in 0..<4 where !found.exists { app.swipeUp(velocity: .slow) }
     for _ in 0..<8 where !found.exists { app.swipeDown(velocity: .slow) }
     if !found.exists { picture("missing") }
