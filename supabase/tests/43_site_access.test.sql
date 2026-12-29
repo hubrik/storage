@@ -219,6 +219,7 @@ from (values
   ('take_out_of_storage', $q$ select public.take_out_of_storage({books}, true) $q$),
   ('set_intake_make', $q$ select public.set_intake_make({tent}, 'A', 'B') $q$),
   ('set_thing_estimate', $q$ select public.set_thing_estimate({tent}, 100) $q$),
+  ('set_thing_replacement', $q$ select public.set_thing_replacement({tent}, 100) $q$),
   ('set_thing_sorted', $q$ select public.set_thing_sorted({tent}, 'outdoors', 'camping') $q$),
   ('set_item_category', $q$ select public.set_item_category({tent}, 'outdoors', 'camping') $q$),
   ('list_item', $q$ select public.list_item({board}) $q$),

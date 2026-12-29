@@ -43,6 +43,8 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
         color: null,
         list_price: null,
         floor_price: null,
+        estimated_value: 50000,
+        replacement_cost: null,
         photos: [photo],
       },
     });
@@ -52,6 +54,11 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   );
   let sale: unknown;
   let kind: unknown;
+  let again: unknown;
+  await page.route('**/rest/v1/rpc/set_my_replacement_cost*', (route) => {
+    if (route.request().method() === 'POST') again = route.request().postDataJSON();
+    return route.fulfill({ status: 200, headers: cors, json: null });
+  });
   await page.route('**/rest/v1/rpc/set_my_item_kind*', (route) => {
     if (route.request().method() === 'POST') kind = route.request().postDataJSON();
     return route.fulfill({ status: 200, headers: cors, json: null });
@@ -68,6 +75,7 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
         title: 'Yellow sea kayak',
         description: 'Yellow, with two hatches.',
         price: { low: 40000, ask: 60000 },
+        replacement: 180000,
         category: { slug: 'outdoors', name: 'Camping, water and sports' },
         brand: 'Necky',
         model: null,
@@ -94,7 +102,14 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   await expect(page.getByText(/^Maybe Looksha IV\. We could not read that/)).toBeVisible();
   await expect(name).toHaveValue(before);
   await expect(page.getByText('Marks: Scuffs along the hull.')).toBeVisible();
-  await expect(page.getByLabel('Asking price', { exact: true })).toHaveValue('');
+  await expect(page.getByText('Costs about $1,800 to buy again, new.')).toBeVisible();
+  // Until then the estimate shows in grey, and is not saved.
+  const asking = page.getByLabel('Asking price', { exact: true });
+  const lowest = page.getByLabel('Lowest price', { exact: true });
+  await expect(asking).toHaveValue('');
+  await expect(asking).toHaveAttribute('placeholder', '500');
+  await expect(lowest).toHaveAttribute('placeholder', '400');
+  await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('');
   expect(sale).toBeUndefined();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
@@ -111,7 +126,10 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
       p_asking_price: 60000,
       p_lowest_price: 40000,
     });
-  await expect(page.getByLabel('Asking price', { exact: true })).toHaveValue('600');
+  await expect(asking).toHaveValue('600');
+  await expect(lowest).toHaveValue('400');
+  await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('1800');
+  await expect.poll(() => again).toMatchObject({ p_cents: 180000 });
   await expect(page.getByLabel('Colour', { exact: true })).toHaveValue('Yellow');
   await expect(page.getByLabel('Marks and faults')).toHaveValue('Scuffs along the hull.');
   await expect(page.getByRole('button', { name: 'Good', exact: true })).toHaveAttribute(
@@ -159,11 +177,23 @@ for (const { photos, says } of [
       };
       await route.fulfill({
         response,
-        json: { ...body, in_own_place: true, list_price: null, photos: photos ? [door] : [] },
+        json: {
+          ...body,
+          in_own_place: true,
+          list_price: null,
+          floor_price: null,
+          replacement_cost: null,
+          photos: photos ? [door] : [],
+        },
       });
     });
     let sale: unknown;
-    for (const name of ['update_my_item', 'set_my_item_kind', 'set_my_sale_details'])
+    for (const name of [
+      'update_my_item',
+      'set_my_item_kind',
+      'set_my_sale_details',
+      'set_my_replacement_cost',
+    ])
       await page.route(`**/rest/v1/rpc/${name}*`, (route) => {
         if (name === 'set_my_sale_details' && route.request().method() === 'POST')
           sale = route.request().postDataJSON();
@@ -178,6 +208,7 @@ for (const { photos, says } of [
               title: 'Set of climbing nuts',
               description: 'Six nuts on a carabiner.',
               price: { low: 2000, ask: 3000 },
+              replacement: 9000,
               category: null,
               brand: 'Wild Country',
               model: null,
@@ -197,11 +228,17 @@ for (const { photos, says } of [
     await expect(page.getByText(says)).toBeVisible();
     expect(await axe(page)).toEqual([]);
     if (!photos) return;
-    // At home nothing is for sale, so there is no asking price to fill in.
+    // What we sell for at least says nothing about a thing at home.
     await expect(page.getByText(/We sell things for/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Use this' }).click();
     await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('Wild Country');
     await expect
       .poll(() => sale)
-      .toMatchObject({ p_condition: 'good', p_color: 'Silver and blue', p_asking_price: null });
+      .toMatchObject({
+        p_condition: 'good',
+        p_color: 'Silver and blue',
+        p_asking_price: 3000,
+        p_lowest_price: 2000,
+      });
+    await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('90');
   });

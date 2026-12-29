@@ -206,13 +206,20 @@ async function sendMake(
  */
 async function sendFromPhoto(
   db: StorageClient,
-  op: { itemId: string; estimate?: number; sorted?: Sorted },
+  op: { itemId: string; estimate?: number; replacement?: number; sorted?: Sorted },
 ): Promise<SendResult> {
   const sent: SendResult[] = [];
   if (op.estimate !== undefined) {
     const { error, status } = await db.rpc('set_thing_estimate', {
       p_item_id: op.itemId,
       p_cents: op.estimate,
+    });
+    if (error) sent.push(classify(status, error.message, error.code));
+  }
+  if (op.replacement !== undefined) {
+    const { error, status } = await db.rpc('set_thing_replacement', {
+      p_item_id: op.itemId,
+      p_cents: op.replacement,
     });
     if (error) sent.push(classify(status, error.message, error.code));
   }

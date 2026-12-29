@@ -17,6 +17,7 @@ export function PriceField({
   max,
   big,
   optional,
+  guess,
 }: {
   label: string;
   value: number | null;
@@ -27,6 +28,8 @@ export function PriceField({
   big?: boolean;
   /** It may be left empty. */
   optional?: boolean;
+  /** Shown in grey while it is empty: what we think it is. */
+  guess?: number | null;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -37,7 +40,7 @@ export function PriceField({
   const wrong = value == null && (!optional || !!typed?.trim());
 
   function step(by: number) {
-    const next = Math.max(min, (value ?? 0) + by);
+    const next = Math.max(min, (value ?? guess ?? 0) + by);
     setTyped(undefined);
     onChange(max != null ? Math.min(max, next) : next);
   }
@@ -53,6 +56,8 @@ export function PriceField({
             inputMode="decimal"
             maxLength={7}
             selectTextOnFocus
+            placeholder={guess != null ? priceText(guess) : undefined}
+            placeholderTextColor={colors.muted}
             value={typed ?? (value != null ? priceText(value) : '')}
             onChangeText={(text) => {
               setTyped(text);

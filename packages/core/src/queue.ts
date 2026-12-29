@@ -16,6 +16,8 @@ const makeShape = {
 };
 /** What it would sell for second-hand, in cents, as estimated from its photo. */
 const estimate = z.number().int().min(0).max(10_000_000).optional();
+/** What it would cost to buy again, new, in cents, from its photo. */
+const replacement = estimate;
 /** The category and kind read from its photo. */
 const sorted = z
   .object({ category: z.string().max(60), kind: z.string().max(60).nullable() })
@@ -31,6 +33,7 @@ export const intakeOpSchema = z.object({
   itemLabelCode: z.string().optional(),
   ...makeShape,
   estimate,
+  replacement,
   sorted,
 });
 
@@ -60,6 +63,7 @@ export const doorScanOpSchema = z.object({
   size: sizeSchema.optional(),
   ...makeShape,
   estimate,
+  replacement,
   sorted,
 });
 
@@ -77,6 +81,7 @@ export const loadBinOpSchema = z.object({
         size: sizeSchema,
         ...makeShape,
         estimate,
+        replacement,
         sorted,
       }),
     )

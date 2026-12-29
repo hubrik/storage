@@ -84,6 +84,7 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
         brand: r.brand,
         model: r.model,
         estimate: r.estimate,
+        replacement: r.replacement,
         sorted: r.sorted,
       })),
     });
@@ -207,6 +208,7 @@ function PackBins({ pickupId, stop, only }: { pickupId: string; stop?: Stop; onl
                       ...(row.brand ? { brand: row.brand } : {}),
                       ...(row.model ? { model: row.model } : {}),
                       ...(row.estimate != null ? { estimate: String(row.estimate) } : {}),
+                      ...(row.replacement ? { replacement: String(row.replacement) } : {}),
                       ...(row.sorted ? { category: row.sorted.category } : {}),
                       ...(row.sorted?.kind ? { sort: row.sorted.kind } : {}),
                       ...(stop?.things.some((t) => t.id === row.id) ? {} : { isNew: '1' }),

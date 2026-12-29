@@ -421,6 +421,16 @@ Accepted for the pilot, not changed:
 - **What the owner wrote is kept:** a suggestion never replaces their notes or their marks.
 - **Colour is one line of plain words,** and the shop finds things by it.
 
+## Replacement cost, and prices at home (December 2026)
+
+Rik, Dec 29 2026: every thing gets a replacement cost, the AI fills it in with the name, and it, the asking price and the lowest price can all be reached in the customer app. The rest here is how it was built, not yet confirmed by Rik.
+
+- **The replacement cost is the price of the same thing new today,** in Canada, before tax. The photo that names a thing gives it, when adding and with **Suggest from the photo**. A photo taken when adding never changes one that is there, and buyers never see it.
+- **Its owner can change it at any time,** also after staff checked the thing for the shop, because it is not about the sale.
+- **All three prices are there for things at home too.** The least we sell for does not count there.
+- **When adding, the asking price and the lowest price are not saved.** They show in grey from the estimate until the owner types their own or taps **Use this**. A saved price counts instead of the estimate in the total, so one that nobody chose would keep a wrong total after the name was corrected.
+- **Things from before this have none** until someone types it or taps **Suggest from the photo**.
+
 ## What is in a bin (December 2026)
 
 - **Looking up a bin lists what is in it,** and things can be added or removed from there. Removing asks where the thing is going, because the three answers do different things: another bin moves it, home ends its storage, and a mistake hides it.

@@ -179,6 +179,7 @@ export function useSnaps(mayRead: boolean) {
       brand: r.brand,
       model: r.model,
       estimate: r.estimate,
+      replacement: r.replacement,
       sorted: r.sorted,
       own,
     });

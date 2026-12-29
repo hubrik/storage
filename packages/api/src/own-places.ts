@@ -137,6 +137,8 @@ export type NewThing = {
   model?: string;
   /** What it would sell for second-hand, in cents, when that is known already. */
   estimate?: number;
+  /** What it would cost to buy again, new, in cents. */
+  replacement?: number;
   /** Where it belongs, read from its photo. */
   sorted?: Sorted;
   /** In a shared space: it belongs to the one who adds it, not to the team. */

@@ -1046,6 +1046,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -1082,6 +1083,7 @@ export type Database = {
           model?: string | null;
           owner_id: string;
           removed_at?: string | null;
+          replacement_cost?: number | null;
           shared?: boolean;
           size_category?: Database['public']['Enums']['size_category'] | null;
           sort_guesses?: Json | null;
@@ -1117,6 +1119,7 @@ export type Database = {
           model?: string | null;
           owner_id?: string;
           removed_at?: string | null;
+          replacement_cost?: number | null;
           shared?: boolean;
           size_category?: Database['public']['Enums']['size_category'] | null;
           sort_guesses?: Json | null;
@@ -3639,6 +3642,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4021,6 +4025,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4071,6 +4076,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4182,6 +4188,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4276,6 +4283,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4330,6 +4338,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4382,6 +4391,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4541,6 +4551,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4738,6 +4749,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4782,6 +4794,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -4827,6 +4840,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -5231,6 +5245,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -5301,6 +5316,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -5361,6 +5377,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -5433,6 +5450,7 @@ export type Database = {
         Returns: undefined;
       };
       set_my_main_photo: { Args: { p_item_id: string; p_photo_id: string }; Returns: undefined };
+      set_my_replacement_cost: { Args: { p_cents: number; p_item_id: string }; Returns: undefined };
       set_my_sale_details: {
         Args: {
           p_asking_price: number;
@@ -5483,6 +5501,7 @@ export type Database = {
         Returns: undefined;
       };
       set_thing_estimate: { Args: { p_cents: number; p_item_id: string }; Returns: undefined };
+      set_thing_replacement: { Args: { p_cents: number; p_item_id: string }; Returns: undefined };
       set_thing_sorted: {
         Args: { p_category: string; p_item_id: string; p_kind: string };
         Returns: undefined;
@@ -5659,6 +5678,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;
@@ -5724,6 +5744,7 @@ export type Database = {
           model: string | null;
           owner_id: string;
           removed_at: string | null;
+          replacement_cost: number | null;
           shared: boolean;
           size_category: Database['public']['Enums']['size_category'] | null;
           sort_guesses: Json | null;

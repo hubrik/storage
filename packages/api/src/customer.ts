@@ -24,6 +24,8 @@ export const myItemSchema = z.object({
   list_price: z.number().int().nullable(),
   /** What it would sell for second-hand, in cents, as Claude estimates it. */
   estimated_value: z.number().int().nullable(),
+  /** What it would cost to buy again, new, in cents: from its photo, or typed by its owner. */
+  replacement_cost: z.number().int().nullable(),
   /** When staff put it in the shop. For sale without this: they still have to check it. */
   listed_at: z.string().nullable(),
   created_at: z.string(),
@@ -81,7 +83,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
+  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, replacement_cost, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
 
 /**
  * One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides.
@@ -192,7 +194,7 @@ export type SaleDetails = {
   color: string;
   /** In cents. Not saved for a thing that is already for sale: sellItem changes that price. */
   askingPrice: number | null;
-  /** Null leaves it as it is. */
+  /** Null leaves it as it is, and 0 empties it. */
   lowestPrice: number | null;
 };
 
@@ -210,6 +212,16 @@ export async function setMySaleDetails(db: StorageClient, id: string, d: SaleDet
   if (error) throw new Error(error.message);
 }
 
+/** What it would cost to buy again, in cents. Null empties it. */
+export async function setMyReplacementCost(db: StorageClient, id: string, cents: number | null) {
+  const { error } = await db.rpc('set_my_replacement_cost', {
+    p_item_id: id,
+    // Null is allowed; the generated types cannot say so.
+    p_cents: cents as number,
+  });
+  if (error) throw new Error(error.message);
+}
+
 /** The photo that stands for it in its owner's list. */
 export async function setMyMainPhoto(db: StorageClient, id: string, photoId: string) {
   const { error } = await db.rpc('set_my_main_photo', { p_item_id: id, p_photo_id: photoId });
@@ -223,6 +235,9 @@ export async function listSameWords(db: StorageClient): Promise<SameWord[]> {
   return data;
 }
 
+/** The lowest price to start from, in whole dollars. */
+export const aFifthLess = (cents: number) => Math.round((cents * 0.8) / 100) * 100;
+
 /** What selling starts from: their own prices, or else the estimate and a fifth less, or $50. */
 export function startingPrices(
   item: Pick<MyItem, 'list_price' | 'floor_price' | 'estimated_value'>,
@@ -230,7 +245,7 @@ export function startingPrices(
   const guess = item.list_price ? null : item.estimated_value;
   return {
     price: item.list_price || guess || 5000,
-    floor: item.floor_price || (guess ? Math.round((guess * 0.8) / 100) * 100 : 4000),
+    floor: item.floor_price || (guess ? aFifthLess(guess) : 4000),
   };
 }
 
