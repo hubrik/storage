@@ -181,16 +181,25 @@ export type PlaceChoice<P extends OwnPlace = OwnPlace> = {
 function choices<P extends OwnPlace>(
   places: readonly P[],
   allowed: (place: P) => boolean,
+  inside: (places: readonly P[], parentId: string | null) => P[] = ownPlacesIn,
 ): PlaceChoice<P>[] {
   const down = (parentId: string | null, depth: number): PlaceChoice<P>[] =>
-    ownPlacesIn(places, parentId).flatMap((place) => {
-      const inside = down(place.id, depth + 1);
+    inside(places, parentId).flatMap((place) => {
+      const under = down(place.id, depth + 1);
       const ok = allowed(place);
       // A place that cannot be picked shows only to say what the ones inside it are in.
-      return ok || inside.length > 0 ? [{ place, depth, allowed: ok }, ...inside] : [];
+      return ok || under.length > 0 ? [{ place, depth, allowed: ok }, ...under] : [];
     });
   return down(null, 0);
 }
+
+/** The ones that can be picked, each under what it is in, from A to Z on every level. */
+export const choicesByName = <P extends OwnPlace>(places: readonly P[], can: ReadonlySet<string>) =>
+  choices(
+    places,
+    (p) => can.has(p.id),
+    (all, parentId) => ownPlacesIn(all, parentId).sort((a, b) => byName.compare(a.name, b.name)),
+  );
 
 /** Every place under what it is in, and how deep that is. */
 export const nestedPlaces = <P extends OwnPlace>(places: readonly P[]) =>

@@ -1062,3 +1062,13 @@ Rik, Dec 30 2026: when moving an item, add the option to scan a label. The rest 
 - **A scan moves it right away,** the same as a tap in the list, and the page says where it is now.
 - **A label it cannot go to says why:** where it is now, too big for a bin, on a thing, or on nothing yet.
 - **Things at home only.** What we store is moved by our team.
+
+## A list of places to search on the website (December 2026)
+
+Rik, Dec 30 2026: the list of places to move something to becomes one that can be searched, organized by what is in what, and alphabetical. The rest here is how it was built, not yet confirmed by Rik.
+
+- **In both lists of places at home:** "To another place at home" for things, and "Move it to" for a place itself.
+- **From A to Z on every level,** also floors, shelves and bins, with 2 before 10. My places keeps its own order: floors from the top down, areas before shelves.
+- **What a found place is in shows with it,** so that two shelves with the same name can be told apart.
+- **Finding a room finds what is in it, but finding a whole place does not.** Otherwise "Grace" would find everything in "Home - Rik, Sonja, and Grace".
+- **A place it cannot go to is a heading,** when something inside it can be picked.
