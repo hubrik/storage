@@ -59,7 +59,7 @@ test('pick a bin, have it delivered for a price, and cancel it', async ({ page }
   await expect(page.getByRole('heading', { name: 'Have a bin delivered' })).toBeVisible();
 });
 
-test('from one thing to its whole bin, and from the menu', async ({ page }) => {
+test('from one thing to its whole bin, and from Transfer', async ({ page }) => {
   await openApp(page);
   await page
     .getByRole('button', { name: /4-person tent/ })
@@ -71,6 +71,7 @@ test('from one thing to its whole bin, and from the menu', async ({ page }) => {
   await have.click();
   await expect(page.getByRole('checkbox', { name: new RegExp(`^${name}: `) })).toBeChecked();
   await page.getByRole('button', { name: 'Back' }).click();
-  await openFromMenu(page, 'Have a bin delivered');
+  await openFromMenu(page, 'Transfer');
+  await page.getByRole('button', { name: /^Deliver/ }).click();
   await expect(page.getByRole('heading', { name: 'Have a bin delivered' })).toBeVisible();
 });

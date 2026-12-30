@@ -68,9 +68,12 @@ export async function whoseThings(
   );
 }
 
-/** "Yours" or "Belongs to Sam Helper", for a thing that is not of whoever has the place it is in. */
-export const ownerMark = (w: WhoseInList | undefined): string | undefined =>
-  !w || w.as_place ? undefined : w.whose === null ? 'Yours' : `Belongs to ${w.whose}`;
+/**
+ * "Yours" or "Belongs to Sam Helper", for a thing that is not of whoever has the place it is in.
+ * `always`: also when it is, such as in a bin that has an owner of its own.
+ */
+export const ownerMark = (w: WhoseInList | undefined, always = false): string | undefined =>
+  !w || (w.as_place && !always) ? undefined : w.whose === null ? 'Yours' : `Belongs to ${w.whose}`;
 
 export type StuffOfAll = {
   items: MyItem[];
@@ -217,6 +220,61 @@ export async function giveThing(
 /** "Make it mine", "Give it to The Millers" */
 export const giveLabel = (to: Pick<GoesTo, 'whose'>): string =>
   to.whose === null ? 'Make it mine' : `Give it to ${to.whose}`;
+
+const whoseBinSchema = whoseThingSchema.pick({ whose: true, goes_to: true });
+export type WhoseBin = z.infer<typeof whoseBinSchema>;
+
+/** Null when it is not a bin in a shared space, or they cannot see it. */
+export async function whoseBin(db: StorageClient, id: string): Promise<WhoseBin | null> {
+  const { data, error } = await db.rpc('whose_bin', { p_id: id });
+  check(error);
+  return whoseBinSchema.nullable().parse(data);
+}
+
+const binOwnerSchema = z.object({
+  id: z.uuid(),
+  person_id: z.uuid(),
+  whose: z.string().nullable(),
+});
+/** Whose a bin is. `whose` is null for the signed-in one. */
+export type BinOwner = z.infer<typeof binOwnerSchema>;
+
+/** The bins in someone's shared spaces that belong to one person, by their id. */
+export async function listBinOwners(
+  db: StorageClient,
+  ownerId: string,
+): Promise<Record<string, BinOwner>> {
+  const { data, error } = await db.rpc('whose_bins', { p_owner_id: ownerId });
+  check(error);
+  return Object.fromEntries(
+    z
+      .array(binOwnerSchema)
+      .parse(data)
+      .map((b) => [b.id, b]),
+  );
+}
+
+/** To one person, or back to the team. What is in it keeps its owner. */
+export async function giveBin(
+  db: StorageClient,
+  id: string,
+  to: Pick<GoesTo, 'owner_id' | 'shared'>,
+) {
+  const { error } = await db.rpc('give_bin', {
+    p_id: id,
+    p_owner_id: to.owner_id,
+    p_shared: to.shared,
+  });
+  check(error);
+}
+
+/** What giving a bin means, to read before saying yes. */
+export const GIVE_BIN_DETAIL =
+  'Only the bin changes hands. The things in it keep their owners, and everyone on the team still sees it.';
+
+/** Short, for beside the name of a place in a shared space: "Shared", "Mine", "Sam’s". */
+export const placeMark = (owner: Pick<BinOwner, 'whose'> | undefined): string =>
+  !owner ? 'Shared' : owner.whose === null ? 'Mine' : `${firstName(owner.whose).split('@')[0]}’s`;
 
 /** What stops it, in words. Undefined when nothing does. */
 export const giveBlocked = ({ blocked }: Pick<GoesTo, 'blocked'>): string | undefined =>

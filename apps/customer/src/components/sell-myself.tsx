@@ -14,8 +14,8 @@ import { radii, touch } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { SectionTitle } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
+import { PartHeading } from '@/components/part-heading';
 import { PriceField } from '@/components/price-field';
 import { Body, Button } from '@/components/primitives';
 import { Group, Pill } from '@/components/shop-filters';
@@ -58,10 +58,9 @@ export function SellMyself({
   }
 
   return (
-    <View style={{ marginTop: 12, gap: 10 }}>
-      <SectionTitle>{item.own_sale ? 'You sold it' : 'Sell it yourself'}</SectionTitle>
+    <View style={{ gap: 10 }}>
+      <PartHeading icon="money" title={item.own_sale ? 'You sold it' : 'Sell it yourself'} />
       <LinkRow
-        icon="tag"
         label={item.own_sale ? soldText(item.own_sale) : on ? `On ${on}` : 'Post it for sale'}
         detail={
           item.own_sale

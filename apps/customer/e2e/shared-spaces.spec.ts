@@ -79,7 +79,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   expect(await axe(page)).toEqual([]);
   await button(page, 'Yes, share it').click();
   await seen(page, 'Home belongs to The Millers now, with everything of yours in it.');
-  await expect(button(page, 'Shared space')).toBeVisible();
+  await expect(button(page, 'Shared')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 

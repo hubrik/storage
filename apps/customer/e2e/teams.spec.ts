@@ -77,7 +77,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
 
   // Sam changes the notes of one.
   await sam.getByRole('button', { name: /Box of books/ }).click();
-  await expect(sam.getByText('Maya Customer’s')).toBeVisible();
+  await expect(sam.getByText('It belongs to Maya Customer.')).toBeVisible();
   await sam.getByLabel('Notes for buyers').fill(`Mostly novels ${Date.now()}`);
   await expect(sam.getByText('Saved.')).toBeVisible();
   await sam.getByRole('radio', { name: /^Bring it home/ }).click();
@@ -88,7 +88,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await sam.getByRole('button', { name: 'Keep it stored instead' }).click();
   await expect(sam.getByText('Box of books stays stored.')).toBeVisible();
   await closeThing(sam);
-  await sam.getByRole('tab', { name: /Transfer/ }).click();
+  await openFromMenu(sam, 'Transfer');
   await sam.getByRole('button', { name: /^Pick up/ }).click();
   await expect(sam.getByText(/You see only some of what Maya Customer has/)).toBeVisible();
   await sam.getByRole('button', { name: 'Back' }).click();
@@ -112,7 +112,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(sam.getByRole('button', { name: 'Take a photo' })).toHaveCount(0);
   expect(await axe(sam)).toEqual([]);
   await closeThing(sam);
-  await sam.getByRole('tab', { name: /Transfer/ }).click();
+  await openFromMenu(sam, 'Transfer');
   await sam.getByRole('button', { name: /^Pick up/ }).click();
   await expect(sam.getByText('No pickup is booked. Maya Customer can book one.')).toBeVisible();
   await sam

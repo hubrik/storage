@@ -45,6 +45,7 @@ export function BackScreen({
   detail,
   detailLink,
   settings,
+  onBack = goBack,
   loading,
   problem,
   onReload,
@@ -62,6 +63,8 @@ export function BackScreen({
   detailLink?: SmallLinkProps;
   /** An icon at the top right that opens what can be changed, and whether that is open. */
   settings?: { label: string; open: boolean; onPress: () => void };
+  /** For a step within the screen: back to the one before it. */
+  onBack?: () => void;
   /** Nothing to show yet. */
   loading?: boolean;
   /** Why there is nothing to show. */
@@ -94,7 +97,7 @@ export function BackScreen({
       header={
         <>
           <View style={styles.top}>
-            <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
+            <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
               <LineIcon name="back" />
               <Text style={styles.backText}>Back</Text>
             </Pressable>

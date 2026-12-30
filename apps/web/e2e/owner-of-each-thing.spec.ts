@@ -9,7 +9,9 @@ import {
   answerTeamInvitation,
   createStorageClient,
   inviteToTeam,
+  listLabels,
   listTeamsIAmOn,
+  makeOwnLabels,
   nameTeam,
   shareOwnPlace,
 } from '@storage/api';
@@ -209,4 +211,49 @@ test('someone on a team shares their own things with whoever started it, and sto
   await expect(page.getByRole('button', { name: 'Share my things with Robin' })).toBeVisible();
   await other.goto('/stuff');
   await expect(other.getByRole('link', { name: 'Sam Miller', exact: true })).toHaveCount(0);
+});
+
+test('one bin in a shared space goes to one person, and back to the team', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const [robin, sam] = [await make('Robin'), await make('Sam')];
+  const [home, bin] = [randomUUID(), randomUUID()];
+  const [label] = await listLabels(robin.db, { batchId: await makeOwnLabels(robin.db, 1) });
+  await addOwnPlace(robin.db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await nameTeam(robin.db, 'The Millers');
+  await shareOwnPlace(robin.db, home, true);
+  await addOwnPlace(robin.db, {
+    id: bin,
+    kind: 'bin',
+    name: 'Bin 1',
+    parentId: home,
+    labelCode: label!.code,
+  });
+  await addOwnThings(robin.db, bin, [{ id: randomUUID(), title: 'Tent', size: 'medium' }]);
+  await inviteToTeam(robin.db, sam.email, { role: 'manage', spaceIds: [] });
+  await answerTeamInvitation(sam.db, (await listTeamsIAmOn(sam.db))[0]!.id, true);
+
+  await signIn(page, robin.email, `/places/${bin}`);
+  await expect(page.getByText(/· belongs to The Millers/)).toBeVisible(FIRST_VISIT);
+  await page.getByRole('button', { name: 'Give it to Sam Miller' }).click();
+  await expect(page.getByText(/^Only the bin changes hands/)).toBeVisible();
+  await expectAccessible(page, 'Bin 1');
+  await page.getByRole('button', { name: 'Yes, give it' }).click();
+  await expect(page.getByText('It belongs to Sam Miller.')).toBeVisible();
+  // What is in it stays the team's, and says so.
+  await expect(page.getByText('Belongs to The Millers')).toBeVisible();
+  await expectAccessible(page, 'Bin 1');
+
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, sam.email, `/places/${home}`);
+  await expect(other.getByText(/1 thing · Mine/)).toBeVisible(FIRST_VISIT);
+  await other.getByRole('link', { name: 'Bin 1' }).first().click();
+  await expect(other.getByText('It is yours.')).toBeVisible(FIRST_VISIT);
+  await other.getByRole('button', { name: 'Give it to The Millers' }).click();
+  await other.getByRole('button', { name: 'Yes, give it' }).click();
+  // It was Sam's to give back, and is not Sam's to take.
+  await expect(other.getByText(/· belongs to The Millers/)).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Whose it is' })).toHaveCount(0);
 });

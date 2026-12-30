@@ -1,6 +1,6 @@
 // Dark mode: follows the phone, can be picked in the menu, and stays readable.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { axe, onTop, openApp, smallTargets } from './helpers';
+import { axe, onTop, openApp, openFromMenu, smallTargets } from './helpers';
 
 const DARK = 'rgb(1, 36, 22)';
 const LIGHT = 'rgb(246, 245, 241)';
@@ -43,13 +43,15 @@ test('it follows the phone, until one is picked in the menu and kept', async ({ 
 
   for (const [tab, title] of [
     ['Places', 'My places'],
-    ['Transfer', 'Transfer'],
     ['Shop', 'Shop'],
   ] as const) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('heading', { name: title }).last()).toBeVisible();
     expect(await axe(page)).toEqual([]);
   }
+  await openFromMenu(page, 'Transfer');
+  await expect(page.getByRole('heading', { name: 'Transfer' }).last()).toBeVisible();
+  expect(await axe(page)).toEqual([]);
 
   await close(await pick(page, 'Automatic'));
   await expect.poll(() => behind(page)).toBe(LIGHT);
