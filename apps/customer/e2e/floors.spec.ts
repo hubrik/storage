@@ -149,6 +149,38 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
   expect(await axe(page)).toEqual([]);
 });
 
+test('a bin moves to another level, and to a level of another shelf', async ({ page }) => {
+  const { db, email, crawlspace, bins } = await house('Lev');
+  const other = randomUUID();
+  await addOwnPlace(db, { id: other, kind: 'shelf', name: 'Shelf B', parentId: crawlspace });
+  await saveShelf(db, { shelfId: other, levels: 2, slots: 2, bins: [] });
+  await signInWithCode(page, email);
+
+  // Bin 1 from the bottom level to the one free place at the top.
+  await page.goto(`/places/${bins[0]}`);
+  await button(page, /^Settings of/).click();
+  await button(page, 'Move it').click();
+  await expect(button(page, /^Here: free place/)).toHaveCount(1);
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/same-shelf.png` });
+  await button(page, 'Here: free place on level 3, number 2 from the left').click();
+  await expect(page.getByText('Bin 1 is on level 3 of Shelf A now.')).toBeVisible();
+  await expect(page.getByText(/Level 3 · Empty/)).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/moved.png` });
+
+  // And on to another shelf, which asks for the level.
+  await button(page, /^Settings of/).click();
+  await button(page, 'Move it').click();
+  await button(page, /^Shelf B/).click();
+  await expect(heading(page, 'Where on Shelf B does Bin 1 go?')).toBeVisible();
+  await expect(button(page, /^Here: free place/)).toHaveCount(4);
+  expect(await axe(page)).toEqual([]);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/other-shelf.png` });
+  await button(page, 'Here: free place on level 2, number 1 from the left').click();
+  await expect(page.getByText('Bin 1 is on level 2 of Shelf B now.')).toBeVisible();
+});
+
 test('an area becomes a floor with everything in it, and back', async ({ page }) => {
   const { email, home, crawlspace } = await house('Flo');
   await signInWithCode(page, email);

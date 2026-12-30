@@ -1,13 +1,13 @@
 // One place of their own: what is in it, and adding to it.
 import {
   changeOwnPlaceKind,
-  getSiteMap,
   inventoryOf,
   itemName,
   moveOwnFloor,
   moveOwnPlace,
   ownerMark,
   pickupOwnPlace,
+  placeOwnBin,
   placeNameSchema,
   removeOwnPlace,
   renameOwnPlace,
@@ -32,11 +32,11 @@ import {
   placeLine,
   placeNeedsLabel,
   placeSizeText,
-  slotOneOnRight,
-  wayTo,
   withInside,
   type MapKind,
   type OwnPlace,
+  type ShelfGrid,
+  type ShelfPlace,
 } from '@storage/core';
 import { radii } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -54,8 +54,10 @@ import { ChangePlacePhoto, ChangePlaceSize, PlaceDetails } from '@/components/pl
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { ShelfFront } from '@/components/shelf-front';
+import { ShelfSpots } from '@/components/shelf-spots';
 import { type } from '@/lib/fonts';
 import { labelKind, placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { useOneOnRight } from '@/lib/one-on-right';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
@@ -63,7 +65,9 @@ import { themedStyles } from '@/lib/theme';
 
 type Open =
   | { what: 'add'; kind: MapKind }
-  | { what: 'settings' | 'rename' | 'photo' | 'size' | 'move' | 'remove' | 'share' };
+  | { what: 'settings' | 'rename' | 'photo' | 'size' | 'move' | 'remove' | 'share' }
+  /** On which level of a shelf a bin goes. */
+  | { what: 'spot'; shelf: OwnPlace };
 
 /** "Bin, level 2" */
 const kindAndLevel = (places: OwnPlace[], place: OwnPlace) => {
@@ -116,23 +120,7 @@ function Place() {
       gone = true;
     };
   }, [missing, id, lists, current.ownerId, choose]);
-  // The map says which side of the room a shelf is on, and so which end of it is on the left.
-  const [oneOnRight, setOneOnRight] = useState<boolean>();
-  useEffect(() => {
-    const siteId = wayTo(places, id)[0]?.id;
-    if (!siteId || !places.some((p) => p.id === id && p.kind === 'shelf' && p.levels)) return;
-    let gone = false;
-    getSiteMap(supabase, siteId)
-      .then((map) => {
-        const shelf = map.find((p) => p.id === id);
-        if (!gone && shelf) setOneOnRight(slotOneOnRight(map, shelf));
-      })
-      // Its bins are listed below as well. Better no drawing than one that may be the wrong way round.
-      .catch(() => undefined);
-    return () => {
-      gone = true;
-    };
-  }, [places, id]);
+  const { oneOnRight } = useOneOnRight(places, id);
   // Back from scanning a label for it: say that it worked. Undefined until the place is loaded.
   const [label, setLabel] = useState<string | null>();
   if (place && place.label !== label) {
@@ -235,6 +223,18 @@ function Place() {
         ? `${place.name} belongs to ${teamsName} now, with everything of yours in it.`
         : `${place.name} is only yours now, with everything in it.`,
     );
+
+  /** Onto a level of a shelf: another one, or the one it is on. */
+  const putOn = (shelf: OwnPlace) => (grid: ShelfGrid, to: ShelfPlace) =>
+    void run(
+      () => placeOwnBin(supabase, place.id, shelf.id, grid, to),
+      `${place.name} is on level ${to.level} of ${shelf.name} now.`,
+    );
+  // A bin on a shelf with levels can also go to another level of that same shelf.
+  const itsShelf =
+    place.kind === 'bin'
+      ? places.find((p) => p.id === place.parent_id && ownShelfGrid(places, p))
+      : undefined;
 
   const scanLabel = () => {
     router.push({
@@ -423,16 +423,48 @@ function Place() {
               onChange={toStorage}
             />
           )}
+          {itsShelf && (
+            <>
+              <SectionTitle>{`On ${itsShelf.name}, where it is now`}</SectionTitle>
+              <ShelfSpots
+                places={places}
+                shelf={itsShelf}
+                bin={place}
+                busy={busy}
+                onPick={putOn(itsShelf)}
+              />
+              <SectionTitle>Somewhere else</SectionTitle>
+            </>
+          )}
           <PlaceChoices
             choices={choicesForPlace(places, place)}
             onPick={(to) =>
-              void run(
-                () => moveOwnPlace(supabase, place.id, to.id),
-                `${place.name} is in ${to.name} now, with everything in it.`,
-              )
+              place.kind === 'bin' && ownShelfGrid(places, to)
+                ? start({ what: 'spot', shelf: to })
+                : void run(
+                    () => moveOwnPlace(supabase, place.id, to.id),
+                    `${place.name} is in ${to.name} now, with everything in it.`,
+                  )
             }
           />
           <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
+        </>
+      )}
+      {open?.what === 'spot' && (
+        <>
+          <SectionTitle>{`Where on ${open.shelf.name} does ${place.name} go?`}</SectionTitle>
+          <ShelfSpots
+            places={places}
+            shelf={open.shelf}
+            bin={place}
+            busy={busy}
+            onPick={putOn(open.shelf)}
+          />
+          <Button
+            label="Choose another place"
+            variant="secondary"
+            onPress={() => start({ what: 'move' })}
+          />
         </>
       )}
       {open?.what === 'remove' && (
