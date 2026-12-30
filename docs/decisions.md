@@ -1021,3 +1021,13 @@ Rik, Dec 30 2026: after scanning a new label, two buttons under the title. **New
 - **What has a label is asked about first,** because its old label stops working for good.
 - **Not offered: things in a bin.** They are found by the label of the bin.
 - **Back goes one step back.** On an iPhone, swiping back is off between the steps, as it would lose the label that was scanned.
+
+## One camera in the tab bar (December 2026)
+
+Rik, Dec 30 2026: the plus becomes a camera that opens a screen with a camera view. A label does what labels do; a photo of anything else is a new thing. Choosing photos from the phone is a small option above the camera. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A label is read by itself,** without a photo. One in use opens what it is on; a new one gets New and Replace. Back leads to the camera, and things on the list wait there.
+- **Other codes are ignored,** such as on a box from a shop: they are only part of the picture.
+- **The list stays above the camera** once something is on it, as Rik asked earlier that day. The camera is taller until then.
+- **Adding something without a photo** stays, under the camera.
+- **Who has no places of their own** gets the camera for labels, with the pickup under it: their photos cannot become things at home.

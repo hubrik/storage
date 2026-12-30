@@ -2,11 +2,12 @@
 import { parseLabelCode } from '@storage/api';
 import { photoColors, radii } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Body, Button, ErrorText, Field } from '@/components/primitives';
 import { type } from '@/lib/fonts';
-import { tapped } from '@/lib/tap';
+import { useLabelReader } from '@/lib/labels';
 import { themedStyles } from '@/lib/theme';
 
 export function Scanner({
@@ -20,22 +21,19 @@ export function Scanner({
 }) {
   const styles = useStyles();
   const [permission, ask] = useCameraPermissions();
-  const last = useRef<{ data: string; at: number }>(undefined);
+  // A screen stays there under the next one. Its camera does not.
+  const open = useIsFocused();
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string>();
 
-  function read(data: string) {
-    // The camera reads the same label many times a second.
-    const now = Date.now();
-    if (busy || (last.current?.data === data && now - last.current.at < 2500)) return;
-    last.current = { data, at: now };
-    const code = parseLabelCode(data);
-    if (!code) return setError('That is not one of our labels.');
-    setError(undefined);
-    tapped();
-    onScan(code);
-  }
+  const read = useLabelReader(
+    (code) => {
+      setError(undefined);
+      onScan(code);
+    },
+    () => setError('That is not one of our labels.'),
+  );
 
   function useTyped() {
     const code = parseLabelCode(typed.replace(/\s/g, ''));
@@ -67,12 +65,14 @@ export function Scanner({
     <View style={{ gap: 10 }}>
       {permission?.granted ? (
         <View style={styles.frame}>
-          <CameraView
-            style={StyleSheet.absoluteFill}
-            facing="back"
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={busy ? undefined : ({ data }) => read(data)}
-          />
+          {open && (
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={busy ? undefined : ({ data }) => read(data)}
+            />
+          )}
           <View pointerEvents="none" style={styles.over}>
             <View style={styles.target} />
             <Text style={styles.prompt}>{prompt}</Text>
