@@ -62,7 +62,7 @@ async function house(name: string) {
     slots: 2,
     bins: bins.map((id, i) => ({ id, level: 1 + Math.floor(i / 2), slot: 1 + (i % 2) })),
   });
-  return { db, email, home, basement, crawlspace, shelf };
+  return { db, email, home, basement, crawlspace, shelf, bins };
 }
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -170,4 +170,54 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await button(page, 'Change it to an area').click();
   await expect(page.getByText('Crawlspace is an area now, with everything in it.')).toBeVisible();
   await expect(button(page, /^Shelf A/)).toBeVisible();
+});
+
+test('a room in 3D, with one bin lit up', async ({ page }) => {
+  const { db, email, crawlspace, shelf, bins } = await house('Three');
+  await saveMap(db, {
+    roomId: crawlspace,
+    width: 360,
+    depth: 264,
+    door: 'bottom',
+    cutouts: [],
+    places: [{ id: shelf, x: 0, y: 0, width: 48, depth: 120 }],
+  });
+  await signInWithCode(page, email);
+
+  await page.goto(`/places/${bins[4]}`);
+  await button(page, /In Shelf A, Crawlspace/).click();
+  await expect(page.getByText('Bin 5 is highlighted, on Shelf A.')).toBeVisible();
+  await expect(page.getByLabel('3D map of Crawlspace')).toBeVisible();
+  await expect(button(page, 'Bin 5')).toBeVisible();
+  await expect(button(page, 'Shelf A')).toBeVisible();
+  // Nobody typed how high the shelf and the bins are.
+  await expect(page.getByText(/are drawn at a usual one/)).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+
+  // From the next corner it is somewhere else.
+  const before = await button(page, 'Bin 5').boundingBox();
+  await button(page, 'Turn Crawlspace').click();
+  await expect
+    .poll(async () => (await button(page, 'Bin 5').boundingBox())!.x)
+    .not.toBeCloseTo(before!.x, 0);
+  for (let i = 0; i < 3; i++) await button(page, 'Turn Crawlspace').click();
+  await expect
+    .poll(async () => (await button(page, 'Bin 5').boundingBox())!.x)
+    .toBeCloseTo(before!.x, 0);
+
+  // Closer is bigger, and starts at what is lit up.
+  await button(page, 'Closer to Crawlspace').click();
+  await expect(button(page, 'Bin 5')).toBeInViewport();
+  expect(await axe(page)).toEqual([]);
+  await button(page, 'Show all of Crawlspace').click();
+
+  // From above the shelf is pointed out, as before.
+  await page.getByRole('radio', { name: 'From above' }).click();
+  await expect(page.getByText('Bin 5 is on Shelf A, which is highlighted.')).toBeVisible();
+  await page.getByRole('radio', { name: '3D' }).click();
+
+  // A tap on the block itself, just under its name, opens it.
+  const name = (await button(page, 'Bin 5').boundingBox())!;
+  await page.mouse.click(name.x + name.width / 2, name.y + name.height + 8);
+  await expect(heading(page, 'Bin 5')).toBeVisible();
 });

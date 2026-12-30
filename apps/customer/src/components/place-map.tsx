@@ -1,6 +1,13 @@
 // A room drawn from above. Tapping a shelf, bin or room opens it.
 import type { SiteMapPlace } from '@storage/api';
-import { doorWall, roomLayout, roomWalls, type PlacedPlace, type Wall } from '@storage/core';
+import {
+  doorWall,
+  doorway,
+  roomLayout,
+  roomWalls,
+  type PlacedPlace,
+  type Wall,
+} from '@storage/core';
 import { radii } from '@storage/ui';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -10,8 +17,6 @@ import { themedStyles, useColors } from '@/lib/theme';
 
 /** Around the room, for the thickness of its walls. */
 const PAD = 8;
-/** Inches. */
-const DOOR = 36;
 
 export function PlaceMap({
   map,
@@ -64,7 +69,7 @@ export function PlaceMap({
               ))}
               {wall && (
                 <Line
-                  {...onScreen(opening(wall), scale)}
+                  {...onScreen(doorway(wall), scale)}
                   stroke={colors.greenLight}
                   strokeWidth={5}
                 />
@@ -88,16 +93,6 @@ const onScreen = (l: Ends, scale: number): Ends => ({
   x2: PAD + l.x2 * scale,
   y2: PAD + l.y2 * scale,
 });
-
-/** The part of a wall that the door takes, in the middle of it. */
-function opening({ x1, y1, x2, y2 }: Ends): Ends {
-  const x = (x1 + x2) / 2;
-  const y = (y1 + y2) / 2;
-  const half = Math.min(DOOR, (x2 - x1 + y2 - y1) * 0.6) / 2;
-  return y1 === y2
-    ? { x1: x - half, x2: x + half, y1: y, y2: y }
-    : { x1: x, x2: x, y1: y - half, y2: y + half };
-}
 
 function Piece({
   map,

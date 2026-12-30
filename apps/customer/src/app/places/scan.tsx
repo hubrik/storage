@@ -1,6 +1,6 @@
 // Scan a label: to put it on something, to see what is behind it, or to start a new bin with it.
 import { addOwnPlace, itemName, labelOwn, lookupLabel } from '@storage/api';
-import { CAN_ADD, nextName, placeLine, type OwnPlace } from '@storage/core';
+import { CAN_ADD, nextName, PLACE_KIND, placeLine, type OwnPlace } from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -13,9 +13,11 @@ import { labelError, labelKind, useOwnPlaces, type LabelTarget } from '@/lib/own
 import { supabase } from '@/lib/supabase';
 
 const paramsSchema = z.object({
-  kind: z.enum(['bin', 'shelf', 'spot', 'item']),
+  kind: z.enum(['bin', 'shelf', 'spot', 'room', 'item']),
   target: z.uuid(),
   name: z.string(),
+  /** It has a label already. */
+  again: z.literal('yes').optional(),
 });
 
 export default function ScanScreen() {
@@ -79,7 +81,11 @@ export default function ScanScreen() {
     return (
       <BackScreen
         title={`Label for ${target.name}`}
-        detail="Stick a blank label on it, then scan it."
+        detail={
+          target.again
+            ? 'Stick a blank label on it, then scan it. The old label stops working.'
+            : 'Stick a blank label on it, then scan it.'
+        }
       >
         <Scanner
           prompt="Scan the new label"
@@ -94,19 +100,16 @@ export default function ScanScreen() {
     return (
       <BackScreen title="A blank label" detail="What did you stick it on?">
         {problem && <Outcome text={problem} />}
-        {own.toDo.labels.filter(own.canChange).map((p) => {
-          const kind = labelKind(p.kind);
-          return (
-            kind && (
-              <LinkRow
-                key={p.id}
-                label={p.name}
-                detail={placeLine(own.places, p.parent_id)}
-                onPress={() => void putOn(blank, { kind, id: p.id })}
-              />
-            )
-          );
-        })}
+        {own.canLabel.map((p) => (
+          <LinkRow
+            key={p.id}
+            label={p.name}
+            detail={[PLACE_KIND[p.kind], placeLine(own.places, p.parent_id)]
+              .filter(Boolean)
+              .join(' · ')}
+            onPress={() => void putOn(blank, { kind: labelKind(p.kind), id: p.id })}
+          />
+        ))}
         {own.labelable.map((t) => (
           <LinkRow
             key={t.id}
@@ -143,7 +146,9 @@ export default function ScanScreen() {
     <BackScreen title="Scan a label" problem={own.problem} onReload={own.reload}>
       <Scanner prompt="Scan any label" busy={busy} onScan={(code) => void look(code)} />
       {problem && <Outcome text={problem} />}
-      <Body muted>On a bin it shows what is in it. A blank one you can put on something.</Body>
+      <Body muted>
+        On a place or bin it shows what is in it. A blank one you can put on something.
+      </Body>
     </BackScreen>
   );
 }

@@ -1,12 +1,14 @@
-// The map of a place, floor or room, seen from above. It is drawn on the website.
+// The map of a place, floor or room, in 3D or seen from above. It is arranged on the website.
 import { getSiteMap, type SiteMapPlace } from '@storage/api';
-import { onMap, onPlan, wayTo } from '@storage/core';
+import { hasUsualHeights, onMap, onPlan, wayTo } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Fragment, useEffect, useState } from 'react';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
+import { MapViews, type MapView } from '@/components/map-views';
 import { PlaceMap } from '@/components/place-map';
+import { PlaceMap3d } from '@/components/place-map-3d';
 import { Body, Button } from '@/components/primitives';
 import { SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { supabase } from '@/lib/supabase';
@@ -18,6 +20,8 @@ export default function MapScreen() {
   const siteId = wayTo(own.places, id)[0]?.id;
   const [map, setMap] = useState<SiteMapPlace[]>();
   const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<MapView>('3d');
+  const solid = view === '3d';
   useEffect(() => {
     if (!siteId) return;
     getSiteMap(supabase, siteId)
@@ -38,7 +42,30 @@ export default function MapScreen() {
     drawn &&
     (drawn === place
       ? `${place.name} is highlighted.`
-      : `${place.name} is on ${drawn.name}, which is highlighted.`);
+      : solid
+        ? `${place.name} is highlighted, on ${drawn.name}.`
+        : `${place.name} is on ${drawn.name}, which is highlighted.`);
+  const heightOf = (placeId: string) => own.places.find((p) => p.id === placeId)?.height ?? null;
+  const note = [
+    solid
+      ? 'Tap anything to see what is in it.'
+      : 'Seen from above. Tap anything to see what is in it.',
+    room?.width === null && 'This is a sketch until you arrange it on the website.',
+  ];
+  const usual = solid && map && room && hasUsualHeights(map, room, heightOf);
+  const drawing = (of: SiteMapPlace, pointOut: boolean) =>
+    map &&
+    (solid ? (
+      <PlaceMap3d
+        map={map}
+        places={own.places}
+        room={of}
+        highlight={pointOut && drawn ? placeId : undefined}
+        onOpen={open}
+      />
+    ) : (
+      <PlaceMap map={map} room={of} highlight={pointOut ? drawn?.id : undefined} onOpen={open} />
+    ));
   const open = (to: string) => {
     const page = { pathname: '/places/[id]', params: { id: to } } as const;
     // Back to the page they came from, not a second one on top of it.
@@ -48,17 +75,11 @@ export default function MapScreen() {
   return (
     <BackScreen
       title={room ? `Map of ${room.name}` : 'Map'}
-      detail={[
-        pointedOut,
-        room && room.width === null
-          ? 'Seen from above. This is a sketch until you arrange it on the website.'
-          : 'Seen from above. Tap anything to see what is in it.',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      detail={[pointedOut, ...note].filter(Boolean).join(' ')}
       loading={!room && !failed}
       problem={failed ? 'Could not load the map. Check your connection.' : own.problem}
     >
+      {map && room && <MapViews view={view} onChange={setView} />}
       {map &&
         floors.map((f) => (
           <Fragment key={f.id}>
@@ -67,14 +88,20 @@ export default function MapScreen() {
               label={f.name}
               onPress={() => router.push({ pathname: '/places/map', params: { id: f.id } })}
             />
-            <PlaceMap map={map} room={f} onOpen={open} />
+            {drawing(f, false)}
           </Fragment>
         ))}
       {map && room && (floors.length === 0 || onPlan(map, room.id).length > 0) && (
         <>
           {floors.length > 0 && <SectionTitle>Not on a floor</SectionTitle>}
-          <PlaceMap map={map} room={room} highlight={drawn?.id} onOpen={open} />
+          {drawing(room, true)}
         </>
+      )}
+      {usual && (
+        <Body muted>
+          Shelves and bins without a height are drawn at a usual one. To add it, open one and choose
+          Settings.
+        </Body>
       )}
       {!own.owner && own.places.some((p) => p.id === id && own.canChange(p)) && (
         <>
