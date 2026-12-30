@@ -1041,3 +1041,9 @@ Rik, Dec 30 2026: the plus becomes a camera that opens a screen with a camera vi
 - **The list stays above the camera** once something is on it, as Rik asked earlier that day. The camera is taller until then.
 - **Adding something without a photo** stays, under the camera.
 - **Who has no places of their own** gets the camera for labels, with the pickup under it: their photos cannot become things at home.
+
+## The phone's own camera when adding things (December 2026)
+
+Rik, Dec 30 2026: the page for adding things to a place opens the phone's camera instead of a camera in our screen, for the flash and the lenses. It has three buttons: choose photos from phone, open camera, and add item without a photo. The Camera tab stays as it is.
+
+- **One photo each time.** The phone's camera hands over one and closes, so the buttons are there again under the list for the next thing.
