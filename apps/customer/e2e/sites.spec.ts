@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
-import { axe, openApp, smallTargets } from './helpers';
+import { axe, openApp, openFromMenu, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -31,7 +31,7 @@ test('with pickups in two cities, the place is chosen first and sets the days', 
   expect(made.error).toBeNull();
   try {
     await openApp(page);
-    await page.getByRole('tab', { name: 'Transfer' }).click();
+    await openFromMenu(page, 'Transfer');
     await page.getByRole('button', { name: /^Pick up/ }).click();
     await expect(page.getByText('Where are you?')).toBeVisible();
     await expect(page.getByText('Pick a place first.')).toBeVisible();
