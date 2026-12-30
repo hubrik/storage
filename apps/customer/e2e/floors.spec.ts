@@ -211,6 +211,12 @@ test('a room in 3D, with one bin lit up', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   await button(page, 'Show all of Crawlspace').click();
 
+  // From the map of a bin to the page of the room, and back.
+  await button(page, 'Open Crawlspace').click();
+  await expect(heading(page, 'Crawlspace')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('3D map of Crawlspace')).toBeVisible();
+
   // From above the shelf is pointed out, as before.
   await page.getByRole('radio', { name: 'From above' }).click();
   await expect(page.getByText('Bin 5 is on Shelf A, which is highlighted.')).toBeVisible();

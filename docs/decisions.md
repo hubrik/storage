@@ -993,6 +993,7 @@ Rik, Dec 29 2026: make the map 3D, as an angled view in the customer app where t
 - **3D comes first, From above is one tap away.** Turn shows the room from its next corner. Closer makes it bigger, starting at what is lit up.
 - **A bin is lit up itself,** not only its shelf, and its outline shows through what stands in front of it. If it can hardly be seen from the usual corner, the map starts at another one.
 - **Map is a third view on My places** (Rik, Dec 29 2026), beside Overview and Full list, and opens in 3D. With more than one place that has something in it, buttons choose which; the fullest comes first. The website does not have it yet.
+- **The map page of a place links to the place** (Rik, Dec 30 2026), beside its title.
 - **Usual heights until someone types them:** a shelf 20 inches a level, a bin 13, a spot with things 16, a room 96. The page says so. A shelf without levels is drawn with one.
 - **Walls are drawn only at the back,** and low where they would hide a part of the room. The areas on a floor have low walls all the same, to see into them.
 - **Things that lie straight on a shelf are not drawn,** as on the flat map.

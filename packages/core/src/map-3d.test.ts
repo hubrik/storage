@@ -51,7 +51,7 @@ const topOf = (faces: Face[], id: string) =>
 describe('drawOrder', () => {
   it('goes from the back to the front, and from the bottom up', () => {
     const items = [
-      { id: 'front', box: box(20, 20) },
+      { id: 'front', box: { ...box(20, 20), height: 20 } },
       { id: 'on top', box: box(0, 0, 10) },
       { id: 'back', box: box(0, 0) },
     ];
@@ -73,6 +73,16 @@ describe('room3d', () => {
     const top = (id: string) => topOf(faces, id);
     expect(top('high').x).toBeCloseTo(top('low').x);
     expect(top('low').y - top('high').y).toBeCloseTo(USUAL_HEIGHT.level);
+  });
+
+  it('never puts a board over a bin that stands on it', () => {
+    const upper = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((slot) => bin(`high ${slot}`, 2, slot));
+    const lower = [1, 5, 10].map((slot) => bin(`low ${slot}`, 1, slot));
+    for (const at of [shelf, { ...shelf, width: 120, depth: 48 }])
+      for (const turn of TURNS) {
+        const { faces } = room3d([room, at, ...lower, ...upper], room, none, turn);
+        for (const { id } of upper) expect(placeAt(faces, topOf(faces, id))).toBe(id);
+      }
   });
 
   it('uses the heights that were typed', () => {
