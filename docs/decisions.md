@@ -1029,7 +1029,7 @@ Rik, Dec 30 2026: STOR.IST has no accounts on Facebook Marketplace, Kijiji, eBay
 
 Rik, Dec 30 2026: people sell on their own accounts, and it should be live by March 1. The rest here is how it was built, not yet confirmed by Rik. **It has only run against our stand-in for eBay, never against eBay itself.** It stays hidden until `marketplaces.can_connect` is true for `ebay`.
 
-- **Part of Unlimited.** The rule is in `private.require_own_ebay`. Copying the words by hand stays free.
+- **Part of Unlimited** (Rik, Dec 30 2026). The rule is in `private.require_own_ebay`. Copying the words by hand stays free.
 - **Which eBay API.** The REST Inventory API, with eBay's own field names from its published specs. The older Trading API is reported to be switched off in June 2027, and the newer listing API has no public description yet.
 - **Connecting.** The person signs in on eBay's page and says yes. eBay comes back to `/ebay` on the website, which hands someone from the app on to the app. Only the person who began can finish it, within an hour. The key to their account is in Vault, and only the edge functions can read it. A connected AI cannot connect or disconnect an account.
 - **What we add to their account:** rules for mailing, payment and returns, with names that start with STOR.IST. Their own rules are not changed.
