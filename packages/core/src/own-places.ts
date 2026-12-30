@@ -269,6 +269,10 @@ export const choicesForPuttingAway = <P extends OwnPlace>(
 export const choicesForAdding = <P extends OwnPlace>(places: readonly P[]) =>
   choices(places, (p) => !placeNeedsLabel(p));
 
+/** Where a new floor, area, shelf or bin can be added. */
+export const choicesForNew = <P extends OwnPlace>(places: readonly P[], kind: MapKind) =>
+  choices(places, (p) => CAN_ADD[p.kind].includes(kind));
+
 /** The next free name: "Bin 4" when there is a Bin 3 anywhere of theirs. */
 export function nextName(places: readonly OwnPlace[], kind: MapKind): string {
   const word = PLACE_KIND[kind];

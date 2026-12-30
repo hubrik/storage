@@ -1010,3 +1010,14 @@ Rik, Dec 30 2026: tag things, and filter by Sell, Repair, Donate, Store, Recycle
 - **These six are fixed** (`thing_tag`), so that a later step can act on one, such as listing what is tagged Sell. People cannot make their own yet.
 - **Stored things too,** not only those at home. Our team does not see tags in the back office.
 - **Several at once** from Select in the app. On the website one at a time, from the thing's page. A connected AI can do both.
+
+## New and Replace for a new label (December 2026)
+
+Rik, Dec 30 2026: after scanning a new label, two buttons under the title. **New** asks what it is on: a floor, area, shelf, bin or anything else that can have a label. **Replace** picks from what is there already. The rest here is how it was built, not yet confirmed by Rik.
+
+- **New** asks what kind, then where it is, then the name. Bin comes first in the list, as the most likely.
+- **A large thing** is one of the kinds. It gets a name and a place there, and its photo on its own page after.
+- **Replace also offers what has no label yet,** at the top, and that needs no question.
+- **What has a label is asked about first,** because its old label stops working for good.
+- **Not offered: things in a bin.** They are found by the label of the bin.
+- **Back goes one step back.** On an iPhone, swiping back is off between the steps, as it would lose the label that was scanned.
