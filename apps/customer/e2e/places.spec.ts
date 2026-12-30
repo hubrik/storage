@@ -122,6 +122,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(page.getByText('Bin 2 is added.')).toBeVisible();
   await goTo(page, /^Bin 2/, 'Bin 2');
   await expect(page.getByText(/This bin has no label yet/)).toBeVisible();
+  await expect(button(page, 'Add a label')).toBeVisible();
   await expect(button(page, 'Add things')).toHaveCount(0);
   await button(page, 'Back').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
@@ -200,7 +201,10 @@ test('someone lists what is in their garage, and everything gets a label', async
   await page.goto('/places/scan');
   await useLabel(page, codes[2]!);
   await expect(heading(page, 'A blank label')).toBeVisible();
-  await button(page, /^Shelf 1/).click();
+  // The first Shelf 1 is to put the label on the shelf itself.
+  await button(page, /^Shelf 1/)
+    .last()
+    .click();
   await expect(heading(page, 'Bin 3')).toBeVisible();
 
   // All of it is in the list of their things, found by name.
@@ -250,11 +254,14 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await axe(page)).toEqual([]);
   await lit.click();
   await expect(heading(page, 'Shelf 1')).toHaveCount(1);
-  // A bin on a shelf: the map shows the shelf.
+  // A bin on a shelf is lit up itself in 3D. From above the map shows the shelf.
   await goTo(page, /^Bin 3/, 'Bin 3');
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, /^In Shelf 1, Back room, Garage/).click();
+  await expect(page.getByText(/^Bin 3 is highlighted, on Shelf 1\./)).toBeVisible();
+  await expect(button(page, 'Bin 3')).toHaveCSS('background-color', orange);
+  await page.getByRole('radio', { name: 'From above' }).click();
   await expect(page.getByText(/^Bin 3 is on Shelf 1, which is highlighted\./)).toBeVisible();
   await expect(lit).toHaveCSS('background-color', orange);
 });

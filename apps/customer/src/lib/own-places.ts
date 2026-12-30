@@ -13,6 +13,7 @@ import {
   type WhoseInList,
 } from '@storage/api';
 import {
+  placeCanUseLabel,
   placeNeedsLabel,
   thingCanUseLabel,
   thingNeedsPlace,
@@ -149,6 +150,10 @@ export function useOwnPlaces() {
         thingNeedsPlace,
       ),
     },
+    /** Places that a blank label may be stuck on, those that need one first. */
+    canLabel: listed(places)
+      .filter((p) => placeCanUseLabel(p) && canThings && (everything || p.shared))
+      .sort((a, b) => Number(placeNeedsLabel(b)) - Number(placeNeedsLabel(a))),
     /** Things that a blank label may be stuck on. */
     labelable: changeable.filter(thingCanUseLabel),
     loading: !mine,
@@ -165,10 +170,10 @@ export function placeDetail(places: OwnPlace[], place: OwnPlace, kindWord?: stri
   return kindWord ? `${kindWord} · ${count}` : count;
 }
 
-export type LabelTarget = { kind: 'bin' | 'shelf' | 'spot' | 'item'; id: string };
-/** What a label can go on, besides a thing. */
-export const labelKind = (kind: MapKind): LabelTarget['kind'] | null =>
-  kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
+export type LabelTarget = { kind: 'bin' | 'shelf' | 'spot' | 'room' | 'item'; id: string };
+/** What the label of a place is on. A whole place, a floor and an area count as the same. */
+export const labelKind = (kind: MapKind): LabelTarget['kind'] =>
+  kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : 'room';
 
 /** What went wrong with a label, for someone who has never heard of a label being "bound". */
 export function labelError(e: unknown): string {
