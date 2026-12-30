@@ -80,7 +80,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   // Back to the list, which is still there, also after a look at another tab.
   await button(page, 'Back to the list').click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Floor lamp');
-  await tabs.nth(3).click();
+  await tabs.nth(4).click();
   await tabs.nth(2).click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Floor lamp');
   await button(page, 'Choose where it goes').click();
