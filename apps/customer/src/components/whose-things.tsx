@@ -2,7 +2,7 @@
 import type { Team } from '@storage/api';
 import { radii } from '@storage/ui';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button, Outcome } from '@/components/primitives';
 import { Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
@@ -11,32 +11,28 @@ import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
 import { themedStyles } from '@/lib/theme';
 
-/** Nothing for the many who are on no team and share nothing. */
+/**
+ * Nothing for the many who are on no team and share nothing. They wrap instead of scrolling sideways:
+ * iOS 26 blurs the top edge of a scroll view this near the top of the screen, and the blur covered them.
+ */
 export function WhoseThings() {
   const styles = useStyles();
   const { all, current, choose } = useTeams();
   if (all.length < 2) return null;
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.bleed}
-      contentContainerStyle={styles.bleedInside}
-    >
-      <View role="group" aria-label="Whose things" style={styles.row}>
-        {all.map((i) => (
-          <Pill
-            key={i.key}
-            label={i.label}
-            on={current.key === i.key}
-            onPress={() => {
-              tapped();
-              choose(i.key);
-            }}
-          />
-        ))}
-      </View>
-    </ScrollView>
+    <View role="group" aria-label="Whose things" style={styles.row}>
+      {all.map((i) => (
+        <Pill
+          key={i.key}
+          label={i.label}
+          on={current.key === i.key}
+          onPress={() => {
+            tapped();
+            choose(i.key);
+          }}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -91,9 +87,7 @@ function Invitation({ invitation }: { invitation: Team }) {
 }
 
 const useStyles = themedStyles((colors) => ({
-  bleed: { marginHorizontal: -20, marginTop: 10, flexGrow: 0 },
-  bleedInside: { paddingHorizontal: 20 },
-  row: { flexDirection: 'row', gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   box: {
     padding: 16,
     gap: 10,
