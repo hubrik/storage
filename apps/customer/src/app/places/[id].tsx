@@ -2,18 +2,23 @@
 import {
   changeOwnPlaceKind,
   getSiteMap,
+  GIVE_BIN_DETAIL,
+  giveBin,
   inventoryOf,
   itemName,
   moveOwnFloor,
   moveOwnPlace,
   ownerMark,
   pickupOwnPlace,
+  placeMark,
   placeNameSchema,
   removeOwnPlace,
   renameOwnPlace,
   shareOwnPlace,
   teamKey,
+  whoseBin,
   whosePlace,
+  type WhoseBin,
 } from '@storage/api';
 import {
   aPlace,
@@ -53,9 +58,11 @@ import { PlaceChoices } from '@/components/place-choices';
 import { ChangePlacePhoto, ChangePlaceSize, PlaceDetails } from '@/components/place-details';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
+import { WhoseThingSection } from '@/components/whose-thing';
 import { ShelfFront } from '@/components/shelf-front';
 import { type } from '@/lib/fonts';
 import { labelKind, placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { useSession } from '@/lib/session';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
@@ -63,6 +70,7 @@ import { themedStyles } from '@/lib/theme';
 
 type Open =
   | { what: 'add'; kind: MapKind }
+  | { what: 'owner'; belongs: WhoseBin }
   | { what: 'settings' | 'rename' | 'photo' | 'size' | 'move' | 'remove' | 'share' };
 
 /** "Bin, level 2" */
@@ -83,6 +91,7 @@ function Place() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const own = useOwnPlaces();
+  const userId = useSession().session?.user.id ?? '';
   const { places, things, canThings, plan } = own;
   const { all: lists, current, choose, mine, reload: reloadTeams } = useTeams();
   const [open, setOpen] = useState<Open>();
@@ -236,6 +245,25 @@ function Place() {
         : `${place.name} is only yours now, with everything in it.`,
     );
 
+  /** Of a bin that is not the team's. */
+  const binOwner = own.binOwners[place.id];
+  // Who has the account can give it to anyone on the team, and whose it is can give it back.
+  const canGive =
+    place.kind === 'bin' && place.shared && (own.owner === null || binOwner?.whose === null);
+  async function openOwner() {
+    setBusy(true);
+    setResult(undefined);
+    try {
+      const belongs = await whoseBin(supabase, id);
+      if (belongs) start({ what: 'owner', belongs });
+      else await own.reload();
+    } catch (e) {
+      setResult({ text: plainError(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const scanLabel = () => {
     router.push({
       pathname: '/places/scan',
@@ -253,8 +281,12 @@ function Place() {
       ref={page}
       title={place.name}
       link={
-        place.shared && !own.owner
-          ? { icon: 'people', label: 'Shared space', onPress: () => router.push('/team') }
+        place.shared
+          ? {
+              icon: binOwner ? 'person' : 'people',
+              label: placeMark(binOwner),
+              onPress: () => (canGive ? void openOwner() : router.push('/team')),
+            }
           : undefined
       }
       settings={
@@ -308,6 +340,29 @@ function Place() {
           onYes={() => share(!place.shared)}
           onNo={() => start(undefined)}
         />
+      )}
+      {open?.what === 'owner' && (
+        <>
+          <WhoseThingSection
+            name={place.name}
+            belongs={open.belongs}
+            userId={userId}
+            detail={GIVE_BIN_DETAIL}
+            onGive={async (to) => {
+              await giveBin(supabase, place.id, to);
+              await own.reload();
+              setOpen(undefined);
+              setResult({
+                text:
+                  to.whose === null
+                    ? `${place.name} is yours now.`
+                    : `${place.name} belongs to ${to.whose} now.`,
+                ok: true,
+              });
+            }}
+          />
+          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
+        </>
       )}
       {open?.what === 'settings' && (
         <>
@@ -368,6 +423,14 @@ function Place() {
                     : `${place.name} is an area now, with everything in it.`,
                 )
               }
+            />
+          )}
+          {canGive && (
+            <Button
+              label="Change the owner"
+              variant="secondary"
+              busy={busy}
+              onPress={() => void openOwner()}
             />
           )}
           {!own.owner && isRoom(place.kind) && (
@@ -484,7 +547,9 @@ function Place() {
               }
             />
           )}
-          {place.shared && own.owner && teamsName && <Body muted>Belongs to {teamsName}.</Body>}
+          {place.shared && !binOwner && own.owner && teamsName && (
+            <Body muted>Belongs to {teamsName}.</Body>
+          )}
 
           {grid && inside.length > 0 && oneOnRight !== undefined && (
             <ShelfFront
@@ -507,7 +572,12 @@ function Place() {
               key={p.id}
               photo={own.placePhoto(p)}
               label={p.name}
-              detail={placeDetail(places, p, kindAndLevel(places, p))}
+              detail={[
+                placeDetail(places, p, kindAndLevel(places, p)),
+                own.binOwners[p.id] && placeMark(own.binOwners[p.id]),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               mark={placeNeedsLabel(p) ? 'Needs a label' : undefined}
               onPress={() => openPlace(p.id)}
             />
@@ -554,7 +624,10 @@ function Place() {
                   key={t.id}
                   photo={own.photoOf(t)}
                   label={itemName(t)}
-                  detail={[ownerMark(own.owners[t.id]), t.to_storage_at && 'On your pickup list']
+                  detail={[
+                    ownerMark(own.owners[t.id], !!binOwner),
+                    t.to_storage_at && 'On your pickup list',
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                   onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
