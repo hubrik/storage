@@ -17,6 +17,9 @@
       "bundleIdentifier": "ist.stor.staff",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true
       }
     },
     "android": {
