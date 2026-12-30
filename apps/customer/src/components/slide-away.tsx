@@ -35,7 +35,7 @@ import { UpdateReady } from '@/components/update-ready';
 import { useColors } from '@/lib/theme';
 
 const BAR_HEIGHT = 66;
-/** How far the plus button stands out above the tab bar, with some to spare. */
+/** How far the camera button stands out above the tab bar, with some to spare. */
 const ABOVE_BAR = 24;
 /** The usual height of the top part, until it has been measured. */
 const TOP_HEIGHT = 68;

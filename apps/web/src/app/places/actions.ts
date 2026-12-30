@@ -4,6 +4,7 @@ import {
   addOwnPlace,
   cancelHomePlan,
   changeOwnPlaceKind,
+  giveBin,
   listOwnPlaces,
   makeOwnLabels,
   mapPlanSchema,
@@ -103,6 +104,18 @@ export async function sharePlace(_prev: ActionResult, form: FormData): Promise<A
       aPlace.extend({ shared: z.enum(['yes', 'no']) }),
       Object.fromEntries(form),
       (db, p) => shareOwnPlace(db, p.id, p.shared === 'yes'),
+    ),
+    'Saved.',
+  );
+}
+
+/** Gives a bin in a shared space to one person, or back to the team. */
+export async function giveBinTo(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return done(
+    await change(
+      aPlace.extend({ owner_id: z.uuid(), shared: z.enum(['yes', 'no']) }),
+      Object.fromEntries(form),
+      (db, p) => giveBin(db, p.id, { owner_id: p.owner_id, shared: p.shared === 'yes' }),
     ),
     'Saved.',
   );

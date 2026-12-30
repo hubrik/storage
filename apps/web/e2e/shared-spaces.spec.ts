@@ -64,7 +64,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   await expect(page.getByText('It belongs to The Millers then')).toBeVisible();
   await expectAccessible(page, 'Home');
   await page.getByRole('button', { name: 'Yes, share it' }).click();
-  await expect(page.getByRole('heading', { name: 'Shared space' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shared', exact: true })).toBeVisible();
   await expect(page.getByText('Belongs to The Millers.')).toBeVisible();
   await page.getByRole('link', { name: 'Our places' }).click();
   await expect(page.getByRole('heading', { name: 'Our places', level: 1 })).toBeVisible();

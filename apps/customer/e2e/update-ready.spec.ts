@@ -39,7 +39,7 @@ test('a new version is offered above the tabs, but not over a form', async ({ pa
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
-  await onTop(page.getByRole('tab', { name: 'Add stuff' }));
+  await onTop(page.getByRole('tab', { name: 'Camera' }));
   await expect(update).toHaveCount(0);
   await onTop(page.getByRole('tab', { name: 'Places' }));
   await update.click();
@@ -52,7 +52,7 @@ test('it can wait', async ({ page }) => {
   await newVersionArrives(page);
   await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByText('Update ready')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  await page.getByRole('tab', { name: 'Camera' }).click();
   await page.getByRole('tab', { name: 'Shop' }).click();
   await expect(page.getByText('Update ready')).toHaveCount(0);
 });

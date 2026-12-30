@@ -44,7 +44,9 @@ export function WhereTo({
   const own = useOwnPlaces();
   const { rows, pending, problem, setProblem, save, leavePhotos } = snaps;
   const [goal, setGoal] = useState<Goal>();
-  const [theirs, setTheirs] = useState(false);
+  const [chosen, setTheirs] = useState<boolean>();
+  // Into a bin of their own go things of their own, unless they say otherwise.
+  const theirs = chosen ?? (!!goal && own.binOwners[goal.id]?.whose === null);
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
   const { listed: places, canPlaces, canThings, toDo } = own;

@@ -1,26 +1,27 @@
-// Whose a thing is, and giving it from one person to the team, or back.
-import { giveBlocked, giveDetail, giveLabel, type GoesTo, type WhoseThing } from '@storage/api';
+// Whose a thing or a bin is, and giving it from one person to the team, or back.
+import { giveBlocked, giveDetail, giveLabel, type GoesTo, type WhoseBin } from '@storage/api';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Confirm } from '@/components/confirm';
+import { PartHeading } from '@/components/part-heading';
 import { Body, Button, Outcome } from '@/components/primitives';
-import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
-import { themedStyles } from '@/lib/theme';
 
 export function WhoseThingSection({
   name,
   belongs,
   userId,
+  detail,
   onGive,
 }: {
   name: string;
-  belongs: WhoseThing;
+  belongs: WhoseBin;
   userId: string;
-  /** Gives it, and shows the thing afresh. */
+  /** What giving it means, when that is not the same as for a thing. */
+  detail?: string;
+  /** Gives it, and shows it afresh. */
   onGive: (to: GoesTo) => Promise<void>;
 }) {
-  const styles = useStyles();
   const [to, setTo] = useState<GoesTo>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -41,13 +42,13 @@ export function WhoseThingSection({
 
   return (
     <View style={{ gap: 10 }}>
-      <Text style={styles.section}>Whose it is</Text>
+      <PartHeading icon="person" title="Whose it is" />
       <Body>{belongs.whose ? `It belongs to ${belongs.whose}.` : 'It is yours.'}</Body>
       {problem && <Outcome text={problem} />}
       {to ? (
         <Confirm
           question={to.whose === null ? `Make ${name} yours?` : `Give ${name} to ${to.whose}?`}
-          detail={giveDetail(to, userId)}
+          detail={detail ?? giveDetail(to, userId)}
           yes={to.whose === null ? 'Yes, make it mine' : 'Yes, give it'}
           no="Keep it as it is"
           busy={busy}
@@ -77,7 +78,3 @@ export function WhoseThingSection({
     </View>
   );
 }
-
-const useStyles = themedStyles((colors) => ({
-  section: { marginTop: 22, fontFamily: type.semibold, fontSize: 18, color: colors.ink },
-}));

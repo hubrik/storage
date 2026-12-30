@@ -83,7 +83,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await smallTargets(page)).toEqual([]);
 
   // A place, a room, a shelf, and a bin with its label.
-  await button(page, 'Add a place').click();
+  await button(page, 'Add').click();
   await button(page, 'Garage').click();
   await button(page, 'Add the place').click();
   await expect(heading(page, 'Garage')).toBeVisible();
@@ -91,6 +91,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   // The free plan is full, so another place cannot be added.
   await button(page, 'Back').click();
   await expect(button(page, 'Add a place')).toBeDisabled();
+  await expect(button(page, 'Add')).toBeDisabled();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Garage/, 'Garage');
 
@@ -160,7 +161,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   // Two things in the bin share its label.
   await button(page, 'Add things').click();
   for (const name of ['Extension cord', 'Paint rollers']) {
-    await button(page, 'Type one without a photo').click();
+    await button(page, 'Add item without a photo').click();
     await page.getByLabel('Name', { exact: true }).first().fill(name);
   }
   expect(await axe(page)).toEqual([]);
@@ -172,7 +173,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Back').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
   await button(page, 'Add things').click();
-  await button(page, 'Type one without a photo').click();
+  await button(page, 'Add item without a photo').click();
   await page.getByLabel('Name', { exact: true }).last().fill('Ladder');
   await button(page, 'Put it in Back room').click();
   await expect(heading(page, 'To do')).toBeVisible();
@@ -200,11 +201,13 @@ test('someone lists what is in their garage, and everything gets a label', async
   // A blank label starts a new bin on the shelf.
   await page.goto('/places/scan');
   await useLabel(page, codes[2]!);
-  await expect(heading(page, 'A blank label')).toBeVisible();
-  // The first Shelf 1 is to put the label on the shelf itself.
-  await button(page, /^Shelf 1/)
-    .last()
-    .click();
+  await expect(heading(page, 'A new label')).toBeVisible();
+  await button(page, 'New').click();
+  // The one area and the one place of the free plan are there already.
+  await expect(button(page, /^(Area|Place) /)).toHaveCount(0);
+  await button(page, /^Bin /).click();
+  await button(page, /^Shelf 1/).click();
+  await button(page, 'Add the bin').click();
   await expect(heading(page, 'Bin 3')).toBeVisible();
 
   // All of it is in the list of their things, found by name.
@@ -240,6 +243,11 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
   await expect(button(page, 'Add an area')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
+  await button(page, 'Show map').click();
+  await expect(page.getByLabel('Map of Back room')).toBeVisible();
+  // From the map to the page of what it is a map of: the one they came from, not a second one.
+  await button(page, 'Open Back room').click();
+  await expect(heading(page, 'Back room')).toHaveCount(1);
   await button(page, 'Show map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
   expect(await axe(page)).toEqual([]);

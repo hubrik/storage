@@ -1,9 +1,8 @@
 // Places of their own: home, garage, cabin. What is in them is private.
 import { whoseTitle } from '@storage/api';
-import { canAddPlace, count, mainPlaces, PLACE_KIND, usedLine, withMap } from '@storage/core';
+import { canAddPlace, mainPlaces, PLACE_KIND, usedLine, withMap } from '@storage/core';
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AddPlace } from '@/components/add-place';
@@ -14,10 +13,12 @@ import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
 import { PlacesMap } from '@/components/places-map';
 import { PlaceTree } from '@/components/place-tree';
+import { PlacesShortcuts, printLabels } from '@/components/places-shortcuts';
 import { Pill } from '@/components/shop-filters';
 import { WhoseThings } from '@/components/whose-things';
-import { placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
+import { placeDetail, useOwnPlaces } from '@/lib/own-places';
 import { usePlacesView } from '@/lib/places-view';
+import { SELLS_PLAN } from '@/lib/plan-store';
 import { useTeams } from '@/lib/teams';
 import { useColors } from '@/lib/theme';
 
@@ -35,10 +36,14 @@ export default function PlacesScreen() {
   // The plan counts all of the account, not only what is in this list.
   const canAdd =
     canPlaces && !!plan && canAddPlace(plan, own.places.filter((p) => p.kind === 'site').length);
-  const waiting = [
-    toDo.labels.length > 0 && `${count(toDo.labels.length, 'label')} to add`,
-    toDo.things.length > 0 && `${count(toDo.things.length, 'thing')} to put in a place`,
-  ].filter(Boolean);
+  /** The free plan is full, and the app sells the other one. */
+  const offer = !!plan && !canAdd && SELLS_PLAN && !owner;
+  // The form is at the top of the page, however far down they were.
+  const page = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
+  const add = () => {
+    setAdding(true);
+    page.current?.scrollTo({ y: 0, animated: false });
+  };
 
   const open = (id: string) => router.push({ pathname: '/places/[id]', params: { id } });
 
@@ -54,20 +59,19 @@ export default function PlacesScreen() {
       {!canPlaces && !owner && places.length > 0 && (
         <Body muted>You can look at everything here, but not change it now.</Body>
       )}
-      {places.length > 0 && (
-        <LinkRow
-          icon="scan"
-          label="Scan a label"
-          detail="See what is in a bin, or use a blank label"
-          onPress={() => router.push('/places/scan')}
-        />
-      )}
-      {waiting.length > 0 && (
-        <LinkRow
-          icon="list"
-          label="To do"
-          mark={waiting.join(' · ')}
-          onPress={() => router.push('/places/to-do')}
+      {canPlaces && plan && adding && (
+        <AddPlace
+          kind="site"
+          parent={null}
+          places={places}
+          ownerId={own.ownerId}
+          shared={!!own.shared}
+          team={!owner && (mine.shared || mine.name) ? (mine.name ?? 'My team') : undefined}
+          onCancel={() => setAdding(false)}
+          onAdded={(id) => {
+            setAdding(false);
+            open(id);
+          }}
         />
       )}
       {nested && (
@@ -118,32 +122,12 @@ export default function PlacesScreen() {
           onPress={() => router.push('/places/plan')}
         />
       )}
-      {canPlaces &&
-        plan &&
-        (adding ? (
-          <AddPlace
-            kind="site"
-            parent={null}
-            places={places}
-            ownerId={own.ownerId}
-            shared={!!own.shared}
-            team={!owner && (mine.shared || mine.name) ? (mine.name ?? 'My team') : undefined}
-            onCancel={() => setAdding(false)}
-            onAdded={(id) => {
-              setAdding(false);
-              open(id);
-            }}
-          />
-        ) : (
-          <Button label="Add a place" disabled={!canAdd} onPress={() => setAdding(true)} />
-        ))}
+      {canPlaces && plan && !adding && (
+        <Button label="Add a place" disabled={!canAdd} onPress={add} />
+      )}
       {canPlaces && !owner && !adding && (
         <>
-          <Button
-            label="Print labels"
-            variant="secondary"
-            onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/labels`)}
-          />
+          <Button label="Print labels" variant="secondary" onPress={printLabels} />
           <Body muted>
             Every bin needs a label. A big thing that is not in a bin can have one too. Print a
             sheet of them on the website, with the same email. You can draw a map of each place
@@ -162,12 +146,25 @@ export default function PlacesScreen() {
       header={
         <>
           <ScreenTitle>{whoseTitle({ name: owner, team }, 'places')}</ScreenTitle>
+          <PlacesShortcuts
+            toDo={toDo.labels.length + toDo.things.length}
+            onAdd={
+              own.loading || canPlaces
+                ? offer
+                  ? () => router.push('/places/plan')
+                  : add
+                : undefined
+            }
+            addOff={!canAdd && !offer}
+            labels={!owner && (own.loading || canPlaces)}
+          />
           <WhoseThings />
         </>
       }
     >
       {({ top, bottom, scroll }) => (
         <Animated.ScrollView
+          ref={page}
           {...scroll}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets

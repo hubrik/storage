@@ -21,6 +21,7 @@ const loc = (id: string, parent_id: string | null, name: string): Location => ({
   timezone: null,
   owner_id: null,
   shared: false,
+  belongs_to: null,
   removed_at: null,
   pickup_weekdays: [],
   delivery_price_cents: null,

@@ -19,6 +19,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true,
         "NSLocationWhenInUseUsageDescription": "The Apple Watch app shows the bins and shelves of the place you are at first. Your location stays on your watch."
       }
     },

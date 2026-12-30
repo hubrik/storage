@@ -5,6 +5,7 @@ import {
   mainPlaces,
   nestedPlaces,
   choicesForAdding,
+  choicesForNew,
   choicesForPlace,
   choicesForPuttingAway,
   choicesForThing,
@@ -185,6 +186,11 @@ describe('own places', () => {
       'Bin 10',
       'Den',
     ]);
+  });
+  it('offers a new shelf rooms only, and a new floor whole places only', () => {
+    expect(names(choicesForNew(places, 'shelf'))).toEqual(['(Home)', 'Crawlspace', 'Den']);
+    expect(names(choicesForNew(places, 'floor'))).toEqual(['Cabin', 'Home']);
+    expect(choicesForNew(places, 'site')).toEqual([]);
   });
   it('offers a shelf other rooms only', () => {
     expect(names(choicesForPlace(places, the('shelf')))).toEqual(['(Home)', 'Den']);

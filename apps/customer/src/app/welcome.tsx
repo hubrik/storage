@@ -31,7 +31,7 @@ const STEPS = [
   {
     title: 'Need more room?',
     points: [
-      'We can keep things for you in our storage. Under Transfer, book a pickup or a time to drop them off.',
+      'We can keep things for you in our storage. Under Transfer in the menu, book a pickup or a time to drop them off.',
       'We label and photograph each thing, so you still see it here. Have it delivered or collect it when you want it back.',
       'Something you no longer need? We can sell it for you from storage.',
       'Storage is up to you. You pay for it only if you use it.',
