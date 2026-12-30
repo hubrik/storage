@@ -41,12 +41,14 @@ export function ChosenActions({
   onDelete,
   onMove,
   onGive,
+  onTag,
   notes,
 }: {
   /** Each is left out when it can be done with none of them. */
   onDelete?: () => void;
   onMove?: () => void;
   onGive?: () => void;
+  onTag?: () => void;
   /** Why some of it cannot be done with some of them. */
   notes: (string | false)[];
 }) {
@@ -57,6 +59,7 @@ export function ChosenActions({
       {why !== '' && <Text style={styles.small}>{why}</Text>}
       <View style={styles.actions}>
         <Action icon="trash" label="Delete" onPress={onDelete} />
+        <Action icon="tag" label="Tag" onPress={onTag} />
         <Action icon="move" label="Move" onPress={onMove} />
         <Action icon="people" label="Change ownership" onPress={onGive} />
       </View>

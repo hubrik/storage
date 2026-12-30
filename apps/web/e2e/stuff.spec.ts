@@ -167,6 +167,22 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await page.goto(`/l/${label!.code}`);
   await expect(page).toHaveURL(`/stuff/${ladderId}`);
 
+  // Tagged on its page, and found by that.
+  await page.getByRole('button', { name: 'Donate' }).click();
+  await expect(page.getByRole('button', { name: 'Donate' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect
+    .poll(async () => (await robin.from('items').select('tags').eq('id', ladderId)).data?.[0]?.tags)
+    .toEqual(['donate']);
+  await expectAccessible(page, 'Step ladder');
+  await page.goto('/stuff');
+  await page.getByRole('checkbox', { name: /^Donate/ }).check();
+  await expect(page).toHaveURL(/tag=donate/);
+  await expect(thing(page, 'Step ladder')).toContainText('Donate');
+  await page.goto(`/stuff/${ladderId}`);
+
   // Maya's things are not Robin's to see, until Robin is on Maya's team.
   const maya = await signedIn('maya@storage.test');
   const kayak = await maya.from('items').select('id, owner_id').eq('title', 'Sea kayak').single();

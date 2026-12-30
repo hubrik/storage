@@ -10,10 +10,12 @@ import {
   sellItem,
   setItemCategory,
   sortMyThings,
+  tagThings,
   thingDetailsSchema,
   whoseThing,
   withdrawItem,
 } from '@storage/api';
+import { THING_TAGS, type ThingTag } from '@storage/core';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -101,6 +103,16 @@ export type ThingDetails = z.input<typeof thingDetailsSchema>;
 /** What it is and what buyers read about it. */
 export async function saveDetails(given: ThingDetails) {
   return change(thingDetailsSchema, given, 'Saved.', saveThingDetails);
+}
+
+/** Puts one tag on a thing, or takes it off. */
+export async function tagThing(id: string, tag: ThingTag, on: boolean) {
+  return change(
+    z.object({ id: z.uuid(), tag: z.enum(THING_TAGS), on: z.boolean() }),
+    { id, tag, on },
+    'Saved.',
+    (db, t) => tagThings(db, [t.id], { [t.on ? 'add' : 'remove']: [t.tag] }),
+  );
 }
 
 const filing = z.object({

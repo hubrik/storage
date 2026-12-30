@@ -999,3 +999,13 @@ Rik, Dec 29 2026: an Apple Watch app where someone can easily move things, such 
 - **What is used last shows first,** three bins, shelves or spots that something went into or came out of on this watch.
 - **Which address someone is at** (Rik, Dec 29 2026) shows that address's places first. Someone says so once, with **I am here now** on the page of the whole place. Only for who has more than one address, and nobody is asked for their location before tapping it. The spots stay on the watch: we never get them, and signing out clears them. A phone or browser therefore does not know them either.
 - **Not which room or bin.** GPS is too rough indoors, and a watch app can use neither NFC tags nor Apple's beacon ranging. A small Bluetooth beacon in each area is an idea to try first.
+
+## Tags (December 2026)
+
+Rik, Dec 30 2026: tag things, and filter by Sell, Repair, Donate, Store, Recycle and Garbage. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A tag is a note, not an action.** Sell does not put a thing up for sale and Garbage does not delete it. The page says so.
+- **A thing can have more than one,** such as Repair and Sell. The filter shows what has any of the tags picked.
+- **These six are fixed** (`thing_tag`), so that a later step can act on one, such as listing what is tagged Sell. People cannot make their own yet.
+- **Stored things too,** not only those at home. Our team does not see tags in the back office.
+- **Several at once** from Select in the app. On the website one at a time, from the thing's page. A connected AI can do both.

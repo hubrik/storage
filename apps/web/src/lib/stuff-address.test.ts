@@ -20,6 +20,7 @@ describe('the address of My stuff', () => {
         places: ['bin', 'own'],
         sizes: ['large'],
         needs: ['details'],
+        tags: ['sell', 'garbage'],
         owners: ['team-robin', 'sam'],
       },
       sort: 'worth',
@@ -29,6 +30,8 @@ describe('the address of My stuff', () => {
     expect(stuffAddress(view, 'someone')).toContain('of=someone');
   });
   it('leaves out what it does not know', () => {
-    expect(read('/stuff?show=x&place=moon&size=tiny&need=&sort=up&view=map')).toEqual(usual);
+    expect(read('/stuff?show=x&place=moon&size=tiny&need=&tag=burn&sort=up&view=map')).toEqual(
+      usual,
+    );
   });
 });

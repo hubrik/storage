@@ -1,6 +1,7 @@
 import {
   ALL_STUFF,
   STUFF_SORTS,
+  THING_TAGS,
   type CustomerGroup,
   type SizeCategory,
   type StuffFilters,
@@ -42,6 +43,7 @@ export function readStuffView(params: URLSearchParams): StuffView {
       places: only(PLACES, params.getAll('place')),
       sizes: only(SIZES, params.getAll('size')),
       needs: only(NEEDS, params.getAll('need')),
+      tags: only(THING_TAGS, params.getAll('tag')),
       owners: params.getAll('whose').map((w) => w.slice(0, 60)),
     },
     sort: z
@@ -63,6 +65,7 @@ export function stuffAddress({ q, filters, sort, view }: StuffView, of?: string)
   filters.places.forEach((p) => params.append('place', p));
   filters.sizes.forEach((s) => params.append('size', s));
   filters.needs.forEach((n) => params.append('need', n));
+  filters.tags.forEach((t) => params.append('tag', t));
   filters.owners.forEach((w) => params.append('whose', w));
   if (sort !== 'category') params.set('sort', sort);
   if (view !== 'photos') params.set('view', view);

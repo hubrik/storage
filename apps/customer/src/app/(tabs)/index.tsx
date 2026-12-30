@@ -5,6 +5,7 @@ import {
   canDelete,
   canGive,
   canMove,
+  canTag,
   deleteThings,
   deliveryOf,
   factsOf,
@@ -39,6 +40,7 @@ import {
   sortStuff,
   STUFF_SORTS,
   stuffFilterCount,
+  tagText,
   totalWorth,
   type Searchable,
   type StuffFacts,
@@ -51,7 +53,7 @@ import Animated from 'react-native-reanimated';
 import { AiQuestion } from '@/components/ai-help';
 import { Confirm } from '@/components/confirm';
 import { ChosenActions, ChosenCount } from '@/components/chosen-actions';
-import { GiveSheet, MoveSheet } from '@/components/chosen-sheets';
+import { GiveSheet, MoveSheet, TagSheet } from '@/components/chosen-sheets';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { useShowPhotos } from '@/components/photo-viewer';
@@ -153,9 +155,9 @@ function StuffOf() {
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
   const [query, setQuery] = useState('');
-  const [sheet, setSheet] = useState<'filters' | 'sort' | 'move' | 'give'>();
+  const [sheet, setSheet] = useState<'filters' | 'sort' | 'move' | 'give' | 'tag'>();
   const [pulling, setPulling] = useState(false);
-  /** The things to delete, move or give away, while they are being chosen. */
+  /** The things to delete, tag, move or give away, while they are being chosen. */
   const [chosen, setChosen] = useState<ReadonlySet<string>>();
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -250,14 +252,15 @@ function StuffOf() {
         move: (whose?.can_move ?? canManage) && canMove(item),
         store: change && canMove(item),
         give: canGive(item, userId),
+        tag: change && canTag(item),
       };
     },
     [canManage, userId],
   );
   const selectable = useCallback(
     (t: Thing) => {
-      const { delete: del, move, give } = can(t);
-      return del || move || give;
+      const { delete: del, move, give, tag } = can(t);
+      return del || move || give || tag;
     },
     [can],
   );
@@ -280,7 +283,7 @@ function StuffOf() {
     });
   }, []);
 
-  /** After several were moved or given away. */
+  /** After several were tagged, moved or given away. */
   async function changed(text: string, pickup = false) {
     setSheet(undefined);
     stopChoosing();
@@ -359,7 +362,7 @@ function StuffOf() {
           id={id}
           name={itemName(item)}
           meta={p.meta}
-          note={ownerMark(whose)}
+          note={[ownerMark(whose), tagText(item.tags)].filter(Boolean).join(' · ') || undefined}
           chip={p.label}
           photo={url ? { url, path } : undefined}
           fg={p.fg}
@@ -406,6 +409,7 @@ function StuffOf() {
         ) : (
           <ChosenActions
             onDelete={toDelete.length > 0 ? () => setAsking(true) : undefined}
+            onTag={these('tag').length > 0 ? () => setSheet('tag') : undefined}
             onMove={these('move').length > 0 ? () => setSheet('move') : undefined}
             onGive={these('give').length > 0 ? () => setSheet('give') : undefined}
             notes={[
@@ -717,6 +721,9 @@ function StuffOf() {
               onClose={() => setSheet(undefined)}
               onDone={changed}
             />
+          )}
+          {sheet === 'tag' && (
+            <TagSheet items={these('tag')} onClose={() => setSheet(undefined)} onDone={changed} />
           )}
           {sheet === 'give' && userId && (
             <GiveSheet
