@@ -1022,3 +1022,4 @@ Rik, Dec 30 2026: STOR.IST has no accounts on Facebook Marketplace, Kijiji, eBay
 - **Not our sale:** no order, fee or payout. Our team does not see any of it.
 - **Free for everyone** for now.
 - Limits and fees of the sites are as found on Dec 30 2026. Check them now and then.
+- **The same on stor.ist,** on a thing's page, and for a connected AI (`get_words_to_post`, `note_own_sale`). In a browser the photos are downloaded one by one.
