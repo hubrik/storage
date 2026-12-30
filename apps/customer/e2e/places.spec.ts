@@ -83,7 +83,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await smallTargets(page)).toEqual([]);
 
   // A place, a room, a shelf, and a bin with its label.
-  await button(page, 'Add a place').click();
+  await button(page, 'Add').click();
   await button(page, 'Garage').click();
   await button(page, 'Add the place').click();
   await expect(heading(page, 'Garage')).toBeVisible();
@@ -91,6 +91,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   // The free plan is full, so another place cannot be added.
   await button(page, 'Back').click();
   await expect(button(page, 'Add a place')).toBeDisabled();
+  await expect(button(page, 'Add')).toBeDisabled();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Garage/, 'Garage');
 
