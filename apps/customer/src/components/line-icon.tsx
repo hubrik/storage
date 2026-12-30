@@ -7,6 +7,7 @@ import { useColors } from '@/lib/theme';
 const PATHS = {
   filters: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4',
   photos: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  camera: 'M4 8h4l2-3h4l2 3h4v11H4z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   picture: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15 9h.01',
   list: 'M4 6h.01 M4 12h.01 M4 18h.01 M9 6h11 M9 12h11 M9 18h11',
   down: 'M6 9l6 6 6-6',
@@ -23,6 +24,7 @@ const PATHS = {
   back: 'M15 6l-6 6 6 6',
   home: 'M3 11l9-7 9 7 M5 10v10h14V10',
   scan: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 12h8',
+  qr: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2 M20 14v2 M14 20h2 M18 18h2v2',
   menu: 'M4 7h16 M4 12h16 M4 17h16',
   truck:
     'M3 7h11v9H3z M14 10h4l3 3v3h-7z M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',

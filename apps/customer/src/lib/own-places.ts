@@ -13,9 +13,7 @@ import {
   type WhoseInList,
 } from '@storage/api';
 import {
-  placeCanUseLabel,
   placeNeedsLabel,
-  thingCanUseLabel,
   thingNeedsPlace,
   thingsInside,
   type HomePlan,
@@ -150,12 +148,10 @@ export function useOwnPlaces() {
         thingNeedsPlace,
       ),
     },
-    /** Places that a blank label may be stuck on, those that need one first. */
-    canLabel: listed(places)
-      .filter((p) => placeCanUseLabel(p) && canThings && (everything || p.shared))
-      .sort((a, b) => Number(placeNeedsLabel(b)) - Number(placeNeedsLabel(a))),
-    /** Things that a blank label may be stuck on. */
-    labelable: changeable.filter(thingCanUseLabel),
+    /** Things that can have a label of their own. What is in a bin is found by the label of the bin. */
+    labelable: changeable.filter(
+      (t) => t.location && t.location.kind !== 'bin' && t.location.kind !== 'spot',
+    ),
     loading: !mine,
     // What was loaded before stays on screen when the connection goes.
     problem: mine ? undefined : problem,

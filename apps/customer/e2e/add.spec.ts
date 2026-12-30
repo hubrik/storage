@@ -52,20 +52,20 @@ async function newCustomer(name: string, ownPlaces: boolean) {
   return email;
 }
 
-test('the plus guides someone from their first place to a thing in it', async ({ page }) => {
+test('the camera tab guides someone from their first place to a thing in it', async ({ page }) => {
   await signInWithCode(page, await newCustomer('Robin Attic', true));
   await expect(page.getByRole('heading', { name: 'My stuff', exact: true })).toBeVisible();
 
-  // The plus is the middle one of five.
+  // The camera is the middle one of five.
   const tabs = page.getByRole('tab');
   await expect(tabs).toHaveCount(5);
   await expect(tabs.nth(1)).toHaveAccessibleName('Places');
-  await expect(tabs.nth(2)).toHaveAccessibleName('Add stuff');
-  await expect(tabs.nth(3)).toHaveAccessibleName('Transfer');
+  await expect(tabs.nth(2)).toHaveAccessibleName('Camera');
+  await expect(tabs.nth(3)).toHaveAccessibleName('Scan a label');
   await tabs.nth(2).click();
   // The things come first.
-  await expect(heading(page, 'What are you adding?')).toBeVisible();
-  await expect(heading(page, 'Add things')).toBeVisible();
+  await expect(heading(page, 'Camera')).toBeVisible();
+  await expect(button(page, 'Choose photos from this phone')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Type one without a photo').click();
@@ -81,7 +81,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   // Back to the list, which is still there, also after a look at another tab.
   await button(page, 'Back to the list').click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Floor lamp');
-  await tabs.nth(3).click();
+  await tabs.nth(4).click();
   await tabs.nth(2).click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Floor lamp');
   await button(page, 'Choose where it goes').click();
@@ -94,7 +94,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
 
   // The next time the list is empty, and there is a place to pick.
   await page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true }).click();
-  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await expect(heading(page, 'Camera')).toBeVisible();
   await expect(page.getByLabel('Name', { exact: true })).toHaveCount(0);
   for (const name of ['Kettle', 'Toaster']) {
     await button(page, 'Type one without a photo').click();
@@ -127,7 +127,7 @@ test('scanning a bin puts the list in it', async ({ page }) => {
   await addOwnPlace(db, { id: bin, kind: 'bin', name: 'Bin 1', parentId: home, labelCode: code });
 
   await signInWithCode(page, email);
-  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  await page.getByRole('tab', { name: 'Camera' }).click();
   await button(page, 'Type one without a photo').click();
   await page.getByLabel('Name', { exact: true }).fill('Kettle');
   await button(page, 'Choose where it goes').click();
@@ -142,7 +142,7 @@ test('scanning a bin puts the list in it', async ({ page }) => {
 test('a list for our storage goes on the pickup, with its photo', async ({ page }) => {
   const email = await newCustomer('Pat Pickup', true);
   await signInWithCode(page, email);
-  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  await page.getByRole('tab', { name: 'Camera' }).click();
   const choosing = page.waitForEvent('filechooser');
   await button(page, 'Choose photos from this phone').click();
   await (
@@ -165,18 +165,17 @@ test('a list for our storage goes on the pickup, with its photo', async ({ page 
 
   // What stayed off the pickup is still on the list, for another place.
   await button(page, 'Back').click();
-  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await expect(heading(page, 'Camera')).toBeVisible();
   await expect(page.getByLabel('Name', { exact: true })).toHaveCount(1);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Camp stove');
   await button(page, 'Choose where it goes').click();
   await expect(button(page, /Show the driver these at the door/)).toBeVisible();
 });
 
-test('without places of their own, the plus leads to a pickup', async ({ page }) => {
+test('without places of their own, the camera leads to a pickup', async ({ page }) => {
   await signInWithCode(page, await newCustomer('Kim Condo', false));
-  await page.getByRole('tab', { name: 'Add stuff' }).click();
+  await page.getByRole('tab', { name: 'Camera' }).click();
   await expect(heading(page, 'We pick it up')).toBeVisible();
-  await expect(heading(page, 'What are you adding?')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
   await onTop(button(page, 'Book a pickup'));
   await expect(heading(page, 'Book a pickup')).toBeVisible();
@@ -196,12 +195,12 @@ test('someone on a team can add things for the one whose team it is', async ({ p
   await answerTeamInvitation(theirs, (await listTeamsIAmOn(theirs))[0]!.id, true);
 
   await signInWithCode(page, helper);
-  await page.getByRole('tab', { name: 'Add stuff' }).click();
-  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await page.getByRole('tab', { name: 'Camera' }).click();
+  await expect(heading(page, 'Camera')).toBeVisible();
   await button(page, 'Robin Attic').last().click();
   await expect(button(page, 'Robin Attic').last()).toHaveAttribute('aria-pressed', 'true');
   // The list, and not only a pickup.
-  await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await expect(heading(page, 'Camera')).toBeVisible();
   await expect(heading(page, 'We pick it up')).toHaveCount(0);
   await button(page, 'Type one without a photo').click();
   await page.getByLabel('Name', { exact: true }).fill('Floor lamp');
@@ -237,6 +236,13 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   await expect(heading(page, 'Scan a label')).toBeVisible();
   await button(page, 'Back').click();
   await expect(heading(page, 'My places')).toBeVisible();
+  // The Scan tab opens the same screen, and Back leads to the tab they were on.
+  await page.getByRole('tab', { name: 'Scan a label' }).click();
+  await expect(heading(page, 'Scan a label')).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(heading(page, 'My places')).toBeVisible();
+  await openFromMenu(page, 'Transfer');
+  await expect(heading(page, 'Transfer')).toBeVisible();
   await openFromMenu(page, 'Sign out');
   await expect(button(page, 'Send me a code')).toBeVisible();
 });
