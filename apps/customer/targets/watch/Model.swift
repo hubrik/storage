@@ -13,6 +13,14 @@ final class Model {
   /// Signing in with what the phone sent.
   private(set) var signingIn = false
 
+  /// The last places something went to or came from.
+  private(set) var recent = Keep.recent
+  /// Where the whole places are, as far as someone has said so.
+  private(set) var spots = Keep.spots
+  /// The whole place someone is at now.
+  private(set) var here: String?
+
+  @ObservationIgnored private let locator = Locator()
   @ObservationIgnored private var api: Api?
   @ObservationIgnored private var user = ""
   @ObservationIgnored private let link = PhoneLink()
@@ -55,13 +63,21 @@ final class Model {
   private func signOut() {
     Keep.save(nil as Session?)
     Keep.save(nil as Home?)
-    Keep.recent = []
+    forgetPlaces()
     api = nil
     user = ""
     home = Home()
     problem = nil
     signedIn = false
     ask()
+  }
+
+  private func forgetPlaces() {
+    Keep.recent = []
+    Keep.spots = [:]
+    recent = []
+    spots = [:]
+    here = nil
   }
 
   private func hear(_ heard: FromPhone) {
@@ -105,10 +121,47 @@ final class Model {
   /// When the app comes on the screen.
   func wake() async {
     if signedIn {
+      // Where someone is can take a while, and the list does not wait for it.
+      Task { await lookAround() }
       await load()
     } else if !testing {
       link.start()
     }
+  }
+
+  /// Which place this is. Only once a spot is saved, so that nobody is asked for their location before.
+  private func lookAround() async {
+    guard !spots.isEmpty, home.addresses.count > 1, let fix = await whereNow() else {
+      here = nil
+      return
+    }
+    here = Here.place(at: fix, among: spots)
+  }
+
+  private func whereNow() async -> Fix? {
+    #if DEBUG
+      if testing { return Fix(spot: Spot(latitude: 49.5, longitude: -117.3), off: 20) }
+    #endif
+    return await locator.fix()
+  }
+
+  /// "I am here now". Returns what went wrong, or nil.
+  func saveSpot(_ place: Place) async -> String? {
+    guard let fix = await whereNow(), fix.off <= Here.tooRough else {
+      return locator.refused
+        ? "Turn on location for STOR.IST in the Settings of your watch, under Privacy & Security."
+        : "Your watch cannot tell where you are. Try again near a window."
+    }
+    spots[place.id] = fix.spot
+    Keep.spots = spots
+    here = Here.place(at: fix, among: spots)
+    return nil
+  }
+
+  func forgetSpot(_ place: Place) {
+    spots[place.id] = nil
+    Keep.spots = spots
+    if here == place.id { here = nil }
   }
 
   func load() async {
@@ -139,9 +192,10 @@ final class Model {
       moves += 1
       home.moved(thing.id, to: place)
       Keep.save(home)
-      if place.kind != "site" {
-        Keep.recent = Array(([placeId] + Keep.recent.filter { $0 != placeId }).prefix(3))
-      }
+      let used = [placeId, thing.placeId].compactMap { home.place($0) }
+        .filter { $0.kind != "site" }.map(\.id)
+      recent = Array((used + recent.filter { !used.contains($0) }).prefix(8))
+      Keep.recent = recent
       WKInterfaceDevice.current().play(.success)
       // The database knows best where it can go now.
       Task { await load() }
@@ -161,13 +215,13 @@ final class Model {
     let fits = home.places.filter {
       open.contains($0.id) && $0.canPut && $0.id != thing.placeId && !($0.kind == "bin" && thing.tooBig)
     }
-    let recent = Keep.recent.compactMap { id in fits.first { $0.id == id } }
+    let recent = self.recent.compactMap { id in fits.first { $0.id == id } }.prefix(3)
     // Bins and shelves are what most things go in.
     let rest = fits.filter { place in !recent.contains(place) }.sorted {
       let (a, b) = (rank($0), rank($1))
       return a != b ? a < b : Home.byName($0.name, $1.name)
     }
-    return recent + rest
+    return Array(recent) + rest
   }
 
   private func rank(_ place: Place) -> Int {
@@ -189,7 +243,7 @@ final class Model {
       guard let url = given["STORIST_TEST_URL"] else { return false }
       Keep.save(nil as Session?)
       Keep.save(nil as Home?)
-      Keep.recent = []
+      forgetPlaces()
       signedIn = false
       home = Home()
       if given["STORIST_TEST_TOKEN"] != nil {

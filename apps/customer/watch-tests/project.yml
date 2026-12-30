@@ -26,6 +26,7 @@ targets:
     sources:
       - Tests
       - ../targets/watch/Home.swift
+      - ../targets/watch/Here.swift
     dependencies:
       - target: Watch
     settings:
