@@ -1,6 +1,6 @@
 // Places of their own: home, garage, cabin. What is in them is private.
 import { whoseTitle } from '@storage/api';
-import { canAddPlace, count, mainPlaces, PLACE_KIND, usedLine } from '@storage/core';
+import { canAddPlace, count, mainPlaces, PLACE_KIND, usedLine, withMap } from '@storage/core';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -12,6 +12,7 @@ import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
+import { PlacesMap } from '@/components/places-map';
 import { PlaceTree } from '@/components/place-tree';
 import { Pill } from '@/components/shop-filters';
 import { WhoseThings } from '@/components/whose-things';
@@ -29,6 +30,8 @@ export default function PlacesScreen() {
   const [view, setView] = usePlacesView();
   const main = mainPlaces(places);
   const nested = places.length > main.length;
+  const mapped = withMap(places, own.places);
+  const shown = !nested || (view === 'map' && mapped.length === 0) ? 'overview' : view;
   // The plan counts all of the account, not only what is in this list.
   const canAdd =
     canPlaces && !!plan && canAddPlace(plan, own.places.filter((p) => p.kind === 'site').length);
@@ -69,12 +72,17 @@ export default function PlacesScreen() {
       )}
       {nested && (
         <View role="group" aria-label="View" style={{ flexDirection: 'row', gap: 8 }}>
-          <Pill label="Overview" on={view === 'overview'} onPress={() => setView('overview')} />
-          <Pill label="Full list" on={view === 'list'} onPress={() => setView('list')} />
+          <Pill label="Overview" on={shown === 'overview'} onPress={() => setView('overview')} />
+          <Pill label="Full list" on={shown === 'list'} onPress={() => setView('list')} />
+          {mapped.length > 0 && (
+            <Pill label="Map" on={shown === 'map'} onPress={() => setView('map')} />
+          )}
         </View>
       )}
-      {nested && view === 'list' ? (
+      {shown === 'list' ? (
         <PlaceTree places={places} onOpen={open} />
+      ) : shown === 'map' ? (
+        <PlacesMap choices={mapped} places={own.places} onOpen={open} />
       ) : (
         main.map(({ place: p, depth }) => (
           <LinkRow

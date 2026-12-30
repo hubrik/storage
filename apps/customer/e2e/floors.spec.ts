@@ -221,3 +221,39 @@ test('a room in 3D, with one bin lit up', async ({ page }) => {
   await page.mouse.click(name.x + name.width / 2, name.y + name.height + 8);
   await expect(heading(page, 'Bin 5')).toBeVisible();
 });
+
+test('the map is right on the Places tab', async ({ page }) => {
+  const { db, email } = await house('Mapper');
+  const cabin = randomUUID();
+  await addOwnPlace(db, { id: cabin, kind: 'site', name: 'Cabin', parentId: null });
+  await signInWithCode(page, email);
+  await page.goto('/places');
+
+  // The cabin is empty, so there is only one map and nothing to choose.
+  await button(page, 'Map').click();
+  await expect(page.getByLabel('3D map of Main floor')).toBeVisible();
+  await expect(page.getByLabel('3D map of Basement')).toBeVisible();
+  await expect(heading(page, 'Not on a floor')).toBeVisible();
+  await expect(button(page, 'Cabin')).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+
+  // A tap opens the place, and back is the map again.
+  await button(page, 'Crawlspace').click();
+  await expect(heading(page, 'Crawlspace')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('3D map of Basement')).toBeVisible();
+
+  // The choice is kept, and with something in the cabin there are two maps.
+  await addOwnPlace(db, { id: randomUUID(), kind: 'locker', name: 'Loft', parentId: cabin });
+  await page.reload();
+  await button(page, 'Cabin').click();
+  await expect(page.getByLabel('3D map of Cabin')).toBeVisible();
+  await expect(button(page, 'Loft')).toBeVisible();
+  await expect(page.getByLabel('3D map of Basement')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'From above' }).click();
+  await expect(page.getByLabel('Map of Cabin', { exact: true })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+
+  await button(page, 'Full list').click();
+  await expect(button(page, /^Area Loft/)).toBeVisible();
+});

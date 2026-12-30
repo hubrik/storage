@@ -158,6 +158,19 @@ export function onMap<P extends OwnPlace>(
   return place.kind === 'floor' ? null : { room: around, drawn: place };
 }
 
+/**
+ * What a list of places has a map of: its outermost rooms, floors and whole places with something in
+ * them. `all` has what the list leaves out, such as someone's own shelf in a room of the team.
+ */
+export function withMap<P extends OwnPlace>(listed: readonly P[], all: readonly OwnPlace[]): P[] {
+  return listed.filter(
+    (p) =>
+      ['site', 'floor', 'locker'].includes(p.kind) &&
+      !listed.some((o) => o.id === p.parent_id) &&
+      all.some((o) => o.parent_id === p.id),
+  );
+}
+
 export type PlaceChoice<P extends OwnPlace = OwnPlace> = {
   place: P;
   depth: number;

@@ -18,6 +18,7 @@ import {
   thingCanUseLabel,
   thingNeedsPlace,
   thingsInside,
+  withMap,
   type OwnPlace,
 } from './own-places';
 
@@ -65,6 +66,17 @@ const names = (all: { place: OwnPlace; allowed: boolean }[]) =>
   all.map((c) => (c.allowed ? c.place.name : `(${c.place.name})`));
 
 describe('own places', () => {
+  it('has a map of the outermost places with something in them', () => {
+    const of = (listed: OwnPlace[], all = places) => withMap(listed, all).map((p) => p.id);
+    // Nothing is in the cabin.
+    expect(of(places)).toEqual(['home']);
+    // Only a room of a home is shared: its map, and no map of a bin or shelf by itself.
+    expect(of([the('crawl'), the('shelf')])).toEqual(['crawl']);
+    expect(of([the('shelf'), the('bin2')])).toEqual([]);
+    // What is in it need not be in the list.
+    expect(of([the('crawl')])).toEqual(['crawl']);
+  });
+
   it('lists what is in a place, by kind and then by name', () => {
     expect(ownPlacesIn(places, null).map((p) => p.name)).toEqual(['Cabin', 'Home']);
     expect(ownPlacesIn(places, 'shelf').map((p) => p.name)).toEqual(['Bin 2', 'Bin 10']);
