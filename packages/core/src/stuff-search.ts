@@ -151,6 +151,20 @@ export function findThings<T extends { find: Searchable }>(
 export type StuffPlace = 'bin' | 'shelf' | 'spot' | 'own' | 'not_here';
 export type StuffNeed = 'details' | 'long_stored';
 
+/** What its owner means to do with a thing. Only a note: nothing is sold, moved or thrown out by it. */
+export const THING_TAGS = ['sell', 'repair', 'donate', 'store', 'recycle', 'garbage'] as const;
+export type ThingTag = (typeof THING_TAGS)[number];
+export const TAG_LABELS: Record<ThingTag, string> = {
+  sell: 'Sell',
+  repair: 'Repair',
+  donate: 'Donate',
+  store: 'Store',
+  recycle: 'Recycle',
+  garbage: 'Garbage',
+};
+/** "Sell, Repair" */
+export const tagText = (tags: readonly ThingTag[]) => tags.map((t) => TAG_LABELS[t]).join(', ');
+
 export type StuffFilters = {
   group: 'all' | CustomerGroup;
   /** Category slugs; '' is "no category yet". */
@@ -160,6 +174,7 @@ export type StuffFilters = {
   places: StuffPlace[];
   sizes: SizeCategory[];
   needs: StuffNeed[];
+  tags: ThingTag[];
   /** Whose things, as in `owner` of a thing. */
   owners: string[];
 };
@@ -170,6 +185,7 @@ export const ALL_STUFF: StuffFilters = {
   places: [],
   sizes: [],
   needs: [],
+  tags: [],
   owners: [],
 };
 
@@ -188,6 +204,8 @@ export type StuffFacts = {
   /** Whose it is, in a list with things of more than one. */
   owner?: string;
   hasPhoto: boolean;
+  /** Left out where they are not the reader's to see, such as in the back office. */
+  tags?: ThingTag[];
   /** Its owner's own price, or else what we estimate, in cents. Null until there is one. */
   worth: number | null;
   /** When it was added, as an ISO time. */
@@ -218,10 +236,11 @@ const placeOf = (t: StuffFacts): StuffPlace | null => {
 
 /** One part of the filters: which of its choices a thing fits, and which are on. */
 type Part = Exclude<keyof StuffFilters, 'group'>;
-const PARTS: Part[] = ['kinds', 'types', 'places', 'sizes', 'needs', 'owners'];
+const PARTS: Part[] = ['kinds', 'types', 'places', 'sizes', 'needs', 'tags', 'owners'];
 function fitsOf(t: StuffFacts, part: Part, now: Date): string[] {
   if (part === 'kinds') return [t.category ?? ''];
   if (part === 'needs') return needsOf(t, now);
+  if (part === 'tags') return t.tags ?? [];
   if (part === 'owners') return t.owner ? [t.owner] : [];
   const one = part === 'types' ? t.kind : part === 'places' ? placeOf(t) : t.size;
   return one ? [one] : [];
@@ -251,6 +270,7 @@ export function countStuff(things: StuffFacts[], f: StuffFilters, now = new Date
     places: {},
     sizes: {},
     needs: {},
+    tags: {},
     owners: {},
   };
   const add = (part: keyof StuffFilters, key: string) =>

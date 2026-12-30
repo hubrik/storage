@@ -1,8 +1,10 @@
 import {
   itemConditionSchema,
   itemStatusSchema,
+  THING_TAGS,
   type ItemCondition,
   type SameWord,
+  type ThingTag,
 } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
@@ -41,6 +43,8 @@ export const myItemSchema = z.object({
   condition: itemConditionSchema.nullable(),
   condition_note: z.string().nullable(),
   color: z.string().nullable(),
+  /** What its owner means to do with it. */
+  tags: z.array(z.enum(THING_TAGS)),
   label_id: z.uuid().nullable(),
   /** In a place of their own, not with us. */
   in_own_place: z.boolean(),
@@ -83,7 +87,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, replacement_cost, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
+  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, replacement_cost, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, tags, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
 
 /**
  * One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides.
@@ -209,6 +213,16 @@ export async function setMySaleDetails(db: StorageClient, id: string, d: SaleDet
     p_asking_price: d.askingPrice as number,
     p_lowest_price: d.lowestPrice ?? undefined,
   });
+  if (error) throw new Error(error.message);
+}
+
+/** Puts tags on one or more things, and takes others off. All of them or none. */
+export async function tagThings(
+  db: StorageClient,
+  ids: string[],
+  { add = [], remove = [] }: { add?: ThingTag[]; remove?: ThingTag[] },
+) {
+  const { error } = await db.rpc('tag_things', { p_ids: ids, p_add: add, p_remove: remove });
   if (error) throw new Error(error.message);
 }
 

@@ -20,6 +20,7 @@ import {
   sortStuff,
   STUFF_SORTS,
   stuffFilterCount,
+  tagText,
   totalWorth,
   type CustomerGroup,
   type SameWord,
@@ -290,6 +291,9 @@ async function linksFor(photos: ListedThing['photos'], shown?: string) {
   return found;
 }
 
+const Tags = ({ of: { tags = [] } }: { of: ListedThing }) =>
+  tags.length > 0 && <span className="block text-sm font-semibold">{tagText(tags)}</span>;
+
 /** Tapping it anywhere opens the thing's own page, but for the button on its photo. */
 function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
   const { fg } = statusColors[t.group];
@@ -308,6 +312,7 @@ function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
           <span className="block truncate font-semibold">{t.title}</span>
           <span className="block text-sm text-muted">{t.meta}</span>
           {t.mark && <span className="block text-sm text-muted">{t.mark}</span>}
+          <Tags of={t} />
         </span>
         <span className="text-right text-sm">
           <span className="block font-semibold" style={{ color: fg }}>
@@ -334,6 +339,7 @@ function Thing({ thing: t, list }: { thing: ListedThing; list: boolean }) {
           <span className="line-clamp-2 leading-snug font-semibold">{t.title}</span>
           <span className="mt-1 block text-sm text-muted">{t.meta}</span>
           {t.mark && <span className="block text-sm text-muted">{t.mark}</span>}
+          <Tags of={t} />
         </span>
       </Link>
       {t.photo && (

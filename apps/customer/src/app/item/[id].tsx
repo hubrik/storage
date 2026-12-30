@@ -28,6 +28,7 @@ import {
   startingPrices,
   suggestDetails,
   suggestedPrices,
+  tagThings,
   whoseThing,
   withdrawItem,
   type BinToDeliver,
@@ -48,7 +49,10 @@ import {
   makeText,
   OFFICE_TZ,
   settingsSchema,
+  tagText,
+  THING_TAGS,
   windowLabel,
+  type ThingTag,
 } from '@storage/core';
 import { radii, touch, type Colors } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -68,6 +72,7 @@ import { PhotoViewer } from '@/components/photo-viewer';
 import { PriceField } from '@/components/price-field';
 import { TimeChoices } from '@/components/time-choices';
 import { WhoseThingSection } from '@/components/whose-thing';
+import { ThingTags } from '@/components/thing-tags';
 import { ThingPhoto } from '@/components/thing-photo';
 import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
@@ -83,7 +88,11 @@ import { themedStyles, useColors } from '@/lib/theme';
 
 type Choice = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */
-type Message = { where: 'photos' | 'suggest' | 'home' | 'action'; text: string; ok?: boolean };
+type Message = {
+  where: 'photos' | 'tags' | 'suggest' | 'home' | 'action';
+  text: string;
+  ok?: boolean;
+};
 
 const CHOICES: {
   key: Choice;
@@ -132,6 +141,9 @@ export default function ItemScreen() {
   const [asking, setAsking] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  /** The last change of a tag, while it is being saved. */
+  const tagging = useRef<Promise<void>>(Promise.resolve());
 
   const details = useItemDetails(id);
   const { start: startDetails, flush } = details;
@@ -330,6 +342,28 @@ export default function ItemScreen() {
       void run('action', async () => {
         if (item.status === 'for_sale') await withdrawItem(supabase, item.id);
       });
+    }
+  }
+
+  /** Shows at once. Saved one after the other, so that two quick taps end as they were tapped. */
+  async function toggleTag(tag: ThingTag) {
+    if (!item) return;
+    const on = !item.tags.includes(tag);
+    const put = (to: boolean) =>
+      setItem(
+        (i) => i && { ...i, tags: THING_TAGS.filter((t) => (t === tag ? to : i.tags.includes(t))) },
+      );
+    put(on);
+    setMessage(undefined);
+    const save = tagging.current.then(() =>
+      tagThings(supabase, [id], { [on ? 'add' : 'remove']: [tag] }),
+    );
+    tagging.current = save.catch(() => undefined);
+    try {
+      await save;
+    } catch (e) {
+      put(!on);
+      setMessage({ where: 'tags', text: plainError(e) });
     }
   }
 
@@ -668,6 +702,13 @@ export default function ItemScreen() {
         )}
         {messageAt('photos')}
 
+        {editable && (
+          <View style={{ marginTop: 22 }}>
+            <ThingTags on={item.tags} onToggle={(tag) => void toggleTag(tag)} />
+          </View>
+        )}
+        {messageAt('tags')}
+
         {own && (
           <OwnThing
             item={item}
@@ -711,6 +752,7 @@ export default function ItemScreen() {
               {[
                 categoryName(categories, item.category, item.kind),
                 makeText({ brand: item.brand ?? undefined, model: item.model ?? undefined }),
+                item.tags.length > 0 ? `Tags: ${tagText(item.tags)}` : null,
                 item.color,
                 item.condition && `${conditionInfo(item.condition).label} condition`,
                 item.condition_note,

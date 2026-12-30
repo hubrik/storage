@@ -131,6 +131,19 @@ describe('filters', () => {
     expect(ids(filterStuff(all, { ...ALL_STUFF, owners: ['sam'] }, NOW))).toEqual(['Guitar']);
     expect(countStuff(all, ALL_STUFF, NOW).owners).toEqual({ team: 1, sam: 1 });
   });
+  it('find what is tagged with any of the tags picked', () => {
+    const all = [
+      fact({ name: 'Bike', tags: ['sell', 'repair'] }),
+      fact({ name: 'Books', tags: ['donate'] }),
+      fact({ name: 'Lamp' }),
+    ];
+    expect(ids(filterStuff(all, { ...ALL_STUFF, tags: ['repair'] }, NOW))).toEqual(['Bike']);
+    expect(ids(filterStuff(all, { ...ALL_STUFF, tags: ['sell', 'donate'] }, NOW))).toEqual([
+      'Bike',
+      'Books',
+    ]);
+    expect(countStuff(all, ALL_STUFF, NOW).tags).toEqual({ sell: 1, repair: 1, donate: 1 });
+  });
   it('take any choice within a part, and every part', () => {
     const f = { ...ALL_STUFF, kinds: ['outdoors', 'kitchen'] };
     expect(ids(filterStuff(stuff, f, NOW))).toEqual(['Kayak', 'apron', 'Tent']);

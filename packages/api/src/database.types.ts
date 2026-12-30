@@ -1015,6 +1015,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -1052,6 +1053,7 @@ export type Database = {
           sort_guesses?: Json | null;
           sorted_in?: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags?: Database['public']['Enums']['thing_tag'][];
           title?: string | null;
           to_storage_at?: string | null;
           updated_at?: string;
@@ -1088,6 +1090,7 @@ export type Database = {
           sort_guesses?: Json | null;
           sorted_in?: string | null;
           status?: Database['public']['Enums']['item_status'];
+          tags?: Database['public']['Enums']['thing_tag'][];
           title?: string | null;
           to_storage_at?: string | null;
           updated_at?: string;
@@ -3604,6 +3607,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -3987,6 +3991,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4038,6 +4043,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4150,6 +4156,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4245,6 +4252,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4300,6 +4308,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4353,6 +4362,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4513,6 +4523,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4711,6 +4722,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4756,6 +4768,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -4802,6 +4815,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -5207,6 +5221,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -5278,6 +5293,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -5339,6 +5355,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -5534,6 +5551,14 @@ export type Database = {
       statement_stripe_customer: { Args: { p_statement_id: string }; Returns: string };
       stripe_event_first_seen: { Args: { p_event_id: string; p_type: string }; Returns: boolean };
       stripe_event_handled: { Args: { p_event_id: string }; Returns: undefined };
+      tag_things: {
+        Args: {
+          p_add?: Database['public']['Enums']['thing_tag'][];
+          p_ids: string[];
+          p_remove?: Database['public']['Enums']['thing_tag'][];
+        };
+        Returns: undefined;
+      };
       take_estimates: {
         Args: { p_max: number };
         Returns: {
@@ -5634,6 +5659,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -5701,6 +5727,7 @@ export type Database = {
           sort_guesses: Json | null;
           sorted_in: string | null;
           status: Database['public']['Enums']['item_status'];
+          tags: Database['public']['Enums']['thing_tag'][];
           title: string | null;
           to_storage_at: string | null;
           updated_at: string;
@@ -5777,6 +5804,7 @@ export type Database = {
       size_category: 'small' | 'medium' | 'large' | 'oversized';
       statement_status: 'settled' | 'due' | 'processing' | 'paid' | 'failed' | 'carried_over';
       team_role: 'view' | 'manage';
+      thing_tag: 'sell' | 'repair' | 'donate' | 'store' | 'recycle' | 'garbage';
       user_role: 'customer' | 'staff' | 'driver' | 'admin';
     };
     CompositeTypes: {
@@ -5955,6 +5983,7 @@ export const Constants = {
       size_category: ['small', 'medium', 'large', 'oversized'],
       statement_status: ['settled', 'due', 'processing', 'paid', 'failed', 'carried_over'],
       team_role: ['view', 'manage'],
+      thing_tag: ['sell', 'repair', 'donate', 'store', 'recycle', 'garbage'],
       user_role: ['customer', 'staff', 'driver', 'admin'],
     },
   },

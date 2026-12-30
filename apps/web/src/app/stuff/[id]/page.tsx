@@ -35,6 +35,7 @@ import {
   placeLine,
   priceText,
   SIZE_LABELS,
+  tagText,
   windowLabel,
 } from '@storage/core';
 import { statusColors } from '@/lib/status-colors';
@@ -53,6 +54,7 @@ import { ThingDetails } from '../details-form';
 import { GiveThing } from '../give-thing';
 import { ThingChoice, type Sale } from '../thing-choice';
 import { ThingPhoto } from '../thing-photo';
+import { ThingTags } from '../thing-tags';
 
 type Db = Awaited<ReturnType<typeof requireSignedIn>>['supabase'];
 type Props = { params: Promise<{ id: string }> };
@@ -209,6 +211,8 @@ export default async function ThingPage({ params }: Props) {
       'Brand and model',
       makeText({ brand: item.brand ?? undefined, model: item.model ?? undefined }),
     ],
+    // Whoever may change them has the buttons.
+    ['Tags', !(canManage && theirs) && tagText(item.tags)],
     ['Colour', item.color],
     ['Size', item.size_category && SIZE_LABELS[item.size_category]],
     ['Condition', item.condition && conditionInfo(item.condition).label],
@@ -294,6 +298,7 @@ export default async function ThingPage({ params }: Props) {
               </section>
             )}
             {sale && <ThingChoice thing={sale} />}
+            {canManage && theirs && <ThingTags id={item.id} tags={item.tags} />}
             {goesTo.length > 0 && (
               <section
                 aria-labelledby="whose"
