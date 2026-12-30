@@ -149,7 +149,7 @@ export function findThings<T extends { find: Searchable }>(
 // Filters
 // ---------------------------------------------------------------------------
 export type StuffPlace = 'bin' | 'shelf' | 'spot' | 'own' | 'not_here';
-export type StuffNeed = 'details' | 'long_stored';
+export type StuffNeed = 'details' | 'long_stored' | 'posted' | 'still_posted';
 
 /** What its owner means to do with a thing. Only a note: nothing is sold, moved or thrown out by it. */
 export const THING_TAGS = ['sell', 'repair', 'donate', 'store', 'recycle', 'garbage'] as const;
@@ -206,6 +206,8 @@ export type StuffFacts = {
   hasPhoto: boolean;
   /** Left out where they are not the reader's to see, such as in the back office. */
   tags?: ThingTag[];
+  /** On how many other sites its owner posted it. Left out like the tags. */
+  posts?: number;
   /** Its owner's own price, or else what we estimate, in cents. Null until there is one. */
   worth: number | null;
   /** When it was added, as an ISO time. */
@@ -224,12 +226,13 @@ export function needsOf(t: StuffFacts, now: Date): StuffNeed[] {
   then.setMonth(then.getMonth() - LONG_STORED_MONTHS);
   if (t.status === 'stored' && t.category !== KEEPSAKES && Date.parse(t.since) <= then.getTime())
     needs.push('long_stored');
+  if (t.posts) needs.push(open ? 'posted' : 'still_posted');
   return needs;
 }
 
 const placeOf = (t: StuffFacts): StuffPlace | null => {
   if (t.status === 'expected' || t.status === 'in_transit') return 'not_here';
-  if (t.own) return 'own';
+  if (t.own) return t.status === 'handed_over' ? null : 'own';
   const kind = t.place?.kind;
   return kind === 'bin' || kind === 'shelf' || kind === 'spot' ? kind : null;
 };

@@ -12,6 +12,8 @@ import { PHOTO_BUCKET } from './intake';
 import { everyRow } from './rows';
 import { sortGuessesSchema } from './sorting';
 
+const siteSchema = z.object({ name: z.string() }).nullable();
+
 /** One of the customer's things, with where it is and its photos. */
 export const myItemSchema = z.object({
   id: z.uuid(),
@@ -61,6 +63,25 @@ export const myItemSchema = z.object({
       owner_id: z.uuid().nullable(),
     })
     .nullable(),
+  /** Where they posted it for sale themselves. */
+  posts: z.array(
+    z.object({
+      id: z.uuid(),
+      marketplace: z.string(),
+      site_name: z.string().nullable(),
+      posted_at: z.string(),
+      site: siteSchema,
+    }),
+  ),
+  /** They sold it themselves, from home: not our sale. */
+  own_sale: z
+    .object({
+      price_cents: z.number().int().nullable(),
+      site_name: z.string().nullable(),
+      sold_at: z.string(),
+      site: siteSchema,
+    })
+    .nullable(),
   photos: z.array(
     z.object({
       id: z.uuid(),
@@ -87,7 +108,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, replacement_cost, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, tags, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
+  'id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, replacement_cost, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, tags, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), posts:own_posts(id, marketplace, site_name, posted_at, site:marketplaces(name)), own_sale:own_sales(price_cents, site_name, sold_at, site:marketplaces(name)), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))';
 
 /**
  * One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides.
@@ -140,6 +161,7 @@ export async function getMyItem(db: StorageClient, id: string): Promise<MyItem> 
 function sortPhotos(item: MyItem): MyItem {
   return {
     ...item,
+    posts: [...item.posts].sort((a, b) => a.posted_at.localeCompare(b.posted_at)),
     photos: [...item.photos].sort((a, b) => a.created_at.localeCompare(b.created_at)),
   };
 }

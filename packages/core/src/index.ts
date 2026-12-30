@@ -22,3 +22,4 @@ export * from './place-size';
 export * from './own-places';
 export * from './home-plan';
 export * from './person-name';
+export * from './marketplaces';

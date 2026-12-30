@@ -40,6 +40,8 @@ export const ALLOWED_TRANSITIONS: ReadonlyArray<readonly [ItemStatus | null, Ite
   ['ready', 'stored'],
   ['ready', 'returned'],
   ['stored', 'returned'],
+  // A thing at home that its owner sold themselves.
+  ['stored', 'handed_over'],
   ['return_requested', 'returned'],
 ];
 

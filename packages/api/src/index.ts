@@ -23,6 +23,7 @@ export * from './customer-history';
 export * from './customer';
 export * from './thing-details';
 export * from './my-stuff';
+export * from './own-sales';
 export * from './pickups';
 export * from './deliveries';
 export * from './billing';

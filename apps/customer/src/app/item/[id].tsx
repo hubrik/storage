@@ -69,6 +69,7 @@ import { DeleteThing } from '@/components/delete-thing';
 import { LineIcon } from '@/components/line-icon';
 import { OwnThing } from '@/components/own-thing';
 import { PhotoViewer } from '@/components/photo-viewer';
+import { SellMyself } from '@/components/sell-myself';
 import { PriceField } from '@/components/price-field';
 import { TimeChoices } from '@/components/time-choices';
 import { WhoseThingSection } from '@/components/whose-thing';
@@ -524,7 +525,7 @@ export default function ItemScreen() {
             </Text>
           </View>
         )}
-        {(item.status === 'sold' || item.status === 'handed_over') && (
+        {!item.own_sale && (item.status === 'sold' || item.status === 'handed_over') && (
           <Text style={styles.soldNote}>
             Sold{item.list_price != null ? ` for ${formatCents(item.list_price)}` : ''}. After the{' '}
             {commissionBps / 100}% selling fee,{' '}
@@ -709,7 +710,7 @@ export default function ItemScreen() {
         )}
         {messageAt('tags')}
 
-        {own && (
+        {own && !item.own_sale && (
           <OwnThing
             item={item}
             name={name}
@@ -725,6 +726,13 @@ export default function ItemScreen() {
                 ),
               )
             }
+          />
+        )}
+        {canManage && (
+          <SellMyself
+            item={item}
+            beforeLeaving={flush}
+            onBack={() => getMyItem(supabase, id).then(show)}
           />
         )}
         {belongs && belongs.goes_to.length > 0 && (

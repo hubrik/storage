@@ -143,10 +143,10 @@ export function thingTools(server: McpServer, me: Asker) {
       size: size.optional(),
       tag: z.enum(THING_TAGS).optional().describe('What the person means to do with it'),
       worth_a_look: z
-        .enum(['details', 'long_stored'])
+        .enum(['details', 'long_stored', 'posted', 'still_posted'])
         .optional()
         .describe(
-          'details: something about it is missing. long_stored: with STOR.IST for over 6 months.',
+          'details: something about it is missing. long_stored: with STOR.IST for over 6 months. posted: they posted it for sale on another site themselves. still_posted: sold by them, and still to take down elsewhere.',
         ),
       place_id: z
         .uuid()

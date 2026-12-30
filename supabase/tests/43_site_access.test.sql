@@ -116,7 +116,7 @@ begin
 end $$;
 grant execute on function pg_temp.visible() to authenticated;
 select results_eq($$ select t, n::int from pg_temp.visible()
-  where n > 0 and t not in ('categories', 'category_kinds', 'legal_documents', 'settings', 'collection_windows', 'label_batches', 'labels') order by t $$,
+  where n > 0 and t not in ('categories', 'category_kinds', 'legal_documents', 'settings', 'marketplaces', 'collection_windows', 'label_batches', 'labels') order by t $$,
   $$ values ('inventory', 1), ('items', 1), ('locations', 8), ('profiles', 4), ('rentals', 1),
     ('scan_events', 5), ('site_members', 1), ('staff_members', 1) $$,
   'at her site: one thing, its bin, its owner and her colleagues');

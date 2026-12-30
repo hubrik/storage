@@ -77,7 +77,7 @@ export function useOwnPlaces() {
         things.map((t) => t.id),
       );
       const leaving = items.filter((i) => i.home_location_id);
-      const nowhere = items.filter((i) => i.in_own_place && !i.location);
+      const nowhere = items.filter((i) => i.in_own_place && !i.location && !i.own_sale);
       setLoaded({ for: ownerId, places, things, owners, leaving, nowhere, on, plan });
       setProblem(undefined);
       const [ofThings, ofPlaces] = await Promise.all([
