@@ -499,6 +499,12 @@
       "EBAY_RETURN_POLICY_ID": "local-returns",
       "EBAY_CATEGORY_ID": "local-category",
       "EBAY_ITEM_URL": "https://sandbox.ebay.com/itm",
+      // For customers who connect their own eBay: the stand-in's sign-in page, the name eBay gives our
+      // return address (RuName), and what proves that a message about a closed account is for us.
+      "EBAY_AUTH_URL": "http://127.0.0.1:55397",
+      "EBAY_RUNAME": "local-stand-in",
+      "EBAY_NOTICE_TOKEN": "local_stand_in_notice_token_0123456789",
+      "EBAY_NOTICE_URL": "http://127.0.0.1:55321/functions/v1/ebay-notices",
       "PUBLIC_SUPABASE_URL": "http://127.0.0.1:55321",
       // Local only: suggestions from photos come from a stand-in (packages/api/integration).
       // To try the real thing, set your own key here and an empty ANTHROPIC_API_URL. Never commit it.
@@ -564,5 +570,8 @@
     "apple-plan": { "verify_jwt": false },
     "apple-webhook": { "verify_jwt": false },
     "watch-sign-in": { "verify_jwt": false },
+    "own-ebay": { "verify_jwt": false },
+    "own-ebay-sync": { "verify_jwt": false },
+    "ebay-notices": { "verify_jwt": false },
   },
 }

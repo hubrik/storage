@@ -3,8 +3,13 @@ import {
   bookCollection,
   bringHome,
   closeSort,
+  connectOwnEbay,
+  disconnectOwnEbay,
+  ebayChoices,
+  ebayQuestions,
   giveThing,
   keepStored,
+  listOnOwnEbay,
   moveCollection,
   postOwnThing,
   saveThingDetails,
@@ -13,20 +18,26 @@ import {
   setItemCategory,
   sortMyThings,
   tagThings,
+  takeOffOwnEbay,
   thingDetailsSchema,
   undoOwnSale,
   unpostOwnThing,
   whoseThing,
   withdrawItem,
+  type EbayChoices,
+  type EbayQuestion,
+  type ForEbay,
 } from '@storage/api';
 import { THING_TAGS, type ThingTag } from '@storage/core';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
 import { requireCustomer } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
+import { EBAY_BACK } from '@/lib/ebay-back';
 
 type Db = Awaited<ReturnType<typeof requireCustomer>>['supabase'];
 
@@ -211,4 +222,86 @@ export async function giveThingTo(_prev: ActionResult, form: FormData): Promise<
   if (result?.ok) revalidatePath('/places', 'layout');
   if (gone) redirect('/stuff');
   return result;
+}
+
+// Their own eBay account ------------------------------------------------------------------------------
+
+/** To eBay's page, where they sign in and say yes. It brings them back to this thing. */
+export async function connectEbay(id: string): Promise<ActionResult> {
+  const { supabase } = await requireCustomer('/stuff');
+  let url: string;
+  try {
+    z.uuid().parse(id);
+    url = await connectOwnEbay(supabase, 'web');
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+  // Read by /ebay. "lax": it has to be there when they come from eBay.
+  (await cookies()).set(EBAY_BACK, id, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 3600,
+    path: '/ebay',
+  });
+  redirect(url);
+}
+
+export async function disconnectEbay() {
+  return change(z.null(), null, 'eBay is disconnected. What is for sale there stays there.', (db) =>
+    disconnectOwnEbay(db),
+  );
+}
+
+type Answer<T> = { ok: true; value: T } | { ok: false; message: string };
+const ebayCategory = z.string().max(20);
+
+/** The categories for what it is, and what eBay asks in the best one. */
+export async function askEbay(id: string, query: string): Promise<Answer<EbayChoices>> {
+  const { supabase } = await requireCustomer('/stuff');
+  try {
+    return {
+      ok: true,
+      value: await ebayChoices(supabase, z.uuid().parse(id), z.string().max(200).parse(query)),
+    };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+/** What eBay asks in another category. */
+export async function askEbayIn(id: string, category: string): Promise<Answer<EbayQuestion[]>> {
+  const { supabase } = await requireCustomer('/stuff');
+  try {
+    return {
+      ok: true,
+      value: await ebayQuestions(supabase, z.uuid().parse(id), ebayCategory.parse(category)),
+    };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+const forEbay = z.object({
+  title: z.string().trim().min(1, 'Give it a title.').max(80),
+  description: z.string().trim().min(1, 'Describe it for the buyer.').max(3500),
+  price: cents,
+  mail: cents.nullable(),
+  pickup: z.boolean(),
+  postalCode: z.string().max(20),
+  categoryId: ebayCategory,
+  answers: z.record(z.string(), z.string().max(200)),
+}) satisfies z.ZodType<ForEbay>;
+
+export async function putOnEbay(id: string, given: ForEbay) {
+  return change(
+    z.object({ id: z.uuid(), ...forEbay.shape }),
+    { id, ...given },
+    'It is on eBay. We tell you when it sells.',
+    (db, { id, ...rest }) => listOnOwnEbay(db, id, rest),
+  );
+}
+
+export async function takeOffEbay(id: string) {
+  return change(z.uuid(), id, 'It is off eBay.', takeOffOwnEbay);
 }

@@ -159,3 +159,6 @@ insert into public.pickup_items (pickup_id, item_id) values
 -- Phase 8: seeded people have already seen the customer app welcome.
 -- They also said yes to AI, which is asked in the app and on the website.
 update public.profiles set onboarded_at = now(), ai_allowed = true, ai_answered_at = now();
+
+-- Locally a customer's own eBay goes to a stand-in (packages/api/integration/ebay-stand-in.ts).
+update public.marketplaces set can_connect = true where slug = 'ebay';
