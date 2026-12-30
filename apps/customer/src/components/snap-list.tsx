@@ -54,6 +54,7 @@ export function SnapList({
       ))}
       {problem && <Outcome text={problem} />}
       {count > 0 && children}
+      <SectionTitle>{count > 0 ? 'Add more things' : 'Add things'}</SectionTitle>
       {open ? <SnapCamera onSnap={snap} /> : <View style={styles.camera} />}
       <Button
         label="Choose photos from this phone"

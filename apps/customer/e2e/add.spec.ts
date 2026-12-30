@@ -65,6 +65,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   await tabs.nth(2).click();
   // The things come first.
   await expect(heading(page, 'What are you adding?')).toBeVisible();
+  await expect(heading(page, 'Add things')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Type one without a photo').click();
@@ -101,7 +102,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   }
   // The list and its button are above the camera and the other ways to add.
   const topOf = async (thing: Locator) => (await thing.boundingBox())!.y;
-  const addMore = await topOf(button(page, 'Choose photos from this phone'));
+  const addMore = await topOf(heading(page, 'Add more things'));
   expect(await topOf(heading(page, 'On the list (2)'))).toBeLessThan(addMore);
   expect(await topOf(button(page, 'Choose where all 2 go'))).toBeLessThan(addMore);
   await button(page, 'Choose where all 2 go').click();
