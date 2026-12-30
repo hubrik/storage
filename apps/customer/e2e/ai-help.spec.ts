@@ -96,14 +96,16 @@ test('photos go to the AI after a yes, not before, and it can be turned off', as
   // Before an answer a photo stays on the phone, and its name is typed.
   await page.goto(`/places/add-things?id=${home}`);
   await expect(question(page)).toBeVisible();
+  // "Open camera" opens the phone's own camera, which a browser asks for as a file.
   const choosing = page.waitForEvent('filechooser');
-  await button(page, 'Choose photos from this phone').click();
+  await button(page, 'Open camera').click();
   await (
     await choosing
   ).setFiles({ name: 'lamp.png', mimeType: 'image/png', buffer: await picture(page) });
   const name = page.getByLabel('Name', { exact: true });
   await expect(name).toHaveAttribute('placeholder', 'Type its name');
   expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
   expect(sent).toBe(0);
 
   // After a yes it is read.

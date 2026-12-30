@@ -1042,3 +1042,13 @@ Rik, Dec 30 2026: the plus becomes a camera that opens a screen with a camera vi
 - **The list stays above the camera** once something is on it, as Rik asked earlier that day. The camera is taller until then.
 - **Adding something without a photo** stays, under the camera.
 - **Who has no places of their own** gets the camera for labels, with the pickup under it: their photos cannot become things at home.
+
+## The phone's own camera when adding things (December 2026)
+
+Rik, Dec 30 2026: the page for adding things to a place opens the phone's camera instead of a camera in our screen, for the flash and the lenses. It has three buttons: choose photos from phone, open camera, and add item without a photo. The Camera tab stays as it is.
+
+- **One photo each time.** The phone's camera hands over one and closes, so the buttons are there again under the list for the next thing.
+
+## Clock and battery readable on iOS 27 (December 2026)
+
+In Rik's screenshot of Dec 30 2026 the clock and battery were white on our light background. The apps already ask for dark ones in light mode, but iOS 27 ignores that for apps that set the status bar for the whole app, which is Expo's default. `UIViewControllerBasedStatusBarAppearance` in both `app.json` files makes iOS ask the screen instead. It is part of the native app, so it needs a new TestFlight build.

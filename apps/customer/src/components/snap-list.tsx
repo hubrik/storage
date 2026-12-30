@@ -1,5 +1,5 @@
-// Things to add, before they are saved: the list, then photos from the phone, the camera or a typed name.
-// On the Camera tab the same camera reads labels.
+// Things to add, before they are saved: the list, then a photo or a typed name. Photos are taken with the
+// phone's own camera, which has the flash and the lenses. The Camera tab has one that reads labels too.
 import { photoColors, radii, touch } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
@@ -21,7 +21,7 @@ import { themedStyles, useColors } from '@/lib/theme';
 const CAMERA = 320;
 const SHUTTER = 72;
 
-/** For a camera that reads labels too. */
+/** What the camera on the Camera tab does with labels. */
 type Labels = {
   onRead: (code: string) => void;
   /** Looking one up. */
@@ -38,7 +38,7 @@ export function SnapList({
 }: {
   snaps: Snaps;
   ai: boolean;
-  /** Read labels too. */
+  /** On the Camera tab: a camera in the screen, that reads labels too. */
   labels?: Labels;
   /** What to do with the list, right under it. Only there once something is on it. */
   children: ReactNode;
@@ -51,7 +51,7 @@ export function SnapList({
   const open = useIsFocused();
   // Most of the screen, until there is a list to see.
   const tall = Math.max(CAMERA, Math.round(useWindowDimensions().height * 0.5));
-  const height = labels && count === 0 ? tall : CAMERA;
+  const height = count === 0 ? tall : CAMERA;
 
   async function choose() {
     const picked = await ImagePicker.launchImageLibraryAsync({
@@ -60,6 +60,21 @@ export function SnapList({
       orderedSelection: true,
     });
     if (!picked.canceled) picked.assets.forEach(snap);
+  }
+
+  async function take() {
+    snaps.setProblem(undefined);
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted)
+        return snaps.setProblem(
+          'Allow the camera for STOR.IST in your phone’s Settings to take photos here.',
+        );
+      const taken = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (!taken.canceled) taken.assets.forEach(snap);
+    } catch {
+      snaps.setProblem('The camera did not open. Try again, or choose a photo from this phone.');
+    }
   }
 
   return (
@@ -79,20 +94,35 @@ export function SnapList({
       {(count > 0 || !labels) && (
         <SectionTitle>{count > 0 ? 'Add more things' : 'Add things'}</SectionTitle>
       )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void choose()}
-        style={({ pressed }) => [styles.choose, pressed && { opacity: 0.6 }]}
-      >
-        <LineIcon name="picture" size={18} color={colors.green} />
-        <Text style={styles.chooseText}>Choose photos from this phone</Text>
-      </Pressable>
-      {open ? (
-        <SnapCamera height={height} labels={labels} onSnap={snap} />
+      {labels ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void choose()}
+            style={({ pressed }) => [styles.choose, pressed && { opacity: 0.6 }]}
+          >
+            <LineIcon name="picture" size={18} color={colors.green} />
+            <Text style={styles.chooseText}>Choose photos from this phone</Text>
+          </Pressable>
+          {open ? (
+            <SnapCamera height={height} labels={labels} onSnap={snap} />
+          ) : (
+            <View style={[styles.camera, { height }]} />
+          )}
+          <Button label="Type one without a photo" variant="secondary" onPress={addTyped} />
+        </>
       ) : (
-        <View style={[styles.camera, { height }]} />
+        <>
+          <Button
+            label="Choose photos from phone"
+            icon="picture"
+            variant="secondary"
+            onPress={() => void choose()}
+          />
+          <Button label="Open camera" icon="camera" onPress={() => void take()} />
+          <Button label="Add item without a photo" variant="secondary" onPress={addTyped} />
+        </>
       )}
-      <Button label="Type one without a photo" variant="secondary" onPress={addTyped} />
       {ai && (
         <Body muted>
           To find the names, the photos go to an AI service (Anthropic). Your name and address do
@@ -110,7 +140,7 @@ function SnapCamera({
   onSnap,
 }: {
   height: number;
-  labels?: Labels;
+  labels: Labels;
   onSnap: (shot: Shot) => void;
 }) {
   const styles = useStyles();
@@ -121,8 +151,8 @@ function SnapCamera({
   const [error, setError] = useState<string>();
 
   // Any other code, such as on a box from a shop, is only part of the picture.
-  const read = useLabelReader((code) => labels?.onRead(code));
-  const off = busy || !ready || !!labels?.busy;
+  const read = useLabelReader((code) => labels.onRead(code));
+  const off = busy || !ready || labels.busy;
 
   async function take() {
     if (!camera.current) return;
@@ -154,18 +184,16 @@ function SnapCamera({
           style={StyleSheet.absoluteFill}
           facing="back"
           onCameraReady={() => setReady(true)}
-          barcodeScannerSettings={labels && { barcodeTypes: ['qr'] }}
-          onBarcodeScanned={labels && !off ? ({ data }) => read(data) : undefined}
+          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+          onBarcodeScanned={!off ? ({ data }) => read(data) : undefined}
         />
-        {labels && (
-          <View pointerEvents="none" style={styles.hint}>
-            <Text accessibilityLiveRegion="polite" style={styles.hintText}>
-              {labels.busy
-                ? 'Looking up the label…'
-                : (labels.problem ?? 'Point at a label, or take a photo of a thing')}
-            </Text>
-          </View>
-        )}
+        <View pointerEvents="none" style={styles.hint}>
+          <Text accessibilityLiveRegion="polite" style={styles.hintText}>
+            {labels.busy
+              ? 'Looking up the label…'
+              : (labels.problem ?? 'Point at a label, or take a photo of a thing')}
+          </Text>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Take a photo"
