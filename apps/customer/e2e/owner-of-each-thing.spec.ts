@@ -79,7 +79,6 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await button(page, 'Yes, give it').click();
 
   // It is in the shared home still, where Robin can move it but no more than that.
-  await seen(page, 'Sam Miller’s');
   await seen(page, /^This belongs to Sam Miller\./);
   await expect(page.getByText('Whose it is')).toHaveCount(0);
   await expect(button(page, 'Delete it')).toHaveCount(0);
@@ -117,8 +116,8 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await seen(other, 'It is yours.');
   await button(other, 'Give it to The Millers').click();
   await button(other, 'Yes, give it').click();
-  await seen(other, 'The Millers');
-  await expect(other.getByText('Whose it is')).toHaveCount(0);
+  await seen(other, 'It belongs to The Millers.');
+  await expect(button(other, /^(Give it to|Make it mine)/)).toHaveCount(0);
   await expect(button(other, 'Delete it')).toBeVisible();
 
   // Robin sees whose the guitar is.

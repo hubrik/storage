@@ -77,7 +77,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
 
   // Sam changes the notes of one.
   await sam.getByRole('button', { name: /Box of books/ }).click();
-  await expect(sam.getByText('Maya Customer’s')).toBeVisible();
+  await expect(sam.getByText('It belongs to Maya Customer.')).toBeVisible();
   await sam.getByLabel('Notes for buyers').fill(`Mostly novels ${Date.now()}`);
   await expect(sam.getByText('Saved.')).toBeVisible();
   await sam.getByRole('radio', { name: /^Bring it home/ }).click();
