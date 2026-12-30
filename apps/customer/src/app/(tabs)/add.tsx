@@ -176,21 +176,19 @@ export default function AddTab() {
               ? 'One photo of each thing. Keep going: the names fill in by themselves. Then choose where they go.'
               : 'One photo of each thing, and type its name. Then choose where they go.'}
           </Body>
-          <SnapList snaps={snaps} ai={ai} />
-          {listed > 0 ? (
+          <SnapList snaps={snaps} ai={ai}>
             <Button
               label={`Choose where ${listed === 1 ? 'it goes' : `all ${listed} go`}`}
               onPress={next}
             />
-          ) : (
-            canPickup && (
-              <LinkRow
-                icon="truck"
-                label="Skip the list, we pick it up"
-                detail={booked ? `${booked} ${more}` : 'We label each thing and take the photos.'}
-                onPress={toPickup}
-              />
-            )
+          </SnapList>
+          {listed === 0 && canPickup && (
+            <LinkRow
+              icon="truck"
+              label="Skip the list, we pick it up"
+              detail={booked ? `${booked} ${more}` : 'We label each thing and take the photos.'}
+              onPress={toPickup}
+            />
           )}
         </>
       );

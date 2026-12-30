@@ -1,10 +1,10 @@
-// Things to add, before they are saved: the camera, photos from the phone or a typed name, and the list.
+// Things to add, before they are saved: the list, then the camera, photos from the phone or a typed name.
 import { radii, touch } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useIsFocused } from 'expo-router';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AiQuestion } from '@/components/ai-help';
 import { SectionTitle } from '@/components/back-screen';
@@ -15,7 +15,16 @@ import type { Row, Shot, Snaps } from '@/lib/snaps';
 import { tapped } from '@/lib/tap';
 import { themedStyles, useColors } from '@/lib/theme';
 
-export function SnapList({ snaps, ai }: { snaps: Snaps; ai: boolean }) {
+export function SnapList({
+  snaps,
+  ai,
+  children,
+}: {
+  snaps: Snaps;
+  ai: boolean;
+  /** What to do with the list, right under it. Only there once something is on it. */
+  children: ReactNode;
+}) {
   const styles = useStyles();
   const { rows, pending, snap, nameLate, addTyped, change, remove, problem } = snaps;
   const count = rows.length + pending;
@@ -34,6 +43,17 @@ export function SnapList({ snaps, ai }: { snaps: Snaps; ai: boolean }) {
   return (
     <>
       <AiQuestion onAnswered={(yes) => yes && nameLate()} />
+      {count > 0 && <SectionTitle>{`On the list (${count})`}</SectionTitle>}
+      {[...rows].reverse().map((row) => (
+        <ThingLine
+          key={row.id}
+          row={row}
+          onName={(title) => change(row.id, { title })}
+          onRemove={() => remove(row.id)}
+        />
+      ))}
+      {problem && <Outcome text={problem} />}
+      {count > 0 && children}
       {open ? <SnapCamera onSnap={snap} /> : <View style={styles.camera} />}
       <Button
         label="Choose photos from this phone"
@@ -47,16 +67,6 @@ export function SnapList({ snaps, ai }: { snaps: Snaps; ai: boolean }) {
           not.
         </Body>
       )}
-      {count > 0 && <SectionTitle>{`On the list (${count})`}</SectionTitle>}
-      {[...rows].reverse().map((row) => (
-        <ThingLine
-          key={row.id}
-          row={row}
-          onName={(title) => change(row.id, { title })}
-          onRemove={() => remove(row.id)}
-        />
-      ))}
-      {problem && <Outcome text={problem} />}
     </>
   );
 }

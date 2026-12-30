@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Locator, test, type Page } from '@playwright/test';
 import {
   acceptAgreement,
   addOwnPlace,
@@ -99,6 +99,11 @@ test('the plus guides someone from their first place to a thing in it', async ({
     await button(page, 'Type one without a photo').click();
     await page.getByLabel('Name', { exact: true }).first().fill(name);
   }
+  // The list and its button are above the camera and the other ways to add.
+  const topOf = async (thing: Locator) => (await thing.boundingBox())!.y;
+  const addMore = await topOf(button(page, 'Choose photos from this phone'));
+  expect(await topOf(heading(page, 'On the list (2)'))).toBeLessThan(addMore);
+  expect(await topOf(button(page, 'Choose where all 2 go'))).toBeLessThan(addMore);
   await button(page, 'Choose where all 2 go').click();
   await expect(heading(page, 'Where will these 2 go?')).toBeVisible();
   await expect(button(page, 'Scan the label on a bin')).toBeVisible();

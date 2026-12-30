@@ -58,8 +58,7 @@ export default function AddThingsScreen() {
       )}
       {left === 0 && <GetUnlimited owner={own.owner} />}
       {place?.shared && <TeamsOrMine team={own.team} theirs={theirs} onChange={setTheirs} />}
-      <SnapList snaps={snaps} ai={ai} />
-      {count > 0 && (
+      <SnapList snaps={snaps} ai={ai}>
         <Button
           label={
             rows.some((r) => r.added)
@@ -69,7 +68,7 @@ export default function AddThingsScreen() {
           busy={saving}
           onPress={() => void done()}
         />
-      )}
+      </SnapList>
     </BackScreen>
   );
 }
