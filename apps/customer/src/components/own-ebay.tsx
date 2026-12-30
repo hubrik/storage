@@ -235,19 +235,20 @@ function EbayForm({
   if (choices)
     return (
       <>
-        <SectionTitle>What eBay asks</SectionTitle>
-        <Group title="Category on eBay">
-          {choices.categories.map((c) => (
-            <Pill
-              key={c.id}
-              label={c.within ? `${c.name} (${c.within})` : c.name}
-              on={category === c.id}
-              onPress={() => {
-                if (!busy) choose(c.id);
-              }}
-            />
-          ))}
-        </Group>
+        <SectionTitle>Category on eBay</SectionTitle>
+        {choices.categories.map((c) => (
+          <Choice
+            key={c.id}
+            kind="radio"
+            on={category === c.id}
+            label={c.name}
+            detail={c.within}
+            onPress={() => {
+              if (!busy) choose(c.id);
+            }}
+          />
+        ))}
+        {choices.questions.length > 0 && <SectionTitle>What eBay asks</SectionTitle>}
         {choices.questions.map((q) => (
           <Answer
             key={`${category} ${q.name}`}

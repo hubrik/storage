@@ -66,7 +66,7 @@ test('a thing at home is sold on their own eBay', async ({ page }) => {
   await addMyPhoto(db, lamp, randomUUID(), new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer);
 
   await signInWithCode(page, email);
-  await button(page, /Desk lamp/).click();
+  await button(page, /Desk lamp Home/).click();
   await button(page, /^Post it for sale/).click();
   await button(page, /^eBay/).click();
   await expect(button(page, 'Connect my eBay account')).toBeVisible();
