@@ -11,7 +11,9 @@ import {
   createStorageClient,
   getLegalDocument,
   inviteToTeam,
+  listLabels,
   listTeamsIAmOn,
+  makeOwnLabels,
   nameTeam,
   shareOwnPlace,
 } from '@storage/api';
@@ -79,7 +81,6 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await button(page, 'Yes, give it').click();
 
   // It is in the shared home still, where Robin can move it but no more than that.
-  await seen(page, 'Sam Miller’s');
   await seen(page, /^This belongs to Sam Miller\./);
   await expect(page.getByText('Whose it is')).toHaveCount(0);
   await expect(button(page, 'Delete it')).toHaveCount(0);
@@ -104,7 +105,7 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await expect(button(other, /Kayak.*Yours/)).toBeVisible();
   await button(other, 'Add things').click();
   await other.getByRole('radio', { name: /^Mine/ }).filter({ visible: true }).click();
-  await button(other, 'Type one without a photo').click();
+  await button(other, 'Add item without a photo').click();
   await other.getByLabel('Name').filter({ visible: true }).fill('Guitar');
   expect(await axe(other)).toEqual([]);
   await button(other, 'Put it in Home').click();
@@ -117,8 +118,8 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await seen(other, 'It is yours.');
   await button(other, 'Give it to The Millers').click();
   await button(other, 'Yes, give it').click();
-  await seen(other, 'The Millers');
-  await expect(other.getByText('Whose it is')).toHaveCount(0);
+  await seen(other, 'It belongs to The Millers.');
+  await expect(button(other, /^(Give it to|Make it mine)/)).toHaveCount(0);
   await expect(button(other, 'Delete it')).toBeVisible();
 
   // Robin sees whose the guitar is.
@@ -230,5 +231,70 @@ test('someone on a team shares their own things with whoever started it, and sto
   await button(page, 'Take off the team').click();
   await button(page, 'Yes, take them off').click();
   await expect(button(page, 'Share my things with Robin')).toBeVisible();
+  await context.close();
+});
+
+test('one bin in a shared space goes to one person, and back to the team', async ({
+  page,
+  browser,
+}) => {
+  const [robin, sam] = [await make('Robin'), await make('Sam')];
+  const [home, bin] = [randomUUID(), randomUUID()];
+  const [label] = await listLabels(robin.db, { batchId: await makeOwnLabels(robin.db, 1) });
+  await addOwnPlace(robin.db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await nameTeam(robin.db, 'The Millers');
+  await shareOwnPlace(robin.db, home, true);
+  await addOwnPlace(robin.db, {
+    id: bin,
+    kind: 'bin',
+    name: 'Bin 1',
+    parentId: home,
+    labelCode: label!.code,
+  });
+  await addOwnThings(robin.db, bin, [{ id: randomUUID(), title: 'Tent', size: 'medium' }]);
+  await inviteToTeam(robin.db, sam.email, { role: 'manage', spaceIds: [] });
+  await answerTeamInvitation(sam.db, (await listTeamsIAmOn(sam.db))[0]!.id, true);
+
+  await signInWithCode(page, robin.email);
+  await page.goto(`/places/${bin}`);
+  await button(page, 'Shared').click();
+  await seen(page, 'It belongs to The Millers.');
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Give it to Sam Miller').click();
+  await seen(page, /^Only the bin changes hands/);
+  await button(page, 'Yes, give it').click();
+  await seen(page, 'Bin 1 belongs to Sam Miller now.');
+  await expect(button(page, 'Sam’s')).toBeVisible();
+  // What is in it stays the team's, and says so.
+  await expect(button(page, /Tent.*Belongs to The Millers/)).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  // The same from the settings.
+  await button(page, 'Settings of Bin 1').click();
+  await button(page, 'Change the owner').click();
+  await seen(page, 'It belongs to Sam Miller.');
+
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    viewport: { width: 390, height: 844 },
+  });
+  const other = await context.newPage();
+  await signInWithCode(other, sam.email);
+  await other.goto(`/places/${home}`);
+  await button(other, /^Bin 1.*Mine/).click();
+  // The home has an "Add things" too: wait until the bin's page is the one in front.
+  await expect(button(other, 'Mine')).toBeVisible();
+  await expect(button(other, 'Add things')).toHaveCount(1);
+  // What Sam adds to it is Sam's to begin with.
+  await button(other, 'Add things').click();
+  await expect(other.getByRole('radio', { name: /^Mine/ })).toBeChecked();
+  await other.goto(`/places/${bin}`);
+  await button(other, 'Mine').click();
+  await button(other, 'Give it to The Millers').click();
+  await button(other, 'Yes, give it').click();
+  await seen(other, 'Bin 1 belongs to The Millers now.');
+  await expect(button(other, 'Shared')).toBeVisible();
+  await button(other, 'Settings of Bin 1').click();
+  await expect(button(other, 'Change the owner')).toHaveCount(0);
   await context.close();
 });

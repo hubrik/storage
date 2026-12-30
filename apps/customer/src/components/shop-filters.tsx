@@ -190,11 +190,20 @@ export function ShopFilterSheet({
 }
 
 /** Choices under a heading. */
-export function Group({ title, children }: { title: string; children: React.ReactNode }) {
+export function Group({
+  title,
+  heading,
+  children,
+}: {
+  title: string;
+  /** Shown in place of the title. */
+  heading?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const styles = useStyles();
   return (
     <View role="group" aria-label={title} style={{ gap: 10 }}>
-      <Text style={styles.title}>{title}</Text>
+      {heading ?? <Text style={styles.title}>{title}</Text>}
       <View style={styles.row}>{children}</View>
     </View>
   );

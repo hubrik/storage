@@ -77,8 +77,16 @@ test('places get their labels, and loose things are put away together', async ({
 
   await signInWithCode(page, email);
   await page.getByRole('tab', { name: 'Places' }).click();
-  await expect(button(page, /^To do/)).toContainText('1 label to add · 5 things to put in a place');
-  await button(page, /^To do/).click();
+  // One label to add, and five things to put in a place.
+  await expect(button(page, /^To do ?6$/)).toContainText('6');
+  await expect(button(page, 'Scan a label')).toHaveCount(0);
+  await expect(button(page, 'Labels')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button(page, 'Scan').click();
+  await expect(heading(page, 'Scan a label')).toBeVisible();
+  await button(page, 'Back').click();
+  await button(page, /^To do ?6$/).click();
   await expect(heading(page, 'Add labels to places (1)')).toBeVisible();
   await expect(heading(page, 'Put things in places (5)')).toBeVisible();
   await expect(page.getByRole('checkbox').filter({ visible: true })).toHaveCount(5);
@@ -131,7 +139,8 @@ test('places get their labels, and loose things are put away together', async ({
   expect(await axe(page)).toEqual([]);
   await button(page, 'Back to the places').click();
   await expect(button(page, 'Add a place')).toBeVisible();
-  await expect(button(page, /^To do/)).toHaveCount(0);
+  // Without a number when there is nothing to do.
+  await expect(button(page, 'To do')).toBeVisible();
 });
 
 test('after a move, the page of a thing shows that it has moved', async ({ page }) => {

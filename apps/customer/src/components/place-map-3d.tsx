@@ -29,7 +29,8 @@ import { themedStyles, useColors } from '@/lib/theme';
 
 /** Around the drawing, so that names at the edge fit. */
 const PAD = 16;
-const NAME = { height: 20, letter: 6.6, most: 92 };
+/** For text at its usual size. Larger text on the phone makes the names larger, up to a point. */
+const NAME = { height: 20, letter: 7, edges: 12, most: 92, scale: 1.3 };
 /** How far beside a small block a finger may land, in points. */
 const REACH = 18;
 const CLOSER = 2.4;
@@ -51,7 +52,8 @@ export function PlaceMap3d({
 }) {
   const colors = useColors();
   const styles = useStyles();
-  const { width: screen } = useWindowDimensions();
+  const { width: screen, fontScale } = useWindowDimensions();
+  const larger = Math.min(NAME.scale, Math.max(1, fontScale));
   const heightOf = useMemo(() => {
     const heights = new Map(places.map((p) => [p.id, p.height]));
     return (id: string) => heights.get(id) ?? null;
@@ -95,6 +97,7 @@ export function PlaceMap3d({
         .map((p) => ({ place: p.place, at: at(p.at), lit: false })),
     ],
     { width, height },
+    larger,
     litBox,
   );
   /** What is lit up in the middle, or else the middle of the room. */
@@ -185,15 +188,19 @@ export function PlaceMap3d({
               </Svg>
             </View>
           </Pressable>
-          {names.map(({ place, left, top, wide, lit: on }) => (
+          {names.map(({ place, left, top, wide, high, lit: on }) => (
             <Pressable
               key={place.id}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               onPress={() => onOpen(place.id)}
-              style={[styles.name, on && styles.nameLit, { left, top, width: wide }]}
+              style={[styles.name, on && styles.nameLit, { left, top, width: wide, height: high }]}
             >
-              <Text numberOfLines={1} style={[styles.nameText, on && styles.nameTextLit]}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={NAME.scale}
+                style={[styles.nameText, on && styles.nameTextLit]}
+              >
                 {place.name}
               </Text>
             </Pressable>
@@ -291,14 +298,20 @@ type Named = { place: SiteMapPlace; at: Point; lit: boolean };
 function nameSpots(
   named: readonly Named[],
   sheet: { width: number; height: number },
+  /** How much larger than usual the text is. */
+  larger: number,
   /** What is lit up, which no name may cover. */
   keepFree?: Spot,
 ) {
+  const high = NAME.height * larger;
   const taken: Spot[] = keepFree ? [keepFree] : [];
   return named.flatMap(({ place, at, lit }) => {
-    const wide = Math.min(NAME.most, place.name.length * NAME.letter + 10);
+    const wide = Math.min(
+      NAME.most * larger,
+      place.name.length * NAME.letter * larger + NAME.edges,
+    );
     // The one that is lit up has its name above it, so that it can be seen.
-    const up = lit ? -NAME.height - 4 : -NAME.height / 2;
+    const up = lit ? -high - 4 : -high / 2;
     for (const [dx, dy] of [
       [0, 0],
       [0, -14],
@@ -310,19 +323,24 @@ function nameSpots(
       [-34, 14],
       [34, 14],
       [0, 40],
+      [0, -40],
+      [-34, -14],
+      [34, -14],
+      [-48, 0],
+      [48, 0],
     ] as const) {
       const left = Math.max(2, Math.min(at.x - wide / 2 + dx, sheet.width - wide - 2));
-      const top = Math.max(2, Math.min(at.y + up + dy, sheet.height - NAME.height - 2));
+      const top = Math.max(2, Math.min(at.y + up + dy, sheet.height - high - 2));
       const clear = taken.every(
         (t) =>
           left >= t.left + t.wide + 1 ||
           t.left >= left + wide + 1 ||
           top >= t.top + t.high + 1 ||
-          t.top >= top + NAME.height + 1,
+          t.top >= top + high + 1,
       );
       if (!clear) continue;
-      taken.push({ left, top, wide, high: NAME.height });
-      return [{ place, lit, left, top, wide }];
+      taken.push({ left, top, wide, high });
+      return [{ place, lit, left, top, wide, high }];
     }
     // No space for it. Its block can still be tapped.
     return [];
@@ -364,7 +382,6 @@ const useStyles = themedStyles((colors) => ({
   },
   name: {
     position: 'absolute',
-    height: NAME.height,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,

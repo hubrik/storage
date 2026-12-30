@@ -13,6 +13,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
+import { PartHeading } from '@/components/part-heading';
 import { PlacesForThing } from '@/components/place-choices';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Outcome } from '@/components/primitives';
@@ -103,13 +104,12 @@ export function OwnThing({
 
   return (
     <View ref={part} style={{ gap: 10 }}>
-      <Text style={styles.section}>Where it is</Text>
+      <PartHeading icon="home" title="Where it is" />
       {!at && <Body muted>In no place yet.</Body>}
       {/* The team's, in a private place of someone: its name says where, and there is no more to see. */}
       {at && !opens && <Body>{at.name}</Body>}
       {at && opens && (
         <LinkRow
-          icon="home"
           label={at.name}
           detail={placeLine(places ?? [], isAt?.parent_id ?? null)}
           onPress={() => router.push({ pathname: '/places/[id]', params: { id: at.id } })}

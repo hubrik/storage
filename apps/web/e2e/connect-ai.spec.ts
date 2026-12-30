@@ -101,6 +101,18 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   expect(house.data.things).toContainEqual(
     expect.objectContaining({ name: 'Red kayak', belongs_to: 'the person' }),
   );
+  // A bin there can be the person's own.
+  const bin = (await ai.call('add_place', { kind: 'bin', name: 'Bin 7', in_place_id: home.id }))
+    .data;
+  const offer = await ai.call('change_bin_owner', { place_id: bin.id });
+  expect(offer.words).toContain(`this person (owner_id ${id})`);
+  const take = { place_id: bin.id, owner_id: id };
+  const sure = await ai.call('change_bin_owner', take);
+  expect(sure.data.ask_the_person).toContain('Make Bin 7 their own');
+  await ai.call('change_bin_owner', { ...take, confirm_code: sure.data.confirm_code });
+  expect((await ai.call('list_places')).data).toContainEqual(
+    expect.objectContaining({ name: 'Bin 7', belongs_to: 'this person' }),
+  );
   await svc.from('locations').update({ shared: false }).eq('owner_id', id);
 
   // The person sees it on the website.

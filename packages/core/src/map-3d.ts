@@ -136,11 +136,17 @@ function shelfParts<P extends Map3dPlace>(
     height: tall,
   });
   const board = Math.min(BOARD, step / 4);
+  const post = Math.min(POST, deep / 4, length / 4);
   const parts: Part[] = [];
   const own = (b: Box): Part => ({ placeId: shelf.id, look: 'shelf', box: b });
   for (let level = 1; level <= levels; level++) {
     const z = (level - 1) * step;
     parts.push(own(box(0, 0, { width: length, depth: deep }, z, board)));
+    // A post is cut at each board. In one piece it would be under a board and above it at once, and
+    // then nothing says that the bins on that board come after it.
+    for (const along of [0, length - post])
+      for (const into of [0, deep - post])
+        parts.push(own(box(along, into, { width: post, depth: post }, z + board, step - board)));
     for (const bin of bins) {
       const spot = grid.places[bin.id];
       if (spot?.level !== level) continue;
@@ -159,10 +165,6 @@ function shelfParts<P extends Map3dPlace>(
       });
     }
   }
-  const post = Math.min(POST, deep / 4, length / 4);
-  for (const along of [0, length - post])
-    for (const into of [0, deep - post])
-      parts.push(own(box(along, into, { width: post, depth: post }, 0, height)));
   return { height, parts };
 }
 
@@ -217,13 +219,14 @@ function piecesIn<P extends Map3dPlace>(
 function behind(a: Box, b: Box): boolean {
   // Nothing is ever exactly on the inch after dividing a shelf into places.
   const near = 0.01;
+  // Seen from above, what is lower never covers what is higher, wherever it stands.
+  if (a.z + a.height <= b.z + near) return true;
+  if (b.z + b.height <= a.z + near) return false;
   const before = a.x + a.width <= b.x + near || a.y + a.depth <= b.y + near;
   const after = b.x + b.width <= a.x + near || b.y + b.depth <= a.y + near;
   // Both: they are beside each other on the picture, and neither covers the other.
   if (before !== after) return before;
   if (before) return false;
-  if (a.z + a.height <= b.z + near) return true;
-  if (b.z + b.height <= a.z + near) return false;
   // In the same spot, which the map allows: the one farther to the front goes last.
   return a.x + a.width + a.y + a.depth < b.x + b.width + b.y + b.depth;
 }

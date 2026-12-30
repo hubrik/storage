@@ -622,6 +622,7 @@ Rik, Dec 26 2026: a customer can also do these on the website.
 Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in the middle of the tabs that guides them through adding something.
 
 - **Account moved from the tab bar to the menu.** Five tabs keep the plus in the middle with labels that fit: Stuff, Pickup, Add, Money, Shop. The menu has all of these, and places of their own, Account, team, feedback and sign out.
+- **The menu is short** (Rik, Dec 30 2026): My stuff, My places, Camera, Transfer, Money, Shop, then the account lines. Scanning is on the Camera tab and at the top of My places, and having a bin delivered is Deliver under Transfer.
 - **The menu is a layer over the tabs,** opened with the button next to each title. It needs no new native code, so it reaches phones as an update.
 - **Add stuff starts with the things, then asks where they go** (Rik, Dec 27 2026; before that the place came first). They take a photo of each or type a name, and then pick a place of their own (or make the first one), scan a bin, or choose our storage. The list waits on the tab until it is saved or booked, but not after the app closes.
 - **The same list goes on a pickup.** Its photos are sent once the pickup is booked. With a pickup booked already the list cannot be added to it: the driver adds the things at the door.
@@ -836,7 +837,7 @@ Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple
 Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
 
 - **Pickup is called Transfer** (Rik, Dec 28 2026). It has two groups: **Put in storage** (Pick up, Drop off) and **Retrieve from storage** (Deliver, Retrieve).
-- **Tabs:** Stuff, Places, Add, Transfer, Shop. Money is in the menu.
+- **Tabs:** Stuff, Places, Camera, Money, Shop (Rik, Dec 30 2026: first Scan in place of Transfer, then Money in place of Scan). Transfer is in the menu. Labels are scanned with the Camera tab, or from the top of My places.
 - **No card to My places on Stuff** (Rik, Dec 26 2026): Places has its own tab.
 - **No "Hi Rik," above My stuff** (Rik, Dec 26 2026).
 - **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.
@@ -896,6 +897,7 @@ Rik, Dec 27 2026: a space can belong to the team or family, instead of to the pe
 - **Pickups and deliveries still need "Everything",** because they show the home address and there is one at a time for each account.
 - **Things in our storage keep whose they were.** What goes there from a shared space stays the team's.
 - **On the website, people who manage can now change places too,** as in the app. Before, they could only look there.
+- **One bin can have its own owner** (Rik, Dec 30 2026): the team or one person on it (`locations.belongs_to`). Only whose the bin is changes: things in it keep their owners, and everyone on the team still sees it. Beside its name it says **Shared**, **Mine** or **Sam’s**. Not yet confirmed by Rik: who holds the account can give any bin to anyone on the team, and the person whose it is can give it back; those who manage can still move and rename it; adding to one's own bin starts with "Mine"; a bin that leaves the shared space, or whose owner leaves the team, is no longer theirs.
 - **Not there yet:** giving a space of your own to a team that someone else started, handing a team over to another person, and giving a thing in our storage to another account.
 - **Sharing one's own things back** (Rik, Dec 28 2026): a team works one way, from the person who started it to the members. A member can share their own things and places with that person, under **Teams you are on**, to look at or to manage. Each member decides, others on the team see none of it, and it is a seat on the member's own team, where it is changed or stopped. Nobody has to say yes again. That it is each member's choice is not yet confirmed by Rik.
 
@@ -959,7 +961,7 @@ Rik, Dec 28 2026: **Delete** on My stuff becomes **Select**, and what is selecte
 
 Rik, Dec 28 2026: one place in the customer app for everything that needs doing: add labels to places, and put things in places. Only places and bins are listed as needing a label; a single thing gets one from its own page when wanted. There, Move it comes first, then "Is this a large item?" and the label. The rest here is how it was built, not yet confirmed by Rik.
 
-- **To do** on My places replaces "Needs a label". It shows only while there is something to do.
+- **To do** on My places replaces "Needs a label". It is one of the shortcut buttons at the top, with the number of tasks on it.
 - **A thing has to be put away** when it is loose in a place, floor or area, or in no place at all. On a shelf, in a bin or on a spot of its own it is fine.
 - **A big thing that just stands in a room** gets a label of its own ("It stays there"), and is then off the list. So is what is on the pickup list.
 - **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
@@ -975,6 +977,15 @@ Rik, Dec 29 2026: a place's settings in the customer app add or change its label
 - **Only a bin or spot must have a label** before things go in. For the rest it is an offer, so To do and "Needs a label" still list only bins and spots.
 - **Scanning the label of an area** opens it, and when adding things it can be scanned as the place they go.
 
+## Shortcut buttons on My places (December 2026)
+
+Rik, Dec 30 2026: a row of four buttons above "Mine" and the team: Scan (QR code), To do (checkmark, with a number while there are tasks), Add (plus) and Labels (printer). They replace the two rows "Scan a label" and "To do". The rest here is how it was built, not yet confirmed by Rik.
+
+- **Add adds a place,** as the camera in the tab bar adds things. The form opens at the top of the page. When the free plan is full it opens the page of the Unlimited plan where the app sells it, and is greyed out elsewhere.
+- **Labels opens the website** to print a sheet, as "Print labels" further down does.
+- **The number** counts the labels to add and the things to put in a place together. To do itself stays when there is nothing left.
+- **Someone who may only look** sees no Add, and Labels is only for one's own places and the team's.
+
 ## The map in 3D (December 2026)
 
 Rik, Dec 29 2026: make the map 3D, as an angled view in the customer app where the thing you look for is lit up. The flat map stays for arranging. The rest here is how it was built, not yet confirmed by Rik.
@@ -983,6 +994,7 @@ Rik, Dec 29 2026: make the map 3D, as an angled view in the customer app where t
 - **3D comes first, From above is one tap away.** Turn shows the room from its next corner. Closer makes it bigger, starting at what is lit up.
 - **A bin is lit up itself,** not only its shelf, and its outline shows through what stands in front of it. If it can hardly be seen from the usual corner, the map starts at another one.
 - **Map is a third view on My places** (Rik, Dec 29 2026), beside Overview and Full list, and opens in 3D. With more than one place that has something in it, buttons choose which; the fullest comes first. The website does not have it yet.
+- **The map page of a place links to the place** (Rik, Dec 30 2026), beside its title.
 - **Usual heights until someone types them:** a shelf 20 inches a level, a bin 13, a spot with things 16, a room 96. The page says so. A shelf without levels is drawn with one.
 - **Walls are drawn only at the back,** and low where they would hide a part of the room. The areas on a floor have low walls all the same, to see into them.
 - **Things that lie straight on a shelf are not drawn,** as on the flat map.
@@ -1020,3 +1032,34 @@ Rik, Dec 30 2026: "Clicking move it should allow me to move a bin between shelve
 - **Only free places.** Bins do not swap; on a full shelf one has to go elsewhere first.
 - **The other bins stay where they are drawn,** also those nobody placed: `place_own_bin` saves the whole shelf.
 - **In the app only.** The website arranges a shelf on its map page, and a connected AI has `arrange_shelf`.
+
+## New and Replace for a new label (December 2026)
+
+Rik, Dec 30 2026: after scanning a new label, two buttons under the title. **New** asks what it is on: a floor, area, shelf, bin or anything else that can have a label. **Replace** picks from what is there already. The rest here is how it was built, not yet confirmed by Rik.
+
+- **New** asks what kind, then where it is, then the name. Bin comes first in the list, as the most likely.
+- **A large thing** is one of the kinds. It gets a name and a place there, and its photo on its own page after.
+- **Replace also offers what has no label yet,** at the top, and that needs no question.
+- **What has a label is asked about first,** because its old label stops working for good.
+- **Not offered: things in a bin.** They are found by the label of the bin.
+- **Back goes one step back.** On an iPhone, swiping back is off between the steps, as it would lose the label that was scanned.
+
+## One camera in the tab bar (December 2026)
+
+Rik, Dec 30 2026: the plus becomes a camera that opens a screen with a camera view. A label does what labels do; a photo of anything else is a new thing. Choosing photos from the phone is a small option above the camera. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A label is read by itself,** without a photo. One in use opens what it is on; a new one gets New and Replace. Back leads to the camera, and things on the list wait there.
+- **Other codes are ignored,** such as on a box from a shop: they are only part of the picture.
+- **The list stays above the camera** once something is on it, as Rik asked earlier that day. The camera is taller until then.
+- **Adding something without a photo** stays, under the camera.
+- **Who has no places of their own** gets the camera for labels, with the pickup under it: their photos cannot become things at home.
+
+## The phone's own camera when adding things (December 2026)
+
+Rik, Dec 30 2026: the page for adding things to a place opens the phone's camera instead of a camera in our screen, for the flash and the lenses. It has three buttons: choose photos from phone, open camera, and add item without a photo. The Camera tab stays as it is.
+
+- **One photo each time.** The phone's camera hands over one and closes, so the buttons are there again under the list for the next thing.
+
+## Clock and battery readable on iOS 27 (December 2026)
+
+In Rik's screenshot of Dec 30 2026 the clock and battery were white on our light background. The apps already ask for dark ones in light mode, but iOS 27 ignores that for apps that set the status bar for the whole app, which is Expo's default. `UIViewControllerBasedStatusBarAppearance` in both `app.json` files makes iOS ask the screen instead. It is part of the native app, so it needs a new TestFlight build.

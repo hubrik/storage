@@ -9,7 +9,7 @@ import { type } from '@/lib/fonts';
 import { themedStyles, useColors } from '@/lib/theme';
 
 const ICON = 30;
-const PLUS = 56;
+const ROUND = 56;
 
 const icon = (name: ComponentProps<typeof LineIcon>['name']) =>
   function TabIcon({ color }: { color: ColorValue }) {
@@ -17,12 +17,12 @@ const icon = (name: ComponentProps<typeof LineIcon>['name']) =>
   };
 
 /** Stands out above the bar, in the middle. */
-function PlusIcon() {
+function CameraIcon() {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <View style={styles.plus}>
-      <LineIcon name="plus" size={30} color={colors.white} width={2.4} />
+    <View style={styles.round}>
+      <LineIcon name="camera" size={30} color={colors.white} />
     </View>
   );
 }
@@ -55,15 +55,14 @@ export default function TabsLayout() {
             <Tabs.Screen
               name="add"
               options={{
-                title: 'Add',
-                tabBarAccessibilityLabel: 'Add stuff',
-                tabBarIcon: PlusIcon,
+                title: 'Camera',
+                tabBarIcon: CameraIcon,
               }}
             />
-            <Tabs.Screen name="pickup" options={{ title: 'Transfer', tabBarIcon: icon('truck') }} />
+            <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('money') }} />
             <Tabs.Screen name="shop" options={{ title: 'Shop', tabBarIcon: icon('shop') }} />
-            {/* Opened from the menu, which leaves the plus in the middle. */}
-            <Tabs.Screen name="money" options={{ title: 'Money', href: null }} />
+            {/* Opened from the menu, which leaves the camera in the middle. */}
+            <Tabs.Screen name="pickup" options={{ title: 'Transfer', href: null }} />
             <Tabs.Screen name="account" options={{ title: 'Account', href: null }} />
           </Tabs>
         </SlideAway>
@@ -73,14 +72,14 @@ export default function TabsLayout() {
 }
 
 const useStyles = themedStyles((colors) => ({
-  plus: {
+  round: {
     position: 'absolute',
     bottom: 0,
-    width: PLUS,
-    height: PLUS,
+    width: ROUND,
+    height: ROUND,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: PLUS / 2,
+    borderRadius: ROUND / 2,
     borderWidth: 3,
     borderColor: colors.white,
     backgroundColor: colors.green,
