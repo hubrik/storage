@@ -1023,6 +1023,20 @@ Rik, Dec 30 2026: tag things, and filter by Sell, Repair, Donate, Store, Recycle
 - **Stored things too,** not only those at home. Our team does not see tags in the back office.
 - **Several at once** from Select in the app. On the website one at a time, from the thing's page. A connected AI can do both.
 
+## Sell it yourself, on other sites (December 2026)
+
+Rik, Dec 30 2026: STOR.IST has no accounts on Facebook Marketplace, Kijiji, eBay, Poshmark or Depop. People sell on their own accounts and pack and ship themselves for now. It should work for other marketplaces too, and be live by March 1. The rest here is how it was built, not yet confirmed by Rik.
+
+- **We prepare, the person posts.** Facebook and Poshmark forbid posting by a program, and Kijiji and Craigslist offer no open way to do it. So the app gives a title, description and price that fit each site, saves the photos to the phone and opens the site's own page. Nothing is posted by us, and no money goes through us.
+- **The sites are rows** in `marketplaces`, with their limits and address, so one can be added or changed without a new version of the app. "Somewhere else" takes any name.
+- **Things at home only.** What we store is sold through the shop, where we hand it over.
+- **The words** are put together from the thing's own details (`wordsToPost`). Never in them: the lowest price, the replacement cost and where it is. Marks and faults always are, also when the text has to be shortened. The person reads them before copying, because their notes may be private.
+- **They tell us** where they posted it and that it sold (`own_posts`, `own_sales`). A sold thing leaves its place, does not count for the free plan, and shows under Sold with what it went for. It says where it is still posted. "It did not sell after all" puts it back.
+- **Not our sale:** no order, fee or payout. Our team does not see any of it.
+- **Free for everyone** for now.
+- Limits and fees of the sites are as found on Dec 30 2026. Check them now and then.
+- **The same on stor.ist,** on a thing's page, and for a connected AI (`get_words_to_post`, `note_own_sale`). In a browser the photos are downloaded one by one.
+
 ## New and Replace for a new label (December 2026)
 
 Rik, Dec 30 2026: after scanning a new label, two buttons under the title. **New** asks what it is on: a floor, area, shelf, bin or anything else that can have a label. **Replace** picks from what is there already. The rest here is how it was built, not yet confirmed by Rik.
@@ -1054,16 +1068,11 @@ Rik, Dec 30 2026: the page for adding things to a place opens the phone's camera
 
 In Rik's screenshot of Dec 30 2026 the clock and battery were white on our light background. The apps already ask for dark ones in light mode, but iOS 27 ignores that for apps that set the status bar for the whole app, which is Expo's default. `UIViewControllerBasedStatusBarAppearance` in both `app.json` files makes iOS ask the screen instead. It is part of the native app, so it needs a new TestFlight build.
 
-## Sell it yourself, on other sites (December 2026)
+## Scan a label to move something (December 2026)
 
-Rik, Dec 30 2026: STOR.IST has no accounts on Facebook Marketplace, Kijiji, eBay, Poshmark or Depop. People sell on their own accounts and pack and ship themselves for now. It should work for other marketplaces too, and be live by March 1. The rest here is how it was built, not yet confirmed by Rik.
+Rik, Dec 30 2026: when moving an item, add the option to scan a label. The rest here is how it was built, not yet confirmed by Rik.
 
-- **We prepare, the person posts.** Facebook and Poshmark forbid posting by a program, and Kijiji and Craigslist offer no open way to do it. So the app gives a title, description and price that fit each site, saves the photos to the phone and opens the site's own page. Nothing is posted by us, and no money goes through us.
-- **The sites are rows** in `marketplaces`, with their limits and address, so one can be added or changed without a new version of the app. "Somewhere else" takes any name.
-- **Things at home only.** What we store is sold through the shop, where we hand it over.
-- **The words** are put together from the thing's own details (`wordsToPost`). Never in them: the lowest price, the replacement cost and where it is. Marks and faults always are, also when the text has to be shortened. The person reads them before copying, because their notes may be private.
-- **They tell us** where they posted it and that it sold (`own_posts`, `own_sales`). A sold thing leaves its place, does not count for the free plan, and shows under Sold with what it went for. It says where it is still posted. "It did not sell after all" puts it back.
-- **Not our sale:** no order, fee or payout. Our team does not see any of it.
-- **Free for everyone** for now.
-- Limits and fees of the sites are as found on Dec 30 2026. Check them now and then.
-- **The same on stor.ist,** on a thing's page, and for a connected AI (`get_words_to_post`, `note_own_sale`). In a browser the photos are downloaded one by one.
+- **First in the list of places,** on a thing's page and when moving several from My stuff. The label of any place it can go to works: a bin, shelf, spot, area, floor or address.
+- **A scan moves it right away,** the same as a tap in the list, and the page says where it is now.
+- **A label it cannot go to says why:** where it is now, too big for a bin, on a thing, or on nothing yet.
+- **Things at home only.** What we store is moved by our team.

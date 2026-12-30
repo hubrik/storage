@@ -156,6 +156,7 @@ export function MoveSheet({
             location_id: places.size === 1 ? [...places][0]! : null,
             oversized: items.some((i) => i.size_category === 'oversized'),
           }}
+          busy={busy}
           onPick={(to) =>
             void run(
               () => moveChosenThings(supabase, ids, to.id),

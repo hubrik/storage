@@ -163,6 +163,7 @@ export function OwnThing({
           <PlacesForThing
             places={goesIn}
             thing={{ location_id: at?.id ?? null, oversized: item.size_category === 'oversized' }}
+            busy={busy}
             onPick={(to) =>
               void run(() => moveOwnThing(supabase, item.id, to.id), `It is in ${to.name} now.`)
             }
