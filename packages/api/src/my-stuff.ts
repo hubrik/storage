@@ -7,6 +7,9 @@ import {
   formatCents,
   mainPhoto,
   SIZE_LABELS,
+  TAG_LABELS,
+  THING_TAGS,
+  tagText,
   worthOf,
   type CustomerGroup,
   type PickupThing,
@@ -15,6 +18,7 @@ import {
   type StuffFilters,
   type StuffNeed,
   type StuffPlace,
+  type ThingTag,
 } from '@storage/core';
 import type { MyItem } from './customer';
 import { categoryName, type Category } from './categories';
@@ -73,6 +77,20 @@ export const canDelete = (item: Pick<MyItem, 'in_own_place' | 'status'>) =>
 /** To another place at home, or to our storage. What waits for a pickup is on its way already. */
 export const canMove = (item: Pick<MyItem, 'in_own_place' | 'status'>) =>
   item.in_own_place && item.status === 'stored';
+
+/** What to do with it can be noted until it is gone. */
+export const canTag = (item: Pick<MyItem, 'status'>) =>
+  !['sold', 'handed_over', 'returned'].includes(item.status);
+
+/** So that nobody thinks "Sell" or "Garbage" does it. */
+export const TAGS_HINT =
+  'A note for yourself, to find these again with the filters. It does not sell, move or throw out anything.';
+
+/** The tags that all of them have, and how many have each, for tagging several at once. */
+export function tagsOf(items: readonly Pick<MyItem, 'tags'>[]) {
+  const count = (tag: ThingTag) => items.filter((i) => i.tags.includes(tag)).length;
+  return THING_TAGS.map((tag) => ({ tag, count: count(tag), all: count(tag) === items.length }));
+}
 
 /** Asked before things are deleted. */
 export function askToDelete(items: readonly Pick<MyItem, 'title' | 'status'>[]) {
@@ -150,6 +168,7 @@ export const factsOf = (item: MyItem): StuffFacts => ({
   place: item.location,
   own: item.in_own_place,
   hasPhoto: item.photos.length > 0,
+  tags: item.tags,
   since: item.created_at,
   worth: worthOf(item),
 });
@@ -163,6 +182,7 @@ export const wordsOf = (item: MyItem, categories: Category[]): (string | null | 
   categoryName(categories, item.category, item.kind),
   placeName(item),
   describeItem(item).label,
+  tagText(item.tags),
 ];
 
 /** "14 things in 4 bins and 3 oversized spots, 2 on a shelf" */
@@ -208,6 +228,7 @@ const PLACES: { key: StuffPlace; label: string }[] = [
   { key: 'own', label: 'In My places' },
   { key: 'not_here', label: 'Not here yet' },
 ];
+const TAGS = THING_TAGS.map((key) => ({ key, label: TAG_LABELS[key] }));
 const SIZES = (Object.keys(SIZE_LABELS) as SizeCategory[]).map((key) => ({
   key,
   label: SIZE_LABELS[key],
@@ -221,6 +242,7 @@ export const stuffChoices = (
   owners: StuffChoice[] = [],
 ): { part: StuffPart; title: string; choices: StuffChoice[] }[] => [
   { part: 'owners', title: 'Whose it is', choices: owners },
+  { part: 'tags', title: 'Tags', choices: TAGS },
   { part: 'needs', title: 'Worth a look', choices: NEEDS },
   {
     part: 'kinds',

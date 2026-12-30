@@ -7,7 +7,7 @@ import {
   getMyOpenPickup,
   keepStored,
 } from '@storage/api';
-import { axe, openApp, smallTargets } from './helpers';
+import { axe, openApp, openFromMenu, smallTargets } from './helpers';
 import { asMaya } from './jordan';
 
 const heading = (page: Page, name: string) =>
@@ -34,7 +34,7 @@ test.afterAll(tidy);
 
 test('Transfer asks which of the four, and each opens', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('tab', { name: 'Transfer' }).click();
+  await openFromMenu(page, 'Transfer');
   await expect(heading(page, 'Transfer')).toBeVisible();
   await expect(heading(page, 'Put in storage')).toBeVisible();
   await expect(heading(page, 'Retrieve from storage')).toBeVisible();
@@ -54,7 +54,7 @@ test('Transfer asks which of the four, and each opens', async ({ page }) => {
 
 test('book a time to drop things off, see it, and cancel it', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('tab', { name: 'Transfer' }).click();
+  await openFromMenu(page, 'Transfer');
   await button(page, /^Drop off/).click();
   await expect(heading(page, 'Book a drop-off')).toBeVisible();
   await expect(page.getByLabel('Street address')).toHaveCount(0);
@@ -92,7 +92,7 @@ test('collect two things in one go', async ({ page }) => {
   await bringHome(db, books.data!.id);
 
   await openApp(page);
-  await page.getByRole('tab', { name: 'Transfer' }).click();
+  await openFromMenu(page, 'Transfer');
   await button(page, /^Retrieve/).click();
   await button(page, 'Pick what you want first').click();
   await expect(page.getByText('Pick at least one.')).toBeVisible();

@@ -1,16 +1,17 @@
-// Add stuff, the plus in the tab bar. First the things, then where they go: a place of their own, or
-// our storage. The list stays here until it is saved or booked, also while they look at another tab.
+// The camera in the tab bar. A label opens what it is on, or goes on something when it is new. A photo of
+// anything else is a new thing. First the things, then where they go: a place of their own, or our storage. The list stays here until it is saved or booked, also while they look at another tab.
 import { getMyOpenPickup } from '@storage/api';
 import { dayName, isRoom } from '@storage/core';
 import { touch } from '@storage/ui';
 
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
+import { Scanner } from '@/components/scanner';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
 import { SnapList } from '@/components/snap-list';
@@ -18,7 +19,8 @@ import { WhereTo } from '@/components/where-to';
 import { WhoseThings } from '@/components/whose-things';
 
 import { type } from '@/lib/fonts';
-import { placesOn } from '@/lib/own-places';
+import { behindLabel } from '@/lib/labels';
+import { labelError, placesOn } from '@/lib/own-places';
 import { useSession } from '@/lib/session';
 import { useSnaps } from '@/lib/snaps';
 import { supabase } from '@/lib/supabase';
@@ -78,6 +80,34 @@ export default function AddTab() {
   );
   const ways = loaded?.for === ownerId ? loaded : undefined;
 
+  const navigation = useNavigation();
+  const [looking, setLooking] = useState(false);
+  const [labelProblem, setLabelProblem] = useState<string>();
+  async function readLabel(code: string) {
+    setLooking(true);
+    setLabelProblem(undefined);
+    try {
+      const behind = await behindLabel(code);
+      // They went to another tab in the meantime.
+      if (!navigation.isFocused()) return;
+      if ('open' in behind) router.push(behind.open);
+      else if ('blank' in behind)
+        router.push({ pathname: '/places/scan', params: { blank: code } });
+      else setLabelProblem(behind.problem);
+    } catch (e) {
+      setLabelProblem(labelError(e));
+    } finally {
+      setLooking(false);
+    }
+  }
+  /** For who cannot add things here: labels only. */
+  const scanner = (
+    <>
+      <Scanner prompt="Point at a label" busy={looking} onScan={(code) => void readLabel(code)} />
+      {labelProblem && <Outcome text={labelProblem} />}
+    </>
+  );
+
   const toPickup = () => router.push('/book-pickup');
   const word = ways?.pickup?.dropOff ? 'drop-off' : 'pickup';
   const booked = ways?.pickup && `A ${word} is booked for ${dayName(ways.pickup.day)}.`;
@@ -114,9 +144,13 @@ export default function AddTab() {
   function content() {
     if (!canManage)
       return (
-        <Body>
-          {owner} lets you look at {team ? 'what the team has' : 'their things'}, but not add to it.
-        </Body>
+        <>
+          {scanner}
+          <Body>
+            {owner} lets you look at {team ? 'what the team has' : 'their things'}, but not add to
+            it.
+          </Body>
+        </>
       );
     if (!ways)
       return failed ? (
@@ -168,37 +202,52 @@ export default function AddTab() {
     if (ways.own)
       return (
         <>
-          <Text accessibilityRole="header" style={styles.question}>
-            What are you adding?
-          </Text>
+          <SnapList
+            snaps={{
+              ...snaps,
+              snap: (shot) => {
+                setLabelProblem(undefined);
+                snaps.snap(shot);
+              },
+            }}
+            ai={ai}
+            labels={{
+              onRead: (code) => void readLabel(code),
+              busy: looking,
+              problem: labelProblem,
+            }}
+          >
+            <Button
+              label={`Choose where ${listed === 1 ? 'it goes' : `all ${listed} go`}`}
+              onPress={next}
+            />
+          </SnapList>
           <Body muted>
             {ai
               ? 'One photo of each thing. Keep going: the names fill in by themselves. Then choose where they go.'
               : 'One photo of each thing, and type its name. Then choose where they go.'}
           </Body>
-          <SnapList snaps={snaps} ai={ai} />
-          {listed > 0 ? (
-            <Button
-              label={`Choose where ${listed === 1 ? 'it goes' : `all ${listed} go`}`}
-              onPress={next}
+          {listed === 0 && canPickup && (
+            <LinkRow
+              icon="truck"
+              label="Skip the list, we pick it up"
+              detail={booked ? `${booked} ${more}` : 'We label each thing and take the photos.'}
+              onPress={toPickup}
             />
-          ) : (
-            canPickup && (
-              <LinkRow
-                icon="truck"
-                label="Skip the list, we pick it up"
-                detail={booked ? `${booked} ${more}` : 'We label each thing and take the photos.'}
-                onPress={toPickup}
-              />
-            )
           )}
         </>
       );
     if (!canPickup)
-      return <Body>You see only some of what {owner} has. They can book a pickup.</Body>;
+      return (
+        <>
+          {scanner}
+          <Body>You see only some of what {owner} has. They can book a pickup.</Body>
+        </>
+      );
     if (booked)
       return (
         <>
+          {scanner}
           <Body>
             {booked} {more}
           </Body>
@@ -207,6 +256,7 @@ export default function AddTab() {
       );
     return (
       <>
+        {scanner}
         <Text accessibilityRole="header" style={styles.question}>
           We pick it up
         </Text>
@@ -225,7 +275,7 @@ export default function AddTab() {
     <SlidingScreen
       header={
         <>
-          <ScreenTitle>Add stuff</ScreenTitle>
+          <ScreenTitle>{choosing ? 'Add stuff' : 'Camera'}</ScreenTitle>
           <WhoseThings />
         </>
       }

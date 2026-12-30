@@ -1,26 +1,57 @@
-// Things to add, before they are saved: the camera, photos from the phone or a typed name, and the list.
-import { radii, touch } from '@storage/ui';
+// Things to add, before they are saved: the list, then photos from the phone, the camera or a typed name.
+// On the Camera tab the same camera reads labels.
+import { photoColors, radii, touch } from '@storage/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useIsFocused } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { type ReactNode, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { AiQuestion } from '@/components/ai-help';
 import { SectionTitle } from '@/components/back-screen';
 import { LineIcon } from '@/components/line-icon';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
+import { useLabelReader } from '@/lib/labels';
 import type { Row, Shot, Snaps } from '@/lib/snaps';
 import { tapped } from '@/lib/tap';
 import { themedStyles, useColors } from '@/lib/theme';
 
-export function SnapList({ snaps, ai }: { snaps: Snaps; ai: boolean }) {
+/** The height of the camera beside a list. */
+const CAMERA = 320;
+const SHUTTER = 72;
+
+/** For a camera that reads labels too. */
+type Labels = {
+  onRead: (code: string) => void;
+  /** Looking one up. */
+  busy: boolean;
+  /** Why the last one leads nowhere. */
+  problem?: string;
+};
+
+export function SnapList({
+  snaps,
+  ai,
+  labels,
+  children,
+}: {
+  snaps: Snaps;
+  ai: boolean;
+  /** Read labels too. */
+  labels?: Labels;
+  /** What to do with the list, right under it. Only there once something is on it. */
+  children: ReactNode;
+}) {
   const styles = useStyles();
+  const colors = useColors();
   const { rows, pending, snap, nameLate, addTyped, change, remove, problem } = snaps;
   const count = rows.length + pending;
   // A tab stays there under the next one. Its camera does not.
   const open = useIsFocused();
+  // Most of the screen, until there is a list to see.
+  const tall = Math.max(CAMERA, Math.round(useWindowDimensions().height * 0.5));
+  const height = labels && count === 0 ? tall : CAMERA;
 
   async function choose() {
     const picked = await ImagePicker.launchImageLibraryAsync({
@@ -34,19 +65,6 @@ export function SnapList({ snaps, ai }: { snaps: Snaps; ai: boolean }) {
   return (
     <>
       <AiQuestion onAnswered={(yes) => yes && nameLate()} />
-      {open ? <SnapCamera onSnap={snap} /> : <View style={styles.camera} />}
-      <Button
-        label="Choose photos from this phone"
-        variant="secondary"
-        onPress={() => void choose()}
-      />
-      <Button label="Type one without a photo" variant="secondary" onPress={addTyped} />
-      {ai && (
-        <Body muted>
-          To find the names, the photos go to an AI service (Anthropic). Your name and address do
-          not.
-        </Body>
-      )}
       {count > 0 && <SectionTitle>{`On the list (${count})`}</SectionTitle>}
       {[...rows].reverse().map((row) => (
         <ThingLine
@@ -57,18 +75,54 @@ export function SnapList({ snaps, ai }: { snaps: Snaps; ai: boolean }) {
         />
       ))}
       {problem && <Outcome text={problem} />}
+      {count > 0 && children}
+      {(count > 0 || !labels) && (
+        <SectionTitle>{count > 0 ? 'Add more things' : 'Add things'}</SectionTitle>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void choose()}
+        style={({ pressed }) => [styles.choose, pressed && { opacity: 0.6 }]}
+      >
+        <LineIcon name="picture" size={18} color={colors.green} />
+        <Text style={styles.chooseText}>Choose photos from this phone</Text>
+      </Pressable>
+      {open ? (
+        <SnapCamera height={height} labels={labels} onSnap={snap} />
+      ) : (
+        <View style={[styles.camera, { height }]} />
+      )}
+      <Button label="Type one without a photo" variant="secondary" onPress={addTyped} />
+      {ai && (
+        <Body muted>
+          To find the names, the photos go to an AI service (Anthropic). Your name and address do
+          not.
+        </Body>
+      )}
     </>
   );
 }
 
 /** Stays open between photos. */
-function SnapCamera({ onSnap }: { onSnap: (shot: Shot) => void }) {
+function SnapCamera({
+  height,
+  labels,
+  onSnap,
+}: {
+  height: number;
+  labels?: Labels;
+  onSnap: (shot: Shot) => void;
+}) {
   const styles = useStyles();
   const [permission, ask] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+
+  // Any other code, such as on a box from a shop, is only part of the picture.
+  const read = useLabelReader((code) => labels?.onRead(code));
+  const off = busy || !ready || !!labels?.busy;
 
   async function take() {
     if (!camera.current) return;
@@ -94,15 +148,34 @@ function SnapCamera({ onSnap }: { onSnap: (shot: Shot) => void }) {
     );
   return (
     <>
-      <View style={styles.camera}>
+      <View style={[styles.camera, { height }]}>
         <CameraView
           ref={camera}
           style={StyleSheet.absoluteFill}
           facing="back"
           onCameraReady={() => setReady(true)}
+          barcodeScannerSettings={labels && { barcodeTypes: ['qr'] }}
+          onBarcodeScanned={labels && !off ? ({ data }) => read(data) : undefined}
         />
+        {labels && (
+          <View pointerEvents="none" style={styles.hint}>
+            <Text accessibilityLiveRegion="polite" style={styles.hintText}>
+              {labels.busy
+                ? 'Looking up the label…'
+                : (labels.problem ?? 'Point at a label, or take a photo of a thing')}
+            </Text>
+          </View>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Take a photo"
+          disabled={off}
+          onPress={() => void take()}
+          style={({ pressed }) => [styles.shutter, (pressed || off) && { opacity: 0.6 }]}
+        >
+          <View style={styles.shutterInside} />
+        </Pressable>
       </View>
-      <Button label="Take a photo" busy={busy || !ready} onPress={() => void take()} />
       {error && <Outcome text={error} />}
     </>
   );
@@ -154,11 +227,50 @@ function ThingLine({
 }
 
 const useStyles = themedStyles((colors) => ({
+  choose: {
+    alignSelf: 'flex-start',
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 12,
+  },
+  chooseText: { fontFamily: type.semibold, fontSize: 15, color: colors.green },
+  hint: { position: 'absolute', top: 12, left: 12, right: 12, alignItems: 'center' },
+  hintText: {
+    fontFamily: type.semibold,
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: 'center',
+    color: photoColors.text,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radii.md,
+    overflow: 'hidden',
+  },
+  shutter: {
+    position: 'absolute',
+    bottom: 14,
+    alignSelf: 'center',
+    width: SHUTTER,
+    height: SHUTTER,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SHUTTER / 2,
+    borderWidth: 4,
+    borderColor: photoColors.button,
+  },
+  shutterInside: {
+    width: SHUTTER - 18,
+    height: SHUTTER - 18,
+    borderRadius: SHUTTER / 2,
+    backgroundColor: photoColors.button,
+  },
   camera: {
-    height: 320,
     borderRadius: radii.lg,
     overflow: 'hidden',
-    backgroundColor: colors.ink,
+    backgroundColor: photoColors.back,
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   picture: { width: 52, height: 52, borderRadius: radii.sm },

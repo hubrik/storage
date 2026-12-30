@@ -836,7 +836,7 @@ Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple
 Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
 
 - **Pickup is called Transfer** (Rik, Dec 28 2026). It has two groups: **Put in storage** (Pick up, Drop off) and **Retrieve from storage** (Deliver, Retrieve).
-- **Tabs:** Stuff, Places, Add, Transfer, Shop. Money is in the menu.
+- **Tabs:** Stuff, Places, Add, Scan, Shop (Rik, Dec 30 2026: Scan in place of Transfer). Transfer and Money are in the menu. Scan opens Scan a label over the tabs, so Back leads to the tab they were on.
 - **No card to My places on Stuff** (Rik, Dec 26 2026): Places has its own tab.
 - **No "Hi Rik," above My stuff** (Rik, Dec 26 2026).
 - **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.
@@ -979,7 +979,7 @@ Rik, Dec 29 2026: a place's settings in the customer app add or change its label
 
 Rik, Dec 30 2026: a row of four buttons above "Mine" and the team: Scan (QR code), To do (checkmark, with a number while there are tasks), Add (plus) and Labels (printer). They replace the two rows "Scan a label" and "To do". The rest here is how it was built, not yet confirmed by Rik.
 
-- **Add adds a place,** as the plus in the tab bar adds things. The form opens at the top of the page. When the free plan is full it opens the page of the Unlimited plan where the app sells it, and is greyed out elsewhere.
+- **Add adds a place,** as the camera in the tab bar adds things. The form opens at the top of the page. When the free plan is full it opens the page of the Unlimited plan where the app sells it, and is greyed out elsewhere.
 - **Labels opens the website** to print a sheet, as "Print labels" further down does.
 - **The number** counts the labels to add and the things to put in a place together. To do itself stays when there is nothing left.
 - **Someone who may only look** sees no Add, and Labels is only for one's own places and the team's.
@@ -1009,3 +1009,34 @@ Rik, Dec 29 2026: an Apple Watch app where someone can easily move things, such 
 - **What is used last shows first,** three bins, shelves or spots that something went into or came out of on this watch.
 - **Which address someone is at** (Rik, Dec 29 2026) shows that address's places first. Someone says so once, with **I am here now** on the page of the whole place. Only for who has more than one address, and nobody is asked for their location before tapping it. The spots stay on the watch: we never get them, and signing out clears them. A phone or browser therefore does not know them either.
 - **Not which room or bin.** GPS is too rough indoors, and a watch app can use neither NFC tags nor Apple's beacon ranging. A small Bluetooth beacon in each area is an idea to try first.
+
+## Tags (December 2026)
+
+Rik, Dec 30 2026: tag things, and filter by Sell, Repair, Donate, Store, Recycle and Garbage. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A tag is a note, not an action.** Sell does not put a thing up for sale and Garbage does not delete it. The page says so.
+- **A thing can have more than one,** such as Repair and Sell. The filter shows what has any of the tags picked.
+- **These six are fixed** (`thing_tag`), so that a later step can act on one, such as listing what is tagged Sell. People cannot make their own yet.
+- **Stored things too,** not only those at home. Our team does not see tags in the back office.
+- **Several at once** from Select in the app. On the website one at a time, from the thing's page. A connected AI can do both.
+
+## New and Replace for a new label (December 2026)
+
+Rik, Dec 30 2026: after scanning a new label, two buttons under the title. **New** asks what it is on: a floor, area, shelf, bin or anything else that can have a label. **Replace** picks from what is there already. The rest here is how it was built, not yet confirmed by Rik.
+
+- **New** asks what kind, then where it is, then the name. Bin comes first in the list, as the most likely.
+- **A large thing** is one of the kinds. It gets a name and a place there, and its photo on its own page after.
+- **Replace also offers what has no label yet,** at the top, and that needs no question.
+- **What has a label is asked about first,** because its old label stops working for good.
+- **Not offered: things in a bin.** They are found by the label of the bin.
+- **Back goes one step back.** On an iPhone, swiping back is off between the steps, as it would lose the label that was scanned.
+
+## One camera in the tab bar (December 2026)
+
+Rik, Dec 30 2026: the plus becomes a camera that opens a screen with a camera view. A label does what labels do; a photo of anything else is a new thing. Choosing photos from the phone is a small option above the camera. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A label is read by itself,** without a photo. One in use opens what it is on; a new one gets New and Replace. Back leads to the camera, and things on the list wait there.
+- **Other codes are ignored,** such as on a box from a shop: they are only part of the picture.
+- **The list stays above the camera** once something is on it, as Rik asked earlier that day. The camera is taller until then.
+- **Adding something without a photo** stays, under the camera.
+- **Who has no places of their own** gets the camera for labels, with the pickup under it: their photos cannot become things at home.

@@ -1,4 +1,4 @@
-// For several things chosen on My stuff: where they go, and who they are given to.
+// For several things chosen on My stuff: where they go, who they are given to, and their tags.
 import {
   giveDetail,
   givesHowMany,
@@ -8,11 +8,13 @@ import {
   listThingsGoTo,
   moveChosenThings,
   pickupOwnThings,
+  tagsOf,
+  tagThings,
   type MyItem,
   type PlaceForThing,
   type ThingsGoTo,
 } from '@storage/api';
-import { count } from '@storage/core';
+import { count, type ThingTag } from '@storage/core';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native';
@@ -21,8 +23,9 @@ import { SectionTitle } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
 import { LinkRow } from '@/components/link-row';
 import { PlacesForThing } from '@/components/place-choices';
-import { Body, Outcome } from '@/components/primitives';
+import { Body, Button, Outcome } from '@/components/primitives';
 import { CloseButton } from '@/components/stuff-sheets';
+import { ThingTags } from '@/components/thing-tags';
 import { ToStorage } from '@/components/to-storage';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
@@ -258,6 +261,60 @@ export function GiveSheet({
           onNo={() => setTo(undefined)}
         />
       )}
+    </Sheet>
+  );
+}
+
+/** On is on all of them. One that only some have says how many, until it is tapped. */
+export function TagSheet({
+  items,
+  onClose,
+  onDone,
+}: {
+  items: MyItem[];
+  onClose: () => void;
+  onDone: (text: string) => void;
+}) {
+  const { busy, problem, run } = useSheet(() => Promise.resolve(true));
+  const [changes, setChanges] = useState<Partial<Record<ThingTag, boolean>>>({});
+  const now = tagsOf(items);
+  const isOn = ({ tag, all }: (typeof now)[number]) => changes[tag] ?? all;
+  const changed = (to: boolean) => now.flatMap(({ tag }) => (changes[tag] === to ? [tag] : []));
+  const one = items.length === 1;
+
+  return (
+    <Sheet title={`Tag ${nameOf(items)}`} onClose={onClose}>
+      {problem && <Outcome text={problem} />}
+      <ThingTags
+        on={now.filter(isOn).map((t) => t.tag)}
+        counts={Object.fromEntries(
+          now.map((t) => [t.tag, t.all || t.tag in changes ? 0 : t.count]),
+        )}
+        onToggle={(tag) => {
+          const was = now.find((t) => t.tag === tag);
+          if (was) setChanges((c) => ({ ...c, [tag]: !isOn(was) }));
+        }}
+      />
+      <Button
+        label="Save"
+        busy={busy}
+        onPress={() =>
+          Object.keys(changes).length === 0
+            ? onClose()
+            : void run(
+                () =>
+                  tagThings(
+                    supabase,
+                    items.map((i) => i.id),
+                    { add: changed(true), remove: changed(false) },
+                  ),
+                () =>
+                  onDone(
+                    `The tags of ${one ? nameOf(items) : `${items.length} things`} are saved.`,
+                  ),
+              )
+        }
+      />
     </Sheet>
   );
 }

@@ -75,6 +75,9 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   expect((await ai.call('find_things', { where: 'own' })).data.total).toBe(2);
   expect((await ai.call('list_places')).words).toContain('Garage');
   await ai.call('edit_thing', { id: paddle!.id, name: 'Long paddle' });
+  await ai.call('tag_things', { ids: [paddle!.id], add: ['repair', 'sell'], remove: ['sell'] });
+  expect((await ai.call('find_things', { tag: 'repair' })).words).toContain('Long paddle');
+  expect((await ai.call('find_things', { tag: 'sell' })).words).not.toContain('Long paddle');
 
   // To the team and back, each after a yes.
   await svc.from('profiles').update({ team_name: 'The Inas' }).eq('id', id);

@@ -97,7 +97,8 @@ test('an area asks for a label, gets one, and gets another', async ({ page }) =>
   await expect(heading(page, 'Grace Closet')).toBeVisible();
   await page.goto('/places/scan');
   await useLabel(page, codes[2]!);
-  await expect(heading(page, 'A blank label')).toBeVisible();
+  await expect(heading(page, 'A new label')).toBeVisible();
+  await button(page, 'Replace').click();
   await button(page, /^Shelf 1 Shelf/).click();
   await expect
     .poll(async () => (await db.rpc('own_places')).data?.find((p) => p.id === shelf)?.label)

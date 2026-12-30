@@ -1,6 +1,13 @@
 // Add a place, floor, area, shelf or bin. A bin gets its label in the same go.
-import { addOwnPlace } from '@storage/api';
-import { nextName, PLACE_IDEAS, PLACE_KIND, type MapKind, type OwnPlace } from '@storage/core';
+import { addOwnPlace, labelOwn } from '@storage/api';
+import {
+  isRoom,
+  nextName,
+  PLACE_IDEAS,
+  PLACE_KIND,
+  type MapKind,
+  type OwnPlace,
+} from '@storage/core';
 import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
@@ -10,7 +17,7 @@ import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
-import { labelError } from '@/lib/own-places';
+import { labelError, labelKind } from '@/lib/own-places';
 import { supabase } from '@/lib/supabase';
 import { themedStyles } from '@/lib/theme';
 
@@ -21,6 +28,7 @@ export function AddPlace({
   ownerId,
   shared = false,
   team,
+  newLabel,
   onAdded,
   onCancel,
 }: {
@@ -33,6 +41,8 @@ export function AddPlace({
   shared?: boolean;
   /** The team it can be for, to choose that here. */
   team?: string;
+  /** The code of a blank label that is stuck on it already. */
+  newLabel?: string;
   onAdded: (id: string, name: string) => void;
   onCancel: () => void;
 }) {
@@ -43,9 +53,12 @@ export function AddPlace({
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  /** Everything in a bin is found by its label, so it is asked for. */
+  const asks = kind === 'bin' && !newLabel;
   const word = PLACE_KIND[kind].toLowerCase();
 
-  async function add(labelCode?: string) {
+  async function add(scanned?: string) {
+    const code = newLabel ?? scanned;
     if (!name.trim()) return setError('Give it a name.');
     setBusy(true);
     setError(undefined);
@@ -55,10 +68,12 @@ export function AddPlace({
         kind,
         name,
         parentId: parent?.id ?? null,
-        labelCode,
+        labelCode: isRoom(kind) ? undefined : code,
         ownerId,
         shared: forTeam,
       });
+      // A whole place, floor or area gets its label after it is there. Trying again adds it only once.
+      if (code && isRoom(kind)) await labelOwn(supabase, code, { kind: labelKind(kind), id });
       onAdded(id, name.trim());
     } catch (e) {
       setError(labelError(e));
@@ -103,10 +118,10 @@ export function AddPlace({
           />
         </View>
       )}
-      {kind === 'bin' && scanning && (
+      {asks && scanning && (
         <Scanner prompt="Scan the new label" busy={busy} onScan={(code) => void add(code)} />
       )}
-      {kind === 'bin' && !scanning && (
+      {asks && !scanning && (
         <>
           <Body muted>Stick a blank label on the bin, then scan it.</Body>
           <Button label="Scan its label" onPress={() => setScanning(true)} />
@@ -114,8 +129,8 @@ export function AddPlace({
       )}
       {error && <Outcome text={error} />}
       <Button
-        label={kind === 'bin' ? 'Add it, and label it later' : `Add the ${word}`}
-        variant={kind === 'bin' ? 'secondary' : 'primary'}
+        label={asks ? 'Add it, and label it later' : `Add the ${word}`}
+        variant={asks ? 'secondary' : 'primary'}
         busy={busy}
         onPress={() => void add()}
       />

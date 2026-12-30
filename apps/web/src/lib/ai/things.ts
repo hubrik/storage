@@ -40,6 +40,7 @@ import {
   sortNews,
   STUFF_GROUPS,
   suggestDetails,
+  tagThings,
   thingDetailsSchema,
   whosePlace,
   whoseThing,
@@ -60,6 +61,7 @@ import {
   searchable,
   sortStuff,
   STUFF_SORTS,
+  THING_TAGS,
   totalWorth,
   windowLabel,
   type OwnPlace,
@@ -87,6 +89,7 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   size: item.size_category ?? undefined,
   price: item.list_price === null ? undefined : formatCents(item.list_price),
   estimated_value: item.estimated_value === null ? undefined : formatCents(item.estimated_value),
+  tags: item.tags.length > 0 ? item.tags : undefined,
 });
 
 /**
@@ -138,6 +141,7 @@ export function thingTools(server: McpServer, me: Asker) {
         ),
       category: z.string().optional().describe('The slug of a category, from list_categories'),
       size: size.optional(),
+      tag: z.enum(THING_TAGS).optional().describe('What the person means to do with it'),
       worth_a_look: z
         .enum(['details', 'long_stored'])
         .optional()
@@ -182,6 +186,7 @@ export function thingTools(server: McpServer, me: Asker) {
         places: a.where && a.where !== 'with_us' ? [a.where] : [],
         kinds: a.category === undefined ? [] : [a.category],
         sizes: a.size ? [a.size] : [],
+        tags: a.tag ? [a.tag] : [],
         needs: a.worth_a_look ? [a.worth_a_look] : [],
       });
       const { found, close } = a.query
@@ -330,6 +335,22 @@ export function thingTools(server: McpServer, me: Asker) {
           : undefined,
         thing: inList(now, [], categories),
       };
+    },
+  });
+
+  addTool(server, me, 'tag_things', {
+    title: 'Tag things',
+    description:
+      'Notes what the person means to do with one or more things, so that they can find them again by it. Only a note: it does not sell, move or throw out anything. A thing can have more than one.',
+    kind: 'change',
+    input: {
+      ids: z.array(z.uuid()).min(1).max(1000).describe('From find_things'),
+      add: z.array(z.enum(THING_TAGS)).optional(),
+      remove: z.array(z.enum(THING_TAGS)).optional(),
+    },
+    run: async (_, a) => {
+      await tagThings(me.db, a.ids, a);
+      return 'Done.';
     },
   });
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { axe, openApp, smallTargets } from './helpers';
+import { axe, closeThing, openApp, smallTargets } from './helpers';
 import { withPhotos } from './jordan';
 
 const thing = (page: Page, name: RegExp) => page.getByRole('button', { name });
@@ -72,7 +72,7 @@ test('the owner says what kind of thing it is, and finds it by that', async ({ p
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await expect(page.getByText('Saved.')).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  await closeThing(page);
 
   await page.getByLabel('Search my stuff').fill('twinkly decor');
   await expect(thing(page, /Holiday decorations/)).toBeVisible();
@@ -86,7 +86,7 @@ test('the owner says what kind of thing it is, and finds it by that', async ({ p
   await page.getByLabel('Brand', { exact: true }).fill('');
   await page.getByRole('button', { name: /^Category: / }).click();
   await page.getByRole('button', { name: 'Home and decor', exact: true }).click();
-  await page.getByRole('button', { name: 'Close' }).click();
+  await closeThing(page);
   await expect(page.getByText('Nothing fits all of that.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear all filters' }).click();
   await expect(thing(page, /Holiday decorations/)).toBeVisible();
@@ -184,7 +184,7 @@ test('someone with nothing stored is shown how to start', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await page.getByRole('button', { name: 'Add item' }).click();
-  await expect(page.getByRole('heading', { name: 'What are you adding?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Camera' })).toBeVisible();
   await page.getByRole('tab', { name: 'Stuff', exact: true }).click();
   await page.getByRole('button', { name: 'Book a pickup' }).click();
   await expect(page.getByRole('heading', { name: /Book a pickup|Your pickup/ })).toBeVisible();

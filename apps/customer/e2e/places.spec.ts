@@ -201,11 +201,13 @@ test('someone lists what is in their garage, and everything gets a label', async
   // A blank label starts a new bin on the shelf.
   await page.goto('/places/scan');
   await useLabel(page, codes[2]!);
-  await expect(heading(page, 'A blank label')).toBeVisible();
-  // The first Shelf 1 is to put the label on the shelf itself.
-  await button(page, /^Shelf 1/)
-    .last()
-    .click();
+  await expect(heading(page, 'A new label')).toBeVisible();
+  await button(page, 'New').click();
+  // The one area and the one place of the free plan are there already.
+  await expect(button(page, /^(Area|Place) /)).toHaveCount(0);
+  await button(page, /^Bin /).click();
+  await button(page, /^Shelf 1/).click();
+  await button(page, 'Add the bin').click();
   await expect(heading(page, 'Bin 3')).toBeVisible();
 
   // All of it is in the list of their things, found by name.

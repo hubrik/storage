@@ -7,6 +7,7 @@ import { useColors } from '@/lib/theme';
 const PATHS = {
   filters: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4',
   photos: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  camera: 'M4 8h4l2-3h4l2 3h4v11H4z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   picture: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15 9h.01',
   list: 'M4 6h.01 M4 12h.01 M4 18h.01 M9 6h11 M9 12h11 M9 18h11',
   down: 'M6 9l6 6 6-6',
@@ -41,6 +42,7 @@ const PATHS = {
   turn: 'M20 11a8 8 0 1 0-2.3 6 M20 4v7h-7',
   move: 'M5 12h14 M13 6l6 6-6 6',
   leave: 'M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9',
+  tag: 'M3 12l9-9h8v8l-9 9z M15.5 7.5h.01',
   trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5',
   map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14 M15 6v14',
 } as const;
