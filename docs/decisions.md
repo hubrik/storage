@@ -973,3 +973,14 @@ Rik, Dec 29 2026: a place's settings in the customer app add or change its label
 - **The message** shows on areas, shelves, bins and spots. Not on a floor or a whole place, where nobody would stick one: there it is only in the settings.
 - **Only a bin or spot must have a label** before things go in. For the rest it is an offer, so To do and "Needs a label" still list only bins and spots.
 - **Scanning the label of an area** opens it, and when adding things it can be scanned as the place they go.
+
+## The map in 3D (December 2026)
+
+Rik, Dec 29 2026: make the map 3D, as an angled view in the customer app where the thing you look for is lit up. The flat map stays for arranging. The rest here is how it was built, not yet confirmed by Rik.
+
+- **An angled drawing, not a 3D engine.** `room3d` in `packages/core/src/map-3d.ts` works out the blocks and their order from the same plan as the flat map, and the app draws them with the drawing library it already has. So it needs no new build of the app, and the website can use it later.
+- **3D comes first, From above is one tap away.** Turn shows the room from its next corner. Closer makes it bigger, starting at what is lit up.
+- **A bin is lit up itself,** not only its shelf, and its outline shows through what stands in front of it. If it can hardly be seen from the usual corner, the map starts at another one.
+- **Usual heights until someone types them:** a shelf 20 inches a level, a bin 13, a spot with things 16, a room 96. The page says so. A shelf without levels is drawn with one.
+- **Walls are drawn only at the back,** and low where they would hide a part of the room. The areas on a floor have low walls all the same, to see into them.
+- **Things that lie straight on a shelf are not drawn,** as on the flat map.
