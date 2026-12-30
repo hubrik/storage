@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { View, type ColorValue } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
@@ -60,9 +60,24 @@ export default function TabsLayout() {
                 tabBarIcon: PlusIcon,
               }}
             />
-            <Tabs.Screen name="pickup" options={{ title: 'Transfer', tabBarIcon: icon('truck') }} />
+            {/* Opens over the tabs, so that Back leads to the tab they were on. */}
+            <Tabs.Screen
+              name="scan"
+              options={{
+                title: 'Scan',
+                tabBarAccessibilityLabel: 'Scan a label',
+                tabBarIcon: icon('qr'),
+              }}
+              listeners={{
+                tabPress: (e) => {
+                  e.preventDefault();
+                  router.push('/places/scan');
+                },
+              }}
+            />
             <Tabs.Screen name="shop" options={{ title: 'Shop', tabBarIcon: icon('shop') }} />
             {/* Opened from the menu, which leaves the plus in the middle. */}
+            <Tabs.Screen name="pickup" options={{ title: 'Transfer', href: null }} />
             <Tabs.Screen name="money" options={{ title: 'Money', href: null }} />
             <Tabs.Screen name="account" options={{ title: 'Account', href: null }} />
           </Tabs>

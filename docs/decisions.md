@@ -836,7 +836,7 @@ Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple
 Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
 
 - **Pickup is called Transfer** (Rik, Dec 28 2026). It has two groups: **Put in storage** (Pick up, Drop off) and **Retrieve from storage** (Deliver, Retrieve).
-- **Tabs:** Stuff, Places, Add, Transfer, Shop. Money is in the menu.
+- **Tabs:** Stuff, Places, Add, Scan, Shop (Rik, Dec 30 2026: Scan in place of Transfer). Transfer and Money are in the menu. Scan opens Scan a label over the tabs, so Back leads to the tab they were on.
 - **No card to My places on Stuff** (Rik, Dec 26 2026): Places has its own tab.
 - **No "Hi Rik," above My stuff** (Rik, Dec 26 2026).
 - **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.

@@ -79,7 +79,7 @@ test('a new customer sees the welcome once, accepts the agreement at the first b
   await expect(page.getByRole('heading', { name: 'Welcome to STOR.IST' })).toHaveCount(0);
 
   // The first booking asks for it, and it has to be accepted on purpose.
-  await page.getByRole('tab', { name: 'Transfer' }).click();
+  await openFromMenu(page, 'Transfer');
   await page.getByRole('button', { name: /^Drop off/ }).click();
   await page.getByRole('button', { name: 'Add Boxes' }).click();
   await page.getByRole('radio', { name: /left$/ }).first().click();

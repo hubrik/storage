@@ -61,7 +61,7 @@ test('the plus guides someone from their first place to a thing in it', async ({
   await expect(tabs).toHaveCount(5);
   await expect(tabs.nth(1)).toHaveAccessibleName('Places');
   await expect(tabs.nth(2)).toHaveAccessibleName('Add stuff');
-  await expect(tabs.nth(3)).toHaveAccessibleName('Transfer');
+  await expect(tabs.nth(3)).toHaveAccessibleName('Scan a label');
   await tabs.nth(2).click();
   // The things come first.
   await expect(heading(page, 'What are you adding?')).toBeVisible();
@@ -231,6 +231,13 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   await expect(heading(page, 'Scan a label')).toBeVisible();
   await button(page, 'Back').click();
   await expect(heading(page, 'My places')).toBeVisible();
+  // The Scan tab opens the same screen, and Back leads to the tab they were on.
+  await page.getByRole('tab', { name: 'Scan a label' }).click();
+  await expect(heading(page, 'Scan a label')).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(heading(page, 'My places')).toBeVisible();
+  await openFromMenu(page, 'Transfer');
+  await expect(heading(page, 'Transfer')).toBeVisible();
   await openFromMenu(page, 'Sign out');
   await expect(button(page, 'Send me a code')).toBeVisible();
 });
