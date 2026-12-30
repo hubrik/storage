@@ -245,6 +245,11 @@ test('someone lists what is in their garage, and everything gets a label', async
   await goTo(page, /^Back room/, 'Back room');
   await button(page, 'Show map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
+  // From the map to the page of what it is a map of: the one they came from, not a second one.
+  await button(page, 'Open Back room').click();
+  await expect(heading(page, 'Back room')).toHaveCount(1);
+  await button(page, 'Show map').click();
+  await expect(page.getByLabel('Map of Back room')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Shelf 1/, 'Shelf 1');
 
