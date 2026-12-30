@@ -1052,3 +1052,12 @@ Rik, Dec 30 2026: the page for adding things to a place opens the phone's camera
 ## Clock and battery readable on iOS 27 (December 2026)
 
 In Rik's screenshot of Dec 30 2026 the clock and battery were white on our light background. The apps already ask for dark ones in light mode, but iOS 27 ignores that for apps that set the status bar for the whole app, which is Expo's default. `UIViewControllerBasedStatusBarAppearance` in both `app.json` files makes iOS ask the screen instead. It is part of the native app, so it needs a new TestFlight build.
+
+## Scan a label to move something (December 2026)
+
+Rik, Dec 30 2026: when moving an item, add the option to scan a label. The rest here is how it was built, not yet confirmed by Rik.
+
+- **First in the list of places,** on a thing's page and when moving several from My stuff. The label of any place it can go to works: a bin, shelf, spot, area, floor or address.
+- **A scan moves it right away,** the same as a tap in the list, and the page says where it is now.
+- **A label it cannot go to says why:** where it is now, too big for a bin, on a thing, or on nothing yet.
+- **Things at home only.** What we store is moved by our team.
