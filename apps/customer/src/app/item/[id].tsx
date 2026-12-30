@@ -68,7 +68,9 @@ import { Confirm } from '@/components/confirm';
 import { DeleteThing } from '@/components/delete-thing';
 import { LineIcon } from '@/components/line-icon';
 import { OwnThing } from '@/components/own-thing';
+import { PartHeading } from '@/components/part-heading';
 import { PhotoViewer } from '@/components/photo-viewer';
+import { Body } from '@/components/primitives';
 import { PriceField } from '@/components/price-field';
 import { TimeChoices } from '@/components/time-choices';
 import { WhoseThingSection } from '@/components/whose-thing';
@@ -303,7 +305,6 @@ export default function ItemScreen() {
     : null;
   // Someone on the owner's team may only be allowed to look, or to move it.
   const canManage = belongs?.can_change ?? false;
-  const belongsTo = belongs?.whose && (item.shared ? belongs.whose : `${belongs.whose}’s`);
   // In a place of their own: we do not have it, so we cannot sell it or bring it.
   const own = item.in_own_place;
   // The least we sell for says nothing about a thing at home.
@@ -465,9 +466,6 @@ export default function ItemScreen() {
                 <Text accessibilityRole="header" style={styles.h2}>
                   {name}
                 </Text>
-                {belongsTo && <Text style={styles.small}>{belongsTo}</Text>}
-                {placeName(item) && <Text style={styles.small}>{placeName(item)}</Text>}
-                <Text style={[styles.status, { color: p.fg }]}>{p.label}</Text>
                 {theirs && item.estimated_value != null && (
                   <Text style={styles.small}>
                     {item.estimated_value === 0
@@ -645,7 +643,9 @@ export default function ItemScreen() {
 
         {(canManage || item.photos.length > 0) && (
           <>
-            <Text style={styles.section}>Photos</Text>
+            <View style={{ marginBottom: 10 }}>
+              <PartHeading icon="picture" title="Photos" />
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -727,7 +727,14 @@ export default function ItemScreen() {
             }
           />
         )}
-        {belongs && belongs.goes_to.length > 0 && (
+        {!own && !['sold', 'handed_over'].includes(item.status) && (
+          <View style={{ gap: 10 }}>
+            <PartHeading icon="home" title="Where it is" />
+            <Body>{[p.label, placeName(item)].filter(Boolean).join(' · ')}</Body>
+          </View>
+        )}
+        {/* Who may only look or move it reads whose it is under About it. */}
+        {belongs && (belongs.goes_to.length > 0 || (canManage && belongs.whose)) && (
           <WhoseThingSection
             name={name}
             belongs={belongs}
@@ -747,7 +754,9 @@ export default function ItemScreen() {
         )}
         {!canManage && (
           <>
-            <Text style={styles.section}>About it</Text>
+            <View style={{ marginBottom: 10 }}>
+              <PartHeading icon="info" title="About it" />
+            </View>
             <View style={{ gap: 6 }}>
               {[
                 categoryName(categories, item.category, item.kind),
@@ -775,7 +784,9 @@ export default function ItemScreen() {
         )}
         {editable && (
           <>
-            <Text style={styles.section}>About it</Text>
+            <View style={{ marginBottom: 10 }}>
+              <PartHeading icon="info" title="About it" />
+            </View>
             {canSuggest && (
               <View style={{ marginBottom: 12, gap: 8 }}>
                 {suggestion ? (
@@ -1235,7 +1246,6 @@ const useStyles = themedStyles((colors) => ({
   heading: { flex: 1, paddingTop: (touch.min - 26) / 2 },
   h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 26, color: colors.ink },
   small: { marginTop: 4, fontFamily: type.body, fontSize: 13, color: colors.muted },
-  status: { marginTop: 2, fontFamily: type.semibold, fontSize: 13 },
   close: {
     width: touch.min,
     height: touch.min,
