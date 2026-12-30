@@ -45,6 +45,7 @@ async function house(name: string) {
   const crawlspace = await add('locker', 'Crawlspace', basement);
   await add('locker', 'Carport', home);
   const shelf = await add('shelf', 'Shelf A', crawlspace);
+  const wrong = await add('shelf', 'Coffee box', crawlspace);
   const bins: string[] = [];
   for (let i = 1; i <= 5; i++) bins.push(await add('bin', `Bin ${i}`, shelf));
   await saveShelf(db, {
@@ -53,7 +54,7 @@ async function house(name: string) {
     slots: 2,
     bins: bins.map((id, i) => ({ id, level: 1 + Math.floor(i / 2), slot: 1 + (i % 2) })),
   });
-  return { email, home, basement, crawlspace, shelf };
+  return { email, home, basement, crawlspace, shelf, wrong };
 }
 
 test('floors go from the top down, and a shelf shows its levels', async ({ page }) => {
@@ -89,6 +90,7 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
     'Den',
     'Basement',
     'Crawlspace',
+    'Coffee box',
     'Shelf A',
     'Bin 5',
     'Bin 3',
@@ -106,6 +108,34 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
   await accessible();
   await page.goto(`/places/${shelf}`);
   await expect(page.getByRole('table', { name: 'Shelf A from the front' })).toBeVisible();
+});
+
+test('a shelf made by mistake becomes a bin, and an area', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { email, shelf, wrong } = await house('Bea');
+  await page.context().clearCookies();
+  await signIn(page, email, '/places');
+  await expect(page.getByRole('link', { name: 'Crawlspace' })).toBeVisible();
+
+  await page.goto(`/places/${wrong}`);
+  await expect(page.getByText('Shelf · empty')).toBeVisible();
+  await page.getByRole('button', { name: 'Change it to a bin' }).click();
+  await expect(page.getByText('It is a bin now, with everything in it.')).toBeVisible();
+  await expect(page.getByText('Bin · empty')).toBeVisible();
+  await expect(page.getByText('This bin has no label yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Change it to an area' }).click();
+  await expect(page.getByText('It is an area now, with everything in it.')).toBeVisible();
+  await expect(page.getByText('Area · empty')).toBeVisible();
+  // Beside the area it was in.
+  await expect(page.getByRole('navigation', { name: 'Where this is' })).not.toContainText(
+    'Crawlspace',
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  // One with bins on it cannot be a bin.
+  await page.goto(`/places/${shelf}`);
+  await expect(page.getByRole('button', { name: 'Change it to an area' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change it to a bin' })).toHaveCount(0);
 });
 
 test('an area becomes a floor with everything in it, and back', async ({ page }) => {

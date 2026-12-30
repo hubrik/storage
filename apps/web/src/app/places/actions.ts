@@ -24,7 +24,7 @@ import {
   type MapPlan,
   type ShelfPlan,
 } from '@storage/api';
-import { count } from '@storage/core';
+import { aPlace as withArticle, CHANGED_KINDS, count, type ChangedKind } from '@storage/core';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -138,20 +138,20 @@ export async function moveFloor(_prev: ActionResult, form: FormData): Promise<Ac
 }
 
 export async function changeKind(_prev: ActionResult, form: FormData): Promise<ActionResult> {
-  let floor = false;
+  let kind = 'bin' as ChangedKind;
   const result = await change(
-    aPlace.extend({ kind: z.enum(['floor', 'locker']) }),
+    aPlace.extend({ kind: z.enum(CHANGED_KINDS) }),
     Object.fromEntries(form),
     async (db, p) => {
-      floor = p.kind === 'floor';
+      kind = p.kind;
       await changeOwnPlaceKind(db, p.id, p.kind);
     },
   );
   return done(
     result,
-    floor
-      ? 'It is a floor now, with everything in it. It is on top: move it down if it is lower.'
-      : 'It is an area now, with everything in it.',
+    `It is ${withArticle(kind)} now, with everything in it.${
+      kind === 'floor' ? ' It is on top: move it down if it is lower.' : ''
+    }`,
   );
 }
 

@@ -1,6 +1,7 @@
 // A customer's own places: their garage or basement, with rooms, shelves and bins.
 import {
   withInside,
+  type ChangedKind,
   type MapKind,
   type OwnPlace,
   type SizeCategory,
@@ -107,8 +108,8 @@ export async function moveOwnPlace(db: StorageClient, id: string, toId: string) 
   check(error);
 }
 
-/** An area into a floor or back, with everything in it. A new floor goes on top. */
-export async function changeOwnPlaceKind(db: StorageClient, id: string, kind: 'floor' | 'locker') {
+/** The same place as another kind, with everything in it. A new floor goes on top. */
+export async function changeOwnPlaceKind(db: StorageClient, id: string, kind: ChangedKind) {
   const { error } = await db.rpc('change_own_place_kind', { p_id: id, p_kind: kind });
   check(error);
 }

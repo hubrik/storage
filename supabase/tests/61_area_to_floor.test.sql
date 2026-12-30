@@ -70,7 +70,7 @@ select lives_ok(format($$ select public.change_own_place_kind(%L, 'locker') $$, 
 select is(pg_temp.at(:crawl), 'locker House floor - at - size 360 264 left 1', 'with its map');
 
 select throws_ok(format($$ select public.change_own_place_kind(%L, 'floor') $$, :shelf), '22023', null, 'a shelf does not become a floor');
-select throws_ok(format($$ select public.change_own_place_kind(%L, 'bin') $$, :crawl), '22023', null, 'nor an area a bin');
+select throws_ok(format($$ select public.change_own_place_kind(%L, 'bin') $$, :crawl), '22023', null, 'nor an area with a shelf in it a bin');
 select throws_ok(format($$ select public.change_own_place_kind(%L, null) $$, :crawl), '22023', null, 'nor nothing');
 
 -- The free plan: a floor does not become one area too many.
