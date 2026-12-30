@@ -25,6 +25,7 @@ const PATHS = {
   home: 'M3 11l9-7 9 7 M5 10v10h14V10',
   scan: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 12h8',
   qr: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2 M20 14v2 M14 20h2 M18 18h2v2',
+  printer: 'M7 8V3h10v5 M7 17H4V8h16v9h-3 M7 14h10v7H7z',
   menu: 'M4 7h16 M4 12h16 M4 17h16',
   truck:
     'M3 7h11v9H3z M14 10h4l3 3v3h-7z M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',

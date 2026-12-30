@@ -959,7 +959,7 @@ Rik, Dec 28 2026: **Delete** on My stuff becomes **Select**, and what is selecte
 
 Rik, Dec 28 2026: one place in the customer app for everything that needs doing: add labels to places, and put things in places. Only places and bins are listed as needing a label; a single thing gets one from its own page when wanted. There, Move it comes first, then "Is this a large item?" and the label. The rest here is how it was built, not yet confirmed by Rik.
 
-- **To do** on My places replaces "Needs a label". It shows only while there is something to do.
+- **To do** on My places replaces "Needs a label". It is one of the shortcut buttons at the top, with the number of tasks on it.
 - **A thing has to be put away** when it is loose in a place, floor or area, or in no place at all. On a shelf, in a bin or on a spot of its own it is fine.
 - **A big thing that just stands in a room** gets a label of its own ("It stays there"), and is then off the list. So is what is on the pickup list.
 - **Several go together:** tick them, then scan or pick a shelf or a bin with a label, or start a new bin there.
@@ -974,6 +974,15 @@ Rik, Dec 29 2026: a place's settings in the customer app add or change its label
 - **The message** shows on areas, shelves, bins and spots. Not on a floor or a whole place, where nobody would stick one: there it is only in the settings.
 - **Only a bin or spot must have a label** before things go in. For the rest it is an offer, so To do and "Needs a label" still list only bins and spots.
 - **Scanning the label of an area** opens it, and when adding things it can be scanned as the place they go.
+
+## Shortcut buttons on My places (December 2026)
+
+Rik, Dec 30 2026: a row of four buttons above "Mine" and the team: Scan (QR code), To do (checkmark, with a number while there are tasks), Add (plus) and Labels (printer). They replace the two rows "Scan a label" and "To do". The rest here is how it was built, not yet confirmed by Rik.
+
+- **Add adds a place,** as the camera in the tab bar adds things. The form opens at the top of the page. When the free plan is full it opens the page of the Unlimited plan where the app sells it, and is greyed out elsewhere.
+- **Labels opens the website** to print a sheet, as "Print labels" further down does.
+- **The number** counts the labels to add and the things to put in a place together. To do itself stays when there is nothing left.
+- **Someone who may only look** sees no Add, and Labels is only for one's own places and the team's.
 
 ## The map in 3D (December 2026)
 
