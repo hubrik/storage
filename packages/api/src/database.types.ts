@@ -5656,6 +5656,7 @@ export type Database = {
           starts_at: string;
         }[];
       };
+      watch_home: { Args: Record<PropertyKey, never>; Returns: Json };
       whose_thing: { Args: { p_item_id: string }; Returns: Json };
       whose_things: {
         Args: { p_item_ids: string[] };

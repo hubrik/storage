@@ -44,3 +44,10 @@ example
 /test-results/
 /playwright-report/
 /e2e/.auth/
+
+# written by prebuild for the watch app
+/targets/watch/Assets.xcassets/
+/watch-tests/Watch.xcodeproj/
+/watch-tests/result.xcresult/
+/watch-tests/pictures/
+/watch-tests/build/

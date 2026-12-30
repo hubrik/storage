@@ -984,3 +984,14 @@ Rik, Dec 29 2026: make the map 3D, as an angled view in the customer app where t
 - **Usual heights until someone types them:** a shelf 20 inches a level, a bin 13, a spot with things 16, a room 96. The page says so. A shelf without levels is drawn with one.
 - **Walls are drawn only at the back,** and low where they would hide a part of the room. The areas on a floor have low walls all the same, to see into them.
 - **Things that lie straight on a shelf are not drawn,** as on the flat map.
+
+## Apple Watch app (December 2026)
+
+Rik, Dec 29 2026: an Apple Watch app where someone can easily move things, such as taking something out of a bin and putting it back. The rest here is how it was built, not yet confirmed by Rik. How it works and the first build: `docs/watch-app.md`.
+
+- **Taken out is a move, not a new status.** The thing goes to the whole place it is in, and what it was in before is read from its history. So the phone, the website and the to-do page need nothing new.
+- **Where it goes out to** is as far up as the person may put it: someone who shares only the crawlspace takes a thing out into the crawlspace.
+- **Every place someone sees is in one list,** their own and those shared with them, with whose it is under the name. The phone shows one at a time; on a watch, choosing first would be one more step.
+- **The watch has a session of its own,** made by the `watch-sign-in` function for the phone's account. Customers only: our team signs in with a second step.
+- **Written in Swift,** because React Native does not run on a watch.
+- **Not in it:** adding things, labels, pickups, and anything that costs money.

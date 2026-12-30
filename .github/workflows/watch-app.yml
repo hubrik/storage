@@ -1,0 +1,75 @@
+name: Watch app
+
+# The Apple Watch app in the simulator, and that it still fits in the iPhone app (docs/watch-app.md).
+on:
+  pull_request:
+    paths:
+      - apps/customer/targets/**
+      - apps/customer/watch-tests/**
+      - apps/customer/modules/**
+      - apps/customer/app.json
+      - apps/customer/package.json
+      - .github/workflows/watch-app.yml
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Watch app in the simulator
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: which xcodegen || brew install xcodegen
+      - run: apps/customer/watch-tests/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-pictures
+          path: apps/customer/watch-tests/pictures
+          retention-days: 7
+
+  build:
+    name: iPhone app with the watch app in it
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - working-directory: apps/customer
+        run: npx expo prebuild --platform ios
+      - working-directory: apps/customer/ios
+        run: |
+          set -o pipefail
+          xcodebuild build -workspace STORIST.xcworkspace -scheme STORIST -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO -quiet
+          app=build/Build/Products/Release-iphonesimulator/STORIST.app
+          plutil -p "$app/Watch/watch.app/Info.plist"
+          # Apple refuses it when these are not the same.
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            [ "$(plutil -extract $key raw "$app/Info.plist")" = "$(plutil -extract $key raw "$app/Watch/watch.app/Info.plist")" ]
+          done
+      # The App Store wants the new and the old kind of watch processor.
+      - working-directory: apps/customer/ios
+        run: |
+          xcodebuild build -project STORIST.xcodeproj -target watch -sdk watchos -configuration Release \
+            SYMROOT="$PWD/watch-build" CODE_SIGNING_ALLOWED=NO -quiet
+          kinds=$(lipo -archs watch-build/Release-watchos/watch.app/watch)
+          echo "$kinds"
+          [[ " $kinds " == *" arm64 "* && " $kinds " == *" arm64_32 "* ]]

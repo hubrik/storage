@@ -1,0 +1,42 @@
+# The watch app on its own, for the tests: `xcodegen` makes Watch.xcodeproj from this. The app that
+# ships is put together by Expo (targets/watch/expo-target.config.js).
+name: Watch
+options:
+  bundleIdPrefix: ist.stor
+  deploymentTarget:
+    watchOS: '10.0'
+settings:
+  SWIFT_VERSION: '5.0'
+targets:
+  Watch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: ../targets/watch
+        includes: ['*.swift']
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: ist.stor.customer.watchkitapp
+      INFOPLIST_FILE: ../targets/watch/Info.plist
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: STOR.IST
+      TARGETED_DEVICE_FAMILY: '4'
+  WatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - Tests
+      - ../targets/watch/Home.swift
+    dependencies:
+      - target: Watch
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Watch:
+    build:
+      targets:
+        Watch: all
+        WatchUITests: [test]
+    test:
+      targets: [WatchUITests]
+      # A recording of the whole test is too much for a small Mac.
+      captureScreenshotsAutomatically: false
