@@ -161,7 +161,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   // Two things in the bin share its label.
   await button(page, 'Add things').click();
   for (const name of ['Extension cord', 'Paint rollers']) {
-    await button(page, 'Type one without a photo').click();
+    await button(page, 'Add item without a photo').click();
     await page.getByLabel('Name', { exact: true }).first().fill(name);
   }
   expect(await axe(page)).toEqual([]);
@@ -173,7 +173,7 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Back').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
   await button(page, 'Add things').click();
-  await button(page, 'Type one without a photo').click();
+  await button(page, 'Add item without a photo').click();
   await page.getByLabel('Name', { exact: true }).last().fill('Ladder');
   await button(page, 'Put it in Back room').click();
   await expect(heading(page, 'To do')).toBeVisible();

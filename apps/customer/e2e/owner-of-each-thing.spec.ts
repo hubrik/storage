@@ -104,7 +104,7 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await expect(button(other, /Kayak.*Yours/)).toBeVisible();
   await button(other, 'Add things').click();
   await other.getByRole('radio', { name: /^Mine/ }).filter({ visible: true }).click();
-  await button(other, 'Type one without a photo').click();
+  await button(other, 'Add item without a photo').click();
   await other.getByLabel('Name').filter({ visible: true }).fill('Guitar');
   expect(await axe(other)).toEqual([]);
   await button(other, 'Put it in Home').click();
