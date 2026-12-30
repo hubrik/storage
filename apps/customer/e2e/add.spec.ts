@@ -61,7 +61,7 @@ test('the camera tab guides someone from their first place to a thing in it', as
   await expect(tabs).toHaveCount(5);
   await expect(tabs.nth(1)).toHaveAccessibleName('Places');
   await expect(tabs.nth(2)).toHaveAccessibleName('Camera');
-  await expect(tabs.nth(3)).toHaveAccessibleName('Scan a label');
+  await expect(tabs.nth(3)).toHaveAccessibleName('Money');
   await tabs.nth(2).click();
   // The things come first.
   await expect(heading(page, 'Camera')).toBeVisible();
@@ -217,7 +217,18 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   const menu = page.getByRole('dialog', { name: 'Menu' });
   await button(page, 'Menu').click();
   await expect(menu.getByText('Noor Menu')).toBeVisible();
-  await expect(menu.getByRole('button', { name: 'My places' })).toBeVisible();
+  await expect(menu.getByRole('button').filter({ hasText: /./ })).toHaveText([
+    'My stuff',
+    'My places',
+    'Camera',
+    'Transfer',
+    'Money',
+    'Shop',
+    'Account',
+    'Your team',
+    'Send us feedback',
+    'Sign out',
+  ]);
   await expect(menu.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
   // Once it has finished sliding in.
   await page.waitForTimeout(400);
@@ -232,15 +243,8 @@ test('the menu slides in, opens everything and closes', async ({ page }) => {
   await expect(heading(page, 'Account')).toBeVisible();
   await openFromMenu(page, 'My places');
   await expect(heading(page, 'My places')).toBeVisible();
-  await openFromMenu(page, 'Scan a label');
-  await expect(heading(page, 'Scan a label')).toBeVisible();
-  await button(page, 'Back').click();
-  await expect(heading(page, 'My places')).toBeVisible();
-  // The Scan tab opens the same screen, and Back leads to the tab they were on.
-  await page.getByRole('tab', { name: 'Scan a label' }).click();
-  await expect(heading(page, 'Scan a label')).toBeVisible();
-  await button(page, 'Back').click();
-  await expect(heading(page, 'My places')).toBeVisible();
+  await page.getByRole('tab', { name: 'Money' }).click();
+  await expect(heading(page, 'Money')).toBeVisible();
   await openFromMenu(page, 'Transfer');
   await expect(heading(page, 'Transfer')).toBeVisible();
   await openFromMenu(page, 'Sign out');
