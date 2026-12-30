@@ -622,6 +622,7 @@ Rik, Dec 26 2026: a customer can also do these on the website.
 Rik, Dec 25 2026: a slide-out menu with the customer's options, and a plus in the middle of the tabs that guides them through adding something.
 
 - **Account moved from the tab bar to the menu.** Five tabs keep the plus in the middle with labels that fit: Stuff, Pickup, Add, Money, Shop. The menu has all of these, and places of their own, Account, team, feedback and sign out.
+- **The menu is short** (Rik, Dec 30 2026): My stuff, My places, Camera, Transfer, Money, Shop, then the account lines. Scanning is on the Camera tab and at the top of My places, and having a bin delivered is Deliver under Transfer.
 - **The menu is a layer over the tabs,** opened with the button next to each title. It needs no new native code, so it reaches phones as an update.
 - **Add stuff starts with the things, then asks where they go** (Rik, Dec 27 2026; before that the place came first). They take a photo of each or type a name, and then pick a place of their own (or make the first one), scan a bin, or choose our storage. The list waits on the tab until it is saved or booked, but not after the app closes.
 - **The same list goes on a pickup.** Its photos are sent once the pickup is booked. With a pickup booked already the list cannot be added to it: the driver adds the things at the door.
@@ -836,7 +837,7 @@ Rik, Dec 26 2026: sell the Unlimited plan in the iPhone app and connect to Apple
 Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Money. Pickup asks which of four it is: picking up (we come), delivering (we bring it from storage), drop off (the customer brings it) or retrieve (the customer collects it). The rest here is how it was built, not yet confirmed by Rik.
 
 - **Pickup is called Transfer** (Rik, Dec 28 2026). It has two groups: **Put in storage** (Pick up, Drop off) and **Retrieve from storage** (Deliver, Retrieve).
-- **Tabs:** Stuff, Places, Add, Scan, Shop (Rik, Dec 30 2026: Scan in place of Transfer). Transfer and Money are in the menu. Scan opens Scan a label over the tabs, so Back leads to the tab they were on.
+- **Tabs:** Stuff, Places, Camera, Money, Shop (Rik, Dec 30 2026: first Scan in place of Transfer, then Money in place of Scan). Transfer is in the menu. Labels are scanned with the Camera tab, or from the top of My places.
 - **No card to My places on Stuff** (Rik, Dec 26 2026): Places has its own tab.
 - **No "Hi Rik," above My stuff** (Rik, Dec 26 2026).
 - **A drop-off is a pickup with a time instead of an address** (`pickups.window_id`). So the list, the labels, the count, the signature and the intake fees are the same, and staff take it in with the screens they know.

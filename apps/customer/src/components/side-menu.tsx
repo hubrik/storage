@@ -1,6 +1,6 @@
-// The menu that slides in from the right, with everything there is to open. The button for it is next
-// to the title of each tab. It is a layer over the tabs and not a Modal: iOS does not open a screen
-// while a Modal is still closing.
+// The menu that slides in from the right, with the main things there are to open. The button for it is
+// next to the title of each tab. It is a layer over the tabs and not a Modal: iOS does not open a
+// screen while a Modal is still closing.
 import { APP_NAME, radii, touch } from '@storage/ui';
 import { router, usePathname, type Href } from 'expo-router';
 import {
@@ -136,11 +136,9 @@ function Panel({ onClose }: { onClose: () => void }) {
           </View>
           <ScrollView contentContainerStyle={styles.lines}>
             {tab('photos', 'My stuff', '/')}
-            {tab('camera', 'Camera', '/add')}
             {ownPlaces && tab('home', 'My places', '/places')}
-            {ownPlaces && line('qr', 'Scan a label', () => router.push('/places/scan'))}
+            {tab('camera', 'Camera', '/add')}
             {tab('truck', 'Transfer', '/pickup')}
-            {line('box', 'Have a bin delivered', () => router.push('/delivery'))}
             {tab('money', 'Money', '/money')}
             {tab('shop', 'Shop', '/shop')}
             <View style={styles.rule} />

@@ -74,7 +74,8 @@ test('they slide on the way down when a list was reloaded under them', async ({ 
 
 test('a screen with a Back button does the same with its title', async ({ page }) => {
   await openStuff(page);
-  await openFromMenu(page, 'Have a bin delivered');
+  await openFromMenu(page, 'Transfer');
+  await page.getByRole('button', { name: /^Deliver/ }).click();
   // Low, so that there is something to scroll.
   await page.setViewportSize({ width: SCREEN.width, height: 320 });
   const title = page.getByRole('heading', { name: 'Have a bin delivered' });
