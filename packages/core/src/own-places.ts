@@ -215,6 +215,10 @@ export const sharesLabel = (kind: MapKind) => kind === 'bin' || kind === 'spot';
 
 export const placeNeedsLabel = (p: OwnPlace) => sharesLabel(p.kind) && p.label === null;
 
+/** Whether to offer a label: it has none, and is something to walk up to and scan, not a house or a floor. */
+export const placeCanUseLabel = (p: OwnPlace) =>
+  p.label === null && p.kind !== 'site' && p.kind !== 'floor';
+
 type ThingAtHome = {
   label_id: string | null;
   location: { kind: string } | null;

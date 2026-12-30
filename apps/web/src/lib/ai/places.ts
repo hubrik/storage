@@ -284,15 +284,17 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'attach_label', {
     title: 'Attach a label at home',
     description:
-      'Links the blank label that is stuck on a bin, shelf or thing at home to it. A label that was on it stops working.',
+      'Links the blank label that is stuck on a bin, shelf, area, floor, whole place or thing at home to it. A label that was on it stops working.',
     kind: 'change',
     input: {
       code: z.string().min(4).max(200).describe('The code printed on the label'),
-      kind: z.enum(['bin', 'shelf', 'thing']),
-      id: z.uuid().describe('The bin, shelf or thing'),
+      kind: z.enum(['bin', 'shelf', 'area', 'floor', 'place', 'thing']),
+      id: z.uuid().describe('What the label is on'),
     },
     run: async (_, a) => {
-      await labelOwn(me.db, a.code, { kind: a.kind === 'thing' ? 'item' : a.kind, id: a.id });
+      const kind =
+        a.kind === 'thing' ? 'item' : a.kind === 'bin' || a.kind === 'shelf' ? a.kind : 'room';
+      await labelOwn(me.db, a.code, { kind, id: a.id });
       return 'Attached.';
     },
   });

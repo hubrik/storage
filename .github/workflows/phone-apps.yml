@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [customer, staff]
+        app: [customer]
     # One at a time for each app, so an older merge never lands on top of a newer one.
     concurrency:
       group: phone-${{ matrix.app }}
