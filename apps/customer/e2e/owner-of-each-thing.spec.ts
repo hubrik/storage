@@ -283,6 +283,9 @@ test('one bin in a shared space goes to one person, and back to the team', async
   await signInWithCode(other, sam.email);
   await other.goto(`/places/${home}`);
   await button(other, /^Bin 1.*Mine/).click();
+  // The home has an "Add things" too: wait until the bin's page is the one in front.
+  await expect(button(other, 'Mine')).toBeVisible();
+  await expect(button(other, 'Add things')).toHaveCount(1);
   // What Sam adds to it is Sam's to begin with.
   await button(other, 'Add things').click();
   await expect(other.getByRole('radio', { name: /^Mine/ })).toBeChecked();
