@@ -1,8 +1,9 @@
 'use client';
-// Whose a thing is: from one person to the team, and back.
+// Whose a thing or a bin is: from one person to the team, and back.
 import { giveBlocked, giveDetail, giveLabel, type GoesTo } from '@storage/api';
 import { useState } from 'react';
 import { ActionForm, plain } from '@/components/action-form';
+import type { ActionResult } from '@/components/form-message';
 import { giveThingTo } from './actions';
 
 const keyOf = (to: GoesTo) => `${to.owner_id} ${to.shared}`;
@@ -12,11 +13,16 @@ export function GiveThing({
   name,
   goesTo,
   userId,
+  detail,
+  action = giveThingTo,
 }: {
   id: string;
   name: string;
   goesTo: GoesTo[];
   userId: string;
+  /** What giving it means, and what does it, when it is not a thing. */
+  detail?: string;
+  action?: (prev: ActionResult, form: FormData) => Promise<ActionResult>;
 }) {
   const [chosen, setChosen] = useState<string>();
   const to = goesTo.find((g) => keyOf(g) === chosen);
@@ -48,7 +54,7 @@ export function GiveThing({
     );
   return (
     <ActionForm
-      action={giveThingTo}
+      action={action}
       submit={to.whose === null ? 'Yes, make it mine' : 'Yes, give it'}
       extra={
         <button type="button" onClick={() => setChosen(undefined)} className={plain}>
@@ -62,7 +68,7 @@ export function GiveThing({
       <p className="font-semibold">
         {to.whose === null ? `Make ${name} yours?` : `Give ${name} to ${to.whose}?`}
       </p>
-      <p className="text-sm">{giveDetail(to, userId)}</p>
+      <p className="text-sm">{detail ?? giveDetail(to, userId)}</p>
     </ActionForm>
   );
 }

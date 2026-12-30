@@ -23,7 +23,7 @@ export function TeamsOrMine({
         kind="radio"
         on={!theirs}
         label={team ?? mine.name ?? 'My team'}
-        detail="They belong to all of you, like this space."
+        detail="They belong to all of you."
         onPress={() => onChange(false)}
       />
       <Choice

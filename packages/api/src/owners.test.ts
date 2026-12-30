@@ -7,6 +7,7 @@ import {
   canGive,
   ownerChoices,
   ownerMark,
+  placeMark,
   type GoesTo,
   type WhoseInList,
 } from './owners';
@@ -79,6 +80,9 @@ describe('the owner in a list of what is in a place', () => {
   it('is only there when it is someone else', () => {
     expect(ownerMark(undefined)).toBeUndefined();
     expect(ownerMark(w({ as_place: true }))).toBeUndefined();
+    expect(ownerMark(w({ as_place: true, whose: 'The Millers' }), true)).toBe(
+      'Belongs to The Millers',
+    );
     expect(ownerMark(w({ whose: null }))).toBe('Yours');
     expect(ownerMark(w({ whose: 'Sam Helper' }))).toBe('Belongs to Sam Helper');
   });
@@ -127,5 +131,14 @@ describe('filtering the list of a team by whose it is', () => {
         { ownerId: 'robin', team: null },
       ),
     ).toEqual([]);
+  });
+});
+
+describe('placeMark', () => {
+  it('says whose a place in a shared space is', () => {
+    expect(placeMark(undefined)).toBe('Shared');
+    expect(placeMark({ whose: null })).toBe('Mine');
+    expect(placeMark({ whose: 'Sam Helper' })).toBe('Sam’s');
+    expect(placeMark({ whose: 'sam@storage.test' })).toBe('sam’s');
   });
 });

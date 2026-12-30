@@ -2,6 +2,7 @@
 import {
   ActionError,
   getHomePlan,
+  listBinOwners,
   listItemsAtHome,
   listMyItems,
   listOwnPlaces,
@@ -9,6 +10,7 @@ import {
   mayChangeOwnPlaces,
   placePhotoUrls,
   whoseThings,
+  type BinOwner,
   type MyItem,
   type WhoseInList,
 } from '@storage/api';
@@ -40,6 +42,8 @@ export const placesOn = async (ownerId: string, isMine: boolean): Promise<boolea
 type Loaded = {
   for: string;
   places: OwnPlace[];
+  /** The bins in a shared space that belong to one person, by their id. */
+  binOwners: Record<string, BinOwner>;
   /** Everything in them, whoever it belongs to. */
   things: MyItem[];
   /** Whose each of those is, by its id. */
@@ -63,8 +67,9 @@ export function useOwnPlaces() {
   const reload = useCallback(async () => {
     if (!ownerId) return;
     try {
-      const [places, things, items, on, plan] = await Promise.all([
+      const [places, binOwners, things, items, on, plan] = await Promise.all([
         listOwnPlaces(supabase, ownerId),
+        listBinOwners(supabase, ownerId),
         listItemsAtHome(supabase, ownerId),
         listMyItems(supabase, ownerId),
         placesOn(ownerId, name === null),
@@ -76,7 +81,7 @@ export function useOwnPlaces() {
       );
       const leaving = items.filter((i) => i.home_location_id);
       const nowhere = items.filter((i) => i.in_own_place && !i.location);
-      setLoaded({ for: ownerId, places, things, owners, leaving, nowhere, on, plan });
+      setLoaded({ for: ownerId, places, binOwners, things, owners, leaving, nowhere, on, plan });
       setProblem(undefined);
       const [ofThings, ofPlaces] = await Promise.all([
         linksTo([...things, ...nowhere].flatMap((i) => listPhoto(i) ?? [])),
@@ -121,6 +126,7 @@ export function useOwnPlaces() {
     listed: listed(places),
     things,
     owners: mine?.owners ?? {},
+    binOwners: mine?.binOwners ?? {},
     leaving: mine?.leaving ?? [],
     photoOf: (item: MyItem) => {
       const path = listPhoto(item);

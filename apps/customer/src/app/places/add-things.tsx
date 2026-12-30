@@ -20,7 +20,9 @@ export default function AddThingsScreen() {
   const { rows, pending, save } = snaps;
   const [saving, setSaving] = useState(false);
   /** In a shared space: theirs, not the team's. */
-  const [theirs, setTheirs] = useState(false);
+  const [chosen, setTheirs] = useState<boolean>();
+  // Into a bin of their own go things of their own, unless they say otherwise.
+  const theirs = chosen ?? own.binOwners[id]?.whose === null;
   const count = rows.length + pending;
   const left = own.plan ? thingsLeft(own.plan) : null;
 

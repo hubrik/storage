@@ -1,5 +1,5 @@
-// Whose a thing is, and giving it from one person to the team, or back.
-import { giveBlocked, giveDetail, giveLabel, type GoesTo, type WhoseThing } from '@storage/api';
+// Whose a thing or a bin is, and giving it from one person to the team, or back.
+import { giveBlocked, giveDetail, giveLabel, type GoesTo, type WhoseBin } from '@storage/api';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Confirm } from '@/components/confirm';
@@ -11,12 +11,15 @@ export function WhoseThingSection({
   name,
   belongs,
   userId,
+  detail,
   onGive,
 }: {
   name: string;
-  belongs: WhoseThing;
+  belongs: WhoseBin;
   userId: string;
-  /** Gives it, and shows the thing afresh. */
+  /** What giving it means, when that is not the same as for a thing. */
+  detail?: string;
+  /** Gives it, and shows it afresh. */
   onGive: (to: GoesTo) => Promise<void>;
 }) {
   const [to, setTo] = useState<GoesTo>();
@@ -45,7 +48,7 @@ export function WhoseThingSection({
       {to ? (
         <Confirm
           question={to.whose === null ? `Make ${name} yours?` : `Give ${name} to ${to.whose}?`}
-          detail={giveDetail(to, userId)}
+          detail={detail ?? giveDetail(to, userId)}
           yes={to.whose === null ? 'Yes, make it mine' : 'Yes, give it'}
           no="Keep it as it is"
           busy={busy}

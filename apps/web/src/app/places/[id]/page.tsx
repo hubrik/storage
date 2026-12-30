@@ -1,10 +1,14 @@
 import {
   getSiteMap,
+  GIVE_BIN_DETAIL,
+  listBinOwners,
   listThingsIn,
   listThingsLeaving,
   listWhereOwnThingsAre,
   ownerMark,
+  placeMark,
   placePhotoUrls,
+  whoseBin,
   whoseThings,
   whoseTitle,
 } from '@storage/api';
@@ -31,7 +35,8 @@ import { binStyle, ShelfFront } from '@/app/admin/map/shelf-front';
 import { floorsOf, gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
 import { PlaceDetails, PlaceThumb } from '@/components/place-details';
 import { withOf } from '@/lib/whose';
-import { savePlaceSize } from '../actions';
+import { GiveThing } from '@/app/stuff/give-thing';
+import { giveBinTo, savePlaceSize } from '../actions';
 import {
   AddInsideForm,
   FloorForm,
@@ -55,16 +60,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const box = 'rounded-xl border border-line bg-white p-4';
 
 export default async function PlacePage({ params }: Props) {
-  const { supabase, places, place, canChange, canThings, mine, whose, plan } = await loadPlace(
-    (await params).id,
-  );
+  const { supabase, profile, places, place, canChange, canThings, mine, whose, plan } =
+    await loadPlace((await params).id);
   const way = wayTo(places, place.id);
   const inside = ownPlacesIn(places, place.id);
-  const [map, things, going, onAccount, photos] = await Promise.all([
+  const [map, things, going, onAccount, binOwners, bin, photos] = await Promise.all([
     getSiteMap(supabase, way[0]!.id),
     listThingsIn(supabase, place.id),
     listThingsLeaving(supabase, whose.ownerId),
     listWhereOwnThingsAre(supabase, whose.ownerId),
+    listBinOwners(supabase, whose.ownerId),
+    place.kind === 'bin' && place.shared ? whoseBin(supabase, place.id) : null,
     // The page is worth showing without its pictures.
     placePhotoUrls(
       supabase,
@@ -122,7 +128,10 @@ export default async function PlacePage({ params }: Props) {
           <p className="text-muted">
             {total === 0 ? 'Empty' : `${total} ${total === 1 ? 'thing' : 'things'}`}
             {level && ` · level ${level}`}
-            {place.shared && ` · belongs to ${team ?? 'the team'}`}
+            {place.shared &&
+              (bin && bin.whose === null
+                ? ' · yours'
+                : ` · belongs to ${bin?.whose ?? team ?? 'the team'}`)}
             {place.label && ` · label ${place.label.slice(0, 4)} ${place.label.slice(4)}`}
           </p>
         </div>
@@ -230,6 +239,7 @@ export default async function PlacePage({ params }: Props) {
                     {placeNeedsLabel(p) ? 'Needs a label · ' : ''}
                     {levelOf(places, p) ? `Level ${levelOf(places, p)} · ` : ''}
                     {n === 0 ? 'Empty' : `${n} ${n === 1 ? 'thing' : 'things'}`}
+                    {binOwners[p.id] && ` · ${placeMark(binOwners[p.id])}`}
                   </span>
                 </li>
               );
@@ -247,7 +257,7 @@ export default async function PlacePage({ params }: Props) {
                 listed: t.to_storage_at !== null,
                 canSend: owners[t.id]?.can_change ?? false,
                 note: [
-                  ownerMark(owners[t.id]),
+                  ownerMark(owners[t.id], !!binOwners[place.id]),
                   (isRoom || place.kind === 'shelf') && t.label_id && 'Has its own label',
                 ]
                   .filter(Boolean)
@@ -268,6 +278,23 @@ export default async function PlacePage({ params }: Props) {
           </p>
         </section>
 
+        {bin && bin.goes_to.length > 0 && (
+          <section aria-labelledby="whose" className={`${box} flex flex-col gap-3 self-start`}>
+            <h2 id="whose" className="font-display text-xl font-bold">
+              Whose it is
+            </h2>
+            <p>{bin.whose === null ? 'It is yours.' : `It belongs to ${bin.whose}.`}</p>
+            <GiveThing
+              key={bin.whose ?? ''}
+              id={place.id}
+              name={place.name}
+              goesTo={bin.goes_to}
+              userId={profile.id}
+              detail={GIVE_BIN_DETAIL}
+              action={giveBinTo}
+            />
+          </section>
+        )}
         {canChange && (
           <div className="flex flex-col gap-6">
             {kinds.length > 0 && (
@@ -289,7 +316,7 @@ export default async function PlacePage({ params }: Props) {
             {mine && isRoom && (
               <section aria-labelledby="shared" className={`${box} flex flex-col gap-3`}>
                 <h2 id="shared" className="font-display text-xl font-bold">
-                  {place.shared ? 'Shared space' : 'Only yours'}
+                  {place.shared ? 'Shared' : 'Only yours'}
                 </h2>
                 <p className="text-sm text-muted">
                   {place.shared

@@ -7,7 +7,10 @@ import {
   deleteThings,
   getMyItem,
   getSiteMap,
+  GIVE_BIN_DETAIL,
+  giveBin,
   labelOwn,
+  listBinOwners,
   listOwnPlaces,
   makeOwnLabels,
   mapDoorSchema,
@@ -22,6 +25,8 @@ import {
   saveShelf,
   setPlaceSize,
   shareOwnPlace,
+  whoseBin,
+  type BinOwner,
 } from '@storage/api';
 import {
   isRoom,
@@ -49,11 +54,13 @@ async function onePlace(me: Asker, owner: string, id: string) {
   return { places, place };
 }
 
-const shown = (p: OwnPlace) => ({
+const shown = (p: OwnPlace, owner?: BinOwner) => ({
   id: p.id,
   kind: PLACE_KIND[p.kind].toLowerCase(),
   name: p.name,
-  belongs_to_the_team: p.shared || undefined,
+  belongs_to_the_team: (p.shared && !owner) || undefined,
+  // A bin in a shared space, which the team still sees.
+  belongs_to: owner && (owner.whose ?? 'this person'),
   things: p.things,
   label: p.label ?? undefined,
   needs_a_label: placeNeedsLabel(p) || undefined,
@@ -70,11 +77,17 @@ export function placeTools(server: McpServer, me: Asker) {
       'The places the person listed at home, such as a house with its floors, areas, shelves and bins. `depth` says how deep each is inside the one before it. What belongs to the team is seen by everyone on it. For what is in one, use find_things with its place_id.',
     kind: 'look',
     input: { ...OF },
-    run: async (_, a) =>
-      nestedPlaces(await listOwnPlaces(me.db, await ownerOf(me, a.of))).map(({ place, depth }) => ({
+    run: async (_, a) => {
+      const owner = await ownerOf(me, a.of);
+      const [places, bins] = await Promise.all([
+        listOwnPlaces(me.db, owner),
+        listBinOwners(me.db, owner),
+      ]);
+      return nestedPlaces(places).map(({ place, depth }) => ({
         depth,
-        ...shown(place),
-      })),
+        ...shown(place, bins[place.id]),
+      }));
+    },
   });
 
   addTool(server, me, 'add_place', {
@@ -145,7 +158,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'share_place', {
     title: 'Give a place at home to the team, or take it back',
     description:
-      'A shared place belongs to the team, with everything in it: everyone on the team sees it. Works for a whole place, a floor or an area in the person’s own account. For who is on the team, see get_team.',
+      'A shared place belongs to the team, with everything in it: everyone on the team sees it. Works for a whole place, a floor or an area in the person’s own account. For one bin in a shared place, see change_bin_owner. For who is on the team, see get_team.',
     kind: 'change',
     input: {
       place_id: placeId,
@@ -160,6 +173,44 @@ export function placeTools(server: McpServer, me: Asker) {
     },
     run: async (_, a) => {
       await shareOwnPlace(me.db, a.place_id, a.with_the_team);
+      return 'Done.';
+    },
+  });
+
+  const binTo = async (a: { place_id: string; owner_id?: string; the_team: boolean }) => {
+    const bin = await whoseBin(me.db, a.place_id);
+    if (!bin) throw new Error('Only a bin in a shared place can have its own owner.');
+    const to = bin.goes_to.find(
+      (g) => g.shared === a.the_team && (a.the_team || g.owner_id === a.owner_id),
+    );
+    if (to) return to;
+    const who = bin.goes_to.map((g) =>
+      g.shared ? `the team (${g.whose})` : `${g.whose ?? 'this person'} (owner_id ${g.owner_id})`,
+    );
+    throw new Error(
+      who.length > 0
+        ? `It can go to: ${who.join(', ')}.`
+        : 'They cannot change whose it is. Its owner can, or the person whose account holds the team.',
+    );
+  };
+  addTool(server, me, 'change_bin_owner', {
+    title: 'Change whose a bin is',
+    description:
+      'Gives a bin in a shared place to one person on the team, or back to the team. Only the bin: what is in it keeps its owner (see change_owner), and the team still sees it. Leave out owner_id to learn who it can go to.',
+    kind: 'change',
+    input: {
+      place_id: placeId,
+      owner_id: z.uuid().optional().describe('The person. Leave out for the team.'),
+      the_team: z.boolean().default(false).describe('true: to the team'),
+    },
+    ask: async (_, a) => {
+      const to = await binTo(a);
+      const { data } = await me.db.from('locations').select('name').eq('id', a.place_id).single();
+      const name = data?.name ?? 'the bin';
+      return `${to.whose === null ? `Make ${name} their own` : `Give ${name} to ${to.whose}`}. ${GIVE_BIN_DETAIL}`;
+    },
+    run: async (_, a) => {
+      await giveBin(me.db, a.place_id, await binTo(a));
       return 'Done.';
     },
   });

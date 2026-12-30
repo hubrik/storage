@@ -1409,6 +1409,7 @@ export type Database = {
       locations: {
         Row: {
           address: string | null;
+          belongs_to: string | null;
           bin_level: number | null;
           bin_slot: number | null;
           city: string | null;
@@ -1447,6 +1448,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address?: string | null;
+          belongs_to?: string | null;
           bin_level?: number | null;
           bin_slot?: number | null;
           city?: string | null;
@@ -1484,6 +1486,7 @@ export type Database = {
         };
         Update: {
           address?: string | null;
+          belongs_to?: string | null;
           bin_level?: number | null;
           bin_slot?: number | null;
           city?: string | null;
@@ -1520,6 +1523,13 @@ export type Database = {
           zone?: Database['public']['Enums']['location_zone'] | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'locations_belongs_to_fkey';
+            columns: ['belongs_to'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'locations_owner_id_fkey';
             columns: ['owner_id'];
@@ -4115,6 +4125,10 @@ export type Database = {
       fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
       finish_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
+      give_bin: {
+        Args: { p_id: string; p_owner_id: string; p_shared: boolean };
+        Returns: undefined;
+      };
       give_thing: {
         Args: { p_item_id: string; p_owner_id: string; p_shared: boolean };
         Returns: undefined;
@@ -5683,6 +5697,15 @@ export type Database = {
         }[];
       };
       watch_home: { Args: Record<PropertyKey, never>; Returns: Json };
+      whose_bin: { Args: { p_id: string }; Returns: Json };
+      whose_bins: {
+        Args: { p_owner_id?: string };
+        Returns: {
+          id: string;
+          person_id: string;
+          whose: string;
+        }[];
+      };
       whose_thing: { Args: { p_item_id: string }; Returns: Json };
       whose_things: {
         Args: { p_item_ids: string[] };
