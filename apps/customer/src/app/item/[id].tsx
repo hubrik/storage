@@ -702,11 +702,7 @@ export default function ItemScreen() {
         )}
         {messageAt('photos')}
 
-        {editable && (
-          <View style={{ marginTop: 22 }}>
-            <ThingTags on={item.tags} onToggle={(tag) => void toggleTag(tag)} />
-          </View>
-        )}
+        {editable && <ThingTags on={item.tags} onToggle={(tag) => void toggleTag(tag)} />}
         {messageAt('tags')}
 
         {own && (
