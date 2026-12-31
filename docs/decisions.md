@@ -664,6 +664,7 @@ Rik, Dec 26 2026: an about page, a sustainability commitment, a founder's letter
 
 - **"How it works" moved to `/how-it-works`.** `/about` is about us. These pages share one frame, `story-page.tsx`, and link to each other.
 - **How it works starts with Organizing** (Rik, Dec 26 2026): do it yourself, or have someone come and do it, booked like a pickup. Nobody can book that visit yet and it has no price, so the page says it is coming soon.
+- **How it works says who does what** (Rik, Dec 31 2026): people store most things themselves, sometimes for others; we help plan pickups and drop-offs; things sell in our shop and on other sites. The page says hosting is by invitation, and that people post on other sites themselves. Change those lines when hosting opens (`hosts_open`, `host_booking_open`) or eBay can be connected.
 - **Every word on About us is Rik's** (Rik, Dec 31 2026): the mission, vision, values and a part from the founder. Change them only with Rik.
 - **The founder's letter and the investor page are gone** (Rik, Dec 31 2026), because About us covers it. Their addresses lead to `/about`.
 - **No amount, date or terms of an investment on the website.** In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise.
