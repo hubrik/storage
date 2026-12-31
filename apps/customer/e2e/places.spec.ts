@@ -212,7 +212,7 @@ test('someone lists what is in their garage, and everything gets a label', async
 
   // All of it is in the list of their things, found by name.
   await page.goto('/');
-  await expect(page.getByText('3 things in My places')).toBeVisible();
+  await expect(button(page, 'All · 3')).toBeVisible();
   await page.getByLabel('Search my stuff').fill('ladder');
   await expect(button(page, /Ladder/)).toBeVisible();
 
