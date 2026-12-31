@@ -1100,6 +1100,15 @@ Rik, Dec 30 2026: the item page on the website gets the same capabilities and op
 Rik, Dec 31 2026: change the name of Shelf to Locker. The rest here is how it was built, not yet confirmed by Rik.
 
 - **Only the word customers read,** in the app, on the website and in what their own AI is told. In the code and the database the kind is still `shelf`, and `locker` there is what customers see as an area.
-- **The back office and the staff app still say shelf,** because a locker is a room with shelves there.
+- **The back office and the staff app** first kept "shelf", because a locker was a room with shelves there. See the next section.
 - **Names people gave stay,** also "Shelf 1" from before. A new one is filled in as "Locker 1".
-- **Prices, bills and the storage agreement still say "on a shelf".** The agreement is what customers accepted, and a new version asks everyone to accept again. "The collection shelf" also stays: it is where people look at the unit.
+- **Prices, bills and the storage agreement still say "on a shelf".** The agreement is what customers accepted, and a new version asks everyone to accept again.
+
+## Room and locker for the team (December 2026)
+
+Rik, Dec 31 2026: what the back office and the staff app called a locker is a room, and a shelf there is a locker, as it is for customers.
+
+- **Words only.** The kinds in the code and the database are still `locker` (a room) and `shelf` (a locker). `TEAM_PLACE` in `packages/core` has the team's word for each kind: never print a kind itself. Older sections here use the old words.
+- **Names people gave stay.** The seed's rooms are now "Room A" to "Room C".
+- **"The collection shelf" is the collection locker** for the team and for customers, so that both use one name for it (not confirmed by Rik).
+- **Prices, bills and the storage agreement** still say "on a shelf", for the reason above.

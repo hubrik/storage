@@ -9,7 +9,7 @@ const row = (over: Partial<PickRow>): PickRow => ({
   owner_name: 'Maya',
   booking_id: '50000000-0000-4000-a000-000000000001',
   window_starts_at: '2026-12-22T18:00:00Z',
-  locker: 'Locker B',
+  locker: 'Room B',
   shelf: 'B1',
   place: 'B-09',
   place_kind: 'bin',
@@ -21,12 +21,12 @@ const row = (over: Partial<PickRow>): PickRow => ({
 describe('groupPickList', () => {
   it('keeps walking order and groups by locker, then shelf', () => {
     const groups = groupPickList([
-      row({ title: 'Tires', locker: 'Locker B', shelf: 'B1' }),
-      row({ title: 'Bike', locker: 'Locker B', shelf: 'B1' }),
-      row({ title: 'Mixer', locker: 'Locker B', shelf: 'B2' }),
-      row({ title: 'Kayak', locker: 'Locker C', shelf: null, place_kind: 'spot', place: 'O-2' }),
+      row({ title: 'Tires', locker: 'Room B', shelf: 'B1' }),
+      row({ title: 'Bike', locker: 'Room B', shelf: 'B1' }),
+      row({ title: 'Mixer', locker: 'Room B', shelf: 'B2' }),
+      row({ title: 'Kayak', locker: 'Room C', shelf: null, place_kind: 'spot', place: 'O-2' }),
     ]);
-    expect(groups.map((g) => g.locker)).toEqual(['Locker B', 'Locker C']);
+    expect(groups.map((g) => g.locker)).toEqual(['Room B', 'Room C']);
     expect(groups[0]?.shelves.map((s) => [s.shelf, s.rows.map((r) => r.title)])).toEqual([
       ['B1', ['Tires', 'Bike']],
       ['B2', ['Mixer']],
@@ -39,7 +39,7 @@ describe('pickPlace', () => {
   it('says what a thing is in or on', () => {
     expect(pickPlace(row({}))).toBe('Bin B-09');
     expect(pickPlace(row({ place: 'O-2', place_kind: 'spot' }))).toBe('Spot O-2');
-    expect(pickPlace(row({ place: 'A-1', place_kind: 'shelf' }))).toBe('Shelf A-1');
+    expect(pickPlace(row({ place: 'A-1', place_kind: 'shelf' }))).toBe('Locker A-1');
     expect(pickPlace(row({ place: null, place_kind: null }))).toBe('No place');
   });
 });

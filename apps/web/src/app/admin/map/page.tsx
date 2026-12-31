@@ -127,7 +127,7 @@ export default async function MapPage({
           )}
           {empty && !stacked ? (
             <p className="mt-6">
-              Nothing in {room.name} yet. Add {room.kind === 'locker' ? 'shelves' : 'lockers'} and
+              Nothing in {room.name} yet. Add {room.kind === 'locker' ? 'lockers' : 'rooms'} and
               bins under{' '}
               <Link href="/admin/locations" className="underline">
                 Locations
@@ -154,8 +154,8 @@ export default async function MapPage({
                         <RoomMap places={places} room={f} place={place} brief />
                       ) : (
                         <p className="text-sm text-muted">
-                          Nothing on this floor yet. To put a locker on it, choose Edit next to the
-                          locker under{' '}
+                          Nothing on this floor yet. To put a room on it, choose Edit next to the
+                          room under{' '}
                           <Link href="/admin/locations" className="underline">
                             Locations
                           </Link>
@@ -278,7 +278,7 @@ async function PlacePanel({
         <p className="mt-3">
           <Link href={mapHref(shelf.id, true)} className="font-semibold underline">
             {grid
-              ? `Arrange the bins on ${shelf.name}`
+              ? `Arrange the bins in ${shelf.name}`
               : `Bins above each other? Add levels to ${shelf.name}`}
           </Link>
         </p>
@@ -286,7 +286,7 @@ async function PlacePanel({
       {contents && (
         <>
           {!holds && contents.things.length > 0 && (
-            <p className="mt-3 font-semibold">On the shelf itself</p>
+            <p className="mt-3 font-semibold">In the locker itself</p>
           )}
           {contents.things.length > 0 && (
             <ul className="mt-3 flex flex-col divide-y divide-line">

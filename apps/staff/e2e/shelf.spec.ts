@@ -69,7 +69,7 @@ async function places(blanks: number) {
     name: `H-${kind}-${run}`,
     code: newCode(),
   }));
-  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Locker B').single();
+  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Room B').single();
   const locations = await svc
     .from('locations')
     .insert(made.map(({ id, kind, name }) => ({ id, kind, name, parent_id: locker!.id })));
@@ -140,12 +140,12 @@ test('things from photos go straight on a shelf, each with its own label', async
     await button('Choose where 2 things go').click();
     await typeCode(page, shelf.code);
     await expect(
-      page.getByText(`Customers share shelf ${shelf.name}. Whose things are these?`),
+      page.getByText(`Customers share locker ${shelf.name}. Whose things are these?`),
     ).toBeVisible();
     await page.getByLabel('Name, email or phone').fill('jordan');
     await button(/^Jordan Customer/).click();
     await shot(page, 'staff-confirm');
-    await button(`Add 2 things to shelf ${shelf.name}`).click();
+    await button(`Add 2 things to locker ${shelf.name}`).click();
 
     await expect(page.getByText('Label Amplifier')).toBeVisible();
     await shot(page, 'staff-label');
@@ -158,7 +158,7 @@ test('things from photos go straight on a shelf, each with its own label', async
     await typeCode(page, fresh[0]!);
     await expect(page.getByText('That label is in use. Stick on a new one.')).toBeVisible();
     await typeCode(page, fresh[1]!);
-    await expect(page.getByText(`2 things added to shelf ${shelf.name}.`)).toBeVisible();
+    await expect(page.getByText(`2 things added to locker ${shelf.name}.`)).toBeVisible();
     await expect
       .poll(() => onShelf(shelf.id), { timeout: 30_000 })
       .toEqual([
@@ -200,7 +200,7 @@ test('a shelf lists the things on it, takes more, and a thing moves off it', asy
   // Add one while looking at the shelf.
   await page.getByRole('button', { name: 'Look up a label' }).click();
   await typeCode(page, shelf.code);
-  await expect(page.getByText('No things on the shelf itself')).toBeVisible();
+  await expect(page.getByText('No things in the locker itself')).toBeVisible();
   await page.getByRole('button', { name: 'Add things' }).click();
   await page.getByLabel('Name, email or phone').fill('jordan');
   await page.getByText('Jordan Customer', { exact: true }).click();
@@ -210,7 +210,7 @@ test('a shelf lists the things on it, takes more, and a thing moves off it', asy
   await page.getByLabel('What is it? (optional)').fill('Speaker');
   await page.getByRole('button', { name: 'Add item' }).click();
   await typeCode(page, fresh[0]!);
-  await expect(page.getByText(`Shelf ${shelf.name} · 1 added`)).toBeVisible();
+  await expect(page.getByText(`Locker ${shelf.name} · 1 added`)).toBeVisible();
   await expect
     .poll(() => onShelf(shelf.id), { timeout: 30_000 })
     .toEqual([
@@ -224,22 +224,22 @@ test('a shelf lists the things on it, takes more, and a thing moves off it', asy
   await page.getByRole('button', { name: 'Trunk', exact: true }).click();
   await page.getByRole('button', { name: 'Move it' }).click();
   await typeCode(page, shelf.code);
-  await expect(page.getByText(`On shelf ${shelf.name} it needs its own label`)).toBeVisible();
+  await expect(page.getByText(`In locker ${shelf.name} it needs its own label`)).toBeVisible();
   await typeCode(page, fresh[1]!);
   await expect.poll(async () => (await onShelf(shelf.id)).length).toBe(2);
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Look up a label' }).click();
   await typeCode(page, shelf.code);
-  await expect(page.getByText('2 things on the shelf itself')).toBeVisible();
+  await expect(page.getByText('2 things in the locker itself')).toBeVisible();
   await shot(page, 'staff-shelf');
 
   // Back in the bin, its own rent ends.
   await page.getByRole('button', { name: 'Trunk', exact: true }).click();
-  await expect(page.getByText(`On shelf ${shelf.name}`)).toBeVisible();
+  await expect(page.getByText(`In locker ${shelf.name}`)).toBeVisible();
   await page.getByRole('button', { name: 'Move it' }).click();
   await typeCode(page, bin.code);
-  await expect(page.getByText('1 thing on the shelf itself')).toBeVisible();
+  await expect(page.getByText('1 thing in the locker itself')).toBeVisible();
   const { data } = await svc
     .from('rentals')
     .select('kind, ended_at, items!inner(title, location_id)')

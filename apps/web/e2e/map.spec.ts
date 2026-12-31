@@ -20,8 +20,8 @@ test('the map goes from the site to a locker to a bin, and to the thing in it', 
   await page.goto(`/admin/map?place=${NELSON}`);
   const map = page.getByRole('group', { name: 'Map of Nelson unit' });
   await expect(map.getByRole('link', { name: /^O-2, in use/ })).toBeVisible();
-  await map.getByRole('link', { name: /^Locker B/ }).click();
-  const locker = page.getByRole('group', { name: 'Map of Locker B' });
+  await map.getByRole('link', { name: /^Room B/ }).click();
+  const locker = page.getByRole('group', { name: 'Map of Room B' });
   await locker.getByRole('link', { name: 'B-21, in use' }).click();
   const panel = page.getByRole('region', { name: 'B-21' });
   await expect(panel.getByText('In B3')).toBeVisible();
@@ -134,7 +134,7 @@ test('a shelf gets levels, and its bins are put above each other', async ({ page
     await page
       .getByRole('button', { name: 'K-1, level 1, place 2' })
       .dragTo(page.getByRole('button', { name: 'Empty place, level 2, place 2' }));
-    await page.getByRole('button', { name: 'Save shelf' }).click();
+    await page.getByRole('button', { name: 'Save locker' }).click();
 
     const front = page.getByRole('table', { name: 'Rack from the front' });
     await front.getByRole('link', { name: 'K-3' }).click();
@@ -158,7 +158,7 @@ test('a shelf gets levels, and its bins are put above each other', async ({ page
       .eq('id', shelf.id);
     await page.goto(`/admin/map?place=${shelf.id}`);
     await expect(front.getByRole('link')).toHaveText(['K-1', 'K-2', 'K-3']);
-    await page.getByRole('link', { name: 'Arrange the bins on Rack' }).click();
+    await page.getByRole('link', { name: 'arrange the bins in Rack' }).click();
     await expect(page.getByRole('button', { name: 'K-3, level 1, place 2' })).toBeVisible();
     // On the right wall it is the other way.
     await db.from('locations').update({ map_x: 216 }).eq('id', shelf.id);

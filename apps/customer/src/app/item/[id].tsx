@@ -1136,7 +1136,7 @@ export default function ItemScreen() {
             {choice === 'home' && (
               <View style={[styles.sellBox, { backgroundColor: colors.greenWash }]}>
                 <Text style={styles.choiceSub}>
-                  Pick a time to collect it{where}. We have it ready on the collection shelf.
+                  Pick a time to collect it{where}. We have it ready in the collection locker.
                 </Text>
                 <TimeChoices
                   slots={slots}

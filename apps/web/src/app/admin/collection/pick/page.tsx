@@ -26,8 +26,8 @@ export default async function PickListPage({
       <div>
         <h1 className="font-display text-3xl font-bold">Pick list for {date}</h1>
         <p className="text-muted">
-          {site.name} · {rows.length} booked · {left} to pull · walk it locker by locker, shelf by
-          shelf.
+          {site.name} · {rows.length} booked · {left} to pull · walk it room by room, locker by
+          locker.
         </p>
       </div>
       <SitePicker
@@ -41,7 +41,7 @@ export default async function PickListPage({
           {locker.shelves.map((shelf) => (
             <div key={shelf.shelf}>
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
-                Shelf {shelf.shelf}
+                Locker {shelf.shelf}
               </h3>
               <table className="mt-1 w-full text-left text-sm">
                 <thead className="text-muted">

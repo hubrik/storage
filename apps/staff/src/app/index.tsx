@@ -56,7 +56,7 @@ export default function Home() {
                 onPress={() => router.push('/deliveries')}
               />
               <Button
-                label="Label a bin or shelf"
+                label="Label a bin or locker"
                 variant="secondary"
                 onPress={() => router.push('/label-place')}
               />

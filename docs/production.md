@@ -114,7 +114,7 @@ The account for Apple's reviewers. They cannot open our emails, so `review@stor.
 
 - [ ] **Agreement:** publish the lawyer's text of both documents, with "draft" turned off.
 - [ ] **Settings:** prices, selling fee, lowest price, return window, saved card, email for privacy questions.
-- [ ] **Locations:** each site's real address, city, phone, email, time zone and pickup days. A site opens to customers once it has a time zone. Then bins, shelves and labels.
+- [ ] **Locations:** each site's real address, city, phone, email, time zone and pickup days. A site opens to customers once it has a time zone. Then rooms, lockers, bins and labels.
 - [ ] Collection times for the first weeks.
 
 ## 7. Check it from the outside

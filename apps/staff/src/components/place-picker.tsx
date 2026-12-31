@@ -8,7 +8,7 @@ import {
   type LabelLookup,
   type PlaceThings,
 } from '@storage/api';
-import type { ContainerKind } from '@storage/core';
+import { TEAM_PLACE, type ContainerKind } from '@storage/core';
 import { radii, touch } from '@storage/ui';
 import { useEffect, useState } from 'react';
 import { Pressable, Text } from 'react-native';
@@ -30,11 +30,11 @@ export type ChosenPlace = {
 type Holder = LabelPlace & { kind: ContainerKind };
 
 export const placeName = (place: { kind: ContainerKind; name: string }) =>
-  `${place.kind} ${place.name}`;
+  `${TEAM_PLACE[place.kind]} ${place.name}`;
 
-const WRONG_LABEL = 'Scan the label of a bin, a shelf or a floor spot.';
+const WRONG_LABEL = 'Scan the label of a bin, a locker or a floor spot.';
 
-/** "Shelf A-1" */
+/** "Room A-1" */
 export const placeTitle = (place: { kind: ContainerKind; name: string }) => {
   const words = placeName(place);
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -146,7 +146,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
     return (
       <>
         <Heading>That label is blank</Heading>
-        <Body>{`Stick label ${blank} on a bin, shelf or floor spot, then tap which one it is.`}</Body>
+        <Body>{`Stick label ${blank} on a bin, locker or floor spot, then tap which one it is.`}</Body>
         {problem}
         <PlaceList key="blank" unlabelled busy={busy} onPick={pick} />
         <Button label="Scan another label" variant="secondary" onPress={startAgain} />
@@ -171,7 +171,7 @@ export function PlacePicker({ onPlace }: { onPlace: (place: ChosenPlace) => void
       {byName ? (
         <PlaceList busy={busy} onPick={pick} />
       ) : (
-        <Scanner prompt="Scan a bin, shelf or spot" onScan={(c) => void onScan(c)} paused={busy} />
+        <Scanner prompt="Scan a bin, locker or spot" onScan={(c) => void onScan(c)} paused={busy} />
       )}
       <Button
         label={byName ? 'Scan its label instead' : 'Pick from a list'}
@@ -223,7 +223,7 @@ function PlaceList({
   return (
     <>
       <Field
-        label="Find a bin, shelf or spot"
+        label="Find a bin, locker or spot"
         value={search}
         onChangeText={setSearch}
         autoCorrect={false}
@@ -241,8 +241,8 @@ function PlaceList({
           {places.length > 0
             ? 'Nothing matches.'
             : unlabelled
-              ? 'Every bin, shelf and spot has a label. Add a new one in the back office, under Locations, then tap Look again.'
-              : 'No bins, shelves or spots yet. Add one in the back office, under Locations, then tap Look again.'}
+              ? 'Every bin, locker and spot has a label. Add a new one in the back office, under Locations, then tap Look again.'
+              : 'No bins, lockers or spots yet. Add one in the back office, under Locations, then tap Look again.'}
         </Body>
       )}
       {places?.length === 0 && <Button label="Look again" onPress={() => setRound((r) => r + 1)} />}

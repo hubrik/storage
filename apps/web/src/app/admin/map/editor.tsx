@@ -541,7 +541,7 @@ export function MapEditor({
                   <p className="mt-3 text-sm text-muted">
                     Several levels? Save this map, then{' '}
                     <Link href={mapHref(selected.id, true, home)} className="underline">
-                      arrange the bins on {selected.name}
+                      arrange the bins in {selected.name}
                     </Link>
                     .
                   </p>

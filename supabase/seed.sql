@@ -1,4 +1,4 @@
--- Local and staging seed: one region, one site, lockers, shelves, 40 bins and test users.
+-- Local and staging seed: one region, one site, rooms, lockers, 40 bins and test users.
 -- Test users can sign in with an email code (read it in the local mail viewer at
 -- http://127.0.0.1:55324) or, for scripts, the password "password123".
 
@@ -46,11 +46,11 @@ insert into public.locations
 update public.staff_members set site_id = '10000000-0000-4000-a000-000000000002'
 where profile_id in ('00000000-0000-4000-a000-000000000002', '00000000-0000-4000-a000-000000000003');
 
--- Locker A holds the front pick shelf and the collection shelf; B and C are back storage.
+-- Room A holds the front pick locker and the collection locker; B and C are back storage.
 insert into public.locations (id, parent_id, kind, name) values
-  ('10000000-0000-4000-a000-0000000000a0', '10000000-0000-4000-a000-000000000002', 'locker', 'Locker A'),
-  ('10000000-0000-4000-a000-0000000000b0', '10000000-0000-4000-a000-000000000002', 'locker', 'Locker B'),
-  ('10000000-0000-4000-a000-0000000000c0', '10000000-0000-4000-a000-000000000002', 'locker', 'Locker C');
+  ('10000000-0000-4000-a000-0000000000a0', '10000000-0000-4000-a000-000000000002', 'locker', 'Room A'),
+  ('10000000-0000-4000-a000-0000000000b0', '10000000-0000-4000-a000-000000000002', 'locker', 'Room B'),
+  ('10000000-0000-4000-a000-0000000000c0', '10000000-0000-4000-a000-000000000002', 'locker', 'Room C');
 
 insert into public.locations (id, parent_id, kind, name, zone) values
   ('10000000-0000-4000-a000-0000000000a1', '10000000-0000-4000-a000-0000000000a0', 'shelf', 'A1 front pick', 'front'),

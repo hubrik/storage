@@ -34,8 +34,8 @@ test('Locations opens the page of a locker, with the bins on every shelf in it',
   page,
 }) => {
   await page.goto('/admin/locations');
-  await page.getByRole('link', { name: 'Locker B', exact: true }).click();
-  await expect(heading(page, 'Locker B')).toBeVisible();
+  await page.getByRole('link', { name: 'Room B', exact: true }).click();
+  await expect(heading(page, 'Room B')).toBeVisible();
   const bins = page.getByRole('list', { name: 'Bins and spots in B3' });
   await bins.getByRole('link', { name: 'B-21, in use' }).click();
   await expect(heading(page, 'B-21')).toBeVisible();

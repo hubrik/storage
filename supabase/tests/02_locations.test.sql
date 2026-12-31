@@ -11,7 +11,7 @@ select lives_ok($$ insert into public.locations (parent_id, kind, name)
   select id, 'bin', 'B-99' from public.locations where name = 'B1' $$,
   'a bin can sit on a shelf');
 select throws_ok($$ update public.locations set parent_id = (select id from public.locations where name = 'B1')
-  where name = 'Locker B' $$, '23514', null, 'a locker cannot move onto a shelf');
+  where name = 'Room B' $$, '23514', null, 'a locker cannot move onto a shelf');
 
 select * from finish();
 rollback;

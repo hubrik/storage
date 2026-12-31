@@ -127,7 +127,7 @@ select throws_ok(format($$ select pg_temp.move_to(%L, %L) $$, (select id from id
   'Winter tires (4) is booked for collection at Nelson unit. It has to stay there.', 'a booked thing stays at its site');
 select lives_ok(format($$ select pg_temp.move_to(%L, id) from public.locations where name = 'A2 collection' $$, (select id from ids where k = 'tires')),
   'but moves within it');
-select throws_ok(format($$ update public.locations set parent_id = %L where name = 'Locker A' $$, :halifax), '22023', null,
+select throws_ok(format($$ update public.locations set parent_id = %L where name = 'Room A' $$, :halifax), '22023', null,
   'nor can the locker it is in go to another site');
 
 -- Something for sale: listed again, with the new city.

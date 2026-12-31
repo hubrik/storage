@@ -26,7 +26,7 @@ const percent = (label: string) =>
 const formSchema = z.object({
   bin_price: dollars('Bin price'),
   oversized_price: dollars('Oversized price'),
-  shelf_price: dollars('Shelf price'),
+  shelf_price: dollars('Locker price'),
   intake_fee: dollars('Intake fee'),
   bin_intake_fee: dollars('Intake fee for a packed bin'),
   commission: percent('Commission'),

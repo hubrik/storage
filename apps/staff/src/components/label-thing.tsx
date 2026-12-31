@@ -46,7 +46,7 @@ export function LabelThing({
   return (
     <>
       <Heading>{`Label ${title}`}</Heading>
-      <Body>{`On ${place} it needs its own label. Stick a new one on it, then scan it.`}</Body>
+      <Body>{`In ${place} it needs its own label. Stick a new one on it, then scan it.`}</Body>
       {error && <ErrorText>{error}</ErrorText>}
       <Scanner prompt="Scan its new label" onScan={(c) => void onScan(c)} paused={checking} />
       <Button label="Back" variant="secondary" onPress={onBack} />
