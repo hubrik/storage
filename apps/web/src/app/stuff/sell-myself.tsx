@@ -1,0 +1,322 @@
+'use client';
+// Selling a thing at home yourself, on your own account on another site: the words and photos to take
+// along, where it is posted, and that it sold.
+import { OTHER_SITE } from '@storage/api';
+import { parsePrice } from '@storage/core';
+import { startTransition, useState, useTransition } from 'react';
+import { control, plain, primary } from '@/components/action-form';
+import { CopyButton } from '@/components/copy-button';
+import { FormMessage, type ActionResult } from '@/components/form-message';
+import { Part } from '@/components/part';
+import { postThing, soldThing, undoSale, unpostThing } from './actions';
+import { PriceField } from './price-field';
+
+export type SiteToPost = {
+  slug: string;
+  name: string;
+  url: string | null;
+  tip: string | null;
+  words: { title: string | null; description: string };
+  photos: number | null;
+};
+export type Selling = {
+  id: string;
+  posts: { id: string; slug: string; name: string; typed: string | null }[];
+  /** "Sold for $45 on Kijiji", once it is. */
+  sold: string | null;
+  /** It is at home, and not sold. */
+  open: boolean;
+  /** The words for each, ready to copy. */
+  sites: SiteToPost[];
+  /** "45", and whether we estimated it. */
+  price: { text: string; ours: boolean } | null;
+  /** Links that download each photo, in order. */
+  photos: string[];
+};
+
+const chip = (on: boolean) =>
+  `min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-field bg-white'}`;
+
+export function SellMyself({ thing }: { thing: Selling }) {
+  const { id, posts, sold, open, sites } = thing;
+  const [busy, start] = useTransition();
+  const [message, setMessage] = useState<ActionResult>(null);
+  const [slug, setSlug] = useState<string>();
+  const [selling, setSelling] = useState(false);
+  const site = open && !selling ? sites.find((s) => s.slug === slug) : undefined;
+
+  function run(action: () => Promise<ActionResult>) {
+    setMessage(null);
+    start(async () => {
+      const result = await action();
+      // In a transition of its own, so that it shows together with the changed page, not before it.
+      startTransition(() => {
+        setMessage(result);
+        if (!result?.ok) return;
+        setSlug(undefined);
+        setSelling(false);
+      });
+    });
+  }
+
+  return (
+    <Part icon="money" title={sold ? 'You sold it' : 'Sell it yourself'}>
+      <p className="text-muted">
+        {sold
+          ? `${sold}.`
+          : 'You sell it on your own account, so all the money is yours. We help with the words and photos, and keep track of where it is posted.'}
+      </p>
+
+      {posts.length > 0 && (
+        <div className="mt-4">
+          <h3 className="font-semibold">{sold ? 'Take it down here' : 'Where it is posted'}</h3>
+          <ul className="mt-2 flex flex-col gap-2">
+            {posts.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{p.name}</span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run(() => unpostThing(p.id))}
+                  className={plain}
+                >
+                  I took it off {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {open && !selling && (
+        <>
+          <div
+            role="group"
+            aria-label="Where to post it"
+            className="mt-4 flex flex-wrap items-center gap-2"
+          >
+            {sites
+              .filter((s) => s.slug === OTHER_SITE || !posts.some((p) => p.slug === s.slug))
+              .map((s) => (
+                <button
+                  key={s.slug}
+                  type="button"
+                  aria-pressed={s.slug === slug}
+                  onClick={() => {
+                    setMessage(null);
+                    setSlug(s.slug === slug ? undefined : s.slug);
+                  }}
+                  className={chip(s.slug === slug)}
+                >
+                  {s.name}
+                </button>
+              ))}
+          </div>
+          {site ? (
+            <PostIt
+              key={site.slug}
+              thing={thing}
+              site={site}
+              busy={busy}
+              onPosted={(typed) => run(() => postThing(id, site.slug, typed))}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMessage(null);
+                setSelling(true);
+              }}
+              className={`mt-4 ${posts.length > 0 ? primary : plain}`}
+            >
+              {posts.length > 0 ? 'It sold' : 'It sold already'}
+            </button>
+          )}
+        </>
+      )}
+      {open && selling && (
+        <SoldForm
+          thing={thing}
+          busy={busy}
+          onSold={(price, at, typed) => run(() => soldThing(id, price, at, typed))}
+          onCancel={() => setSelling(false)}
+        />
+      )}
+      {sold && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => run(() => undoSale(id))}
+          className={`mt-4 ${plain}`}
+        >
+          It did not sell after all
+        </button>
+      )}
+      <div className="mt-3 empty:hidden">
+        <FormMessage state={message} />
+      </div>
+    </Part>
+  );
+}
+
+function SiteName({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-semibold">Name of the site</span>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={40}
+        className={control}
+      />
+    </label>
+  );
+}
+
+function ToCopy({ what, text, show = text }: { what: string; text: string; show?: string }) {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-lg border border-line p-3">
+      <p className="w-full break-words whitespace-pre-line">{show}</p>
+      <CopyButton text={text} what={`the ${what}`} />
+    </div>
+  );
+}
+
+function PostIt({
+  thing,
+  site,
+  busy,
+  onPosted,
+}: {
+  thing: Selling;
+  site: SiteToPost;
+  busy: boolean;
+  onPosted: (typed: string | null) => void;
+}) {
+  const [name, setName] = useState('');
+  const other = site.slug === OTHER_SITE;
+  const { price } = thing;
+  const photos = thing.photos.slice(0, site.photos ?? undefined);
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      {site.tip && <p>{site.tip}</p>}
+      <h3 className="font-semibold">1. Copy the words</h3>
+      <p className="text-sm text-muted">
+        Read them first, because your own notes are in them.
+        {site.words.title === null && ` ${site.name} has no title: it shows the first line.`}
+      </p>
+      {site.words.title && <ToCopy what="title" text={site.words.title} />}
+      {site.words.description && <ToCopy what="description" text={site.words.description} />}
+      {price && (
+        <ToCopy
+          what="price"
+          text={price.text}
+          show={`$${price.text}${price.ours ? ', our estimate' : ''}`}
+        />
+      )}
+      <h3 className="mt-2 font-semibold">2. Save the photos</h3>
+      {photos.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {photos.map((href, n) => (
+            <li key={href}>
+              <a href={href} className={`inline-flex items-center ${plain}`}>
+                Save photo {n + 1}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">It has no photos yet. Buyers want to see it.</p>
+      )}
+      <h3 className="mt-2 font-semibold">3. Post it{other ? '' : ` on ${site.name}`}</h3>
+      <p className="text-sm text-muted">
+        Use your own account. You answer the buyers, and hand it over or mail it yourself.
+      </p>
+      {other && <SiteName value={name} onChange={setName} />}
+      <div className="flex flex-wrap gap-3">
+        {site.url && (
+          <a
+            href={site.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center ${primary}`}
+          >
+            Open {site.name}
+          </a>
+        )}
+        <button
+          type="button"
+          disabled={busy || (other && !name.trim())}
+          onClick={() => onPosted(other ? name.trim() : null)}
+          className={other ? primary : plain}
+        >
+          I posted it
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SoldForm({
+  thing,
+  busy,
+  onSold,
+  onCancel,
+}: {
+  thing: Selling;
+  busy: boolean;
+  onSold: (price: number | null, slug: string | null, typed: string | null) => void;
+  onCancel: () => void;
+}) {
+  const { posts, sites } = thing;
+  // Where it is posted first: it most likely sold there.
+  const choices = [
+    ...posts.map((p) => ({ key: p.id, name: p.name, slug: p.slug, typed: p.typed })),
+    ...sites
+      .filter((s) => s.slug === OTHER_SITE || !posts.some((p) => p.slug === s.slug))
+      .map((s) => ({ key: s.slug, name: s.name, slug: s.slug, typed: null })),
+  ];
+  const [where, setWhere] = useState(posts.length === 1 ? posts[0]!.id : '');
+  const [price, setPrice] = useState('');
+  const [name, setName] = useState('');
+  const cents = parsePrice(price, 0);
+  const wrong = price.trim() !== '' && cents == null;
+  const other = where === OTHER_SITE;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (wrong) return;
+        const at = choices.find((c) => c.key === where);
+        const typed = other ? name.trim() || null : (at?.typed ?? null);
+        onSold(cents, !at || (other && !typed) ? null : at.slug, typed);
+      }}
+      className="mt-4 flex flex-col gap-4"
+    >
+      <PriceField label="What it sold for" text={price} onChange={setPrice} min={0} optional />
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">Where it sold</span>
+        <select value={where} onChange={(e) => setWhere(e.target.value)} className={control}>
+          <option value="">Not said</option>
+          {choices.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {other && <SiteName value={name} onChange={setName} />}
+      <p className="text-sm text-muted">
+        It leaves its place and moves to Sold on My stuff. The money is between you and the buyer.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={busy || wrong} className={primary}>
+          It sold
+        </button>
+        <button type="button" onClick={onCancel} className={plain}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}

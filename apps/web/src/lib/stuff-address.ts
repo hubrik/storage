@@ -24,7 +24,7 @@ export type StuffView = {
 const NO_KIND = 'none';
 const PLACES = ['bin', 'shelf', 'spot', 'own', 'not_here'] satisfies StuffPlace[];
 const SIZES = ['small', 'medium', 'large', 'oversized'] satisfies SizeCategory[];
-const NEEDS = ['details', 'long_stored'] satisfies StuffNeed[];
+const NEEDS = ['details', 'long_stored', 'posted', 'still_posted'] satisfies StuffNeed[];
 
 const only = <T extends string>(known: readonly T[], given: string[]) =>
   known.filter((k) => given.includes(k));

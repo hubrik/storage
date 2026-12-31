@@ -68,6 +68,15 @@
         }
       ],
       [
+        "expo-media-library",
+        {
+          "photosPermission": "Pick photos of your things, to list them and help them sell.",
+          "savePhotosPermission": "Save photos of your things, so that you can post them for sale on other sites.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Take photos of your things and scan the labels on them.",

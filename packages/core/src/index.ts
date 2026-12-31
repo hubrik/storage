@@ -25,3 +25,4 @@ export * from './home-plan';
 export * from './hosts';
 export * from './host-booking';
 export * from './person-name';
+export * from './marketplaces';

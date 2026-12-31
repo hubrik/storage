@@ -80,6 +80,28 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   expect((await ai.call('find_things', { tag: 'repair' })).words).toContain('Long paddle');
   expect((await ai.call('find_things', { tag: 'sell' })).words).not.toContain('Long paddle');
 
+  // Sold by the person, on their own account elsewhere, and back again.
+  const words = (await ai.call('get_words_to_post', { id: paddle!.id })).data;
+  expect(words.sites).toContainEqual(
+    expect.objectContaining({ site: 'kijiji', title: 'Long paddle' }),
+  );
+  for (const at of [{ site: 'kijiji' }, { site: 'other', site_name: 'Paddle club' }])
+    await ai.call('note_own_sale', { id: paddle!.id, what: 'posted', ...at });
+  const sale = await ai.call('note_own_sale', {
+    id: paddle!.id,
+    what: 'sold',
+    site: 'kijiji',
+    price: 20,
+  });
+  expect(sale.data.still_to_take_down_on).toEqual(['Paddle club']);
+  expect((await ai.call('find_things', { worth_a_look: 'still_posted' })).words).toContain(
+    'Long paddle',
+  );
+  const off = { id: paddle!.id, what: 'taken_down', site: 'other', site_name: 'paddle club' };
+  expect((await ai.call('note_own_sale', off)).failed).toBe(false);
+  await ai.call('note_own_sale', { id: paddle!.id, what: 'not_sold_after_all' });
+  expect((await ai.call('find_things', { where: 'own' })).data.total).toBe(2);
+
   // To the team and back, each after a yes.
   await svc.from('profiles').update({ team_name: 'The Inas' }).eq('id', id);
   for (const [name, the_team] of [

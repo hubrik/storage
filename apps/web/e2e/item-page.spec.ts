@@ -76,7 +76,7 @@ test('main photo, prices, label and delete on the page of a thing', async ({ pag
   await signIn(page, email, `/stuff/${skis}`);
   await expect(page.getByText('Estimated value $100')).toBeVisible(FIRST_VISIT);
   const parts = page.getByRole('main').getByRole('heading', { level: 2 });
-  for (const [i, title] of ['Tags', 'Where it is', 'About it'].entries())
+  for (const [i, title] of ['Tags', 'Where it is', 'Sell it yourself', 'About it'].entries())
     await expect(parts.nth(i)).toHaveText(title);
   // Only where there is a camera to open.
   await expect(page.getByRole('button', { name: 'Take a photo' })).toBeHidden();

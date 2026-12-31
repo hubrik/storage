@@ -2203,6 +2203,46 @@ export type Database = {
           },
         ];
       };
+      marketplaces: {
+        Row: {
+          description_max: number | null;
+          has_title: boolean;
+          is_active: boolean;
+          name: string;
+          photos_max: number | null;
+          post_url: string | null;
+          slug: string;
+          sort_order: number;
+          tip: string | null;
+          title_max: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          description_max?: number | null;
+          has_title?: boolean;
+          is_active?: boolean;
+          name: string;
+          photos_max?: number | null;
+          post_url?: string | null;
+          slug: string;
+          sort_order?: number;
+          tip?: string | null;
+          title_max?: number | null;
+        };
+        Update: {
+          description_max?: number | null;
+          has_title?: boolean;
+          is_active?: boolean;
+          name?: string;
+          photos_max?: number | null;
+          post_url?: string | null;
+          slug?: string;
+          sort_order?: number;
+          tip?: string | null;
+          title_max?: number | null;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           body: string;
@@ -2392,6 +2432,165 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      own_posts: {
+        Row: {
+          id: string;
+          item_id: string;
+          marketplace: string;
+          posted_at: string;
+          posted_by: string | null;
+          site_name: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          item_id: string;
+          marketplace: string;
+          posted_at?: string;
+          posted_by?: string | null;
+          site_name?: string | null;
+        };
+        Update: {
+          id?: string;
+          item_id?: string;
+          marketplace?: string;
+          posted_at?: string;
+          posted_by?: string | null;
+          site_name?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'own_posts_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_posts_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_posts_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_posts_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_posts_marketplace_fkey';
+            columns: ['marketplace'];
+            isOneToOne: false;
+            referencedRelation: 'marketplaces';
+            referencedColumns: ['slug'];
+          },
+          {
+            foreignKeyName: 'own_posts_posted_by_fkey';
+            columns: ['posted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      own_sales: {
+        Row: {
+          from_location_id: string | null;
+          item_id: string;
+          marketplace: string | null;
+          price_cents: number | null;
+          site_name: string | null;
+          sold_at: string;
+          sold_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          from_location_id?: string | null;
+          item_id: string;
+          marketplace?: string | null;
+          price_cents?: number | null;
+          site_name?: string | null;
+          sold_at?: string;
+          sold_by?: string | null;
+        };
+        Update: {
+          from_location_id?: string | null;
+          item_id?: string;
+          marketplace?: string | null;
+          price_cents?: number | null;
+          site_name?: string | null;
+          sold_at?: string;
+          sold_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'own_sales_from_location_id_fkey';
+            columns: ['from_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_sales_from_location_id_fkey';
+            columns: ['from_location_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_sales_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_sales_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_sales_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_sales_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'storefront_sold';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_sales_marketplace_fkey';
+            columns: ['marketplace'];
+            isOneToOne: false;
+            referencedRelation: 'marketplaces';
+            referencedColumns: ['slug'];
+          },
+          {
+            foreignKeyName: 'own_sales_sold_by_fkey';
+            columns: ['sold_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -5446,6 +5645,10 @@ export type Database = {
         };
         Returns: string;
       };
+      post_own_thing: {
+        Args: { p_item_id: string; p_marketplace: string; p_site_name?: string };
+        Returns: undefined;
+      };
       publish_legal_document: {
         Args: {
           p_body: string;
@@ -6170,6 +6373,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      sell_own_thing: {
+        Args: { p_item_id: string; p_marketplace?: string; p_price?: number; p_site_name?: string };
+        Returns: undefined;
+      };
       send_feedback: {
         Args: { p_app_version: string; p_id: string; p_message: string; p_screen: string };
         Returns: {
@@ -6434,7 +6641,9 @@ export type Database = {
           site_id: string;
         }[];
       };
+      undo_own_sale: { Args: { p_item_id: string }; Returns: undefined };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
+      unpost_own_thing: { Args: { p_post_id: string }; Returns: undefined };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };
         Returns: {
