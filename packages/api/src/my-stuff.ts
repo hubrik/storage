@@ -22,6 +22,7 @@ import {
 } from '@storage/core';
 import type { MyItem } from './customer';
 import { categoryName, type Category } from './categories';
+import { homeDay, homeSaleToSend } from './home-sales';
 import { postedOn, soldText } from './own-sales';
 
 /** Name shown for an item; staff may not have named it yet. */
@@ -154,6 +155,10 @@ export function describeItem(item: MyItem): { group: CustomerGroup; label: strin
     default:
       meta = placeName(item) ?? CUSTOMER_STATUS_LABELS[item.status];
   }
+  const toSend = homeSaleToSend(item);
+  if (toSend) meta = `Sold in the shop. Send it by ${homeDay(toSend.ship_by)}`;
+  else if (item.home_listing && !item.home_listing.blocked_reason)
+    meta += ` · in the shop for ${formatCents(item.home_listing.price_cents)}`;
   // Also a sold one: it still has to come off the other sites.
   if (item.posts.length > 0)
     meta += item.own_sale ? ` · still on ${postedOn(item)}` : ` · on ${postedOn(item)}`;
@@ -178,7 +183,8 @@ export const factsOf = (item: MyItem): StuffFacts => ({
   own: item.in_own_place,
   hasPhoto: item.photos.length > 0,
   tags: item.tags,
-  posts: item.posts.length,
+  // Our shop counts too: "posted" is everything they have for sale.
+  posts: item.posts.length + (item.home_listing && !item.home_listing.blocked_reason ? 1 : 0),
   since: item.created_at,
   worth: worthOf(item),
 });

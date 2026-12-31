@@ -59,6 +59,8 @@ describe('a thing in a bin we are bringing', () => {
       in_own_place: false,
       location: null,
       posts: [],
+      home_sales: [],
+      home_listing: null,
       deliveries: [
         { delivery: { id: 'a', status: 'cancelled', delivery_date: '2026-12-01' } },
         { delivery: { id: 'b', status: delivery, delivery_date: '2027-01-02' } },

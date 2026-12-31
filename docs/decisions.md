@@ -114,7 +114,7 @@ Accepted for the pilot, not changed:
 ## Phase 6: Storefront
 
 - **What the shop shows.** The shop reads one public view, `storefront_items`: for-sale things that have a price and a name. It has title, description, price, size and listing photos, and never the owner or the location. The view runs with its owner's rights on purpose; visitors (`anon`) have no other way to read items.
-- **Which photos are public.** Only staff intake and listing photos of things for sale. Owners' own photos taken at home are never published, because they may show the inside of a home. The `publish-listing-photos` job runs every minute: it copies photos into the public `listing-photos` bucket while a thing is for sale and removes them once it sells or is withdrawn. The shop view hides a sold thing at once; its photo files go within a minute.
+- **Which photos are public.** Only staff intake and listing photos of things for sale. Owners' own photos taken at home are never published, because they may show the inside of a home, except of a thing that its owner sells from home (see "Sold straight from home"): the form tells them that all its photos show. The `publish-listing-photos` job runs every minute: it copies photos into the public `listing-photos` bucket while a thing is for sale and removes them once it sells or is withdrawn. The shop view hides a sold thing at once; its photo files go within a minute.
 - **No hold at checkout.** Opening Checkout reserves nothing. The sale is decided when Stripe reports the payment: `record_storefront_payment` locks the item row. The first paid buyer gets the order, the item becomes sold, and the owner's credit goes through `private.post_sale`, all in one transaction. Anyone who paid a moment later is refunded automatically, with one refund per Checkout session (idempotency key `storefront-refund:<session>`); every payment is recorded once in `storefront_payments`. I chose this over holding the item during checkout: it keeps a buyer who leaves the checkout page from blocking a sale, and refunds should be rare at pilot volume. Checkout sessions expire after 30 minutes.
 - **Lowest price.** A payment below the owner's lowest price is refunded rather than sold. That covers a price lowered after the page was opened.
 - **Buyer accounts.** Buyers don't sign in. The order link in their receipt carries a random secret (`/orders/<token>`). On that page they see the order and book or move a collection time; it goes through the `storefront-order` edge function, and the page is kept out of search engines. Buyer bookings use the same collection windows and capacity as customers. `collection_bookings.order_id` now has its foreign key.
@@ -1051,6 +1051,7 @@ Rik, Dec 30 2026: people sell on their own accounts, and it should be live by Ma
 - **Selling.** Fixed price, mailed within Canada for a price the person sets, or pickup, or both. No returns. They choose from the categories that eBay suggests and answer what eBay asks there. The words are filled in, and they read them first. Changing it sends the words again.
 - **Sold.** `own-ebay-sync` looks every 5 minutes. A paid order marks the thing sold (`own_sales`), and the person gets a notice. No order, fee or payout of ours.
 - **It comes off eBay** when it sells elsewhere, is deleted, given away or goes to our storage. Until that worked it shows as "We are taking it off".
+- **In our shop and on eBay at once** is fine. When it sells in our shop it comes off eBay at once, before it is sent. If someone on eBay was just in time as well, the seller is told to sort it out with that buyer.
 - **Disconnecting** gives the key back to eBay. What is for sale there stays there.
 - **Account deletion notices.** eBay requires them before live keys work. `ebay-notices` checks eBay's signature and forgets the account.
 - **To check in eBay's sandbox:** the mailing service `CA_StandardDelivery`, a pickup-only rule without mailing services, turning on the rules for a new seller (it can take a day), and sending photos. "See it on eBay" always opens ebay.ca, so that link does not work for sandbox listings.
@@ -1192,3 +1193,21 @@ Step 2 of 6: taking things in, labelling them and putting them away, opening tim
 - **No intake fee** is charged at a host yet: step 4 has the money.
 - **A customer's own AI** can set opening times and add or remove helpers. It has no tool for taking in, because that needs someone there to scan and photograph.
 - **Stopping as a host, or deleting the account,** is refused while people's things are there.
+
+## Sold straight from home (December 2026)
+
+Rik, Dec 31 2026: under "Sell it yourself" the STOR.IST shop comes first and the other sites below it. "A person should just be able to sell directly through our store without us doing any handling. They should be able to list it, set the price etc. and then ship it." The rest here is how it was built, not yet confirmed by Rik.
+
+- **Same shop, two ways to get it.** What we store is collected from us. What is sold from home is sent by its owner, and its page, the list and the order page say so. `storefront_items.shipping_cents` tells them apart: null is collected.
+- **In the shop at once.** We do not check it first, because we cannot see it. It needs a photo, a name, a category, a condition and a price. An admin sees all of these in Back office > Orders, and can take one out with a reason that its seller reads.
+- **Its own words** (`home_listings`): notes and the lowest price stay private. All photos of the thing are public while it is for sale, and the form says so.
+- **The seller sets the shipping price,** one for all of Canada. Shipping only within Canada, and no collecting at the seller's home, so nobody's address is given to a stranger before a sale.
+- **Our fee is 10% of the price** (`settings.home_sale_fee_bps`), not of the shipping. Lowest price $10. The storage plan's 30% is for things we handle.
+- **The buyer pays us, and the seller is paid when it has arrived:** when the buyer says so, or 14 days after it was sent if they say nothing. The money is then on the seller's balance, like any other sale.
+- **Five days to send it.** A reminder comes the day before. After that the sale is cancelled and the buyer gets everything back.
+- **Something is wrong:** the buyer says what on their order page. Nothing is paid until the seller gives the money back or an admin decides (**Pay the seller**, or **Cancel and refund**). There are no returns for a change of mind.
+- **Refunds go through `home-refunds`,** every minute while there are any. Asking twice never refunds twice. If Stripe refuses, the order shows why.
+- **The address** is for whoever can send the thing and for admins, and is forgotten 90 days after the sale is over. A connected AI gets a link to it, not the address.
+- **The thing stays where it is** in My places until it is sent. Then it is sold, and leaves its place.
+- **Not built:** questions from buyers about these things, shipping labels, and a rating of sellers.
+- **For Rik, before real money:** the buyer terms and the seller terms need the lawyer (we are paid for someone else's thing), and an accountant should look at sales tax on these sales and at the yearly report on sellers to the CRA.

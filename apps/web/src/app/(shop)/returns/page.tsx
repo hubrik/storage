@@ -29,6 +29,13 @@ export default async function ReturnsPage() {
           </ol>
         </Part>
       )}
+      <Part title="If its owner sent it to you">
+        <p>
+          Some things are sold and sent by their owner. If one does not come, or is not as
+          described, tell us on your order page before the day it says there. You cannot return
+          those because you changed your mind.
+        </p>
+      </Part>
       <Part title="If it is not as described">
         <p>
           Tell us when you collect it, or as soon as you notice. If we got it wrong, you get your

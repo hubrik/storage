@@ -9,6 +9,7 @@ import {
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { invoke } from './billing';
+import { sendingSchema } from './home-sales';
 import { itemSiteSchema } from './sites';
 
 // ---------------------------------------------------------------------------------------------
@@ -36,6 +37,8 @@ export const storefrontItemSchema = z.object({
   depth_cm: z.number().nullable(),
   height_cm: z.number().nullable(),
   listed_at: z.string(),
+  /** Null: collected from us. Otherwise its owner sends it, for this much on top of the price. */
+  shipping_cents: z.number().int().nullish(),
 });
 export type StorefrontItem = z.infer<typeof storefrontItemSchema>;
 
@@ -94,7 +97,7 @@ export async function listShopPages(db: StorageClient) {
       .order('id')
       .range(from, from + batch - 1);
     if (error) throw error;
-    all.push(...data);
+    all.push(...data.map((i) => ({ id: i.id, updated_at: i.updated_at ?? '' })));
     if (data.length < batch) return all;
   }
 }
@@ -228,6 +231,8 @@ export const buyerOrderSchema = z.discriminatedUnion('state', [
     title: z.string().nullable().optional(),
     why: z.enum(['already_sold', 'returned', 'cancelled']).nullish(),
     site: pickupSiteSchema.nullish(),
+    /** Only for a thing that its owner sends. */
+    sending: sendingSchema.nullish(),
   }),
   z.object({
     state: z.enum(['paid', 'handed_over']),
@@ -240,6 +245,8 @@ export const buyerOrderSchema = z.discriminatedUnion('state', [
     return_window_ends_at: z.string().nullable(),
     booking: bookingSchema.nullable(),
     site: pickupSiteSchema.nullish(),
+    /** Only for a thing that its owner sends. */
+    sending: sendingSchema.nullish(),
   }),
 ]);
 export type BuyerOrder = z.infer<typeof buyerOrderSchema>;
@@ -266,6 +273,27 @@ export async function bookBuyerCollection(
   return buyerViewSchema.parse(
     await invoke(db, 'storefront-order', { token, window_id: windowId }),
   );
+}
+
+/** About a thing that its owner sent: it arrived, or what is wrong with it. */
+export async function tellAboutOrder(
+  db: StorageClient,
+  token: string,
+  what: { arrived: true } | { problem: string },
+): Promise<BuyerView> {
+  return buyerViewSchema.parse(await invoke(db, 'storefront-order', { token, ...what }));
+}
+
+/** How long a seller at home has to send a thing, and a buyer to say that something is wrong. */
+export async function getSendingDays(db: StorageClient) {
+  const { data, error } = await db
+    .from('storefront_settings')
+    .select('home_ship_days, home_arrive_days')
+    .single();
+  if (error) throw error;
+  return z
+    .object({ home_ship_days: z.number().int(), home_arrive_days: z.number().int() })
+    .parse(data);
 }
 
 // ---------------------------------------------------------------------------------------------

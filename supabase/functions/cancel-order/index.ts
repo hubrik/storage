@@ -5,6 +5,7 @@
 // Safe to run twice: the refund has an idempotency key and cancel_order is a no-op once done.
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+import { refundOrder } from '../_shared/storefront.ts';
 import { isStripeError, stripeClient } from '../_shared/stripe.ts';
 import { serve } from '../_shared/sentry.ts';
 
@@ -49,15 +50,11 @@ serve('cancel-order', async (req) => {
   let refundId: string | null = null;
   if (order.stripe_payment_intent_id) {
     try {
-      const refund = await stripeClient().refunds.create(
-        {
-          payment_intent: order.stripe_payment_intent_id as string,
-          reason: 'requested_by_customer',
-          metadata: { order_id: orderId },
-        },
-        { idempotencyKey: `order-refund:${orderId}` },
+      refundId = await refundOrder(
+        stripeClient(),
+        orderId,
+        order.stripe_payment_intent_id as string,
       );
-      refundId = refund.id;
     } catch (e) {
       console.error('cancel-order', e);
       return errorResponse(

@@ -13,12 +13,14 @@ import {
   galleryPhotos,
   getCollectionSlots,
   getHomePlan,
+  getHomeSaleRules,
   getItemSite,
   getMyBookings,
   getMyItem,
   getOwnEbay,
   getOwnEbayListing,
   getSaleRules,
+  homeSaleOf,
   inventoryOf,
   itemName,
   listCategories,
@@ -27,13 +29,16 @@ import {
   listOwnPlaces,
   listPlacesForThing,
   mayChangeOwnPlaces,
+  OUR_SHOP,
   photoUrls,
   placeName,
   sellerShare,
   smallest,
   soldText,
+  startHomeListing,
   startingPrices,
   whoseThing,
+  type Category,
   type MyItem,
 } from '@storage/api';
 import {
@@ -166,11 +171,15 @@ async function loadSelling(
   urls: Record<string, string>,
   userId: string,
   back: string | string[] | undefined,
+  categories: Category[],
 ): Promise<Selling | null> {
   const open = canSellMyself(item);
-  if (!open && !item.own_sale && item.posts.length === 0) return null;
-  const [sites, own, listing, plan] = await Promise.all([
+  const sale = homeSaleOf(item);
+  const inShop = open || !!sale;
+  if (!inShop && !item.own_sale && item.posts.length === 0) return null;
+  const [sites, rules, own, listing, plan] = await Promise.all([
     open ? listMarketplaces(db) : [],
+    inShop ? getHomeSaleRules(db) : null,
     getOwnEbay(db),
     getOwnEbayListing(db, item.id),
     getHomePlan(db, userId),
@@ -220,6 +229,17 @@ async function loadSelling(
           }
         : null,
     back: back === 'connected' || back === 'failed' || back === 'no' ? back : null,
+    shop: rules && {
+      rules,
+      listing: item.home_listing,
+      sale: sale ?? null,
+      start: startHomeListing(item),
+      category: item.category,
+      condition: item.condition,
+      categories,
+      photos: item.photos.length,
+    },
+    mayUndo: !item.own_sale || item.own_sale.marketplace !== OUR_SHOP || !!sale?.refunded_at,
   };
 }
 
@@ -259,7 +279,9 @@ export default async function ThingPage({ params, searchParams }: Props) {
   const canMove = theirs && item.in_own_place && belongs?.can_move && on;
   const goesTo = belongs?.goes_to ?? [];
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
-  const selling = canManage ? await loadSelling(supabase, item, urls, userId, back) : null;
+  const selling = canManage
+    ? await loadSelling(supabase, item, urls, userId, back, categories)
+    : null;
   const at = item.location;
   // Someone else's thing in a space of a team is in the list of that team.
   const list =

@@ -1,5 +1,11 @@
 // Shop: what other customers have for sale. Their own things are under Stuff.
-import { listingPhotoUrl, searchShop, type ShopResults, type StorefrontItem } from '@storage/api';
+import {
+  listingPhotoUrl,
+  searchShop,
+  shippingText,
+  type ShopResults,
+  type StorefrontItem,
+} from '@storage/api';
 import {
   conditionInfo,
   EVERYTHING,
@@ -163,7 +169,8 @@ export default function Shop() {
             ListHeaderComponent={
               <View style={{ marginBottom: 4, gap: 10 }}>
                 <Text style={styles.lede}>
-                  Things other customers are selling. Pay here, then collect it from us.
+                  Things other customers are selling. Pay here, then collect it from us or have its
+                  owner send it.
                 </Text>
                 <SearchField label="Search the shop" value={query} onChange={setQuery} />
                 {!!found && (found.categories.length > 1 || filters.category) && (
@@ -238,7 +245,13 @@ export default function Shop() {
                 id={item.id}
                 name={item.title}
                 meta={`${formatCents(item.price)} · ${conditionInfo(item.condition).label}`}
-                note={several && item.pickup_city ? `Collect in ${item.pickup_city}` : undefined}
+                note={
+                  item.shipping_cents != null
+                    ? shippingText(item.shipping_cents)
+                    : several && item.pickup_city
+                      ? `Collect in ${item.pickup_city}`
+                      : undefined
+                }
                 photo={
                   item.small_photos[0]
                     ? { url: listingPhotoUrl(serverUrl, item.small_photos[0]) }

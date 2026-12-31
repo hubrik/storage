@@ -5,11 +5,13 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { cache } from 'react';
 import {
+  getSendingDays,
   getSoldItem,
   getStorefrontItem,
   listingPhotoUrl,
   listShopQuestions,
   listSimilar,
+  shippingText,
   type SoldItem,
 } from '@storage/api';
 import { conditionInfo, formatCents, sizeText } from '@storage/core';
@@ -36,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: item.title,
     description:
       item.description ??
-      `${item.title}, ${formatCents(item.price)}. ${item.pickup_city ? `Pick up in ${item.pickup_city}.` : 'Local pickup.'}`,
+      `${item.title}, ${formatCents(item.price)}. ${item.shipping_cents != null ? 'Sent to you.' : item.pickup_city ? `Pick up in ${item.pickup_city}.` : 'Local pickup.'}`,
     alternates: { canonical: `${env.NEXT_PUBLIC_SITE_URL}/items/${item.id}` },
     openGraph: {
       title: item.title,
@@ -55,12 +57,16 @@ export default async function ItemPage({ params }: Props) {
     if (!sold) notFound();
     return <Sold thing={sold} />;
   }
-  const [returns, questions, similar] = await Promise.all([
+  // Its owner sends it, and it never comes to us.
+  const shipping = item.shipping_cents ?? null;
+  const [returns, questions, similar, days] = await Promise.all([
     returnPeriod(),
     listShopQuestions(db, item.id),
     listSimilar(db, item),
+    shipping === null ? null : getSendingDays(db),
   ]);
   const price = formatCents(item.price);
+  const total = formatCents(item.price + (shipping ?? 0));
   const condition = conditionInfo(item.condition);
   const size = sizeText(item);
   const photos = item.photos.map((p) => listingPhotoUrl(photoBase(), p));
@@ -90,11 +96,12 @@ export default async function ItemPage({ params }: Props) {
         <div className="md:sticky md:top-6 md:self-start">
           <h1 className="font-display text-3xl font-bold">{item.title}</h1>
           <p className="mt-1 font-display text-3xl font-bold">{price}</p>
+          {shipping !== null && <p>plus {shippingText(shipping)}</p>}
           <p className="mt-1 font-semibold">
             {condition.label} condition
             {item.color && <span className="font-normal text-muted"> · {item.color}</span>}
           </p>
-          <BuyButton itemId={item.id} price={price} />
+          <BuyButton itemId={item.id} price={total} />
           <p className="mt-2 text-sm text-muted">
             There is only one. By buying it you agree to our{' '}
             <Link href="/buyer-terms" className="underline">
@@ -111,10 +118,24 @@ export default async function ItemPage({ params }: Props) {
                 </span>
               )}
             </Fact>
-            <Fact name={item.pickup_city ? `Collect it in ${item.pickup_city}` : 'Collect it'}>
-              Pick a time after you pay. We send the address with your receipt.
-            </Fact>
-            {returns && (
+            {days && (
+              <>
+                <Fact name="Sold and sent by its owner">
+                  They send it to you within {days.home_ship_days} days, anywhere in Canada. If they
+                  do not, you get your money back.
+                </Fact>
+                <Fact name="If something is wrong">
+                  Tell us on your order page within {days.home_arrive_days} days after it was sent.
+                  We pay the seller after that. You cannot return it because you changed your mind.
+                </Fact>
+              </>
+            )}
+            {shipping === null && (
+              <Fact name={item.pickup_city ? `Collect it in ${item.pickup_city}` : 'Collect it'}>
+                Pick a time after you pay. We send the address with your receipt.
+              </Fact>
+            )}
+            {returns && shipping === null && (
               <Fact name="Returns">
                 Return it within {returns} of collecting it for a full refund.{' '}
                 <Link href="/returns" className="underline">
@@ -161,24 +182,27 @@ export default async function ItemPage({ params }: Props) {
         </dl>
       </section>
 
-      <section aria-labelledby="questions" className="mt-10">
-        <h2 id="questions" className="font-display text-2xl font-bold">
-          Questions and answers
-        </h2>
-        {questions.length > 0 && (
-          <dl className="mt-3 max-w-2xl divide-y divide-line">
-            {questions.map((q) => (
-              <div key={q.id} className="py-3">
-                <dt className="whitespace-pre-line font-semibold">{q.question}</dt>
-                <dd className="mt-1 whitespace-pre-line">{q.answer}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <div className="mt-4">
-          <AskForm itemId={item.id} questionId={randomUUID()} />
-        </div>
-      </section>
+      {/* Nobody but its owner can answer, and they cannot yet. */}
+      {shipping === null && (
+        <section aria-labelledby="questions" className="mt-10">
+          <h2 id="questions" className="font-display text-2xl font-bold">
+            Questions and answers
+          </h2>
+          {questions.length > 0 && (
+            <dl className="mt-3 max-w-2xl divide-y divide-line">
+              {questions.map((q) => (
+                <div key={q.id} className="py-3">
+                  <dt className="whitespace-pre-line font-semibold">{q.question}</dt>
+                  <dd className="mt-1 whitespace-pre-line">{q.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <div className="mt-4">
+            <AskForm itemId={item.id} questionId={randomUUID()} />
+          </div>
+        </section>
+      )}
 
       {similar.length > 0 && (
         <section aria-labelledby="similar" className="mt-12">

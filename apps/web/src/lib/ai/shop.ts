@@ -24,6 +24,8 @@ const inShop = (item: StorefrontItem) => ({
   condition: item.condition,
   size: item.size_category,
   collect_in: item.pickup_city,
+  // Its owner sends it, and it cannot be collected from us.
+  shipping_in_canada: item.shipping_cents == null ? undefined : formatCents(item.shipping_cents),
   page: page(`/items/${item.id}`),
 });
 
@@ -103,6 +105,9 @@ export function shopTools(server: McpServer, me: Asker) {
       email: z.email().optional().describe('Where the answer goes, if they want it by email'),
     },
     run: async (_, a) => {
+      const item = await getStorefrontItem(me.db, a.id);
+      if (item?.shipping_cents != null)
+        throw new Error('Its owner sells this one from home. They cannot get questions yet.');
       await askQuestion(me.db, {
         id: a.newId,
         itemId: a.id,

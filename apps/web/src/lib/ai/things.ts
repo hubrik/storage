@@ -3,6 +3,7 @@ import {
   bookCollection,
   bringHome,
   cancelCollection,
+  cancelOwnThingSale,
   categoryName,
   closeSort,
   describeItem,
@@ -16,7 +17,12 @@ import {
   giveDetail,
   giveThing,
   HERE,
+  homeSaleOf,
+  homeSaleState,
+  homeSaleWords,
+  homeSellerGets,
   getCollectionSlots,
+  getHomeSaleRules,
   getItemSite,
   getMyBookings,
   getMyItem,
@@ -32,6 +38,7 @@ import {
   listItemsAtHome,
   listMyItems,
   listOnOwnEbay,
+  listOwnThing,
   listOwnPlaces,
   listPhoto,
   listSameWords,
@@ -46,7 +53,9 @@ import {
   sellerShare,
   sellItem,
   sellOwnThing,
+  sendOwnThing,
   setMyMainPhoto,
+  shippingText,
   sortMyThings,
   sortNews,
   STUFF_GROUPS,
@@ -55,6 +64,7 @@ import {
   takeOffOwnEbay,
   thingDetailsSchema,
   undoOwnSale,
+  unlistOwnThing,
   unpostOwnThing,
   whosePlace,
   whoseThing,
@@ -89,6 +99,19 @@ import { addTool, dollars, OF, ownerOf, page, toCents, WithImage, type Asker } f
 const id = z.uuid().describe('The id of the thing, from find_things');
 const size = z.enum(['small', 'medium', 'large', 'oversized']);
 
+/** The buyer's address stays on the page: it is not ours to give to an AI. */
+function soldInShop(item: MyItem) {
+  const sale = homeSaleOf(item);
+  if (!sale) return undefined;
+  const { title, next } = homeSaleWords(sale);
+  return {
+    how_it_is: title,
+    next,
+    buyer_says: homeSaleState(sale) === 'problem' ? sale.problem : undefined,
+    address_and_tracking: page(`/stuff/${item.id}`),
+  };
+}
+
 /** A thing the way its owner sees it in a list. */
 const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   id: item.id,
@@ -106,6 +129,11 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   price: item.list_price === null ? undefined : formatCents(item.list_price),
   estimated_value: item.estimated_value === null ? undefined : formatCents(item.estimated_value),
   tags: item.tags.length > 0 ? item.tags : undefined,
+  in_the_shop_from_home:
+    item.home_listing && !item.home_listing.blocked_reason
+      ? `${formatCents(item.home_listing.price_cents)}, ${shippingText(item.home_listing.shipping_cents)}`
+      : undefined,
+  sold_in_the_shop: soldInShop(item),
   posted_by_them_on: item.posts.length > 0 ? item.posts.map(marketName) : undefined,
 });
 
@@ -466,7 +494,7 @@ export function thingTools(server: McpServer, me: Asker) {
   addTool(server, me, 'sell_thing', {
     title: 'Put a thing up for sale',
     description:
-      'Puts a stored thing in the STOR.IST shop, or changes the price of one that is for sale. Only for things STOR.IST stores, not things at home: for those, see get_words_to_post.',
+      'Puts a stored thing in the STOR.IST shop, or changes the price of one that is for sale. Only for things STOR.IST stores, not things at home: for those, use sell_from_home.',
     kind: 'change',
     input: {
       id,
@@ -485,6 +513,89 @@ export function thingTools(server: McpServer, me: Asker) {
         floorPrice: toCents(a.lowest_price),
       });
       return 'Done. Staff check a new thing before it shows in the shop.';
+    },
+  });
+
+  addTool(server, me, 'sell_from_home', {
+    title: 'Sell a thing at home in the shop',
+    description:
+      'Puts a thing at home in the STOR.IST shop, or changes it there. The person packs it and sends it to the buyer themselves. It needs a photo. Everyone can read the title and description, so leave out private notes. To sell it on another site instead, see get_words_to_post.',
+    kind: 'change',
+    input: {
+      id,
+      title: z.string().trim().min(1).max(120).describe('What it is, for buyers'),
+      description: z.string().trim().max(4000).describe('What buyers should know, faults too'),
+      category: z.string().max(40).describe('A category slug'),
+      condition: itemConditionSchema,
+      price: dollars.describe('In dollars'),
+      shipping: dollars.describe(
+        'What the buyer pays for shipping anywhere in Canada, in dollars. 0 when it is free. Ask the person.',
+      ),
+    },
+    ask: async (_, a) => {
+      const rules = await getHomeSaleRules(me.db);
+      const [price, shipping] = [toCents(a.price), toCents(a.shipping)];
+      return `Put ${a.title} in the shop for ${formatCents(price)}, ${shippingText(shipping)}. After our ${rules.feeBps / 100}% fee they get ${formatCents(homeSellerGets(price, shipping, rules.feeBps))}. All its photos show too. When someone buys it, they pack it and send it within ${rules.shipDays} days.`;
+    },
+    run: async (_, a) => {
+      await listOwnThing(me.db, a.id, {
+        ...a,
+        price: toCents(a.price),
+        shipping: toCents(a.shipping),
+      });
+      return { done: true, page: page(`/items/${a.id}`) };
+    },
+  });
+
+  addTool(server, me, 'take_out_of_shop', {
+    title: 'Take a thing at home out of the shop',
+    description: 'For a thing put there with sell_from_home. It stays where it is.',
+    kind: 'change',
+    input: { id },
+    run: async (_, a) => {
+      await unlistOwnThing(me.db, a.id);
+      return 'It is out of the shop.';
+    },
+  });
+
+  addTool(server, me, 'note_sent_to_buyer', {
+    title: 'Note that a sold thing is on its way',
+    description:
+      'For a thing at home that sold in the STOR.IST shop: the person has sent it to the buyer. We tell the buyer. Again to correct the tracking number.',
+    kind: 'change',
+    input: {
+      id,
+      carrier: z.string().trim().max(60).default('').describe('Such as Canada Post'),
+      tracking: z.string().trim().max(100).default('').describe('The tracking number'),
+    },
+    ask: (_, a) =>
+      Promise.resolve(
+        `Tell the buyer that it is on its way${a.carrier ? ` with ${a.carrier}` : ''}${a.tracking ? `, tracking number ${a.tracking}` : ''}. Only when it really is: the sale cannot be cancelled after that.`,
+      ),
+    run: async (_, a) => {
+      const sale = homeSaleOf(await getMyItem(me.db, a.id));
+      if (!sale) throw new Error('It did not sell in our shop.');
+      await sendOwnThing(me.db, sale.order_id, a);
+      return 'Noted. We told the buyer.';
+    },
+  });
+
+  addTool(server, me, 'cancel_sale_from_home', {
+    title: 'Cancel a sale and pay the buyer back',
+    description:
+      'For a thing at home that sold in the STOR.IST shop and that the person cannot send, or that the buyer says is wrong. The buyer gets everything back and reads the reason.',
+    kind: 'change',
+    input: { id, reason: z.string().trim().min(1).max(300) },
+    ask: async (_, a) => {
+      const sale = homeSaleOf(await getMyItem(me.db, a.id));
+      if (!sale) throw new Error('It did not sell in our shop.');
+      return `Cancel the sale of ${sale.title} and give the buyer ${formatCents(sale.price_cents + sale.shipping_cents)} back. The buyer reads: "${a.reason}". This cannot be undone.`;
+    },
+    run: async (_, a) => {
+      const sale = homeSaleOf(await getMyItem(me.db, a.id));
+      if (!sale) throw new Error('It did not sell in our shop.');
+      await cancelOwnThingSale(me.db, sale.order_id, a.reason);
+      return 'Cancelled. The buyer is getting their money back.';
     },
   });
 

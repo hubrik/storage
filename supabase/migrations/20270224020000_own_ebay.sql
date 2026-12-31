@@ -231,6 +231,9 @@ begin
   perform set_config('request.jwt.claim.sub', p_user::text, true);
   v_item := private.own_item(p_item_id);
   perform set_config('request.jwt.claim.sub', v_before, true);
+  if private.home_sale_to_send(p_item_id) then
+    raise exception 'It is sold already. Send it to the buyer.' using errcode = '22023';
+  end if;
   if exists (select 1 from public.own_ebay_listings
       where sku = p_item_id and state in ('live', 'ending') and profile_id <> p_user) then
     raise exception 'It is on someone else''s eBay already' using errcode = '22023';
@@ -305,6 +308,9 @@ end;
 $$;
 -- Sold elsewhere, or by hand.
 create trigger own_sales_end_ebay after insert on public.own_sales
+for each row execute function private.own_ebay_follow();
+-- Sold in our shop: before it is sent.
+create trigger home_sales_end_ebay after insert on public.home_sales
 for each row execute function private.own_ebay_follow();
 -- "It is not on eBay any more."
 create trigger own_posts_end_ebay after delete on public.own_posts
@@ -413,7 +419,8 @@ begin
   update public.own_ebay_listings set state = 'sold', error = null, changed_at = now(), order_ids = order_ids || p_order_id
   where id = v_listing.id;
   v_name := coalesce(nullif(v_item.title, ''), 'Your thing');
-  if v_item.id is not null and v_item.in_own_place and v_item.status = 'stored' and v_item.removed_at is null then
+  if v_item.id is not null and v_item.in_own_place and v_item.status = 'stored' and v_item.removed_at is null
+     and not private.home_sale_to_send(v_item.id) then
     perform private.own_thing_sold(v_item, p_price, 'ebay', null, p_user);
     v_outcome := 'sold';
   else
@@ -434,7 +441,7 @@ begin
         when 'sold' then v_name || ' sold' ||
           coalesce(' for $' || to_char(p_price / 100.0, 'FM999,999,990.00'), '') ||
           '. Open eBay to see the buyer and how they get it.'
-        else format('%s sold on eBay too, but it was gone from your list. Open eBay and sort it out with the buyer.', v_name)
+        else format('%s sold on eBay too, but it was sold already or gone from your list. Open eBay and sort it out with the buyer.', v_name)
       end);
   end if;
   return v_outcome;

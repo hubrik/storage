@@ -19,6 +19,8 @@ create function pg_temp.secrets() returns integer language sql security definer 
   select count(*)::int from vault.secrets where name like 'own_ebay:%' $$;
 create function pg_temp.list(p_item uuid, p_user uuid default '00000000-0000-4000-a000-000000000011') returns void language sql security definer as $$
   select public.own_ebay_listed(p_user, p_item, 'offer', '110', 4500, 1500, true, 'V1L 4J5') $$;
+create function pg_temp.state_of(p_item uuid) returns text language sql security definer as $$
+  select state::text from public.own_ebay_listings where sku = p_item $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 select tests.act_as(:maya);
@@ -104,6 +106,25 @@ select is((select body from public.notifications where kind = 'own_ebay'),
 select is(public.own_ebay_sold(:maya, :lamp, 'O2', null), 'known', 'she may have said so herself');
 select is(public.own_ebay_sold(:maya, :rope, 'O3', null), 'too_late', 'sold twice');
 select is((select marketplace from public.own_sales where item_id = :rope), 'kijiji', 'the first sale stays');
+
+-- It sold in our shop, and is not sent yet ---------------------------------------------------------
+select tests.act_as(:maya);
+select public.add_own_things(:home, '[{"id":"a2000000-0000-4000-a000-000000000004","title":"Tent"}]');
+reset role;
+insert into public.item_photos (item_id, storage_path, kind) values ('a2000000-0000-4000-a000-000000000004', 'tent.jpg', 'customer_pre');
+select tests.act_as(:maya);
+select public.list_own_thing('a2000000-0000-4000-a000-000000000004', 'Tent', null, 'outdoors', 'good', 4500, 0);
+reset role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select pg_temp.list('a2000000-0000-4000-a000-000000000004');
+select is(pg_temp.state_of('a2000000-0000-4000-a000-000000000004'), 'live', 'in our shop and on eBay at once');
+select is((select outcome::text from public.record_home_payment('cs_tent', 'pi_tent', 'a2000000-0000-4000-a000-000000000004', 4500, 0,
+  gen_random_uuid(), 'Pat', 'pat@buyer.test', null, '{"line1":"1 Vernon St"}')), 'order', 'someone buys it in our shop');
+select is(pg_temp.state_of('a2000000-0000-4000-a000-000000000004'), 'ending', 'so it comes off eBay at once');
+select throws_ok($$ select pg_temp.list('a2000000-0000-4000-a000-000000000004') $$, '22023', 'It is sold already. Send it to the buyer.', 'and cannot be put on again');
+select is(public.own_ebay_sold(:maya, 'a2000000-0000-4000-a000-000000000004', 'O4', 4500), 'too_late', 'a buyer on eBay was too late');
+select is((select status::text from public.items where id = 'a2000000-0000-4000-a000-000000000004'), 'stored', 'it is still hers to send');
+update public.home_sales set refunded_at = now() where item_id = 'a2000000-0000-4000-a000-000000000004';
 
 -- Gone ----------------------------------------------------------------------------------------------
 select is(public.own_ebay_closed('E9', 'nobody'), 0, 'someone else''s account closed');

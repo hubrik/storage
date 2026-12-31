@@ -3,7 +3,14 @@ import jpegJs from 'jpeg-js';
 import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  addMyPhoto,
+  addOwnPlace,
+  addOwnThings,
   answerQuestion,
+  cancelOwnThingSale,
+  getMyItem,
+  homeSaleOf,
+  listOwnThing,
   listQuestions,
   listShopQuestions,
   bookBuyerCollection,
@@ -237,6 +244,88 @@ describe('storefront', () => {
     expect(await inbox(winnerEmail)).toContain(`You bought ${title}`);
     expect(await inbox(email)).toContain(`${title} sold for $120.00`);
     expect(await inbox(loserEmail)).toContain(`Sorry, ${title} just sold`);
+  });
+
+  it('a thing sent from home: the address goes to its seller, and a cancelled sale is refunded', async () => {
+    const email = `from-home-${Date.now()}@storage.test`;
+    const svc = serviceClient();
+    const made = await svc.auth.admin.createUser({
+      email,
+      password: 'password123',
+      email_confirm: true,
+      user_metadata: { full_name: 'Homer Seller' },
+    });
+    expect(made.error).toBeNull();
+    const seller = await signedIn(email);
+    const [home, itemId] = [randomUUID(), randomUUID()];
+    await addOwnPlace(seller, { id: home, kind: 'site', name: 'Home', parentId: null });
+    await addOwnThings(seller, home, [{ id: itemId, title: 'Snowshoes', size: 'medium' }]);
+    await addMyPhoto(seller, itemId, randomUUID(), await jpeg());
+    await listOwnThing(seller, itemId, {
+      title: 'Snowshoes',
+      description: 'Hardly used',
+      category: 'outdoors',
+      condition: 'good',
+      price: 6000,
+      shipping: 1500,
+    });
+
+    // Two buyers open Checkout, which asks where it goes and adds the shipping.
+    for (let i = 0; i < 2; i++)
+      expect((await callFunction('storefront-checkout', { item_id: itemId })).status).toBe(200);
+    const [first, second] = stripe.paymentSessions.filter((s) => s.metadata.item_id === itemId);
+    expect(first!.amount).toBe(7500);
+    const opened = stripe
+      .callsTo('POST', '/v1/checkout/sessions')
+      .find((c) => c.body['metadata[item_id]'] === itemId);
+    expect(opened!.body['shipping_address_collection[allowed_countries][0]']).toBe('CA');
+    const sent = (session: typeof first, buyer: string) => {
+      const event = paid(session!, buyer);
+      Object.assign(event.data.object, {
+        collected_information: {
+          shipping_details: {
+            name: buyer,
+            address: {
+              line1: '1 Vernon Street',
+              city: 'Nelson',
+              state: 'BC',
+              postal_code: 'V1L 4E1',
+            },
+          },
+        },
+      });
+      return sendWebhook(event);
+    };
+    expect(await sent(first, 'Cy')).toBe(200);
+    expect(await sent(second, 'Di')).toBe(200);
+    const refundsOf = (session: typeof first) =>
+      stripe
+        .callsTo('POST', '/v1/refunds')
+        .filter((c) => c.body.payment_intent === `pi_${session!.id}`);
+    // The second one paid too late.
+    expect(refundsOf(second).length).toBeGreaterThan(0);
+    expect(refundsOf(first)).toHaveLength(0);
+
+    const sale = homeSaleOf(await getMyItem(seller, itemId))!;
+    expect(sale).toMatchObject({ price_cents: 6000, shipping_cents: 1500, fee_cents: 600 });
+    expect(sale.ship_to).toMatchObject({ name: 'Cy', city: 'Nelson', province: 'BC' });
+
+    // The seller cannot send it after all.
+    await cancelOwnThingSale(seller, sale.order_id, 'It broke.');
+    expect((await callFunction('home-refunds', {})).status).toBe(403);
+    expect((await callFunction('home-refunds', {}, SECRET_KEY)).status).toBe(200);
+    expect((await callFunction('home-refunds', {}, SECRET_KEY)).status).toBe(200);
+    expect(refundsOf(first)).toHaveLength(1);
+    const order = await callFunction('storefront-order', { token: first!.metadata.buyer_token });
+    expect(order.body).toMatchObject({
+      order: { state: 'refunded', sending: { reason: 'It broke.' } },
+      slots: [],
+    });
+    const { data: entries } = await svc
+      .from('ledger_entries')
+      .select('amount')
+      .eq('customer_id', made.data.user!.id);
+    expect(entries!.reduce((sum, e) => sum + e.amount, 0)).toBe(0);
   });
 
   it('a visitor asks about a thing: once, unseen until staff answer, and only the asker is emailed', async () => {
