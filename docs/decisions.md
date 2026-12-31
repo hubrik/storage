@@ -1040,6 +1040,30 @@ Rik, Dec 30 2026: STOR.IST has no accounts on Facebook Marketplace, Kijiji, eBay
 - Limits and fees of the sites are as found on Dec 30 2026. Check them now and then.
 - **The same on stor.ist,** on a thing's page, and for a connected AI (`get_words_to_post`, `note_own_sale`). In a browser the photos are downloaded one by one.
 
+## A customer's own eBay account (December 2026)
+
+Rik, Dec 30 2026: people sell on their own accounts, and it should be live by March 1. The rest here is how it was built, not yet confirmed by Rik. **It has only run against our stand-in for eBay, never against eBay itself.** It stays hidden until `marketplaces.can_connect` is true for `ebay`.
+
+- **Part of Unlimited** (Rik, Dec 30 2026). The rule is in `private.require_own_ebay`. Copying the words by hand stays free.
+- **Which eBay API.** The REST Inventory API, with eBay's own field names from its published specs. The older Trading API is reported to be switched off in June 2027, and the newer listing API has no public description yet.
+- **Connecting.** The person signs in on eBay's page and says yes. eBay comes back to `/ebay` on the website, which hands someone from the app on to the app. Only the person who began can finish it, within an hour. The key to their account is in Vault, and only the edge functions can read it. A connected AI cannot connect or disconnect an account.
+- **What we add to their account:** rules for mailing, payment and returns, with names that start with STOR.IST. Their own rules are not changed.
+- **Selling.** Fixed price, mailed within Canada for a price the person sets, or pickup, or both. No returns. They choose from the categories that eBay suggests and answer what eBay asks there. The words are filled in, and they read them first. Changing it sends the words again.
+- **Sold.** `own-ebay-sync` looks every 5 minutes. A paid order marks the thing sold (`own_sales`), and the person gets a notice. No order, fee or payout of ours.
+- **It comes off eBay** when it sells elsewhere, is deleted, given away or goes to our storage. Until that worked it shows as "We are taking it off".
+- **In our shop and on eBay at once** is fine. When it sells in our shop it comes off eBay at once, before it is sent. If someone on eBay was just in time as well, the seller is told to sort it out with that buyer.
+- **Disconnecting** gives the key back to eBay. What is for sale there stays there.
+- **Account deletion notices.** eBay requires them before live keys work. `ebay-notices` checks eBay's signature and forgets the account.
+- **To check in eBay's sandbox:** the mailing service `CA_StandardDelivery`, a pickup-only rule without mailing services, turning on the rules for a new seller (it can take a day), and sending photos. "See it on eBay" always opens ebay.ca, so that link does not work for sandbox listings.
+
+Setting it up, sandbox first, then the same with the live keys:
+
+1. Register at developer.ebay.com and make a sandbox keyset. It gives a client id and a client secret.
+2. Under User Tokens, add a redirect (eBay calls its name the RuName). Accept address `https://stor.ist/ebay`, decline address `https://stor.ist/ebay?declined=1`, privacy policy address from the website.
+3. Set the edge secrets `EBAY_API_URL` (`https://api.sandbox.ebay.com`), `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_RUNAME`, `EBAY_NOTICE_TOKEN` (32 to 80 letters, digits, `_` or `-`, made up by us) and `EBAY_NOTICE_URL` (the address of the `ebay-notices` function). Never in the repo.
+4. For live keys: under Alerts and Notifications, give eBay the same notice address and token, and wait for its check. Live also needs `EBAY_API_URL` `https://api.ebay.com` and `EBAY_ALLOW_PRODUCTION=yes`.
+5. Set `can_connect` to true for `ebay` in `marketplaces`, and connect one test seller.
+
 ## A bin to another level (December 2026)
 
 Rik, Dec 30 2026: "Clicking move it should allow me to move a bin between shelves." Move it already offered other shelves, but not another level of the shelf the bin is on. Read as: the levels too. The rest here is how it was built, not yet confirmed by Rik.

@@ -2,8 +2,12 @@
 // post it, where it is posted, and that it sold. With a site chosen: what to take along to there.
 import {
   canSellMyself,
+  EBAY,
+  getHomePlan,
   getHomeSaleRules,
   getMyItem,
+  getOwnEbay,
+  getOwnEbayListing,
   homeSaleOf,
   homeSaleState,
   itemName,
@@ -16,6 +20,7 @@ import {
   OUR_SHOP,
   shippingText,
   soldText,
+  takeOffOwnEbay,
   undoOwnSale,
   unlistOwnThing,
   unpostOwnThing,
@@ -30,15 +35,18 @@ import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import type { ScrollView } from 'react-native';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
+import { OnEbay, OwnEbay, type EbayState } from '@/components/own-ebay';
 import { PostIt } from '@/components/post-it';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { HomeSaleCard, ShopForm } from '@/components/sell-in-shop';
 import { SoldForm } from '@/components/sell-myself';
 import { plainError } from '@/lib/plain-error';
+import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 export default function SellMyselfScreen() {
   const { id, site: slug } = useLocalSearchParams<{ id: string; site?: string }>();
+  const me = useSession().profile?.id;
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
   const [loaded, setLoaded] = useState<{
     item: MyItem;
@@ -46,6 +54,8 @@ export default function SellMyselfScreen() {
     rules: HomeSaleRules;
     categories: Category[];
     mayChange: boolean;
+    /** Null while eBay cannot be connected. */
+    ebay: EbayState | null;
   }>();
   const [problem, setProblem] = useState<string>();
   const [selling, setSelling] = useState(false);
@@ -54,19 +64,32 @@ export default function SellMyselfScreen() {
 
   const reload = useCallback(async () => {
     try {
-      const [item, sites, whose, rules, categories] = await Promise.all([
+      const [item, sites, whose, rules, categories, own, onEbay, plan] = await Promise.all([
         getMyItem(supabase, id),
         listMarketplaces(supabase),
         whoseThing(supabase, id),
         getHomeSaleRules(supabase),
         listCategories(supabase),
+        getOwnEbay(supabase),
+        getOwnEbayListing(supabase, id),
+        me ? getHomePlan(supabase, me) : null,
       ]);
-      setLoaded({ item, sites, rules, categories, mayChange: whose?.can_change ?? false });
+      setLoaded({
+        item,
+        sites,
+        rules,
+        categories,
+        mayChange: whose?.can_change ?? false,
+        ebay:
+          own.possible || onEbay
+            ? { account: own.account, listing: onEbay, plan: plan?.unlimited ?? false }
+            : null,
+      });
       setProblem(undefined);
     } catch {
       setProblem('Could not open this. Check your connection.');
     }
-  }, [id]);
+  }, [id, me]);
   useFocusEffect(
     useCallback(() => {
       void reload();
@@ -99,7 +122,7 @@ export default function SellMyselfScreen() {
     router.push({ pathname: '/sell-myself/[id]', params: { id, site: OUR_SHOP } });
   }
 
-  const { item, sites, rules, categories, mayChange } = loaded;
+  const { item, sites, rules, categories, mayChange, ebay } = loaded;
   const name = itemName(item);
   const open = mayChange && canSellMyself(item);
   const site = sites.find((s) => s.slug === slug);
@@ -113,15 +136,30 @@ export default function SellMyselfScreen() {
 
   if (open && site)
     return (
-      <BackScreen title={site.name} detail={name}>
-        <PostIt
-          item={item}
-          site={site}
-          onPosted={async (at) => {
-            await postOwnThing(supabase, id, at);
-            goBack();
-          }}
-        />
+      <BackScreen ref={page} title={site.name} detail={name}>
+        {site.slug === EBAY && ebay && (
+          <OwnEbay
+            item={item}
+            site={site}
+            ebay={ebay}
+            onChanged={reload}
+            onStep={() => page.current?.scrollTo({ y: 0, animated: false })}
+            onListed={goBack}
+          />
+        )}
+        {!(site.slug === EBAY && (ebay?.listing || ebay?.account)) && (
+          <>
+            {site.slug === EBAY && ebay && <SectionTitle>Or post it on eBay yourself</SectionTitle>}
+            <PostIt
+              item={item}
+              site={site}
+              onPosted={async (at) => {
+                await postOwnThing(supabase, id, at);
+                goBack();
+              }}
+            />
+          </>
+        )}
       </BackScreen>
     );
 
@@ -146,6 +184,8 @@ export default function SellMyselfScreen() {
 
   const sale = item.own_sale;
   const on = postedOn(item);
+  const onEbay = ebay?.listing;
+  const noted = item.posts.filter((p) => !(onEbay && p.marketplace === EBAY));
   const shop = homeSaleOf(item);
   const listing = item.home_listing;
   const inShop = listing && !listing.blocked_reason ? listing : null;
@@ -202,7 +242,27 @@ export default function SellMyselfScreen() {
         </>
       )}
 
-      {on !== '' && (
+      {onEbay && (
+        <OnEbay
+          listing={onEbay}
+          busy={busy}
+          onChange={
+            open
+              ? () => {
+                  setResult(undefined);
+                  router.push({ pathname: '/sell-myself/[id]', params: { id, site: EBAY } });
+                }
+              : undefined
+          }
+          onTakeOff={
+            mayChange
+              ? () => void run(() => takeOffOwnEbay(supabase, id), 'It is off eBay.')
+              : undefined
+          }
+        />
+      )}
+
+      {noted.length > 0 && (
         <>
           <SectionTitle>{sold ? 'Take it down here' : 'Where it is posted'}</SectionTitle>
           <Body muted>
@@ -210,7 +270,7 @@ export default function SellMyselfScreen() {
               ? 'It is still posted here. Delete it on that site, then tap it.'
               : 'Did you delete it on a site? Then tap it here too.'}
           </Body>
-          {item.posts.map((p) => (
+          {noted.map((p) => (
             <Button
               key={p.id}
               label={`I took it off ${marketName(p)}`}
