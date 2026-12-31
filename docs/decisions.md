@@ -1112,3 +1112,19 @@ Rik, Dec 31 2026: what the back office and the staff app called a locker is a ro
 - **Names people gave stay.** The seed's rooms are now "Room A" to "Room C".
 - **"The collection shelf" is the collection locker** for the team and for customers, so that both use one name for it (not confirmed by Rik).
 - **Prices, bills and the storage agreement** still say "on a shelf", for the reason above.
+
+## Becoming a host (December 2026)
+
+Rik, Dec 31 2026: customers can offer storage space at home to other people for a fee. Hosts set their own prices, stand on their own like hosts on Airbnb, and take in and label things themselves. Rent and the Unlimited plan are kept apart. This is step 1 of 6: applying, being checked and being approved. Nobody can book a space yet, and no money moves. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Off until it is switched on.** `settings.hosts_open` is off. Until then only customers an admin invites on their page can apply, so that a trial can start with a few people.
+- **One area or locker for each host,** never a whole home, with at most 10 bins (`settings.host_max_bins`).
+- **The place stays private.** The team still cannot see a customer's own places. The application has its own copy of the name, the address and what the host wrote.
+- **Eight checks,** and a bank account: who they are, criminal record, right to use the space, licence and zoning, insurance, our visit, training, and anyone else with a key. An admin records each by hand; no checking service is connected yet.
+- **No documents are kept.** A check is a result, a day, the last day it is good for, and a note the host can read.
+- **A person decides.** Approving needs every check. Refusing needs a reason, the host reads it, and can ask for a second look. Every step is in the history with who did it.
+- **A host stops by themselves the day after something runs out,** and gets an email a month before and when it happens. The state is worked out each time it is read, so no job has to run for it.
+- **Another address, space or key holder** needs those checks again. After approval the host asks us to change them. Prices, times and room are always theirs to change.
+- **Our own prices are the suggestion** a host starts with.
+- **Withdrawing removes the address and who has a key.** The decisions stay, so an earlier refusal is seen when someone applies again. Deleting the account removes all of it.
+- **Only admins** see applications, and opening one is in the access log. Staff and drivers do not.

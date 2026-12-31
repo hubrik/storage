@@ -136,6 +136,31 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   const { data: theirs } = await svc.from('items').select('id').neq('owner_id', id).limit(1);
   expect((await ai.call('edit_thing', { id: theirs![0]!.id, name: 'Mine' })).failed).toBe(true);
 
+  // It applies to be a host for them, after a yes, and only when they are invited.
+  expect((await ai.call('get_hosting')).data).toMatchObject({ can_apply: false });
+  await svc.from('profiles').update({ host_invited: true }).eq('id', id);
+  const space = {
+    place_id: garage.id,
+    address: '3 Test Street, Nelson',
+    about: 'Dry, with a lock on the door.',
+    times: 'Saturdays 9 to 12',
+    bin_price: 17.5,
+  };
+  expect((await ai.call('apply_to_host', { ...space, address: '' })).words).toContain(
+    'Give the address',
+  );
+  const apply = await ai.call('apply_to_host', space);
+  expect(apply.data.ask_the_person).toContain('$17.50 a month for a bin');
+  expect((await ai.call('get_hosting')).data.application).toBeNull();
+  await ai.call('apply_to_host', { ...space, confirm_code: apply.data.confirm_code });
+  expect((await ai.call('get_hosting')).data.application).toMatchObject({
+    place: 'Garage',
+    state: 'We are checking your application',
+  });
+  const stop = await ai.call('stop_hosting');
+  await ai.call('stop_hosting', { confirm_code: stop.data.confirm_code });
+  expect((await ai.call('get_hosting')).data).toMatchObject({ can_apply: true, application: null });
+
   // Without the plan it is told so. With the plan again it goes on.
   await setPlan(id, false);
   const refused = await ai.call('find_things').catch((e: Error) => ({ words: e.message }));

@@ -3,6 +3,7 @@ import { McpServer, type McpRequestContext } from '@modelcontextprotocol/server'
 import { z } from 'zod';
 import { accountTools } from './account';
 import { clientFor } from './access';
+import { hostingTools } from './hosting';
 import { moneyTools } from './money';
 import { placeTools } from './places';
 import { shopTools } from './shop';
@@ -36,7 +37,15 @@ export function makeServer({ authInfo }: McpRequestContext): McpServer {
     },
     { instructions: INSTRUCTIONS },
   );
-  for (const add of [thingTools, placeTools, tripTools, moneyTools, shopTools, accountTools])
+  for (const add of [
+    thingTools,
+    placeTools,
+    hostingTools,
+    tripTools,
+    moneyTools,
+    shopTools,
+    accountTools,
+  ])
     add(server, me);
   return server;
 }

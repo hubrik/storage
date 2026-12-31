@@ -1,5 +1,6 @@
 import {
   getHomePlan,
+  getMyHosting,
   getSiteMap,
   listOwnPlaces,
   mayChangeOwnPlaces,
@@ -10,6 +11,7 @@ import {
   canAddRoom,
   count,
   formatCents,
+  HOST_STATE,
   mainPlaces,
   ownPlacesIn,
   PLACE_KIND,
@@ -41,11 +43,12 @@ export default async function PlacesPage({
   const params = await searchParams;
   const whose = await loadWhose(supabase, profile.id, params.of);
   const { ownerId, team, current, mine, canManage } = whose;
-  const [all, on, plan] = await Promise.all([
+  const [all, on, plan, hosting] = await Promise.all([
     listOwnPlaces(supabase, ownerId),
     // Of someone else's account that cannot be read. The database checks when something is changed.
     team ? true : mayChangeOwnPlaces(supabase, ownerId),
     getHomePlan(supabase, ownerId),
+    team ? null : getMyHosting(supabase),
   ]);
   // A room of the team's in someone's own home is in the team's list, and the other way around.
   const places =
@@ -115,6 +118,18 @@ export default async function PlacesPage({
           <Link href="/places/plan" className="underline">
             Your plan
           </Link>
+        </p>
+      )}
+      {(hosting?.application || hosting?.can_apply) && (
+        <p className="mt-3">
+          <Link href="/places/host" className="font-semibold underline">
+            {hosting.application ? 'Hosting' : 'Become a host'}
+          </Link>
+          <span className="text-muted">
+            {hosting.application
+              ? `: ${HOST_STATE[hosting.application.state].title.toLowerCase()}`
+              : ': be paid to store other people’s things at home'}
+          </span>
         </p>
       )}
       {(nested || drawable.length > 0) && (

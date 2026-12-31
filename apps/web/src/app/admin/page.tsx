@@ -1,4 +1,4 @@
-import { countShopWork } from '@storage/api';
+import { countShopWork, countWaitingHosts } from '@storage/api';
 import { ITEM_STATUSES, ROLE_LABELS } from '@storage/core';
 import Link from 'next/link';
 import { StatusBadge } from '@/components/status-badge';
@@ -8,11 +8,12 @@ export const metadata = { title: 'Back office' };
 
 export default async function AdminHome() {
   const { supabase, role } = await requireTeam();
-  const [items, rentals, unbound, work] = await Promise.all([
+  const [items, rentals, unbound, work, hosts] = await Promise.all([
     supabase.from('items').select('status'),
     supabase.from('rentals').select('kind').is('ended_at', null),
     supabase.from('labels').select('id', { count: 'exact', head: true }).is('target_id', null),
     countShopWork(supabase),
+    countWaitingHosts(supabase),
   ]);
   const counts = new Map<string, number>();
   for (const row of items.data ?? []) counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
@@ -25,6 +26,19 @@ export default async function AdminHome() {
     <>
       <h1 className="font-display text-3xl font-bold">Back office</h1>
       <p className="mt-1 text-muted">You are signed in with the {ROLE_LABELS[role]} role.</p>
+
+      {hosts > 0 && (
+        <section aria-labelledby="hosts" className="mt-8">
+          <h2 id="hosts" className="font-display text-xl font-bold">
+            Hosts to decide on
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-3">
+            <Todo href="/admin/hosts">
+              {hosts === 1 ? '1 application' : `${hosts} applications`}
+            </Todo>
+          </ul>
+        </section>
+      )}
 
       {work.toList + work.questions > 0 && (
         <section aria-labelledby="to-do" className="mt-8">

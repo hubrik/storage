@@ -5,6 +5,7 @@ import {
   myDetailsSchema,
   removeCustomerEmail,
   setHomeUnlimited,
+  setHostInvited,
   setOwnPlaces,
   setUnlimitedAi,
   updateMyDetails,
@@ -103,5 +104,19 @@ export async function switchHomeUnlimited(
   return change(
     () => setHomeUnlimited(supabase, parsed.data.customer_id, on),
     on ? 'They have no limit now, for free.' : 'The free limit is back.',
+  );
+}
+
+export async function switchHostInvited(
+  _prev: ActionResult,
+  form: FormData,
+): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const parsed = customer.extend({ on: z.enum(['yes', 'no']) }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return refused(parsed.error);
+  const on = parsed.data.on === 'yes';
+  return change(
+    () => setHostInvited(supabase, parsed.data.customer_id, on),
+    on ? 'They can apply now, under My places.' : 'They cannot apply any more.',
   );
 }
