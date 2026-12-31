@@ -116,6 +116,16 @@ describe('suggestions from photos', () => {
     claude.stopReason = 'refusal';
     await expect(suggestDetails(me.db, id)).rejects.toThrow('could not tell');
     claude.stopReason = 'end_turn';
+    try {
+      claude.refuse = {
+        status: 400,
+        type: 'invalid_request_error',
+        message: 'You have reached your specified workspace API usage limits.',
+      };
+      await expect(suggestDetails(me.db, id)).rejects.toThrow('AI help is paused for now');
+    } finally {
+      claude.refuse = undefined;
+    }
   });
 
   it("asks for a photo first, and refuses other people's things and when it is off", async () => {

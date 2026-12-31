@@ -15,7 +15,7 @@ select id as b01 from bins where name = 'B-01' \gset
 select id as b02 from bins where name = 'B-02' \gset
 select id as b07 from bins where name = 'B-07' \gset
 
-select throws_ok($$ update public.locations set shelf_levels = 2, shelf_slots = 2 where name = 'Locker B' $$,
+select throws_ok($$ update public.locations set shelf_levels = 2, shelf_slots = 2 where name = 'Room B' $$,
   '23514', null, 'only a shelf has levels');
 select throws_ok(format($$ update public.locations set bin_level = 1 where id = %L $$, :'b01'),
   '23514', null, 'a place on a shelf has a level and a slot');
@@ -43,7 +43,7 @@ select throws_ok(format($$ select public.save_shelf(%L, 2, 4, jsonb_build_array(
   '22023', 'B-07 is in the same place as another bin', 'two bins are never in one place');
 select throws_ok(format($$ select public.save_shelf(%L, 2, 4, jsonb_build_array(
   jsonb_build_object('id', %L, 'level', 3, 'slot', 1))) $$, :b1, :'b01'),
-  '22023', 'B-01 is not on a level of this shelf', 'nor on a level that is not there');
+  '22023', 'B-01 is not on one of these levels', 'nor on a level that is not there');
 select throws_ok(format($$ select public.save_shelf(%L, 2, 4, jsonb_build_array(
   jsonb_build_object('id', %L, 'level', 1, 'slot', 1))) $$, :b1, :'b02'),
   'P0002', null, 'a bin on another shelf is refused');

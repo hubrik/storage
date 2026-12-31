@@ -8,6 +8,7 @@ type NavLink = { href: string; label: string; adminOnly?: boolean };
 const LINKS: (NavLink & { sub?: NavLink[] })[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/customers', label: 'Customers' },
+  { href: '/admin/hosts', label: 'Hosts', adminOnly: true },
   { href: '/admin/inventory', label: 'Inventory' },
   {
     href: '/admin/locations',

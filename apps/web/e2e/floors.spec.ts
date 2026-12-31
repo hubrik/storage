@@ -118,7 +118,7 @@ test('a shelf made by mistake becomes a bin, and an area', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Crawlspace' })).toBeVisible();
 
   await page.goto(`/places/${wrong}`);
-  await expect(page.getByText('Shelf · empty')).toBeVisible();
+  await expect(page.getByText('Locker · empty')).toBeVisible();
   await page.getByRole('button', { name: 'Change it to a bin' }).click();
   await expect(page.getByText('It is a bin now, with everything in it.')).toBeVisible();
   await expect(page.getByText('Bin · empty')).toBeVisible();
@@ -174,7 +174,7 @@ test('the map in 3D, on a place and on My places, with one bin lit up', async ({
   // From a bin to where it is.
   await page.getByRole('link', { name: 'Show on the map' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Crawlspace' })).toBeVisible();
-  await expect(page.getByText('Bin 5 is highlighted, on Shelf A.')).toBeVisible();
+  await expect(page.getByText('Bin 5 is highlighted, in Shelf A.')).toBeVisible();
   const picture = page.getByRole('group', { name: '3D map of Crawlspace' });
   await expect(picture.getByRole('link', { name: 'Bin 5' })).toHaveAttribute(
     'aria-current',
@@ -198,7 +198,7 @@ test('the map in 3D, on a place and on My places, with one bin lit up', async ({
   await expect(lit).not.toHaveAttribute('points', before!);
 
   await page.getByRole('radio', { name: 'From above' }).check();
-  await expect(page.getByText('Bin 5 is on Shelf A, which is highlighted.')).toBeVisible();
+  await expect(page.getByText('Bin 5 is in Shelf A, which is highlighted.')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Map of Crawlspace', exact: true })).toBeVisible();
   await page.getByRole('radio', { name: '3D' }).check();
 

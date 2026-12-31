@@ -100,7 +100,7 @@ async function thingForSale(title: string) {
   const { profile } = await createCustomer(staff, { email, full_name: 'Sam Seller' });
   const svc = serviceClient();
   await svc.auth.admin.updateUserById(profile.id, { password: 'password123' });
-  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Locker C').single();
+  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Room C').single();
   const { data: spot } = await svc
     .from('locations')
     .insert({ parent_id: locker!.id, kind: 'spot', name: `S-${Date.now().toString(36)}` })

@@ -21,6 +21,7 @@ const loc = (id: string, parent_id: string | null, name: string): Location => ({
   timezone: null,
   owner_id: null,
   shared: false,
+  hosted: false,
   belongs_to: null,
   removed_at: null,
   pickup_weekdays: [],
@@ -79,7 +80,7 @@ describe('labelPlaces', () => {
       [
         { id: 'r', parent_id: null, kind: 'region', name: 'Kootenays' },
         { id: 's', parent_id: 'r', kind: 'site', name: 'Nelson unit' },
-        { id: 'l', parent_id: 's', kind: 'locker', name: 'Lockers A' },
+        { id: 'l', parent_id: 's', kind: 'locker', name: 'Rooms A' },
         { id: 'a1', parent_id: 'l', kind: 'shelf', name: 'A1' },
         { id: 'b10', parent_id: 'a1', kind: 'bin', name: 'B-10' },
         { id: 'b2', parent_id: 'a1', kind: 'bin', name: 'B-2' },
@@ -91,7 +92,7 @@ describe('labelPlaces', () => {
       ['B-10', null],
       ['A1', 'K7MPQ2XZ'],
     ]);
-    expect(places[0]?.within).toBe('Nelson unit, Lockers A, A1');
+    expect(places[0]?.within).toBe('Nelson unit, Rooms A, A1');
   });
 });
 
@@ -101,10 +102,10 @@ describe('placePath', () => {
       placePath([
         { kind: 'bin', name: 'B-14' },
         { kind: 'shelf', name: 'A1' },
-        { kind: 'locker', name: 'Locker A' },
+        { kind: 'locker', name: 'Room A' },
         { kind: 'site', name: 'Nelson unit' },
       ]),
-    ).toBe('Bin B-14, Shelf A1, Locker A, Nelson unit');
+    ).toBe('Bin B-14, Locker A1, Room A, Nelson unit');
   });
   it('is null when a thing has no place', () => {
     expect(placePath([])).toBeNull();

@@ -1,6 +1,7 @@
 import {
   getCustomerHomePlan,
   hasUnlimitedAi,
+  isHostInvited,
   listCustomerTeam,
   listExtraEmails,
   listPlanPayments,
@@ -14,6 +15,7 @@ import {
   DetailsForm,
   EmailForm,
   HomeUnlimitedForm,
+  HostInvitedForm,
   OwnPlacesForm,
   RemoveEmailForm,
   UnlimitedAiForm,
@@ -24,14 +26,17 @@ export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const [extras, team, ownPlaces, unlimitedAi, plan, planPayments] = await Promise.all([
-    listExtraEmails(supabase, customer.id),
-    listCustomerTeam(supabase, customer.id),
-    mayChangeOwnPlaces(supabase, customer.id),
-    hasUnlimitedAi(supabase, customer.id),
-    getCustomerHomePlan(supabase, customer.id),
-    listPlanPayments(supabase, customer.id),
-  ]);
+  const [extras, team, ownPlaces, unlimitedAi, plan, planPayments, hostInvited] = await Promise.all(
+    [
+      listExtraEmails(supabase, customer.id),
+      listCustomerTeam(supabase, customer.id),
+      mayChangeOwnPlaces(supabase, customer.id),
+      hasUnlimitedAi(supabase, customer.id),
+      getCustomerHomePlan(supabase, customer.id),
+      listPlanPayments(supabase, customer.id),
+      isHostInvited(supabase, customer.id),
+    ],
+  );
   const canEdit = role === 'admin';
 
   return (
@@ -114,6 +119,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </div>
         )}
         {canEdit && <HomeUnlimitedForm customerId={customer.id} on={plan.free} />}
+      </Section>
+
+      <Section id="hosting" title="Hosting">
+        <p className="text-sm text-muted">
+          Storing other people’s things at home. While that is not open to everyone, only people you
+          invite can apply.
+        </p>
+        <p>{hostInvited ? 'Invited: they can apply.' : 'Not invited.'}</p>
+        {canEdit && <HostInvitedForm customerId={customer.id} on={hostInvited} />}
       </Section>
 
       <Section id="ai-limit" title="AI help">

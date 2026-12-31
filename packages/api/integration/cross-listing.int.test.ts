@@ -47,7 +47,7 @@ async function thingForSale(title: string) {
   const email = `xlist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@storage.test`;
   const { profile } = await createCustomer(staff, { email, full_name: 'Lee Lister' });
   await svc.auth.admin.updateUserById(profile.id, { password: 'password123' });
-  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Locker C').single();
+  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Room C').single();
   const { data: spot } = await svc
     .from('locations')
     .insert({

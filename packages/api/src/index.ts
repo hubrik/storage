@@ -9,6 +9,7 @@ export * from './teams';
 export * from './own-places';
 export * from './owners';
 export * from './home-plan';
+export * from './hosts';
 export * from './plan-purchase';
 export * from './staff';
 export * from './inventory';

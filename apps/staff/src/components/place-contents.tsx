@@ -85,13 +85,13 @@ export function PlaceContents({
       <Subheading>
         {kind === 'shelf'
           ? data.things.length === 0
-            ? 'No things on the shelf itself'
-            : `${things(data.things.length)} on the shelf itself`
+            ? 'No things in the locker itself'
+            : `${things(data.things.length)} in the locker itself`
           : data.things.length === 0
             ? 'Nothing in it'
             : `${things(data.things.length)} in it`}
       </Subheading>
-      {kind === 'shelf' && <Body muted>For what is in a bin on it, scan the bin.</Body>}
+      {kind === 'shelf' && <Body muted>For what is in a bin here, scan the bin.</Body>}
       {owner && (
         <Body>{`Rented by ${owner.full_name ?? owner.email ?? 'someone with no name saved'}`}</Body>
       )}

@@ -12,7 +12,7 @@ import { refusal } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
-const KIND = { bin: 'Bin', shelf: 'Shelf', spot: 'Spot' } as const;
+const KIND = { bin: 'Bin', shelf: 'Locker', spot: 'Spot' } as const;
 
 export default function LabelPlaceScreen() {
   const colors = useColors();
@@ -29,7 +29,7 @@ export default function LabelPlaceScreen() {
       setPlaces(await listLabelPlaces(supabase));
       setError(undefined);
     } catch {
-      setError('Could not load the bins and shelves. Check the signal and try again.');
+      setError('Could not load the bins and lockers. Check the signal and try again.');
     }
   }, []);
   useEffect(() => {
@@ -94,7 +94,7 @@ export default function LabelPlaceScreen() {
           </>
         ) : (
           <>
-            <Heading>Label a bin or shelf</Heading>
+            <Heading>Label a bin or locker</Heading>
             {done && (
               <Text
                 accessibilityRole="alert"
@@ -110,7 +110,7 @@ export default function LabelPlaceScreen() {
               </>
             )}
             <Field
-              label="Find a bin, shelf or spot"
+              label="Find a bin, locker or spot"
               value={search}
               onChangeText={setSearch}
               autoCorrect={false}
@@ -119,7 +119,7 @@ export default function LabelPlaceScreen() {
             {places && shown.length === 0 && (
               <Body muted>
                 {places.length === 0
-                  ? 'No bins, shelves or spots yet. Add them in the back office, under Locations.'
+                  ? 'No bins, lockers or spots yet. Add them in the back office, under Locations.'
                   : 'Nothing matches.'}
               </Body>
             )}

@@ -52,8 +52,8 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
           />
         </Field>
         <Field
-          label="Thing on a shelf, per month ($)"
-          hint="For each thing that stands on a shelf by itself. The front pick shelf is free."
+          label="Thing in a locker, per month ($)"
+          hint="For each thing that stands in a locker by itself. The front pick locker is free."
         >
           <input
             name="shelf_price"
@@ -122,6 +122,33 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
           <input
             name="free_things"
             defaultValue={s.free_things}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
+        <legend className="px-1 font-display text-lg font-bold">Hosts</legend>
+        <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
+          <input
+            type="checkbox"
+            name="hosts_open"
+            defaultChecked={s.hosts_open}
+            className="size-5"
+          />
+          Everyone can apply to be a host
+        </label>
+        <p className="text-sm text-muted sm:col-span-3">
+          Off: only customers you invite on their page can apply. Our prices above are shown to
+          hosts as a suggestion; they set their own.
+        </p>
+        <Field label="Bins for each host, at most">
+          <input
+            name="host_max_bins"
+            defaultValue={s.host_max_bins}
             inputMode="numeric"
             className={input}
           />

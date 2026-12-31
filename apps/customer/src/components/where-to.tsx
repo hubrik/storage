@@ -185,7 +185,7 @@ export function WhereTo({
       return canPlaces ? (
         <>
           <Body muted>
-            Start with where it is, such as Home. You can add areas, shelves and bins later.
+            Start with where it is, such as Home. You can add areas, lockers and bins later.
           </Body>
           <AddPlace
             kind="site"
@@ -224,7 +224,7 @@ export function WhereTo({
             )}
             <LinkRow
               icon="plus"
-              label="Add an area, shelf or bin"
+              label="Add an area, locker or bin"
               detail={`${count(rows.length, 'thing')} will wait here for you.`}
               onPress={() => router.navigate('/places')}
             />

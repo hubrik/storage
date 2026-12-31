@@ -11,14 +11,14 @@ Use **staging** (its own Supabase project, Stripe in test mode, eBay sandbox). D
 - [ ] Back office on the staging domain; `NEXT_PUBLIC_SENTRY_DSN` set; a test error shows up in Sentry.
 - [ ] Preview builds of both apps installed from EAS (`eas build --profile preview`) on the driver's and the household's phones.
 - [ ] `pnpm db:restore-check <staging-dump>` passes on a dump from the staging project's latest backup.
-- [ ] 20 labels printed; a bin and a shelf labelled; collection times open for the week.
+- [ ] 20 labels printed; a bin and a locker labelled; collection times open for the week.
 - [ ] Settings checked: prices, commission, return window, payout minimum, pickup days; `ebay_enabled` on for the sandbox.
 
 ## The run
 
 1. [ ] The household signs up in the customer app, sees the welcome once, adds a card (Stripe test card), books a pickup and lists 5 things with photos.
 2. [ ] The driver opens **Today's pickups**, labels and scans each thing at the door, takes the photos; the household signs off on the count. Try one scan with flight mode on; it syncs later.
-3. [ ] At the unit: **Receive a pickup**, then intake into a bin, bin onto a shelf. The household sees every thing as stored, with its photo.
+3. [ ] At the unit: **Receive a pickup**, then intake into a bin, bin into a locker. The household sees every thing as stored, with its photo.
 4. [ ] The household puts 2 things up for sale with prices. Staff check both in **Back office → Ready to list** and put them in the shop. Both appear there at once, on eBay sandbox within a minute or two, and in the **Post on Facebook** queue.
 5. [ ] A buyer (someone else, test card) buys thing 1 in the shop. It disappears from the shop at once; the eBay listing ends within a minute; a **Take down on Facebook** task and a push arrive. Buyer and owner get emails.
 6. [ ] The buyer books a collection time from their email link; staff pick it (**Pick list**) and **Hand over**.

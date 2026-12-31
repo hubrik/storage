@@ -23,8 +23,8 @@ const STEPS = [
   {
     title: 'A place for everything',
     points: [
-      'Under Places, set up your home the way it is: rooms, shelves and boxes.',
-      'Search under Stuff to see which room, shelf or box something is in.',
+      'Under Places, set up your home the way it is: rooms, lockers and boxes.',
+      'Search under Stuff to see which room, locker or box something is in.',
       'Share with your family or a team, so everyone can find things.',
     ],
   },

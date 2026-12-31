@@ -390,6 +390,7 @@ Accepted for the pilot, not changed:
 - **A packed bin has one intake fee, $10** (`settings.bin_intake_fee_cents`; Rik, Dec 23 2026), however many things are in it. A thing with its own label still pays the fee for a thing ($3). Two loads into the same bin at one pickup are one fee.
 - **Each thing keeps its own piece of the photo,** cut out on the phone and saved as a door photo. The owner sees it; the shop never does, because it can show a home. A thing for sale still needs a proper photo.
 - **It is off** (`settings.pickup_photo_lists`) until the `ANTHROPIC_API_KEY` secret is set and an admin turns it on. This is a separate switch from suggestions, because this photo can show the inside of a home, and the driver takes it, not the customer. The draft privacy policy says so. The customer's name and address are never sent. When it is off, or there is no signal, the driver types the list and packs the bin the same way.
+- **When the AI gives no answer, the message says whether trying again helps** (`_shared/ai-problem.ts`; Dec 31 2026, when the monthly spending limit of the Anthropic workspace was reached). Paused: our account is refused, so type it. Busy: it passes in a minute. The limit is set in the Anthropic Console, and every AI feature stops when it is reached.
 - **The photo is sent at the largest size Claude reads without shrinking it,** so the places it gives match the photo the phone cuts up.
 
 - **Or one photo of each thing** (**Snap each thing instead**; Rik, Dec 23 2026). The camera stays open and each photo is read on its own while the driver goes on, three at a time. The same function does it (`one: true`), with a smaller photo and less thinking, and up to 600 a day for each person. A thing whose photo cannot be read, or that has no signal, stays on the list with its picture, to name by hand or try again. A thing with no name is never packed.
@@ -1108,3 +1109,53 @@ Rik, Dec 30 2026: the item page on the website gets the same capabilities and op
 - **A label is scanned with the camera of the computer or phone, or typed.** The app only scans.
 - **The details still open with a button and are saved with one.** The app saves while typing, which is less expected on a website.
 - **"Take a photo" shows only on phones and tablets.** A computer has no camera to open that way.
+
+## Shelf is called locker for customers (December 2026)
+
+Rik, Dec 31 2026: change the name of Shelf to Locker. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Only the word customers read,** in the app, on the website and in what their own AI is told. In the code and the database the kind is still `shelf`, and `locker` there is what customers see as an area.
+- **The back office and the staff app** first kept "shelf", because a locker was a room with shelves there. See the next section.
+- **Names people gave stay,** also "Shelf 1" from before. A new one is filled in as "Locker 1".
+- **Prices, bills and the storage agreement still say "on a shelf".** The agreement is what customers accepted, and a new version asks everyone to accept again.
+
+## Room and locker for the team (December 2026)
+
+Rik, Dec 31 2026: what the back office and the staff app called a locker is a room, and a shelf there is a locker, as it is for customers.
+
+- **Words only.** The kinds in the code and the database are still `locker` (a room) and `shelf` (a locker). `TEAM_PLACE` in `packages/core` has the team's word for each kind: never print a kind itself. Older sections here use the old words.
+- **Names people gave stay.** The seed's rooms are now "Room A" to "Room C".
+- **"The collection shelf" is the collection locker** for the team and for customers, so that both use one name for it (not confirmed by Rik).
+- **Prices, bills and the storage agreement** still say "on a shelf", for the reason above.
+
+## Becoming a host (December 2026)
+
+Rik, Dec 31 2026: customers can offer storage space at home to other people for a fee. Hosts set their own prices, stand on their own like hosts on Airbnb, and take in and label things themselves. Rent and the Unlimited plan are kept apart. This is step 1 of 6: applying, being checked and being approved. Nobody can book a space yet, and no money moves. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Off until it is switched on.** `settings.hosts_open` is off. Until then only customers an admin invites on their page can apply, so that a trial can start with a few people.
+- **One area or locker for each host,** never a whole home, with at most 10 bins (`settings.host_max_bins`).
+- **The place stays private.** The team still cannot see a customer's own places. The application has its own copy of the name, the address and what the host wrote.
+- **Eight checks,** and a bank account: who they are, criminal record, right to use the space, licence and zoning, insurance, our visit, training, and anyone else with a key. An admin records each by hand; no checking service is connected yet.
+- **No documents are kept.** A check is a result, a day, the last day it is good for, and a note the host can read.
+- **A person decides.** Approving needs every check. Refusing needs a reason, the host reads it, and can ask for a second look. Every step is in the history with who did it.
+- **A host stops by themselves the day after something runs out,** and gets an email a month before and when it happens. The state is worked out each time it is read, so no job has to run for it.
+- **Another address, space or key holder** needs those checks again. After approval the host asks us to change them. Prices, times and room are always theirs to change.
+- **Our own prices are the suggestion** a host starts with.
+- **Withdrawing removes the address and who has a key.** The decisions stay, so an earlier refusal is seen when someone applies again. Deleting the account removes all of it.
+- **Only admins** see applications, and opening one is in the access log. Staff and drivers do not.
+
+## The host's work (December 2026)
+
+Step 2 of 6: taking things in, labelling them and putting them away, opening times, helpers and the training. Nobody can book yet, and no money moves: an admin says who stores with a host. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Hosts work in the staff app,** with their own customer account. They see only their space: first names, bins, labels, photos and names of things. Never a value, a price, a bill, a last name or another place. Everything goes through `host_work()` and the `host_…` functions; they have no direct access to the tables.
+- **The offered space is its own site** (`locations.hosted`) in a region "Hosts", made when the first person is added. The host's own place at home is a separate record and stays private. Nobody else can change a hosted space or move things in or out of it with the ordinary tools (`b_hosted`, `b_at_host`), until step 3 builds the handover.
+- **Taking in is where, photo, name.** One scan: a bin of that person, or a new label for a new bin. Something too big for a bin gets its own label. Bins belong to one person, and the room the host gave is the limit.
+- **It needs a signal.** Sending again never makes a second one, but nothing waits in a queue on the phone.
+- **The training is five short pages.** Reading them opens the practice. The "Training" check for approval is still recorded by an admin, after taking in once with us there. The pages are our draft; the insurer and the lawyer may want other words.
+- **A practice** is a stay that is cleared away when it ends. It also works before approval, so that it can be part of our visit. For real only when the host is approved and everything is in order.
+- **A mistake can be taken back within an hour.** After that we do it.
+- **Helpers** (at most 5) start when an admin recorded their ID and criminal record check with a last day, and they have their own account. They read the training too, and are out the day after the check ends.
+- **No intake fee** is charged at a host yet: step 4 has the money.
+- **A customer's own AI** can set opening times and add or remove helpers. It has no tool for taking in, because that needs someone there to scan and photograph.
+- **Stopping as a host, or deleting the account,** is refused while people's things are there.

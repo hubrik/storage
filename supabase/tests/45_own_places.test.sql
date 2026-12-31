@@ -221,7 +221,7 @@ select throws_ok(format($$ select public.save_map(%L, 200, 100, null, '[]') $$, 
 
 -- A locker of ours becomes theirs ----------------------------------------------------------------
 select tests.reset_role();
-select throws_ok(format($$ select private.give_locker((select id from public.locations where name = 'Locker B'), %L, 'House') $$, :maya), '22023', null, 'not with somebody else''s things in it');
+select throws_ok(format($$ select private.give_locker((select id from public.locations where name = 'Room B'), %L, 'House') $$, :maya), '22023', null, 'not with somebody else''s things in it');
 insert into public.locations (id, parent_id, kind, name) values
   ('a3000000-0000-4000-a000-000000000001', :nelson, 'locker', 'Den'),
   ('a3000000-0000-4000-a000-000000000002', 'a3000000-0000-4000-a000-000000000001', 'shelf', 'D1'),

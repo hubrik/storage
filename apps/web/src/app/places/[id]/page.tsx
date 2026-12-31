@@ -1,4 +1,5 @@
 import {
+  getMyHosting,
   getSiteMap,
   GIVE_BIN_DETAIL,
   listBinOwners,
@@ -17,12 +18,14 @@ import {
   canAddRoom,
   choicesForPlace,
   count,
+  HOST_STATE,
   kindsFor,
   levelOf,
   onMap,
   ownPlacesIn,
   PLACE_KIND,
   placeNeedsLabel,
+  placesToOffer,
   slotOneOnRight,
   thingsInside,
   wayTo,
@@ -70,7 +73,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
   const show = z.uuid().safeParse((await searchParams).show).data;
   const way = wayTo(places, place.id);
   const inside = ownPlacesIn(places, place.id);
-  const [map, things, going, onAccount, binOwners, bin, photos] = await Promise.all([
+  const [map, things, going, onAccount, binOwners, bin, photos, hosting] = await Promise.all([
     getSiteMap(supabase, way[0]!.id),
     listThingsIn(supabase, place.id),
     listThingsLeaving(supabase, whose.ownerId),
@@ -82,6 +85,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
       supabase,
       [place, ...inside].flatMap((p) => p.photo_path ?? []),
     ).catch((): Record<string, string> => ({})),
+    mine && placesToOffer([place]).length > 0 ? getMyHosting(supabase) : null,
   ]);
   const owners = await whoseThings(
     supabase,
@@ -325,6 +329,26 @@ export default async function PlacePage({ params, searchParams }: Props) {
                   shared={place.shared}
                   team={team ?? 'your team'}
                 />
+              </section>
+            )}
+            {hosting && (hosting.can_apply || hosting.application?.location_id === place.id) && (
+              <section aria-labelledby="host" className={`${box} flex flex-col gap-3`}>
+                <h2 id="host" className="font-display text-xl font-bold">
+                  {hosting.application ? 'Hosting' : 'Become a host'}
+                </h2>
+                <p className="text-sm text-muted">
+                  {hosting.application
+                    ? hosting.application.location_id === place.id
+                      ? `${HOST_STATE[hosting.application.state].title}.`
+                      : `You offer ${hosting.application.place_name}. One space for each host, for now.`
+                    : 'Be paid to store other people’s things here, at your own prices.'}
+                </p>
+                <Link
+                  href={`/places/host?place=${place.id}`}
+                  className="flex min-h-11 items-center self-start font-semibold underline"
+                >
+                  {hosting.application ? 'Open hosting' : 'Offer this space'}
+                </Link>
               </section>
             )}
             <section aria-labelledby="change" className={`${box} flex flex-col gap-5`}>

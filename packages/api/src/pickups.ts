@@ -402,7 +402,7 @@ export async function getPickList(
 /** "Bin B-14": what a thing is in or on, for someone walking to it. */
 export function pickPlace(row: Pick<PickRow, 'place' | 'place_kind'>): string {
   if (!row.place) return 'No place';
-  const kind = row.place_kind === 'spot' ? 'Spot' : row.place_kind === 'shelf' ? 'Shelf' : 'Bin';
+  const kind = row.place_kind === 'spot' ? 'Spot' : row.place_kind === 'shelf' ? 'Locker' : 'Bin';
   return `${kind} ${row.place}`;
 }
 
@@ -412,8 +412,8 @@ export function groupPickList(
 ): { locker: string; shelves: { shelf: string; rows: PickRow[] }[] }[] {
   const lockers: { locker: string; shelves: { shelf: string; rows: PickRow[] }[] }[] = [];
   for (const row of rows) {
-    const lockerName = row.locker ?? 'Not shelved';
-    const shelfName = row.shelf ?? (row.place_kind === 'spot' ? 'Floor spots' : 'No shelf');
+    const lockerName = row.locker ?? 'Not in a room';
+    const shelfName = row.shelf ?? (row.place_kind === 'spot' ? 'Floor spots' : 'No locker');
     let locker = lockers.find((l) => l.locker === lockerName);
     if (!locker) lockers.push((locker = { locker: lockerName, shelves: [] }));
     let shelf = locker.shelves.find((s) => s.shelf === shelfName);

@@ -22,5 +22,6 @@ export * from './place-size';
 export * from './own-places';
 export * from './place-picker';
 export * from './home-plan';
+export * from './hosts';
 export * from './person-name';
 export * from './marketplaces';

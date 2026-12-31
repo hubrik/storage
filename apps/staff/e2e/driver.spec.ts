@@ -276,7 +276,7 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
   // The label just used is often still in view: reading it again is not a mistake.
   await expect(page.getByText(/^4 things came in it/)).toBeVisible();
   await typeCode(page, codes[0]!);
-  await expect(page.getByText('That is not a shelf.')).toBeHidden();
+  await expect(page.getByText('That is not a locker.')).toBeHidden();
   const { data: shelf } = await svc.from('locations').select('id').eq('name', 'B1').single();
   const { data: label } = await svc
     .from('labels')
@@ -290,7 +290,7 @@ test('one photo lists everything, it all goes in a new bin, and one scan stores 
   await typeCode(page, label!.code as string);
   await page.waitForTimeout(1_000);
   await expect(saved).toBeVisible();
-  await expect(page.getByText('That is not a bin, shelf or floor spot.')).toBeHidden();
+  await expect(page.getByText('That is not a bin, locker or floor spot.')).toBeHidden();
   await expect
     .poll(
       async () =>
@@ -447,7 +447,7 @@ test('someone brings more for their bin: snapped, checked and added at once', as
     await expect(page.getByText('Petzl', { exact: true })).toBeVisible();
     await button(`Add 2 things to ${binName}`).click();
     await expect(page.getByText(`Bin ${binName} · 2 added`)).toBeVisible();
-    await button(`Done with ${binName}: scan shelf`).click();
+    await button(`Done with ${binName}: scan locker`).click();
     await typeCode(page, shelfLabel!.code as string);
     await expect(page.getByText(/2 items · 1 done/)).toBeVisible();
   } finally {
@@ -702,8 +702,8 @@ test('staff label a new bin, receive a pickup into it and take the shop photo', 
 
   await ignoreCameraLabels(page);
   await signIn(page, 'staff@storage.test');
-  await page.getByRole('button', { name: 'Label a bin or shelf' }).click();
-  await page.getByLabel('Find a bin, shelf or spot').fill(binName);
+  await page.getByRole('button', { name: 'Label a bin or locker' }).click();
+  await page.getByLabel('Find a bin, locker or spot').fill(binName);
   await page.getByRole('button', { name: new RegExp(binName) }).click();
   await typeCode(page, binCode);
   await expect(page.getByText(`Bin ${binName} is now ${binCode}.`)).toBeVisible();
@@ -833,7 +833,7 @@ test('look up says where a thing is and whose; hand over asks before it goes', a
   await page.getByRole('button', { name: 'Look up' }).click();
   await typeCode(page, codes[0]!);
   await expect(page.getByText(`Belongs to ${name}`)).toBeVisible();
-  await expect(page.getByText(/^Where: Shelf A2 collection, Locker A, /)).toBeVisible();
+  await expect(page.getByText(/^Where: Locker A2 collection, Room A, /)).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
 
   await page.getByRole('button', { name: 'Hand over' }).click();

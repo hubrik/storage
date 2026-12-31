@@ -146,7 +146,7 @@ export function thingTools(server: McpServer, me: Asker) {
         .enum(['with_us', 'bin', 'shelf', 'spot', 'own', 'not_here'])
         .optional()
         .describe(
-          'with_us: everything in storage with STOR.IST now, also what is for sale; use it for "what do I have in storage?". own: in a place at home. not_here: on its way to us.',
+          'shelf: in a locker. with_us: everything in storage with STOR.IST now, also what is for sale; use it for "what do I have in storage?". own: in a place at home. not_here: on its way to us.',
         ),
       category: z.string().optional().describe('The slug of a category, from list_categories'),
       size: size.optional(),

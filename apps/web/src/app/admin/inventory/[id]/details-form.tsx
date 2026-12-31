@@ -51,7 +51,7 @@ export function DetailsForm({ id, title, description, size, byAi, categories, ..
           <option value="small">Small (shares the bin label)</option>
           <option value="medium">Medium</option>
           <option value="large">Large</option>
-          <option value="oversized">Oversized (needs a shelf or spot)</option>
+          <option value="oversized">Oversized (needs a locker or spot)</option>
         </select>
       </label>
       <input type="hidden" name="was_category" value={was.category ?? ''} />

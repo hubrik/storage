@@ -1,6 +1,6 @@
 // Places of their own: home, garage, cabin. What is in them is private.
 import { whoseTitle } from '@storage/api';
-import { canAddPlace, mainPlaces, PLACE_KIND, usedLine, withMap } from '@storage/core';
+import { canAddPlace, HOST_STATE, mainPlaces, PLACE_KIND, usedLine, withMap } from '@storage/core';
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
@@ -16,6 +16,7 @@ import { PlaceTree } from '@/components/place-tree';
 import { PlacesShortcuts, printLabels } from '@/components/places-shortcuts';
 import { Pill } from '@/components/shop-filters';
 import { WhoseThings } from '@/components/whose-things';
+import { useHosting } from '@/lib/hosting';
 import { placeDetail, useOwnPlaces } from '@/lib/own-places';
 import { usePlacesView } from '@/lib/places-view';
 import { SELLS_PLAN } from '@/lib/plan-store';
@@ -27,6 +28,7 @@ export default function PlacesScreen() {
   const own = useOwnPlaces();
   const { listed: places, owner, team, canPlaces, toDo, plan } = own;
   const { mine } = useTeams();
+  const { hosting } = useHosting();
   const [adding, setAdding] = useState(false);
   const [view, setView] = usePlacesView();
   const main = mainPlaces(places);
@@ -107,7 +109,7 @@ export default function PlacesScreen() {
         <Body>
           {own.places.length > 0
             ? 'Nothing here is only yours. What you share is with the team.'
-            : 'Start with a place, such as Home. Then add its areas, shelves and bins, and take a photo of each thing.'}
+            : 'Start with a place, such as Home. Then add its areas, lockers and bins, and take a photo of each thing.'}
         </Body>
       )}
       {places.length === 0 && owner && !canPlaces && (
@@ -120,6 +122,18 @@ export default function PlacesScreen() {
           label="Your plan"
           detail="Unlimited"
           onPress={() => router.push('/places/plan')}
+        />
+      )}
+      {!owner && team === null && (hosting?.application || hosting?.can_apply) && (
+        <LinkRow
+          icon="home"
+          label={hosting.application ? 'Hosting' : 'Become a host'}
+          detail={
+            hosting.application
+              ? HOST_STATE[hosting.application.state].title
+              : 'Be paid to store other people’s things'
+          }
+          onPress={() => router.push('/places/host')}
         />
       )}
       {canPlaces && plan && !adding && (

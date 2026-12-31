@@ -139,11 +139,7 @@ test.describe('back office inventory', () => {
       .select('id, location_id, location_name, owner_id')
       .eq('title', 'Board games')
       .single();
-    const { data: locker } = await db
-      .from('locations')
-      .select('id')
-      .eq('name', 'Locker B')
-      .single();
+    const { data: locker } = await db.from('locations').select('id').eq('name', 'Room B').single();
     const { data: shelf } = await db
       .from('locations')
       .insert({ name: `W-${run}`, kind: 'shelf', parent_id: locker!.id })
@@ -161,7 +157,7 @@ test.describe('back office inventory', () => {
     const form = page.getByRole('form', { name: 'Move' });
     await form.getByLabel(`Move from ${thing!.location_name} to`).selectOption(shelf!.id);
     await expect(
-      form.getByText('On a shelf by itself it costs its owner $15 a month'),
+      form.getByText('In a locker by itself it costs its owner $15 a month'),
     ).toBeVisible();
     await form.getByLabel(/^New label for the thing/).fill(code.toLowerCase());
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/office-move.png` });
@@ -306,7 +302,7 @@ test.describe('back office inventory', () => {
     await page.getByRole('button', { name: 'Check' }).click();
     await expect(page.getByText('There it costs its owner $15 a month.')).toBeVisible();
     await page.getByRole('button', { name: 'Move it here' }).click();
-    await expect(page.getByText(`Moved ${thing!.title} to shelf B2.`)).toBeVisible();
+    await expect(page.getByText(`Moved ${thing!.title} to locker B2.`)).toBeVisible();
     await page.goto(`/admin/locations/${thing!.location.id}`);
     await move(thing!.location.name, third!);
     await expect(page.getByText(`Moved ${thing!.title} to bin`)).toBeVisible();
@@ -316,13 +312,13 @@ test.describe('back office inventory', () => {
     // A bin goes onto another shelf, and not into a bin.
     await page.goto(`/admin/locations/${shelf!.id}`);
     await move('B2', second!);
-    await expect(page.getByText(`Moved Bin ${bin} to shelf B2.`)).toBeVisible();
+    await expect(page.getByText(`Moved Bin ${bin} to locker B2.`)).toBeVisible();
     await expect(page.getByRole('link', { name: bin, exact: true })).toBeVisible();
     await page.goto(`/admin/locations/${thing!.location.id}`);
     await page.getByLabel(`Scan a QR code for ${thing!.location.name}`).click();
     await page.getByLabel('Or type the code under it').fill(second!);
     await page.getByRole('button', { name: 'Check' }).click();
-    await expect(page.getByText('goes on a shelf, not in a bin.')).toBeVisible();
+    await expect(page.getByText('goes in a locker, not in a bin.')).toBeVisible();
   });
 
   test('without a camera, it says to type the code', async ({ page }) => {

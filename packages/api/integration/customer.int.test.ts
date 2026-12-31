@@ -54,7 +54,7 @@ describe('customer app actions', () => {
             .from('locations')
             .select('id')
             .eq('kind', 'locker')
-            .eq('name', 'Locker C')
+            .eq('name', 'Room C')
             .single()
         ).data!.id,
         kind: 'spot',

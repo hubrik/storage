@@ -28,8 +28,8 @@ export default function MapScreen() {
     (drawn === place
       ? `${place.name} is highlighted.`
       : solid
-        ? `${place.name} is highlighted, on ${drawn.name}.`
-        : `${place.name} is on ${drawn.name}, which is highlighted.`);
+        ? `${place.name} is highlighted, in ${drawn.name}.`
+        : `${place.name} is in ${drawn.name}, which is highlighted.`);
   const note = [
     solid
       ? 'Tap anything to see what is in it.'
