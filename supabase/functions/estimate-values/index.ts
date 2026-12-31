@@ -4,6 +4,7 @@
 // and condition. Never who owns them, and no photos.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { z } from 'npm:zod@4';
+import { aiProblem } from '../_shared/ai-problem.ts';
 import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, hasServiceKey } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
@@ -100,7 +101,8 @@ serve('estimate-values', async (req) => {
     if (saved.error) throw new Error(saved.error.message);
     return json({ priced: saved.data });
   } catch (e) {
-    if (!(e instanceof Anthropic.RateLimitError)) await reportError('estimate-values', e);
+    if (!(e instanceof Anthropic.RateLimitError) || aiProblem(e) === 'paused')
+      await reportError('estimate-values', e);
     return errorResponse('No estimates this time', 502);
   }
 });

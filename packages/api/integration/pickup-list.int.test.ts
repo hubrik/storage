@@ -197,6 +197,25 @@ describe('a pickup listed from one photo', () => {
     expect(JSON.stringify(claude.asked.at(-1))).toContain('Return exactly one entry');
   });
 
+  it('says when the AI is paused or busy, and what to do instead', async () => {
+    const photo = { pickupId, photo: 'aGVsbWV0', width: 1200, height: 1600, listed: [] };
+    const message =
+      'You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.';
+    try {
+      claude.refuse = { status: 400, type: 'invalid_request_error', message };
+      await expect(listPickupPhoto(driver, { ...photo, one: true })).rejects.toThrow(
+        'AI help is paused for now. Nothing is wrong with your photo. Type the name yourself.',
+      );
+      await expect(listPickupPhoto(driver, photo)).rejects.toThrow('Type the list yourself.');
+      claude.refuse = { status: 429, type: 'rate_limit_error', message: 'Too many requests' };
+      await expect(listPickupPhoto(driver, photo)).rejects.toThrow('The AI is busy right now.');
+      claude.refuse = { status: 400, type: 'invalid_request_error', message: 'Bad image' };
+      await expect(listPickupPhoto(driver, photo)).rejects.toThrow('No list this time');
+    } finally {
+      claude.refuse = undefined;
+    }
+  });
+
   it('works without a pickup for staff at the unit, and keeps what was read', async () => {
     const staff = await signedIn('staff@storage.test');
     claude.answer = { things: [{ ...seen('Blue helmet', 1), brand: 'Petzl' }] };

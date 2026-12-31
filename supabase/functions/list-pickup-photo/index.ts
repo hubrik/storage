@@ -6,11 +6,12 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { z } from 'npm:zod@4';
 import { aiRefused } from '../_shared/ai-allowed.ts';
 import { overAiLimit } from '../_shared/ai-limit.ts';
+import { aiFailed } from '../_shared/ai-problem.ts';
 import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller, type Caller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
-import { reportError, serve } from '../_shared/sentry.ts';
+import { serve } from '../_shared/sentry.ts';
 import { readPlace, readShelves, shelvesText, SORT_RULES } from '../_shared/sorting.ts';
 import {
   readReplacement,
@@ -233,9 +234,11 @@ ${one ? ONE : 'List the things in this photo.'}`,
         .slice(0, one ? 1 : MAX_THINGS),
     });
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError)
-      return errorResponse('Photo lists are busy. Try again in a minute.', 503);
-    await reportError('list-pickup-photo', e);
-    return errorResponse('No list this time. Try again, or type it.', 502);
+    return await aiFailed('list-pickup-photo', e, {
+      instead: one ? 'Type the name yourself.' : 'Type the list yourself.',
+      other: one
+        ? 'We could not name this one. Type the name yourself.'
+        : 'No list this time. Try again, or type it.',
+    });
   }
 });
