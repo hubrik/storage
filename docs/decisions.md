@@ -990,11 +990,12 @@ Rik, Dec 30 2026: a row of four buttons above "Mine" and the team: Scan (QR code
 
 Rik, Dec 29 2026: make the map 3D, as an angled view in the customer app where the thing you look for is lit up. The flat map stays for arranging. The rest here is how it was built, not yet confirmed by Rik.
 
-- **An angled drawing, not a 3D engine.** `room3d` in `packages/core/src/map-3d.ts` works out the blocks and their order from the same plan as the flat map, and the app draws them with the drawing library it already has. So it needs no new build of the app, and the website can use it later.
+- **An angled drawing, not a 3D engine.** `room3d` in `packages/core/src/map-3d.ts` works out the blocks and their order from the same plan as the flat map, and the app draws them with the drawing library it already has. So it needs no new build of the app, and the website draws the same picture.
 - **3D comes first, From above is one tap away.** Turn shows the room from its next corner. Closer makes it bigger, starting at what is lit up.
 - **A bin is lit up itself,** not only its shelf, and its outline shows through what stands in front of it. If it can hardly be seen from the usual corner, the map starts at another one.
-- **Map is a third view on My places** (Rik, Dec 29 2026), beside Overview and Full list, and opens in 3D. With more than one place that has something in it, buttons choose which; the fullest comes first. The website does not have it yet.
+- **Map is a third view on My places** (Rik, Dec 29 2026), beside Overview and Full list, and opens in 3D. With more than one place that has something in it, buttons choose which; the fullest comes first.
 - **The map page of a place links to the place** (Rik, Dec 30 2026), beside its title.
+- **The website has it too** (Rik, Dec 30 2026): on the page of a place, and as Map on My places. A bin, shelf or spot has **Show on the map**, which lights it up. The back office keeps the flat map only.
 - **Usual heights until someone types them:** a shelf 20 inches a level, a bin 13, a spot with things 16, a room 96. The page says so. A shelf without levels is drawn with one.
 - **Walls are drawn only at the back,** and low where they would hide a part of the room. The areas on a floor have low walls all the same, to see into them.
 - **Things that lie straight on a shelf are not drawn,** as on the flat map.

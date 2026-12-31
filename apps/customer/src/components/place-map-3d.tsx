@@ -1,7 +1,9 @@
 // A room at an angle, with its shelves and bins as blocks. Tapping one opens it. One can be lit up.
 import type { SiteMapPlace } from '@storage/api';
 import {
+  around,
   bestTurn,
+  nameSpots,
   placeNear,
   room3d,
   type Face,
@@ -29,8 +31,8 @@ import { themedStyles, useColors } from '@/lib/theme';
 
 /** Around the drawing, so that names at the edge fit. */
 const PAD = 16;
-/** For text at its usual size. Larger text on the phone makes the names larger, up to a point. */
-const NAME = { height: 20, letter: 7, edges: 12, most: 92, scale: 1.3 };
+/** Larger text on the phone makes the names larger, up to this. */
+const LARGEST = 1.3;
 /** How far beside a small block a finger may land, in points. */
 const REACH = 18;
 const CLOSER = 2.4;
@@ -53,7 +55,7 @@ export function PlaceMap3d({
   const colors = useColors();
   const styles = useStyles();
   const { width: screen, fontScale } = useWindowDimensions();
-  const larger = Math.min(NAME.scale, Math.max(1, fontScale));
+  const larger = Math.min(LARGEST, Math.max(1, fontScale));
   const heightOf = useMemo(() => {
     const heights = new Map(places.map((p) => [p.id, p.height]));
     return (id: string) => heights.get(id) ?? null;
@@ -198,7 +200,7 @@ export function PlaceMap3d({
             >
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={NAME.scale}
+                maxFontSizeMultiplier={LARGEST}
                 style={[styles.nameText, on && styles.nameTextLit]}
               >
                 {place.name}
@@ -281,70 +283,6 @@ function Window({
       </ScrollView>
     </ScrollView>
   );
-}
-
-type Spot = { left: number; top: number; wide: number; high: number };
-
-function around(points: readonly Point[]): Spot {
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const [left, top] = [Math.min(...xs), Math.min(...ys)];
-  return { left, top, wide: Math.max(...xs) - left, high: Math.max(...ys) - top };
-}
-
-type Named = { place: SiteMapPlace; at: Point; lit: boolean };
-
-/** Where each name goes: on its block, or just beside it when another name is there. */
-function nameSpots(
-  named: readonly Named[],
-  sheet: { width: number; height: number },
-  /** How much larger than usual the text is. */
-  larger: number,
-  /** What is lit up, which no name may cover. */
-  keepFree?: Spot,
-) {
-  const high = NAME.height * larger;
-  const taken: Spot[] = keepFree ? [keepFree] : [];
-  return named.flatMap(({ place, at, lit }) => {
-    const wide = Math.min(
-      NAME.most * larger,
-      place.name.length * NAME.letter * larger + NAME.edges,
-    );
-    // The one that is lit up has its name above it, so that it can be seen.
-    const up = lit ? -high - 4 : -high / 2;
-    for (const [dx, dy] of [
-      [0, 0],
-      [0, -14],
-      [0, 14],
-      [-22, 0],
-      [22, 0],
-      [0, -26],
-      [0, 26],
-      [-34, 14],
-      [34, 14],
-      [0, 40],
-      [0, -40],
-      [-34, -14],
-      [34, -14],
-      [-48, 0],
-      [48, 0],
-    ] as const) {
-      const left = Math.max(2, Math.min(at.x - wide / 2 + dx, sheet.width - wide - 2));
-      const top = Math.max(2, Math.min(at.y + up + dy, sheet.height - high - 2));
-      const clear = taken.every(
-        (t) =>
-          left >= t.left + t.wide + 1 ||
-          t.left >= left + wide + 1 ||
-          top >= t.top + t.high + 1 ||
-          t.top >= top + high + 1,
-      );
-      if (!clear) continue;
-      taken.push({ left, top, wide, high });
-      return [{ place, lit, left, top, wide, high }];
-    }
-    // No space for it. Its block can still be tapped.
-    return [];
-  });
 }
 
 const SHADE = { top: 0, left: 0.1, right: 0.2 } as const;

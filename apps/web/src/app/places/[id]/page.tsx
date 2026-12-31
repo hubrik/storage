@@ -18,6 +18,7 @@ import {
   choicesForPlace,
   count,
   levelOf,
+  onMap,
   otherKind,
   ownPlacesIn,
   PLACE_KIND,
@@ -30,9 +31,9 @@ import {
 } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { RoomMap } from '@/app/admin/map/room-map';
+import { z } from 'zod';
 import { binStyle, ShelfFront } from '@/app/admin/map/shelf-front';
-import { floorsOf, gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
+import { gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
 import { PlaceDetails, PlaceThumb } from '@/components/place-details';
 import { withOf } from '@/lib/whose';
 import { GiveThing } from '@/app/stuff/give-thing';
@@ -48,20 +49,26 @@ import {
   ShareForm,
 } from '../forms';
 import { loadPlace } from '../load';
+import { PlaceMaps } from '../place-maps';
 import { placesForThings } from '../places-for-things';
 import { MoveThings } from '../move-things';
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ show?: string | string[] }>;
+};
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
   return { title: (await loadPlace((await params).id)).place.name };
 }
 
 const box = 'rounded-xl border border-line bg-white p-4';
 
-export default async function PlacePage({ params }: Props) {
+export default async function PlacePage({ params, searchParams }: Props) {
   const { supabase, profile, places, place, canChange, canThings, mine, whose, plan } =
     await loadPlace((await params).id);
+  /** The one to point out on the map: they came from its page. */
+  const show = z.uuid().safeParse((await searchParams).show).data;
   const way = wayTo(places, place.id);
   const inside = ownPlacesIn(places, place.id);
   const [map, things, going, onAccount, binOwners, bin, photos] = await Promise.all([
@@ -84,12 +91,13 @@ export default async function PlacePage({ params }: Props) {
   const drawn = map.find((p) => p.id === place.id);
   const isRoom = ['site', 'floor', 'locker'].includes(place.kind);
   const hasMap = drawn && (isRoom ? onPlan(map, place.id).length > 0 : place.kind === 'shelf');
-  const floors = drawn ? floorsOf(map, place.id) : [];
   /** From the top down, when this is one of them. */
   const order =
     place.kind === 'floor'
       ? ownPlacesIn(places, place.parent_id).filter((p) => p.kind === 'floor')
       : [];
+  /** The map it can be pointed out on. */
+  const spot = isRoom ? null : onMap(places, place.id);
   const level = levelOf(places, place);
   const grid = drawn && place.kind === 'shelf' ? gridOf(map, drawn) : null;
   const total = thingsInside(places, place.id);
@@ -135,9 +143,17 @@ export default async function PlacePage({ params }: Props) {
             {place.label && ` · label ${place.label.slice(0, 4)} ${place.label.slice(4)}`}
           </p>
         </div>
-        {canChange && (
+        {(canChange || spot) && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {mine && (
+            {spot && (
+              <Link
+                href={`/places/${spot.room.id}?show=${place.id}#map`}
+                className="flex min-h-11 items-center font-semibold underline"
+              >
+                Show on the map
+              </Link>
+            )}
+            {canChange && mine && (
               <Link
                 href="/places/labels"
                 className="flex min-h-11 items-center font-semibold underline"
@@ -145,7 +161,7 @@ export default async function PlacePage({ params }: Props) {
                 Print labels
               </Link>
             )}
-            {hasMap && (
+            {canChange && hasMap && (
               <Link
                 href={mapHref(place.id, true, 'own')}
                 className="flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
@@ -175,31 +191,7 @@ export default async function PlacePage({ params }: Props) {
         saveSize={savePlaceSize}
       />
 
-      {floors.length > 0 && (
-        <section aria-label="Floors" className="mt-6 flex flex-col gap-6">
-          <p className="text-sm text-muted">Each floor, seen from above, the top one first.</p>
-          {floors.map((f) => (
-            <div key={f.id}>
-              <h2 className="font-display text-xl font-bold">
-                <Link href={`/places/${f.id}`} className="underline">
-                  {f.name}
-                </Link>
-              </h2>
-              {onPlan(map, f.id).length > 0 ? (
-                <RoomMap places={map} room={f} place={f} home="own" brief />
-              ) : (
-                <p className="text-sm text-muted">Nothing on this floor yet.</p>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
-      {drawn && isRoom && hasMap && (
-        <section aria-label="Map" className="mt-6">
-          {floors.length > 0 && <h2 className="font-display text-xl font-bold">Not on a floor</h2>}
-          <RoomMap places={map} room={drawn} place={drawn} home="own" />
-        </section>
-      )}
+      {drawn && isRoom && <PlaceMaps map={map} places={places} room={drawn} show={show} />}
       {drawn && grid && (
         <section aria-label="From the front" className={`mt-6 ${box}`}>
           <ShelfFront

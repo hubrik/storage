@@ -496,3 +496,80 @@ export function hasUsualHeights<P extends Map3dPlace>(
     places.filter((p) => p.parent_id === id).flatMap((p) => [p, ...inside(p.id)]);
   return inside(room.id).some((p) => kinds.includes(p.kind) && heightOf(p.id) === null);
 }
+
+/** Of a name on the picture, in points, with text at its usual size. */
+const NAME = { height: 20, letter: 7, edges: 12, most: 92 };
+export type Spot = { left: number; top: number; wide: number; high: number };
+
+/** The rectangle around points. */
+export function around(points: readonly Point[]): Spot {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  return { left, top, wide: Math.max(...xs) - left, high: Math.max(...ys) - top };
+}
+
+/** Where each name goes: on its block, or just beside it when another name is there. */
+export function nameSpots<P extends { name: string }>(
+  named: readonly { place: P; at: Point; lit: boolean }[],
+  sheet: { width: number; height: number },
+  /** How much larger than usual the text is. */
+  larger: number,
+  /** What is lit up, which no name may cover. */
+  keepFree?: Spot,
+): (Spot & { place: P; lit: boolean })[] {
+  const high = NAME.height * larger;
+  const taken: Spot[] = keepFree ? [keepFree] : [];
+  return named.flatMap(({ place, at, lit }) => {
+    const wide = Math.min(
+      NAME.most * larger,
+      place.name.length * NAME.letter * larger + NAME.edges,
+    );
+    // The one that is lit up has its name above it, so that it can be seen.
+    const up = lit ? -high - 4 : -high / 2;
+    /** Just right and left of what is lit up, for a name that would be behind it. */
+    const beside =
+      keepFree &&
+      !lit &&
+      Math.abs(at.x - keepFree.left - keepFree.wide / 2) < (keepFree.wide + wide) / 2 &&
+      Math.abs(at.y - keepFree.top - keepFree.high / 2) < (keepFree.high + high) / 2
+        ? [
+            [keepFree.left + keepFree.wide + 2 + wide / 2 - at.x, 0] as const,
+            [keepFree.left - 2 - wide / 2 - at.x, 0] as const,
+          ]
+        : [];
+    for (const [dx, dy] of [
+      [0, 0],
+      [0, -14],
+      [0, 14],
+      [-22, 0],
+      [22, 0],
+      [0, -26],
+      [0, 26],
+      [-34, 14],
+      [34, 14],
+      [0, 40],
+      [0, -40],
+      [-34, -14],
+      [34, -14],
+      [-48, 0],
+      [48, 0],
+      ...beside,
+    ] as const) {
+      const left = Math.max(2, Math.min(at.x - wide / 2 + dx, sheet.width - wide - 2));
+      const top = Math.max(2, Math.min(at.y + up + dy, sheet.height - high - 2));
+      const clear = taken.every(
+        (t) =>
+          left >= t.left + t.wide + 1 ||
+          t.left >= left + wide + 1 ||
+          top >= t.top + t.high + 1 ||
+          t.top >= top + high + 1,
+      );
+      if (!clear) continue;
+      taken.push({ left, top, wide, high });
+      return [{ place, lit, left, top, wide, high }];
+    }
+    // No space for it. Its block can still be tapped.
+    return [];
+  });
+}
