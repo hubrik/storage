@@ -1,6 +1,6 @@
 'use client';
-// Selling a thing at home yourself, on your own account on another site: the words and photos to take
-// along, where it is posted, and that it sold.
+// Selling a thing at home yourself: in our shop first, then on your own account on another site, with the
+// words and photos to take along, where it is posted, and that it sold.
 import { OTHER_SITE } from '@storage/api';
 import { parsePrice } from '@storage/core';
 import { startTransition, useState, useTransition } from 'react';
@@ -10,6 +10,7 @@ import { FormMessage, type ActionResult } from '@/components/form-message';
 import { Part } from '@/components/part';
 import { postThing, soldThing, undoSale, unpostThing } from './actions';
 import { PriceField } from './price-field';
+import { SellInShop, type ShopSelling } from './sell-in-shop';
 
 export type SiteToPost = {
   slug: string;
@@ -32,13 +33,16 @@ export type Selling = {
   price: { text: string; ours: boolean } | null;
   /** Links that download each photo, in order. */
   photos: string[];
+  shop: ShopSelling | null;
+  /** "It did not sell after all" is possible: not for what is with its buyer from our shop. */
+  mayUndo: boolean;
 };
 
 const chip = (on: boolean) =>
   `min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-field bg-white'}`;
 
 export function SellMyself({ thing }: { thing: Selling }) {
-  const { id, posts, sold, open, sites } = thing;
+  const { id, posts, sold, open, sites, shop } = thing;
   const [busy, start] = useTransition();
   const [message, setMessage] = useState<ActionResult>(null);
   const [slug, setSlug] = useState<string>();
@@ -61,15 +65,23 @@ export function SellMyself({ thing }: { thing: Selling }) {
 
   return (
     <Part icon="money" title={sold ? 'You sold it' : 'Sell it yourself'}>
-      <p className="text-muted">
-        {sold
-          ? `${sold}.`
-          : 'You sell it on your own account, so all the money is yours. We help with the words and photos, and keep track of where it is posted.'}
-      </p>
+      {sold && <p className="text-muted">{sold}.</p>}
+      {shop && <SellInShop id={id} shop={shop} open={open} busy={busy} run={run} />}
+      {open && (
+        <>
+          <h3 className="mt-6 font-semibold">On other sites</h3>
+          <p className="mt-1 text-muted">
+            You sell it on your own account there, so all the money is yours. We help with the words
+            and photos, and keep track of where it is posted.
+          </p>
+        </>
+      )}
 
       {posts.length > 0 && (
         <div className="mt-4">
-          <h3 className="font-semibold">{sold ? 'Take it down here' : 'Where it is posted'}</h3>
+          <h3 className="font-semibold">
+            {sold || !open ? 'Take it down here' : 'Where it is posted'}
+          </h3>
           <ul className="mt-2 flex flex-col gap-2">
             {posts.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -142,7 +154,7 @@ export function SellMyself({ thing }: { thing: Selling }) {
           onCancel={() => setSelling(false)}
         />
       )}
-      {sold && (
+      {sold && thing.mayUndo && (
         <button
           type="button"
           disabled={busy}

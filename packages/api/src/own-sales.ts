@@ -4,6 +4,7 @@ import { formatCents, type Marketplace } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import type { MyItem } from './customer';
+import { homeSaleToSend } from './home-sales';
 import { ActionError } from './pickups';
 
 function check(error: { message: string; code?: string; hint?: string | null } | null) {
@@ -36,6 +37,8 @@ export async function listMarketplaces(db: StorageClient): Promise<Marketplace[]
 export type SiteChoice = { marketplace: string; siteName?: string | null };
 /** Any site that is not in the list. */
 export const OTHER_SITE = 'other';
+/** Sold in our own shop, and sent by its owner. */
+export const OUR_SHOP = 'storist';
 
 /** They posted it there. Twice is once. */
 export async function postOwnThing(db: StorageClient, itemId: string, site: SiteChoice) {
@@ -74,9 +77,9 @@ export async function undoOwnSale(db: StorageClient, itemId: string) {
   check(error);
 }
 
-/** At home, and not sold: they can sell it themselves. */
-export const canSellMyself = (item: Pick<MyItem, 'in_own_place' | 'status'>) =>
-  item.in_own_place && item.status === 'stored';
+/** At home, and not sold, also not in our shop: they can sell it themselves. */
+export const canSellMyself = (item: Pick<MyItem, 'in_own_place' | 'status' | 'home_sales'>) =>
+  item.in_own_place && item.status === 'stored' && !homeSaleToSend(item);
 
 /** What the site is called. */
 export const marketName = (at: { site_name: string | null; site: { name: string } | null }) =>
@@ -90,7 +93,7 @@ export function postedOn(item: Pick<MyItem, 'posts'>): string {
 }
 
 /** "Sold for $45 on Kijiji" */
-export function soldText(sale: NonNullable<MyItem['own_sale']>): string {
+export function soldText(sale: Omit<NonNullable<MyItem['own_sale']>, 'marketplace'>): string {
   const site = marketName(sale);
   return [
     'Sold',

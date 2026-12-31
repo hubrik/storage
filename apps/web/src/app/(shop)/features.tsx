@@ -38,7 +38,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: 'Buy',
-    text: 'Good things from people nearby. Pay online, then pick it up at our unit.',
+    text: 'Good things from people nearby. Pay online, then pick it up at our unit or have its owner send it.',
     link: { href: '/shop', label: 'Visit the shop' },
     picture: chair,
     icon: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5',

@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { addOwnPlace, addOwnThings, createStorageClient } from '@storage/api';
+import { addMyPhoto, addOwnPlace, addOwnThings, createStorageClient } from '@storage/api';
 import { axe, closeThing, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
@@ -60,8 +60,8 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
 
   await signInWithCode(page, email);
   await button(page, /Skis/).click();
-  await button(page, /^Post it for sale/).click();
-  await seen(page, 'Where do you want to post it?');
+  await button(page, /^Put it up for sale/).click();
+  await seen(page, 'On other sites');
   await fine(page);
 
   // The words for a site, and that it is posted there.
@@ -127,4 +127,88 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   await expect(button(page, 'Move it')).toBeVisible();
   const { data } = await db.from('items').select('status, location_id').eq('id', skis).single();
   expect(data).toEqual({ status: 'stored', location_id: home });
+});
+
+test('a thing at home goes in our shop, sells, and is on its way to the buyer', async ({
+  page,
+}) => {
+  page.setDefaultTimeout(20_000);
+  const email = `homeshop-${Date.now()}@storage.test`;
+  const svc = client(status.SECRET_KEY);
+  const made = await svc.auth.admin.createUser({
+    email,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: 'Hom Er' },
+  });
+  expect(made.error).toBeNull();
+  await svc.from('profiles').update({ onboarded_at: new Date().toISOString() }).eq('email', email);
+  const db = client(status.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password: 'password123' });
+  const [home, skis] = [randomUUID(), randomUUID()];
+  await addOwnPlace(db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await addOwnThings(db, home, [{ id: skis, title: 'Skis', size: 'large' }]);
+  await addMyPhoto(db, skis, randomUUID(), new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer);
+
+  await signInWithCode(page, email);
+  await button(page, /^(?!Look).*Skis/).click();
+  await button(page, /^Put it up for sale/).click();
+  // Our shop is the first choice, above the other sites.
+  const first = await button(page, /^Sell it in our shop/).boundingBox();
+  const other = await button(page, /^Kijiji/).boundingBox();
+  expect(first!.y).toBeLessThan(other!.y);
+  await fine(page);
+  await button(page, /^Sell it in our shop/).click();
+  const field = (name: string) => page.getByLabel(name, { exact: true }).filter({ visible: true });
+  await field('What buyers should know').fill('Waxed last winter.');
+  await button(page, 'Put it in the shop').click();
+  await seen(page, 'Choose what kind of thing it is.');
+  await button(page, 'Camping, water and sports').click();
+  await button(page, 'Good').click();
+  await field('Your price').fill('45');
+  await field('What shipping costs the buyer').fill('12');
+  await seen(page, 'The buyer pays $57. You get $52.50, after our fee of $4.50.');
+  await fine(page);
+  await button(page, 'Put it in the shop').click();
+  await expect(button(page, /^For sale for \$45/)).toBeVisible();
+  await fine(page);
+
+  // Anyone sees it in the shop. Then a buyer pays.
+  await button(page, 'Back').click();
+  await seen(page, 'In our shop for $45, $12 shipping');
+  const { error } = await svc.rpc('record_home_payment', {
+    p_item_id: skis,
+    p_session_id: `cs_test_${randomUUID()}`,
+    p_payment_intent_id: `pi_${randomUUID()}`,
+    p_amount: 5700,
+    p_shipping: 1200,
+    p_buyer_token: randomUUID(),
+    p_buyer_name: 'Pat Buyer',
+    p_buyer_email: 'pat@buyer.test',
+    p_buyer_phone: '',
+    p_ship_to: {
+      name: 'Pat Buyer',
+      line1: '1 Vernon Street',
+      line2: null,
+      city: 'Nelson',
+      province: 'BC',
+      postal_code: 'V1L 4E1',
+    },
+  });
+  expect(error).toBeNull();
+  await closeThing(page);
+  await button(page, /^(?!Look).*Skis/).click();
+  await button(page, /^Sold\. Send it to the buyer/).click();
+  await seen(page, /Nelson BC V1L 4E1/);
+  await button(page, 'Copy the address').click();
+  expect(await copied(page)).toContain('1 Vernon Street');
+  await fine(page);
+  await button(page, 'I cannot send it').click();
+  await expect(button(page, 'Give the money back')).toBeDisabled();
+  await fine(page);
+  await button(page, 'Do not cancel').click();
+  await field('Tracking number, if there is one').fill('CP123');
+  await button(page, 'I sent it').click();
+  await seen(page, 'On its way to the buyer');
+  await fine(page);
 });

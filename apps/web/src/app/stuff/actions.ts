@@ -2,28 +2,32 @@
 import {
   bookCollection,
   bringHome,
+  cancelOwnThingSale,
   closeSort,
   deleteThings,
   giveThing,
   keepStored,
   labelOwn,
+  listOwnThing,
   moveCollection,
   postOwnThing,
   parseLabelCode,
   saveThingDetails,
   sellItem,
   sellOwnThing,
+  sendOwnThing,
   setItemCategory,
   setMyMainPhoto,
   sortMyThings,
   tagThings,
   thingDetailsSchema,
   undoOwnSale,
+  unlistOwnThing,
   unpostOwnThing,
   whoseThing,
   withdrawItem,
 } from '@storage/api';
-import { THING_TAGS, type ThingTag } from '@storage/core';
+import { itemConditionSchema, THING_TAGS, type ThingTag } from '@storage/core';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -165,6 +169,48 @@ export async function soldThing(
   );
   if (result?.ok) revalidatePath('/places', 'layout');
   return result;
+}
+
+const inShop = z.object({
+  id: z.uuid(),
+  title: z.string().trim().min(1, 'Say what it is.').max(120),
+  description: z.string().trim().max(4000),
+  category: z.string().min(1, 'Choose what kind of thing it is.').max(40),
+  condition: itemConditionSchema,
+  price: cents,
+  shipping: cents,
+});
+
+/** Into our shop, or changed there. They send it to the buyer themselves. */
+export async function listInShop(given: z.input<typeof inShop>) {
+  return change(inShop, given, 'It is in the shop. We email you when it sells.', (db, t) =>
+    listOwnThing(db, t.id, t),
+  );
+}
+
+export async function takeOutOfShop(id: string) {
+  return change(z.uuid(), id, 'It is out of the shop.', unlistOwnThing);
+}
+
+/** On its way to the buyer. */
+export async function sendHomeSale(orderId: string, carrier: string, tracking: string) {
+  const result = await change(
+    z.object({ orderId: z.uuid(), carrier: z.string().max(60), tracking: z.string().max(100) }),
+    { orderId, carrier, tracking },
+    'Noted. We told the buyer that it is on its way.',
+    (db, s) => sendOwnThing(db, s.orderId, s),
+  );
+  if (result?.ok) revalidatePath('/places', 'layout');
+  return result;
+}
+
+export async function cancelHomeSale(orderId: string, reason: string) {
+  return change(
+    z.object({ orderId: z.uuid(), reason: z.string().trim().min(1, 'Say why.').max(300) }),
+    { orderId, reason },
+    'Cancelled. The buyer is getting their money back.',
+    (db, s) => cancelOwnThingSale(db, s.orderId, s.reason),
+  );
 }
 
 /** The photo that stands for it in their list. */

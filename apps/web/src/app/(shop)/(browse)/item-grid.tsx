@@ -1,4 +1,4 @@
-import { listingPhotoUrl, type StorefrontItem } from '@storage/api';
+import { listingPhotoUrl, shippingText, type StorefrontItem } from '@storage/api';
 import { conditionInfo, formatCents } from '@storage/core';
 import Link from 'next/link';
 import { PhotoButton } from '@/components/photo-button';
@@ -31,6 +31,7 @@ export function ItemGrid({
             <p className="text-sm text-muted">
               {conditionInfo(item.condition).label}
               {showCity && item.pickup_city && ` · ${item.pickup_city}`}
+              {item.shipping_cents != null && ` · ${shippingText(item.shipping_cents)}`}
             </p>
           </Link>
           {item.photos.length > 0 && (

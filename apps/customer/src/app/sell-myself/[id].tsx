@@ -1,21 +1,30 @@
-// Selling a thing at home yourself, on your own account on another site: where to post it, where it is
-// posted, and that it sold. With a site chosen: what to take along to there.
+// Selling a thing at home yourself: in our shop first, then on your own account on another site: where to
+// post it, where it is posted, and that it sold. With a site chosen: what to take along to there.
 import {
   canSellMyself,
+  getHomeSaleRules,
   getMyItem,
+  homeSaleOf,
+  homeSaleState,
   itemName,
+  listCategories,
   listMarketplaces,
   postedOn,
   postOwnThing,
   sellOwnThing,
   marketName,
+  OUR_SHOP,
+  shippingText,
   soldText,
   undoOwnSale,
+  unlistOwnThing,
   unpostOwnThing,
   whoseThing,
+  type Category,
+  type HomeSaleRules,
   type MyItem,
 } from '@storage/api';
-import type { Marketplace } from '@storage/core';
+import { formatCents, type Marketplace } from '@storage/core';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import type { ScrollView } from 'react-native';
@@ -23,6 +32,7 @@ import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
 import { PostIt } from '@/components/post-it';
 import { Body, Button, Outcome } from '@/components/primitives';
+import { HomeSaleCard, ShopForm } from '@/components/sell-in-shop';
 import { SoldForm } from '@/components/sell-myself';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
@@ -33,6 +43,8 @@ export default function SellMyselfScreen() {
   const [loaded, setLoaded] = useState<{
     item: MyItem;
     sites: Marketplace[];
+    rules: HomeSaleRules;
+    categories: Category[];
     mayChange: boolean;
   }>();
   const [problem, setProblem] = useState<string>();
@@ -42,12 +54,14 @@ export default function SellMyselfScreen() {
 
   const reload = useCallback(async () => {
     try {
-      const [item, sites, whose] = await Promise.all([
+      const [item, sites, whose, rules, categories] = await Promise.all([
         getMyItem(supabase, id),
         listMarketplaces(supabase),
         whoseThing(supabase, id),
+        getHomeSaleRules(supabase),
+        listCategories(supabase),
       ]);
-      setLoaded({ item, sites, mayChange: whose?.can_change ?? false });
+      setLoaded({ item, sites, rules, categories, mayChange: whose?.can_change ?? false });
       setProblem(undefined);
     } catch {
       setProblem('Could not open this. Check your connection.');
@@ -80,10 +94,22 @@ export default function SellMyselfScreen() {
       <BackScreen title="Sell it yourself" loading={!problem} problem={problem} onReload={reload} />
     );
 
-  const { item, sites, mayChange } = loaded;
+  function toShop() {
+    setResult(undefined);
+    router.push({ pathname: '/sell-myself/[id]', params: { id, site: OUR_SHOP } });
+  }
+
+  const { item, sites, rules, categories, mayChange } = loaded;
   const name = itemName(item);
   const open = mayChange && canSellMyself(item);
   const site = sites.find((s) => s.slug === slug);
+
+  if (open && slug === OUR_SHOP)
+    return (
+      <BackScreen title="STOR.IST shop" detail={name}>
+        <ShopForm item={item} rules={rules} categories={categories} onDone={goBack} />
+      </BackScreen>
+    );
 
   if (open && site)
     return (
@@ -120,27 +146,67 @@ export default function SellMyselfScreen() {
 
   const sale = item.own_sale;
   const on = postedOn(item);
+  const shop = homeSaleOf(item);
+  const listing = item.home_listing;
+  const inShop = listing && !listing.blocked_reason ? listing : null;
+  // One that fell through is old news once it is for sale again.
+  const shown = shop && !(homeSaleState(shop) === 'cancelled' && inShop) ? shop : undefined;
+  const sold = !!sale || (!!shop && !open);
   return (
     <BackScreen
       ref={page}
-      title={sale ? 'You sold it' : 'Sell it yourself'}
+      title={sold ? 'You sold it' : 'Sell it yourself'}
       detail={name}
       onReload={reload}
     >
       {result && <Outcome text={result.text} ok={result.ok} />}
       {sale && <Body>{`${soldText(sale)}.`}</Body>}
-      {!sale && !on && (
-        <Body>
-          You sell it on your own account, so all the money is yours. We help with the words and
-          photos, and keep track of where it is posted.
-        </Body>
+      {shown && mayChange && (
+        <HomeSaleCard
+          key={shown.order_id}
+          sale={shown}
+          busy={busy}
+          run={(a, t) => void run(a, t)}
+        />
+      )}
+      {open && (
+        <>
+          <SectionTitle>In the STOR.IST shop</SectionTitle>
+          {listing?.blocked_reason ? (
+            <Body>{`We took it out of the shop: ${listing.blocked_reason} If you think that is a mistake, write to us.`}</Body>
+          ) : inShop ? (
+            <>
+              <LinkRow
+                label={`For sale for ${formatCents(inShop.price_cents)}`}
+                detail={`With ${shippingText(inShop.shipping_cents)}. Tap to change it.`}
+                onPress={toShop}
+              />
+              <Button
+                label="Take it out of the shop"
+                variant="secondary"
+                disabled={busy}
+                onPress={() =>
+                  void run(() => unlistOwnThing(supabase, id), 'It is out of the shop.')
+                }
+              />
+            </>
+          ) : rules.open ? (
+            <LinkRow
+              label="Sell it in our shop"
+              detail={`You set the price. The buyer pays here, and you send it to them. We keep ${rules.feeBps / 100}% of the price.`}
+              onPress={toShop}
+            />
+          ) : (
+            <Body muted>Selling from home in our shop is closed right now.</Body>
+          )}
+        </>
       )}
 
       {on !== '' && (
         <>
-          <SectionTitle>{sale ? 'Take it down here' : 'Where it is posted'}</SectionTitle>
+          <SectionTitle>{sold ? 'Take it down here' : 'Where it is posted'}</SectionTitle>
           <Body muted>
-            {sale
+            {sold
               ? 'It is still posted here. Delete it on that site, then tap it.'
               : 'Did you delete it on a site? Then tap it here too.'}
           </Body>
@@ -171,9 +237,11 @@ export default function SellMyselfScreen() {
 
       {open && (
         <>
-          <SectionTitle>
-            {on ? 'Post it on more sites' : 'Where do you want to post it?'}
-          </SectionTitle>
+          <SectionTitle>{on ? 'Post it on more sites' : 'On other sites'}</SectionTitle>
+          <Body muted>
+            You sell it on your own account there, so all the money is yours. We help with the words
+            and photos, and keep track of where it is posted.
+          </Body>
           {sites
             .filter((s) => !s.post_url || !item.posts.some((p) => p.marketplace === s.slug))
             .map((s) => (
@@ -203,7 +271,7 @@ export default function SellMyselfScreen() {
         </>
       )}
 
-      {sale && mayChange && (
+      {sale && mayChange && (sale.marketplace !== OUR_SHOP || shop?.refunded_at) && (
         <Button
           label="It did not sell after all"
           variant="secondary"

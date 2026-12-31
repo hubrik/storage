@@ -5,6 +5,7 @@ import { firstName, formatCents, OFFICE_TZ, windowLabel } from '@storage/core';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { publicClient } from '@/lib/supabase/public';
 import { BookForm } from './book-form';
+import { SentByOwner } from './sent-by-owner';
 import { SiteAddress, SiteContact } from './pickup-site';
 
 // The token is the buyer's secret: keep the page out of search engines and shared caches.
@@ -86,7 +87,9 @@ export default async function OrderPage({
         <h1 className="font-display text-3xl font-bold">Your payment is refunded</h1>
         <p className="mt-2">
           {order.title ? <strong>{order.title}. </strong> : null}
-          {order.why ? REFUND_REASONS[order.why] : null}
+          {order.sending
+            ? (order.sending.reason ?? 'This order was cancelled.')
+            : order.why && REFUND_REASONS[order.why]}
         </p>
         <p className="mt-2">
           {order.amount ? `We refunded ${formatCents(order.amount)} in full. ` : ''}It reaches your
@@ -102,14 +105,24 @@ export default async function OrderPage({
     <main className="mx-auto max-w-xl px-5 py-12">
       <h1 className="font-display text-3xl font-bold">
         {order.state === 'handed_over'
-          ? 'Collected. Enjoy it!'
+          ? order.sending
+            ? 'Enjoy it!'
+            : 'Collected. Enjoy it!'
           : `Thanks${order.buyer_name ? `, ${firstName(order.buyer_name)}` : ''}!`}
       </h1>
       <p className="mt-2">
         You paid {formatCents(order.amount)} for <strong>{order.title ?? 'your item'}</strong>. We
         sent a receipt to your email.
       </p>
-      {order.state === 'paid' && (
+      {order.sending && (
+        <SentByOwner
+          key={order.sending.problem}
+          token={token}
+          sending={order.sending}
+          done={order.state === 'handed_over'}
+        />
+      )}
+      {order.state === 'paid' && !order.sending && (
         <section className="mt-8 rounded-xl border border-line bg-white p-5">
           <h2 className="font-display text-xl font-bold">Collect it at our unit</h2>
           <SiteAddress site={order.site} />

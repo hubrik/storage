@@ -1,7 +1,11 @@
-// Selling a thing at home on their own account elsewhere: the part of its page that leads there, and
+// Selling a thing at home themselves, in our shop or on their own account elsewhere: the part of its page that leads there, and
 // saying that it sold.
 import {
   canSellMyself,
+  homeSaleOf,
+  homeSaleState,
+  homeSaleWords,
+  shippingText,
   OTHER_SITE,
   postedOn,
   marketName,
@@ -9,7 +13,7 @@ import {
   type MyItem,
   type SiteChoice,
 } from '@storage/api';
-import type { Marketplace } from '@storage/core';
+import { formatCents, type Marketplace } from '@storage/core';
 import { radii, touch } from '@storage/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -44,7 +48,11 @@ export function SellMyself({
     }, []),
   );
   const on = postedOn(item);
-  if (!canSellMyself(item) && !item.own_sale && !on) return null;
+  const sale = homeSaleOf(item);
+  // Its sale in our shop is still going on.
+  const going = sale && ['to_send', 'sent', 'problem'].includes(homeSaleState(sale)) ? sale : null;
+  const listing = item.home_listing;
+  if (!canSellMyself(item) && !item.own_sale && !on && !going) return null;
 
   async function open() {
     try {
@@ -57,19 +65,35 @@ export function SellMyself({
     router.push({ pathname: '/sell-myself/[id]', params: { id: item.id } });
   }
 
+  const inShop =
+    listing && !listing.blocked_reason
+      ? `In our shop for ${formatCents(listing.price_cents)}, ${shippingText(listing.shipping_cents)}`
+      : null;
+  const sold = !!item.own_sale || !!going;
+  const words = going && homeSaleWords(going);
   return (
     <View style={{ gap: 10 }}>
-      <PartHeading icon="money" title={item.own_sale ? 'You sold it' : 'Sell it yourself'} />
+      <PartHeading icon="money" title={sold ? 'You sold it' : 'Sell it yourself'} />
       <LinkRow
-        label={item.own_sale ? soldText(item.own_sale) : on ? `On ${on}` : 'Post it for sale'}
-        detail={
-          item.own_sale
-            ? undefined
-            : on
-              ? 'Post it on more sites, or say that it sold.'
-              : 'On Facebook, Kijiji, eBay, Poshmark, Depop or anywhere else, with your own account.'
+        label={
+          words?.title ??
+          (item.own_sale
+            ? soldText(item.own_sale)
+            : (inShop ?? (on ? `On ${on}` : 'Put it up for sale')))
         }
-        mark={item.own_sale && on ? `Still on ${on}. Take it down there.` : undefined}
+        detail={
+          words?.next ??
+          (item.own_sale
+            ? undefined
+            : inShop
+              ? on
+                ? `Also on ${on}.`
+                : 'Change it, or post it on other sites too.'
+              : on
+                ? 'Sell it in our shop too, post it on more sites, or say that it sold.'
+                : 'In the STOR.IST shop, or on Facebook, Kijiji, eBay, Poshmark, Depop or anywhere else.')
+        }
+        mark={sold && on ? `Still on ${on}. Take it down there.` : undefined}
         onPress={() => void open()}
       />
     </View>

@@ -556,6 +556,7 @@
     "send-emails": { "verify_jwt": false },
     "publish-listing-photos": { "verify_jwt": false },
     "cancel-order": { "verify_jwt": false },
+    "home-refunds": { "verify_jwt": false },
     "sync-listings": { "verify_jwt": false },
     "suggest-details": { "verify_jwt": false },
     "list-pickup-photo": { "verify_jwt": false },
