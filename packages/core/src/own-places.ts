@@ -73,6 +73,41 @@ export function otherKind(
   return places.some((p) => p.parent_id === place.id && p.kind === 'locker') ? null : 'locker';
 }
 
+/** What a place at home can be changed into, when it was added as the wrong one. */
+export const CHANGED_KINDS = ['floor', 'locker', 'shelf', 'bin'] as const;
+export type ChangedKind = (typeof CHANGED_KINDS)[number];
+
+/**
+ * What a place can be changed into with everything in it, the most likely first. An area is not in an
+ * area, so a shelf in one becomes an area beside it. The database has the same rules, and also refuses
+ * a bin for something too big for one.
+ */
+export function kindsFor(
+  places: readonly OwnPlace[],
+  place: OwnPlace,
+  roomForArea: boolean,
+): ChangedKind[] {
+  const other = otherKind(places, place, roomForArea);
+  if (place.kind === 'floor') return other ? [other] : [];
+  if (place.kind !== 'locker' && place.kind !== 'shelf' && place.kind !== 'bin') return [];
+  const inside = places.filter((p) => p.parent_id === place.id);
+  // Where it is, and all around that. Someone who sees only this place cannot tell.
+  const around = wayTo(places, place.parent_id);
+  const parent = around.at(-1);
+  if (!parent) return [];
+  const sameTeam = place.kind !== 'locker' || place.shared === parent.shared;
+  const can: Record<ChangedKind, boolean> = {
+    bin: sameTeam && inside.length === 0,
+    shelf:
+      sameTeam &&
+      inside.every((p) => p.kind === 'bin') &&
+      around.some((p) => GOES_IN.shelf.includes(p.kind)),
+    locker: roomForArea && around.some((p) => GOES_IN.locker.includes(p.kind)),
+    floor: other === 'floor',
+  };
+  return (['floor', 'bin', 'shelf', 'locker'] as const).filter((k) => k !== place.kind && can[k]);
+}
+
 /** Names people pick from for a new place. */
 export const PLACE_IDEAS = ['Home', 'Garage', 'Basement', 'Cabin', 'Storage unit'];
 

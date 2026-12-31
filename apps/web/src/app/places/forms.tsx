@@ -6,6 +6,7 @@ import {
   nextName,
   PLACE_IDEAS,
   PLACE_KIND,
+  type ChangedKind,
   type MapKind,
   type OwnPlace,
   type PlaceRow,
@@ -162,12 +163,28 @@ export function FloorForm({ id, up }: { id: string; up: boolean }) {
   );
 }
 
-/** An area into a floor, or back. It stays on the page after that, to say what happened. */
-export function KindForm({ id, to }: { id: string; to: 'floor' | 'locker' }) {
+/**
+ * Into another kind, for one added as the wrong one. One form for all of them, so that it stays on the
+ * page after that, to say what happened.
+ */
+export function KindForm({ id, to }: { id: string; to: ChangedKind[] }) {
+  const label = (kind: ChangedKind) => `Change it to ${aPlace(kind)}`;
+  const [first, ...rest] = to;
+  if (!first) return null;
   return (
-    <ActionForm action={changeKind} submit={`Change it to ${aPlace(to)}`} buttonClass={plain}>
+    <ActionForm
+      action={changeKind}
+      submit={label(first)}
+      buttonClass={plain}
+      extra={rest.map((kind) => (
+        // Its value comes after the hidden one, and so replaces it.
+        <button key={kind} type="submit" name="kind" value={kind} className={plain}>
+          {label(kind)}
+        </button>
+      ))}
+    >
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="kind" value={to} />
+      <input type="hidden" name="kind" value={first} />
     </ActionForm>
   );
 }

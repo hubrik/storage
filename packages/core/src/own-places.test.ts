@@ -13,6 +13,7 @@ import {
   choicesForThing,
   nextName,
   onMap,
+  kindsFor,
   otherKind,
   ownPlacesIn,
   placeLine,
@@ -227,6 +228,32 @@ describe('own places', () => {
     expect(otherKind(all, the('shelf'), true)).toBeNull();
     // A floor takes shelves, so what was in the area can stay.
     expect(names(choicesForPlace(all, the('shelf')))).toEqual(['(Home)', 'Upstairs', 'Den']);
+  });
+  it('knows what a place added as the wrong one can become', () => {
+    const all = [
+      place('home', 'site', null, 'Home'),
+      place('main', 'floor', 'home', 'Main'),
+      place('den', 'locker', 'main', 'Den'),
+      place('full', 'shelf', 'den', 'Full'),
+      place('box', 'bin', 'full', 'Box'),
+      place('empty', 'shelf', 'den', 'Empty'),
+      place('loose', 'bin', 'home', 'Loose'),
+      place('shed', 'locker', 'home', 'Shed'),
+      place('nook', 'locker', 'main', 'Nook', { shared: true }),
+    ];
+    const kinds = (id: string, room = true) =>
+      all.flatMap((p) => (p.id === id ? kindsFor(all, p, room) : []));
+    expect(kinds('empty')).toEqual(['bin', 'locker']);
+    expect(kinds('empty', false)).toEqual(['bin']);
+    expect(kinds('full')).toEqual(['locker']);
+    expect(kinds('box')).toEqual(['shelf', 'locker']);
+    // No shelf straight in a whole place.
+    expect(kinds('loose')).toEqual(['locker']);
+    expect(kinds('shed')).toEqual(['floor', 'bin']);
+    expect(kinds('den')).toEqual(['floor']);
+    // Shared apart from what it is in, which a shelf or bin cannot be.
+    expect(kinds('nook')).toEqual(['floor']);
+    expect(kinds('home')).toEqual([]);
   });
   it('makes room on a shelf for a bin that is being moved', () => {
     const shelf = place('s', 'shelf', 'crawl', 'S', { levels: 2, slots: 1 });
