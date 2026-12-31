@@ -294,6 +294,12 @@ test('shop: things other customers sell, never your own', async ({ page }) => {
     await expect(page.getByText(/Collect it from us in Nelson/)).toBeVisible();
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Buyer terms' }).click();
+    await expect(page.getByRole('heading', { name: 'Buyer terms' })).toBeVisible();
+    await expect(page.getByText(/You buy from the person who owns the thing/)).toBeVisible();
+    // The thing underneath has a Close of its own.
+    await page.getByRole('button', { name: 'Close' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Buyer terms' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();
   } finally {

@@ -33,9 +33,13 @@ const STORING = [
 
 const BUYING = [
   ['Find something', 'Every photo shows the thing itself. There is one of each.'],
-  ['Pay by card', 'The price you see is what you pay. We put it aside for you at once.'],
-  ['Pick a time', 'Book a collection time on your order page. The address is there too.'],
-  ['Collect it', 'It is waiting at the front. Look it over before you take it home.'],
+  [
+    'See how you get it',
+    'Its page says if its owner sends it to you, or if you collect it from us.',
+  ],
+  ['Pay by card', 'You see the total before you pay, with shipping if there is any.'],
+  ['Get it', 'Follow it on your order page. To collect it from us, book a time there.'],
+  ['Look it over', 'If it is not as described, tell us on your order page in time.'],
 ] as const;
 
 function Steps({ steps }: { steps: readonly (readonly [name: string, text: string])[] }) {
@@ -114,7 +118,8 @@ export default async function HowItWorksPage() {
         <Steps steps={BUYING} />
         {returns && (
           <p>
-            Changed your mind? Return it within {returns} of collecting it.{' '}
+            Changed your mind about something you collected from us? Return it within {returns} of
+            collecting it.{' '}
             <Link href="/returns" className="font-semibold text-green underline">
               How returns work
             </Link>
@@ -122,7 +127,10 @@ export default async function HowItWorksPage() {
         )}
       </Part>
       <Part title="What the condition means">
-        <p>We look at each thing ourselves before it goes in the shop, and give it one of these.</p>
+        <p>
+          Each thing in the shop has one of these. For what we store, we look at it and choose. For
+          what its owner sends, the owner chooses.
+        </p>
         <dl className="divide-y divide-line rounded-xl border border-line bg-white px-4">
           {ITEM_CONDITIONS.map((c) => (
             <div key={c.key} className="py-3">
@@ -134,8 +142,8 @@ export default async function HowItWorksPage() {
       </Part>
       <Part title="Asking about a thing">
         <p>
-          Ask on its page. We have it here, so we can go and look. You never have to deal with the
-          person who owns it, and they never see who you are.
+          If we store it, ask on its page: we have it here, so we can go and look. For what its
+          owner sends, there are no questions on the page yet. Go by the description and the photos.
         </p>
         <p>
           <Link href="/contact" className="font-semibold text-green underline">
