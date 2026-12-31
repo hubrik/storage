@@ -4,6 +4,7 @@ import { TAGS_HINT } from '@storage/api';
 import { TAG_LABELS, THING_TAGS, type ThingTag } from '@storage/core';
 import { useOptimistic, useState, useTransition } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
+import { Part } from '@/components/part';
 import { tagThing } from './actions';
 
 export function ThingTags({ id, tags }: { id: string; tags: ThingTag[] }) {
@@ -13,12 +14,8 @@ export function ThingTags({ id, tags }: { id: string; tags: ThingTag[] }) {
   const [problem, setProblem] = useState<ActionResult>(null);
   const [, start] = useTransition();
   return (
-    <section aria-labelledby="tags" className="rounded-xl border border-line bg-white p-5">
-      <h2 id="tags" className="font-display text-xl font-bold">
-        Tags
-      </h2>
-      <p className="mt-1 mb-4 text-sm text-muted">{TAGS_HINT}</p>
-      <div role="group" aria-labelledby="tags" className="flex flex-wrap gap-2">
+    <Part icon="tag" title="Tags">
+      <div role="group" aria-label="Tags" className="flex flex-wrap gap-2">
         {THING_TAGS.map((tag) => {
           const on = shown.includes(tag);
           return (
@@ -40,7 +37,8 @@ export function ThingTags({ id, tags }: { id: string; tags: ThingTag[] }) {
           );
         })}
       </div>
+      <p className="mt-3 text-sm text-muted">{TAGS_HINT}</p>
       <FormMessage state={problem} />
-    </section>
+    </Part>
   );
 }
