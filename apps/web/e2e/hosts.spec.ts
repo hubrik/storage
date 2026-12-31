@@ -43,6 +43,7 @@ test('a customer applies, is checked, refused, approved and paused', async ({ pa
   const crawl = randomUUID();
   await addOwnPlace(db, { id: home, kind: 'site', name: 'House', parentId: null });
   await addOwnPlace(db, { id: crawl, kind: 'locker', name: 'Crawlspace', parentId: home });
+  await addOwnPlace(db, { id: randomUUID(), kind: 'shelf', name: 'Long locker', parentId: crawl });
 
   // Closed, so it is nowhere to be found.
   await signIn(page, email, '/places');
@@ -59,7 +60,19 @@ test('a customer applies, is checked, refused, approved and paused', async ({ pa
 
   await page.goto(`/places/${crawl}`);
   await page.getByRole('link', { name: 'Offer this space' }).click();
-  await expect(page.getByLabel('Which space do you offer?')).toHaveValue(crawl);
+  const space = page.getByRole('button', { name: 'Which space do you offer?' });
+  await expect(space).toContainText('Crawlspace, House');
+  // The whole home is only there to say where the rest is.
+  await space.click();
+  const places = page.getByRole('listbox', { name: 'Places' });
+  await expect(places.getByRole('option', { name: 'House', exact: true })).toBeDisabled();
+  await page.getByRole('combobox', { name: 'Find a place' }).fill('long');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/host-pick.png` });
+  await places.getByRole('option', { name: /^Long locker/ }).click();
+  await expect(space).toContainText('Long locker, Crawlspace, House');
+  await space.click();
+  await accessible(page);
+  await places.getByRole('option', { name: /^Crawlspace, House/ }).click();
   await accessible(page);
   await page.getByLabel('Address').fill('12 Test Street, Nelson');
   await page.getByLabel(/^About the space/).fill('Dry, with a lock on the door.');

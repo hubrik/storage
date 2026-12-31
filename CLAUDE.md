@@ -68,6 +68,7 @@ Seeded users (all `@storage.test`): `admin`, `staff`, `driver`, `maya`, `jordan`
 - RLS helper functions go in the `private` schema (not exposed by the API).
 - Money is integer cents (CAD). Prices and rules come from the `settings` table, never from constants.
 - TypeScript strict, no `any`, zod at every boundary. Screens stay thin.
+- Choosing a place is always a searchable list with each under what it is in: `PlacePicker` on the website, `PlaceChoices` in the customer app. Never a plain `<select>` or radio buttons.
 - A kind of place is worded with `PLACE_KIND` for customers and `TEAM_PLACE` for the team, never printed as it is: a `shelf` is a "locker" to both, and a `locker` is an "area" to customers and a "room" to the team.
 - Customer-facing copy: plain language, no "SKU" or "ledger".
 - Phone apps have a light and a dark mode: colours come from `useColors()` and `themedStyles()` in `src/lib/theme.tsx`, never straight from `packages/ui`. Give every `Text` a colour.

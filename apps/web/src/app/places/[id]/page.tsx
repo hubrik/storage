@@ -30,6 +30,7 @@ import {
   thingsInside,
   wayTo,
   withInside,
+  placeRows,
 } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -52,7 +53,7 @@ import {
 } from '../forms';
 import { loadPlace } from '../load';
 import { PlaceMaps } from '../place-maps';
-import { placeRows, placesForThings } from '../places-for-things';
+import { placesForThings } from '../places-for-things';
 import { MoveThings } from '../move-things';
 
 type Props = {

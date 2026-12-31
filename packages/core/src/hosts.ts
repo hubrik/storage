@@ -1,7 +1,7 @@
 // Becoming a host: words and rules for the application, shared by the app, the website and the
 // back office. The database decides; this only says it.
 import { formatCents, type Cents } from './money';
-import type { OwnPlace } from './own-places';
+import { choicesByName, type OwnPlace } from './own-places';
 
 export const HOST_CHECKS = [
   'identity',
@@ -148,6 +148,10 @@ export const HOST_PRICE_MAX: Cents = 50_000;
 /** "$15 a month for a bin" */
 export const hostPriceLines = (p: HostPrices): string[] =>
   HOST_PRICES.map((k) => `${formatCents(p[k])} ${HOST_PRICE[k].words}`);
+
+/** The same as below, each under what it is in, to pick one. */
+export const choicesToOffer = (places: readonly OwnPlace[]) =>
+  choicesByName(places, new Set(placesToOffer(places).map((p) => p.id)));
 
 /** The areas and lockers they can offer. */
 export const placesToOffer = (places: readonly OwnPlace[]): OwnPlace[] =>

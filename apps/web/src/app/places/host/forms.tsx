@@ -9,8 +9,10 @@ import {
   RIGHTS_TO_USE,
   type HostHours,
   type HostPrices,
+  type PlaceRow,
 } from '@storage/core';
 import { useState, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { PlacePicker } from '@/components/place-picker';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
 import {
   addHelper,
@@ -58,7 +60,7 @@ export function HostApplicationForm({
 }: {
   start: HostForm;
   /** What they can offer. */
-  places: { id: string; name: string; where: string }[];
+  places: PlaceRow[];
   suggested: HostPrices;
   maxBins: number;
   /** They have applied already, and change it. */
@@ -66,6 +68,9 @@ export function HostApplicationForm({
   /** Approved: the space, the address and the keys stay as they were checked. */
   checked: boolean;
 }) {
+  const [space, setSpace] = useState(
+    places.some((p) => p.allowed && p.id === start.location_id) ? start.location_id : '',
+  );
   return (
     <ActionForm action={saveHost} submit={applied ? 'Save' : 'Send my application'}>
       <input type="hidden" name="applied" value={applied ? 'yes' : 'no'} />
@@ -81,24 +86,14 @@ export function HostApplicationForm({
         </>
       ) : (
         <Group title="The space">
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Which space do you offer?
-            <select
-              name="location_id"
-              required
-              defaultValue={places.some((p) => p.id === start.location_id) ? start.location_id : ''}
-              className={control}
-            >
-              <option value="" disabled>
-                Choose an area or locker
-              </option>
-              {places.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.where ? `${p.name}, in ${p.where}` : p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <PlacePicker
+            label="Which space do you offer?"
+            placeholder="Choose an area or locker"
+            name="location_id"
+            places={places}
+            value={space}
+            onChange={setSpace}
+          />
           <Field
             label="Address"
             name="address"

@@ -14,7 +14,7 @@ import {
   HOST_STATE,
   hostVisitLine,
   isLive,
-  placeLine,
+  placeRows,
   placesToOffer,
   stop,
   visitWhen,
@@ -53,11 +53,7 @@ export default async function HostPage({
     listOwnPlaces(supabase, profile.id),
   ]);
   const { application: a } = hosting;
-  const places = placesToOffer(all).map((p) => ({
-    id: p.id,
-    name: p.name,
-    where: placeLine(all, p.parent_id),
-  }));
+  const places = placeRows(all, placesToOffer(all));
   const start = hostFormStart(hosting);
   const checked = !!a && !['waiting', 'refused'].includes(a.state);
   const form = (

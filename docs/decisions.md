@@ -1114,6 +1114,16 @@ Rik, Dec 31 2026: what the back office and the staff app called a locker is a ro
 - **"The collection shelf" is the collection locker** for the team and for customers, so that both use one name for it (not confirmed by Rik).
 - **Prices, bills and the storage agreement** still say "on a shelf", for the reason above.
 
+## Every list of places can be searched (December 2026)
+
+Rik, Dec 31 2026: whenever someone is asked to choose a location, it is a searchable pick list. This is the rule for new screens too. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Website:** `PlacePicker` (`apps/web/src/components/place-picker.tsx`), never a `<select>`. Now also for the space a host offers, and in the back office for moving a thing, the floor of a room and someone's usual site.
+- **Customer app:** `PlaceChoices` has the search box, wherever a place is picked. With one place to pick there is no box.
+- **Each place is under what it is in, from A to Z,** in the app too. Its lists used to follow the map, with the top floor first.
+- **Sites and floors keep the order they had,** as they are short lists in nothing else.
+- **The staff app is unchanged.** Its lists of bins, lockers and spots could be searched already.
+
 ## Becoming a host (December 2026)
 
 Rik, Dec 31 2026: customers can offer storage space at home to other people for a fee. Hosts set their own prices, stand on their own like hosts on Airbnb, and take in and label things themselves. Rent and the Unlimited plan are kept apart. This is step 1 of 6: applying, being checked and being approved. Nobody can book a space yet, and no money moves. The rest here is how it was built, not yet confirmed by Rik.
