@@ -79,7 +79,13 @@ test('a thing at home is sold on their own eBay', async ({ page, baseURL }) => {
   await expect(part.getByText('Connected as stand_in_seller.')).toBeVisible();
 
   await expect(part.getByLabel('Title')).toHaveValue('Desk lamp');
-  await part.getByLabel('Price', { exact: true }).fill('45');
+  // They come back from eBay on a page that is still loading: what is typed before it listens is not heard.
+  const price = part.getByLabel('Price', { exact: true });
+  await expect(async () => {
+    await price.fill('');
+    await price.fill('45');
+    await expect(price).toHaveAttribute('aria-invalid', 'false', { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
   await part.getByLabel('Your postal code').fill('V1L 4J5');
   await fine();
   await button('Next').click();
