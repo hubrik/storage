@@ -81,7 +81,7 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await expect(page.getByText('This belongs to Sam Miller.')).toBeVisible();
   await expect(whose).toHaveCount(0);
   await expect(page.getByRole('definition').filter({ hasText: 'Sam Miller' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Move it' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Move Kayak' })).toBeVisible();
   await expect(page.getByText('Only its owner can send it to our storage.')).toBeVisible();
   // Not to the office, where Sam cannot come.
   await expect(page.getByRole('option', { name: /Office/ })).toHaveCount(0);
@@ -109,9 +109,9 @@ test('a thing goes from the team to one person and back, and stays where it is',
   await theirs.getByRole('button', { name: 'Give it to The Millers' }).click();
   await theirs.getByRole('button', { name: 'Yes, give it' }).click();
   // Sam manages it for the team, and cannot take it back.
-  await expect(other.getByRole('definition').filter({ hasText: 'The Millers' })).toBeVisible();
-  await expect(theirs).toHaveCount(0);
-  await expect(other.getByRole('heading', { name: 'Move it' })).toBeVisible();
+  await expect(theirs.getByText('It belongs to The Millers.')).toBeVisible();
+  await expect(theirs.getByRole('button')).toHaveCount(0);
+  await expect(other.getByRole('group', { name: 'Move Kayak' })).toBeVisible();
 
   // Robin makes it theirs. Sam still sees it at home.
   await page.goto(`/stuff/${kayak}`);

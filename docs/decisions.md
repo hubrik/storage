@@ -1082,3 +1082,13 @@ Rik, Dec 30 2026: the list of places to move something to becomes one that can b
 - **What a found place is in shows with it,** so that two shelves with the same name can be told apart.
 - **Finding a room finds what is in it, but finding a whole place does not.** Otherwise "Grace" would find everything in "Home - Rik, Sonja, and Grace".
 - **A place it cannot go to is a heading,** when something inside it can be picked.
+
+## The page of a thing on the website, as in the app (December 2026)
+
+Rik, Dec 30 2026: the item page on the website gets the same capabilities and options as the one in the app. The rest here is how it was built, not yet confirmed by Rik.
+
+- **New on the website:** choosing the main photo, a label of its own for a thing at home, the lowest price with our estimates in grey, deleting it, and "Suggest from the photo" without opening the form first.
+- **Same order and headings:** tags, where it is, whose it is, about it, delete, and what should happen to it. What is coming home is first, as it asks for a time.
+- **A label is scanned with the camera of the computer or phone, or typed.** The app only scans.
+- **The details still open with a button and are saved with one.** The app saves while typing, which is less expected on a website.
+- **"Take a photo" shows only on phones and tablets.** A computer has no camera to open that way.

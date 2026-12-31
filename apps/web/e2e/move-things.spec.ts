@@ -119,7 +119,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
 
   // One thing, on its own page: off the list, on it again, and to another place.
   await inside.getByRole('link', { name: 'Kayak' }).click();
-  const move = page.getByRole('region', { name: 'Move it' });
+  const move = page.getByRole('region', { name: 'Where it is' });
   await move.getByRole('button', { name: 'Take off the pickup list' }).click(FIRST_VISIT);
   await expect(move.getByRole('status')).toHaveText('Kayak is off the pickup list.');
   await expect(move.getByRole('link', { name: 'Go to the pickup' })).toHaveCount(0);
