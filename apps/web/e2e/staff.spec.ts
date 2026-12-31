@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
 import { addDays, dateIn, formatDay, OFFICE_TZ } from '@storage/core';
 import { STAFF_STATE, signIn } from './auth';
+import { pickPlace } from './pick-place';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -25,7 +26,7 @@ test('an admin adds someone, sets their pay, corrects hours, records pay and rem
   await expect(page.getByRole('link', { name: 'Sam Staff' })).toBeVisible();
 
   // A customer's email is refused, and what was typed stays. With several sites none is picked yet.
-  await page.getByLabel('Usual site').selectOption({ label: 'Nelson unit' });
+  await pickPlace(page, page, 'Usual site', 'Nelson unit');
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('Work email').fill('maya@storage.test');
   await page.getByRole('button', { name: 'Add to the team' }).click();
@@ -33,10 +34,10 @@ test('an admin adds someone, sets their pay, corrects hours, records pay and rem
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
   await page.getByLabel('Work email').fill(`robin-${stamp}@storage.test`);
   await page.getByLabel('Role').selectOption('driver');
-  await page.getByLabel('Usual site').selectOption('');
+  await pickPlace(page, page, 'Usual site', 'Pick a site');
   await page.getByRole('button', { name: 'Add to the team' }).click();
   await expect(page.getByText('Pick the site they work at')).toBeVisible();
-  await page.getByLabel('Usual site').selectOption({ label: 'Nelson unit' });
+  await pickPlace(page, page, 'Usual site', 'Nelson unit');
   await page.getByRole('button', { name: 'Add to the team' }).click();
   await expect(page.getByText(`${name} is on the team and can sign in now.`)).toBeVisible({
     timeout: 20_000,
@@ -53,12 +54,12 @@ test('an admin adds someone, sets their pay, corrects hours, records pay and rem
   await job.getByRole('button', { name: 'Save job' }).click();
   await expect(job.getByText('Saved.')).toBeVisible();
   // The usual site is always one of theirs, and someone who works at none cannot do anything.
-  await expect(job.getByLabel('Nelson unit', { exact: true })).toBeChecked();
-  await job.getByLabel('Usual site').selectOption('');
-  await job.getByLabel('Nelson unit', { exact: true }).uncheck();
+  await expect(job.getByRole('checkbox', { name: 'Nelson unit' })).toBeChecked();
+  await pickPlace(page, job, 'Usual site', 'No usual site');
+  await job.getByRole('checkbox', { name: 'Nelson unit' }).uncheck();
   await job.getByRole('button', { name: 'Save job' }).click();
   await expect(job.getByText('Pick at least one site.', { exact: false })).toBeVisible();
-  await job.getByLabel('Nelson unit', { exact: true }).check();
+  await job.getByRole('checkbox', { name: 'Nelson unit' }).check();
   await job.getByRole('button', { name: 'Save job' }).click();
   await expect(job.getByText('Saved.')).toBeVisible();
   const rate = page.getByRole('region', { name: 'Pay rate' });

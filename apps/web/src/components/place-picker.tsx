@@ -15,12 +15,15 @@ const EDGE = 16;
  */
 export function PlacePicker({
   label,
+  placeholder = 'Choose',
   name,
   places,
   value,
   onChange,
 }: {
   label: string;
+  /** On the button until one is picked. */
+  placeholder?: string;
   /** To send it with a form. */
   name?: string;
   places: PlaceRow[];
@@ -34,7 +37,7 @@ export function PlacePicker({
   const above = useRef(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [moved, setMoved] = useState('');
+  const [moved, setMoved] = useState<string>();
 
   const { rows, found } = findPlaces(query, places);
   const picked = places.find((p) => p.id === value);
@@ -113,7 +116,7 @@ export function PlacePicker({
         className={`${control} flex w-full items-center justify-between gap-2 border-field py-2 text-left`}
       >
         <span id={`${id}-value`} className="min-w-0 break-words">
-          {picked?.line ?? 'Choose'}
+          {picked?.line ?? placeholder}
         </span>
         <span aria-hidden className="text-muted">
           ▾
@@ -128,7 +131,7 @@ export function PlacePicker({
         onBeforeToggle={(e) => {
           if (e.newState !== 'open') return;
           setQuery('');
-          setMoved('');
+          setMoved(undefined);
           put(true);
         }}
         onToggle={(e) => setOpen(e.newState === 'open')}
@@ -151,7 +154,7 @@ export function PlacePicker({
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setMoved('');
+              setMoved(undefined);
             }}
             onKeyDown={onKeyDown}
             className={`${control} w-full`}
@@ -168,7 +171,7 @@ export function PlacePicker({
               key={row.id}
               id={optionId(row)}
               role="option"
-              aria-label={row.line}
+              aria-label={row.note ? `${row.line} (${row.note})` : row.line}
               aria-selected={row.id === value}
               aria-disabled={!row.allowed}
               data-active={row === active || undefined}
@@ -185,6 +188,7 @@ export function PlacePicker({
               <span className="min-w-0 break-words">
                 {row.name}
                 {row.whose && <span className="font-normal text-muted"> ({row.whose})</span>}
+                {row.note && <span className="font-normal text-muted"> ({row.note})</span>}
               </span>
               {row.id === value && <span aria-hidden>✓</span>}
             </li>

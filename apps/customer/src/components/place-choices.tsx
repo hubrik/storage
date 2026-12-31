@@ -1,44 +1,79 @@
 // Pick one of the places, shown as they are inside each other, or scan the label of one.
 import { lookupLabel, type PlaceForThing } from '@storage/api';
-import { choicesForThing, PLACE_KIND, type OwnPlace, type PlaceChoice } from '@storage/core';
+import {
+  choicesForThing,
+  findPlaces,
+  PLACE_KIND,
+  placeRows,
+  type OwnPlace,
+  type PlaceChoice,
+} from '@storage/core';
 
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
+import { SearchField } from '@/components/search-field';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { themedStyles } from '@/lib/theme';
 
-export function PlaceChoices({
-  choices,
+type OnPick = (place: OwnPlace) => void;
+
+/** The places that can be picked, each under what it is in, from A to Z, with a box to search them. */
+export function PlaceChoices({ choices, onPick }: { choices: PlaceChoice[]; onPick: OnPick }) {
+  return <GroupedChoices groups={[{ id: null, choices }]} onPick={onPick} />;
+}
+
+function GroupedChoices({
+  groups,
   onPick,
 }: {
-  choices: PlaceChoice[];
-  onPick: (place: OwnPlace) => void;
+  /** One for each person or team they are of, with whose they are when there are more. */
+  groups: { id: string | null; whose?: string; choices: PlaceChoice[] }[];
+  onPick: OnPick;
 }) {
   const styles = useStyles();
-  if (!choices.some((c) => c.allowed))
+  const [search, setSearch] = useState('');
+  const can = groups.flatMap((g) => g.choices.filter((c) => c.allowed));
+  if (can.length === 0)
     return <Body muted>There is no other place it can go yet. Add one first.</Body>;
+  const shown = groups.flatMap(({ id, whose, choices }) => {
+    const places = choices.map((c) => c.place);
+    const all = placeRows(
+      places,
+      choices.filter((c) => c.allowed).map((c) => c.place),
+    ).map((row) => ({ ...row, whose }));
+    const { rows } = findPlaces(search, all);
+    return rows.length > 0 ? [{ id, whose, places, rows }] : [];
+  });
   return (
     <View style={{ gap: 8 }}>
-      {choices.map(({ place, depth, allowed }) =>
-        allowed ? (
-          <LinkRow
-            key={place.id}
-            label={place.name}
-            detail={PLACE_KIND[place.kind]}
-            indent={depth}
-            onPress={() => onPick(place)}
-          />
-        ) : (
-          <Text key={place.id} style={[styles.above, { marginLeft: depth * 18 }]}>
-            {place.name}
-          </Text>
-        ),
-      )}
+      {can.length > 1 && <SearchField label="Find a place" value={search} onChange={setSearch} />}
+      {shown.length === 0 && <Body muted>No place found.</Body>}
+      {shown.map(({ id, whose, places, rows }) => (
+        <View key={id} style={{ gap: 8 }}>
+          {!!whose && <Body muted>{whose}</Body>}
+          {rows.map(({ id: placeId, name, depth, allowed }) => {
+            const place = places.find((p) => p.id === placeId);
+            return place && allowed ? (
+              <LinkRow
+                key={placeId}
+                label={name}
+                detail={PLACE_KIND[place.kind]}
+                indent={depth}
+                onPress={() => onPick(place)}
+              />
+            ) : (
+              <Text key={placeId} style={[styles.above, { marginLeft: depth * 18 }]}>
+                {name}
+              </Text>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -128,12 +163,10 @@ export function PlacesForThing({
         detail="On the bin, locker or place it goes to"
         onPress={() => setScanning(true)}
       />
-      {holders.map((h) => (
-        <View key={h.id} style={{ gap: 8 }}>
-          {holders.length > 1 && <Body muted>{h.whose}</Body>}
-          <PlaceChoices choices={h.choices} onPick={onPick} />
-        </View>
-      ))}
+      <GroupedChoices
+        groups={holders.map((h) => ({ ...h, whose: holders.length > 1 ? h.whose : undefined }))}
+        onPick={onPick}
+      />
     </View>
   );
 }

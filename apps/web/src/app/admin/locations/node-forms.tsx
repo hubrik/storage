@@ -1,7 +1,8 @@
 'use client';
-import { useActionState } from 'react';
-import { CANADIAN_TIME_ZONES, priceText, TEAM_PLACE } from '@storage/core';
+import { useActionState, useState } from 'react';
+import { CANADIAN_TIME_ZONES, flatRows, priceText, TEAM_PLACE } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
+import { PlacePicker } from '@/components/place-picker';
 import { addLocation, chooseFloor, deleteLocation, editLocation } from './actions';
 
 type SiteDetails = {
@@ -67,19 +68,17 @@ function FloorForm({
   choices: { id: string; name: string }[];
 }) {
   const [state, choose, choosing] = useActionState<ActionResult, FormData>(chooseFloor, null);
+  const [floor, setFloor] = useState(parentId);
   return (
     <form action={choose} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="id" value={id} />
-      <label className="flex flex-col gap-1 font-semibold">
-        Floor
-        <select key={parentId} name="floor" defaultValue={parentId} className={input}>
-          {choices.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PlacePicker
+        label="Floor"
+        name="floor"
+        places={flatRows(choices)}
+        value={floor}
+        onChange={setFloor}
+      />
       <button disabled={choosing} className={button}>
         Move {name}
       </button>
@@ -293,7 +292,7 @@ export function NodeForms({
           <FormMessage state={editState} />
         </form>
 
-        {floors && <FloorForm id={id} name={name} {...floors} />}
+        {floors && <FloorForm key={floors.parentId} id={id} name={name} {...floors} />}
 
         {childKinds.length > 0 && (
           <form action={add} className="flex flex-wrap items-end gap-2">

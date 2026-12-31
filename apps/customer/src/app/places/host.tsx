@@ -16,6 +16,7 @@ import {
   HOST_PRICES,
   HOST_STATE,
   placeLine,
+  choicesToOffer,
   placesToOffer,
   RIGHT_TO_USE,
   RIGHTS_TO_USE,
@@ -31,6 +32,8 @@ import { Choice } from '@/components/choice';
 import { Confirm } from '@/components/confirm';
 import { HostWork } from '@/components/host-work';
 import { LineIcon } from '@/components/line-icon';
+import { LinkRow } from '@/components/link-row';
+import { PlaceChoices } from '@/components/place-choices';
 import { PriceField } from '@/components/price-field';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { type } from '@/lib/fonts';
@@ -312,6 +315,8 @@ function ApplicationForm({
 }) {
   const styles = useStyles();
   const [f, setF] = useState(start);
+  const [choosing, setChoosing] = useState(false);
+  const space = placesToOffer(places).find((p) => p.id === f.location_id);
   const [bins, setBins] = useState(String(start.bins_max));
   const [large, setLarge] = useState(String(start.large_max));
   const [prices, setPrices] = useState<Record<keyof HostPrices, number | null>>(start);
@@ -338,18 +343,26 @@ function ApplicationForm({
       ) : (
         <>
           <Text style={styles.label}>Which space do you offer?</Text>
-          <View role="radiogroup" aria-label="Which space do you offer?" style={{ gap: 8 }}>
-            {placesToOffer(places).map((p) => (
-              <Choice
-                key={p.id}
-                kind="radio"
-                on={f.location_id === p.id}
-                label={p.name}
-                detail={`In ${placeLine(places, p.parent_id)}`}
-                onPress={() => set({ location_id: p.id })}
-              />
-            ))}
-          </View>
+          {space && !choosing ? (
+            <LinkRow
+              label={space.name}
+              detail={[
+                space.parent_id && `In ${placeLine(places, space.parent_id)}`,
+                'Tap to choose another',
+              ]
+                .filter(Boolean)
+                .join('. ')}
+              onPress={() => setChoosing(true)}
+            />
+          ) : (
+            <PlaceChoices
+              choices={choicesToOffer(places)}
+              onPick={(p) => {
+                set({ location_id: p.id });
+                setChoosing(false);
+              }}
+            />
+          )}
           <Field
             label="Address"
             value={f.address}

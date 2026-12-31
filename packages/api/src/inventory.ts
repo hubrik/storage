@@ -175,6 +175,8 @@ export type LabelPlace = {
   name: string;
   /** Where it is, e.g. "Rooms A, A1 front pick". */
   within: string;
+  /** The same, one by one. */
+  parents: { id: string; name: string }[];
   /** Its current label, if it has one. */
   code: string | null;
 };
@@ -186,23 +188,25 @@ export function labelPlaces(
 ): LabelPlace[] {
   const byId = new Map(locations.map((l) => [l.id, l]));
   const codeOf = new Map(labels.map((l) => [l.target_id, l.code]));
-  const within = (parentId: string | null): string => {
-    const names: string[] = [];
+  const parentsOf = (parentId: string | null) => {
+    const parents: LabelPlace['parents'] = [];
     let parent = parentId ? byId.get(parentId) : undefined;
     while (parent && parent.kind !== 'region') {
-      names.unshift(parent.name);
+      parents.unshift({ id: parent.id, name: parent.name });
       parent = parent.parent_id ? byId.get(parent.parent_id) : undefined;
     }
-    return names.join(', ');
+    return parents;
   };
   const places: LabelPlace[] = [];
   for (const l of locations) {
     if (l.kind !== 'bin' && l.kind !== 'shelf' && l.kind !== 'spot') continue;
+    const parents = parentsOf(l.parent_id);
     places.push({
       id: l.id,
       kind: l.kind,
       name: l.name,
-      within: within(l.parent_id),
+      within: parents.map((p) => p.name).join(', '),
+      parents,
       code: codeOf.get(l.id) ?? null,
     });
   }
@@ -226,7 +230,7 @@ export async function listLabelPlaces(db: StorageClient): Promise<LabelPlace[]> 
   return labelPlaces(locations, labels.data);
 }
 
-export type MoveTarget = Pick<LabelPlace, 'id' | 'name' | 'within'> & {
+export type MoveTarget = Pick<LabelPlace, 'id' | 'name' | 'parents'> & {
   kind: ContainerKind;
   /** Nobody rents it now, so putting something in it starts a rental. Never so for a shelf. */
   empty: boolean;
@@ -239,21 +243,15 @@ export function moveTargets(
   thing: { ownerId: string; locationId: string | null; oversized: boolean },
 ): MoveTarget[] {
   const renter = new Map(rentals.map((r) => [r.location_id, r.customer_id]));
-  return places
-    .flatMap(({ id, kind, name, within }): MoveTarget[] => {
-      const rentedBy = renter.get(id);
-      if (id === thing.locationId) return [];
-      // Customers share shelves: each pays for their own things on one.
-      if (kind === 'shelf') return [{ id, kind, name, within, empty: false }];
-      if (kind === 'bin' && thing.oversized) return [];
-      if (rentedBy && rentedBy !== thing.ownerId) return [];
-      return [{ id, kind, name, within, empty: !rentedBy }];
-    })
-    .sort(
-      (a, b) =>
-        a.within.localeCompare(b.within, 'en', { numeric: true }) ||
-        a.name.localeCompare(b.name, 'en', { numeric: true }),
-    );
+  return places.flatMap(({ id, kind, name, parents }): MoveTarget[] => {
+    const rentedBy = renter.get(id);
+    if (id === thing.locationId) return [];
+    // Customers share shelves: each pays for their own things on one.
+    if (kind === 'shelf') return [{ id, kind, name, parents, empty: false }];
+    if (kind === 'bin' && thing.oversized) return [];
+    if (rentedBy && rentedBy !== thing.ownerId) return [];
+    return [{ id, kind, name, parents, empty: !rentedBy }];
+  });
 }
 
 export async function listMoveTargets(
