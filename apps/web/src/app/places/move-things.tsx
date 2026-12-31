@@ -1,12 +1,12 @@
 'use client';
 // Things at home to another place at home, or on the list for a pickup to our storage.
-import { count } from '@storage/core';
+import { count, rowsWith, type PlaceRow } from '@storage/core';
 import Link from 'next/link';
 import { startTransition, useState, useTransition } from 'react';
-import { control, plain } from '@/components/action-form';
+import { plain } from '@/components/action-form';
 import { FormMessage, type ActionResult } from '@/components/form-message';
+import { PlacePicker } from '@/components/place-picker';
 import { moveThings, type ThingsMove } from './actions';
-import type { PlaceForThings } from './places-for-things';
 
 export type Movable = {
   id: string;
@@ -29,7 +29,7 @@ export function MoveThings({
   pickupHref,
 }: {
   things: Movable[];
-  places: PlaceForThings[];
+  places: PlaceRow[];
   /** Lists them, to choose which ones move. Otherwise it is about the one thing on the page. */
   list?: boolean;
   /** Someone who may only look sees the list. */
@@ -43,7 +43,8 @@ export function MoveThings({
 
   // What has moved away is no longer chosen.
   const chosen = list ? things.filter((t) => ticked.includes(t.id)) : things;
-  const open = places.filter((p) => !(p.bin && chosen.some((t) => t.oversized)));
+  const tooBig = chosen.some((t) => t.oversized);
+  const open = rowsWith(places, (p) => p.allowed && !(p.bin && tooBig));
   const place = open.find((p) => p.id === to);
   const listed = things.filter((t) => t.listed).length;
   const what = chosen.length === 1 ? chosen[0]!.name : count(chosen.length, 'thing');
@@ -122,28 +123,19 @@ export function MoveThings({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (place) run(place.id, `${what} ${are} now in ${place.name}.`);
+                if (place) run(place.id, `${what} ${are} now in ${place.line}.`);
+                else setMessage({ ok: false, message: 'Choose where it goes.' });
               }}
               className="flex flex-wrap items-end gap-3"
             >
-              <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1 text-sm font-semibold">
-                To another place at home
-                <select
+              <div className="min-w-0 flex-1 basis-48">
+                <PlacePicker
+                  label="To another place at home"
+                  places={open}
                   value={place?.id ?? ''}
-                  onChange={(e) => setTo(e.target.value)}
-                  required
-                  className={control}
-                >
-                  <option value="" disabled>
-                    Choose
-                  </option>
-                  {open.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={setTo}
+                />
+              </div>
               <button type="submit" disabled={busy} className={plain}>
                 Move
               </button>

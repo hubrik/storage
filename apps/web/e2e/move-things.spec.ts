@@ -61,6 +61,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   });
   // Without a label nothing can go in it, so it is not offered.
   await addOwnPlace(db, { id: randomUUID(), kind: 'bin', name: 'Bin 2', parentId: garage });
+  await addOwnPlace(db, { id: randomUUID(), kind: 'floor', name: 'Attic', parentId: home });
   await addOwnThings(db, garage, [
     { id: randomUUID(), title: 'Boots', size: 'small' },
     { id: randomUUID(), title: 'Camp stove', size: 'small' },
@@ -76,11 +77,33 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   await inside.getByLabel('Choose all 3 things').check();
   await expect(inside.getByText('Move 3 things')).toBeVisible();
   const to = inside.getByLabel('To another place at home');
-  await expect(to.getByRole('option')).toHaveText(['Choose', 'Home']);
+  await inside.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(inside.getByRole('alert')).toHaveText('Choose where it goes.');
+  await to.click();
+  const options = page.getByRole('listbox', { name: 'Places' }).getByRole('option');
+  await expect(options).toHaveText(['Home', 'Attic']);
+  await page.keyboard.press('Escape');
+  await expect(options).toHaveCount(0);
+  await expect(to).toBeFocused();
   await inside.getByLabel('Choose Kayak').uncheck();
-  await expect(to.getByRole('option')).toHaveText(['Choose', 'Home', 'Bin 1, Garage, Home']);
+
+  // Each place under what it is in. The garage is where they are, so it is only a heading.
+  await to.click();
+  await expect(options).toHaveText(['Home', 'Attic', 'Garage', 'Bin 1']);
+  await expect(options.filter({ hasText: 'Garage' })).toBeDisabled();
   await expectAccessible(page, 'Garage');
-  await to.selectOption('Bin 1, Garage, Home');
+  const search = page.getByRole('combobox', { name: 'Find a place' });
+  await expect(search).toBeFocused();
+  await search.fill('nowhere');
+  await expect(page.getByText('No place found.')).toBeVisible();
+  await search.fill('garage bin');
+  await expect(options).toHaveText(['Home', 'Garage', 'Bin 1']);
+  await expect(page.getByRole('option', { name: 'Bin 1, Garage, Home' })).toHaveAttribute(
+    'data-active',
+    'true',
+  );
+  await search.press('Enter');
+  await expect(to).toContainText('Bin 1, Garage, Home');
   await inside.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(inside.getByRole('status')).toHaveText('2 things are now in Bin 1, Garage, Home.');
   await expect(inside.getByRole('link', { name: 'Boots' })).toHaveCount(0);
@@ -101,7 +124,8 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   await expect(move.getByRole('status')).toHaveText('Kayak is off the pickup list.');
   await expect(move.getByRole('link', { name: 'Go to the pickup' })).toHaveCount(0);
   await expectAccessible(page, 'Kayak');
-  await move.getByLabel('To another place at home').selectOption('Home');
+  await move.getByLabel('To another place at home').click();
+  await page.getByRole('option', { name: 'Home', exact: true }).click();
   await move.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(move.getByRole('status')).toHaveText('Kayak is now in Home.');
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible();

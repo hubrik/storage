@@ -194,8 +194,9 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await page.getByRole('button', { name: 'Yes, remove Tools' }).click();
   await expect(page.getByRole('alert').filter({ hasText: /things/ })).toBeVisible();
   await page.getByRole('button', { name: 'Keep it' }).click();
-  await page.getByLabel('Move it to').selectOption('Shelf 1, Back room, Garage');
-  await page.getByRole('button', { name: 'Move it' }).click();
+  await page.getByLabel('Move it to').click();
+  await page.getByRole('option', { name: 'Shelf 1, Back room, Garage' }).click();
+  await page.getByRole('button', { name: 'Move it', exact: true }).click();
   await expect(
     page.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: 'Shelf 1' }),
   ).toBeVisible();

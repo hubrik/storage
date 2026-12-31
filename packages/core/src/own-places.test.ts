@@ -5,6 +5,7 @@ import {
   levelOf,
   mainPlaces,
   nestedPlaces,
+  choicesByName,
   choicesForAdding,
   choicesForNew,
   choicesForPlace,
@@ -97,6 +98,19 @@ describe('own places', () => {
     ]);
     // A shared shelf without its room starts the list.
     expect(nestedPlaces([the('shelf'), the('bin2')]).map((p) => p.depth)).toEqual([0, 1]);
+  });
+  it('lists what can be picked from A to Z on every level', () => {
+    const all = [...places, place('spot', 'spot', 'crawl', 'By the hatch')];
+    const can = new Set(['bin10', 'bin2', 'spot', 'shelf', 'den']);
+    expect(names(choicesByName(all, can))).toEqual([
+      '(Home)',
+      '(Crawlspace)',
+      'By the hatch',
+      'Left shelf',
+      'Bin 2',
+      'Bin 10',
+      'Den',
+    ]);
   });
   it('names an area as one', () => {
     expect([aPlace('bin'), aPlace('locker')]).toEqual(['a bin', 'an area']);
