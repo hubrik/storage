@@ -25,7 +25,7 @@ reset role;
 select columns_are('public', 'storefront_settings', array[
   'return_window_days', 'privacy_email', 'bin_price_cents', 'shelf_price_cents',
   'oversized_price_cents', 'intake_fee_cents', 'bin_intake_fee_cents', 'commission_rate_bps',
-  'home_plan_price_cents', 'free_rooms', 'free_things'
+  'home_plan_price_cents', 'free_rooms', 'free_things', 'home_ship_days', 'home_arrive_days'
 ], 'only these settings are public');
 
 select * from finish();

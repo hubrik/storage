@@ -15,7 +15,8 @@ export default function BrowseLayout({ children }: { children: React.ReactNode }
       </div>
       {children}
       <p className="mx-auto max-w-5xl px-5 pt-6 text-sm text-muted">
-        Everything here is stored with us. Pay online, then pick it up at a time you choose.
+        Pay online. What we store you pick up at a time you choose, and what people sell from home
+        they send to you.
         <Suspense>
           <FooterReturns />
         </Suspense>

@@ -22,7 +22,9 @@ export default async function ShopPage() {
       <h1 className="font-display text-4xl font-bold">
         {only ? `Local finds from ${only}` : several ? 'Local finds near you' : 'Local finds'}
       </h1>
-      <p className="mt-2 text-muted">Pay online and pick it up at our unit.</p>
+      <p className="mt-2 text-muted">
+        Pay online and pick it up at our unit, or have its owner send it.
+      </p>
       {shop.total === 0 ? (
         <p className="mt-10">Nothing for sale right now. New things arrive every week.</p>
       ) : (

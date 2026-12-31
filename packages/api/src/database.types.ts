@@ -249,13 +249,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'channel_orders_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
-          {
             foreignKeyName: 'channel_orders_order_id_fkey';
             columns: ['order_id'];
             isOneToOne: false;
@@ -305,13 +298,6 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'collection_booking_items_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
         ];
@@ -610,13 +596,6 @@ export type Database = {
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'delivery_items_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
         ];
       };
       emails: {
@@ -707,6 +686,75 @@ export type Database = {
           {
             foreignKeyName: 'feedback_handled_by_fkey';
             columns: ['handled_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      home_listings: {
+        Row: {
+          blocked_at: string | null;
+          blocked_reason: string | null;
+          description: string | null;
+          item_id: string;
+          listed_at: string;
+          listed_by: string | null;
+          price_cents: number;
+          shipping_cents: number;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_at?: string | null;
+          blocked_reason?: string | null;
+          description?: string | null;
+          item_id: string;
+          listed_at?: string;
+          listed_by?: string | null;
+          price_cents: number;
+          shipping_cents: number;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          blocked_at?: string | null;
+          blocked_reason?: string | null;
+          description?: string | null;
+          item_id?: string;
+          listed_at?: string;
+          listed_by?: string | null;
+          price_cents?: number;
+          shipping_cents?: number;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'home_listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_listings_listed_by_fkey';
+            columns: ['listed_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -825,6 +873,121 @@ export type Database = {
           {
             foreignKeyName: 'home_plans_customer_id_fkey';
             columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      home_sales: {
+        Row: {
+          buyer_name: string | null;
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          carrier: string | null;
+          done_at: string | null;
+          fee_cents: number;
+          item_id: string;
+          order_id: string;
+          owner_id: string;
+          price_cents: number;
+          problem: string | null;
+          problem_at: string | null;
+          refund_error: string | null;
+          refunded_at: string | null;
+          reminded_at: string | null;
+          settles_at: string | null;
+          ship_by: string;
+          ship_to: Json | null;
+          shipped_at: string | null;
+          shipping_cents: number;
+          sold_at: string;
+          title: string;
+          tracking: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          buyer_name?: string | null;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          carrier?: string | null;
+          done_at?: string | null;
+          fee_cents: number;
+          item_id: string;
+          order_id: string;
+          owner_id: string;
+          price_cents: number;
+          problem?: string | null;
+          problem_at?: string | null;
+          refund_error?: string | null;
+          refunded_at?: string | null;
+          reminded_at?: string | null;
+          settles_at?: string | null;
+          ship_by: string;
+          ship_to?: Json | null;
+          shipped_at?: string | null;
+          shipping_cents: number;
+          sold_at?: string;
+          title: string;
+          tracking?: string | null;
+        };
+        Update: {
+          buyer_name?: string | null;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          carrier?: string | null;
+          done_at?: string | null;
+          fee_cents?: number;
+          item_id?: string;
+          order_id?: string;
+          owner_id?: string;
+          price_cents?: number;
+          problem?: string | null;
+          problem_at?: string | null;
+          refund_error?: string | null;
+          refunded_at?: string | null;
+          reminded_at?: string | null;
+          settles_at?: string | null;
+          ship_by?: string;
+          ship_to?: Json | null;
+          shipped_at?: string | null;
+          shipping_cents?: number;
+          sold_at?: string;
+          title?: string;
+          tracking?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'home_sales_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_sales_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_sales_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_sales_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'home_sales_owner_id_fkey';
+            columns: ['owner_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -1353,13 +1516,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'host_visit_items_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
-          {
             foreignKeyName: 'host_visit_items_visit_id_fkey';
             columns: ['visit_id'];
             isOneToOne: false;
@@ -1548,13 +1704,6 @@ export type Database = {
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'item_photos_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
         ];
       };
       item_questions: {
@@ -1619,13 +1768,6 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'item_questions_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
         ];
@@ -2044,13 +2186,6 @@ export type Database = {
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'listings_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
         ];
       };
       locations: {
@@ -2304,13 +2439,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'notifications_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
-          {
             foreignKeyName: 'notifications_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
@@ -2427,13 +2555,6 @@ export type Database = {
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'orders_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
         ];
       };
       own_posts: {
@@ -2482,13 +2603,6 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'own_posts_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
           {
@@ -2570,13 +2684,6 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: true;
             referencedRelation: 'storefront_items';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'own_sales_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: true;
-            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
           {
@@ -2687,13 +2794,6 @@ export type Database = {
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'pickup_items_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
             referencedColumns: ['id'];
           },
           {
@@ -3136,13 +3236,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'rentals_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
-          {
             foreignKeyName: 'rentals_location_id_fkey';
             columns: ['location_id'];
             isOneToOne: false;
@@ -3255,13 +3348,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'scan_events_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
-          {
             foreignKeyName: 'scan_events_label_id_fkey';
             columns: ['label_id'];
             isOneToOne: false;
@@ -3317,7 +3403,12 @@ export type Database = {
           facebook_enabled: boolean;
           free_rooms: number;
           free_things: number;
+          home_arrive_days: number;
+          home_minimum_price_cents: number;
           home_plan_price_cents: number;
+          home_sale_fee_bps: number;
+          home_sales_open: boolean;
+          home_ship_days: number;
           host_booking_open: boolean;
           host_max_bins: number;
           host_notice_host_days: number;
@@ -3352,7 +3443,12 @@ export type Database = {
           facebook_enabled?: boolean;
           free_rooms?: number;
           free_things?: number;
+          home_arrive_days?: number;
+          home_minimum_price_cents?: number;
           home_plan_price_cents?: number;
+          home_sale_fee_bps?: number;
+          home_sales_open?: boolean;
+          home_ship_days?: number;
           host_booking_open?: boolean;
           host_max_bins?: number;
           host_notice_host_days?: number;
@@ -3386,7 +3482,12 @@ export type Database = {
           facebook_enabled?: boolean;
           free_rooms?: number;
           free_things?: number;
+          home_arrive_days?: number;
+          home_minimum_price_cents?: number;
           home_plan_price_cents?: number;
+          home_sale_fee_bps?: number;
+          home_sales_open?: boolean;
+          home_ship_days?: number;
           host_booking_open?: boolean;
           host_max_bins?: number;
           host_notice_host_days?: number;
@@ -3816,13 +3917,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'storefront_payments_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
-          {
             foreignKeyName: 'storefront_payments_order_id_fkey';
             columns: ['order_id'];
             isOneToOne: false;
@@ -4033,10 +4127,11 @@ export type Database = {
           photos: string[];
           pickup_city: string | null;
           price: number | null;
+          shipping_cents: number | null;
           size_category: Database['public']['Enums']['size_category'] | null;
           small_photos: string[];
           title: string | null;
-          updated_at: string;
+          updated_at: string | null;
           width_cm: number | null;
         };
         ComputedFields: never;
@@ -4081,13 +4176,6 @@ export type Database = {
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'item_questions_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'storefront_sold';
-            referencedColumns: ['id'];
-          },
         ];
       };
       storefront_settings: {
@@ -4097,7 +4185,9 @@ export type Database = {
           commission_rate_bps: number;
           free_rooms: number;
           free_things: number;
+          home_arrive_days: number;
           home_plan_price_cents: number;
+          home_ship_days: number;
           intake_fee_cents: number;
           oversized_price_cents: number;
           privacy_email: string | null;
@@ -4111,7 +4201,9 @@ export type Database = {
           commission_rate_bps?: number | null;
           free_rooms?: number | null;
           free_things?: number | null;
+          home_arrive_days?: number | null;
           home_plan_price_cents?: number | null;
+          home_ship_days?: number | null;
           intake_fee_cents?: number | null;
           oversized_price_cents?: number | null;
           privacy_email?: string | null;
@@ -4124,7 +4216,9 @@ export type Database = {
           commission_rate_bps?: number | null;
           free_rooms?: number | null;
           free_things?: number | null;
+          home_arrive_days?: number | null;
           home_plan_price_cents?: number | null;
+          home_ship_days?: number | null;
           intake_fee_cents?: number | null;
           oversized_price_cents?: number | null;
           privacy_email?: string | null;
@@ -4164,29 +4258,11 @@ export type Database = {
       storefront_sold: {
         Row: {
           category: string | null;
-          id: string;
+          id: string | null;
           title: string | null;
         };
         ComputedFields: never;
-        Insert: {
-          category?: string | null;
-          id?: string | null;
-          title?: string | null;
-        };
-        Update: {
-          category?: string | null;
-          id?: string | null;
-          title?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'items_category_fkey';
-            columns: ['category'];
-            isOneToOne: false;
-            referencedRelation: 'categories';
-            referencedColumns: ['slug'];
-          },
-        ];
+        Relationships: [];
       };
     };
     Functions: {
@@ -4339,6 +4415,7 @@ export type Database = {
           things: string[];
         }[];
       };
+      block_home_listing: { Args: { p_item_id: string; p_reason?: string }; Returns: undefined };
       book_buyer_collection: {
         Args: { p_token: string; p_window_id: string };
         Returns: {
@@ -4538,6 +4615,10 @@ export type Database = {
         }[];
       };
       buyer_order: { Args: { p_token: string }; Returns: Json };
+      buyer_says: {
+        Args: { p_arrived: boolean; p_problem?: string; p_token: string };
+        Returns: undefined;
+      };
       caller_access: { Args: { p_aal: string; p_user: string }; Returns: Json };
       can_manage_item: { Args: { p_item_id: string; p_person_id: string }; Returns: boolean };
       cancel_collection: {
@@ -4621,6 +4702,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      cancel_own_thing_sale: {
+        Args: { p_order_id: string; p_reason?: string };
+        Returns: undefined;
       };
       cancel_pickup: {
         Args: { p_pickup_id: string };
@@ -5128,6 +5213,20 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_seconds: number };
         Returns: boolean;
       };
+      home_listings_to_check: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          blocked_at: string;
+          blocked_reason: string;
+          item_id: string;
+          listed_at: string;
+          price_cents: number;
+          seller: string;
+          seller_id: string;
+          shipping_cents: number;
+          title: string;
+        }[];
+      };
       home_plan: {
         Args: { p_owner_id?: string };
         Returns: {
@@ -5142,6 +5241,15 @@ export type Database = {
           status: string;
           things: number;
           unlimited: boolean;
+        }[];
+      };
+      home_refund_failed: { Args: { p_error: string; p_order_id: string }; Returns: undefined };
+      home_refund_work: {
+        Args: { p_limit?: number };
+        Returns: {
+          order_id: string;
+          payment_intent_id: string;
+          reason: string;
         }[];
       };
       host_add_bin: {
@@ -5329,6 +5437,18 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      list_own_thing: {
+        Args: {
+          p_category: string;
+          p_condition: Database['public']['Enums']['item_condition'];
+          p_description: string;
+          p_item_id: string;
+          p_price: number;
+          p_shipping: number;
+          p_title: string;
+        };
+        Returns: undefined;
       };
       listing_failed: {
         Args: { p_error: string; p_listing_id: string; p_offer_id?: string; p_version: number };
@@ -5904,6 +6024,37 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_home_payment: {
+        Args: {
+          p_amount: number;
+          p_buyer_email: string;
+          p_buyer_name: string;
+          p_buyer_phone: string;
+          p_buyer_token: string;
+          p_item_id: string;
+          p_payment_intent_id: string;
+          p_session_id: string;
+          p_ship_to: Json;
+          p_shipping: number;
+        };
+        Returns: {
+          amount: number;
+          buyer_token: string;
+          created_at: string;
+          item_id: string;
+          order_id: string | null;
+          outcome: string;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id: string | null;
+          stripe_refund_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'storefront_payments';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       record_home_plan: {
         Args: {
           p_cancels: boolean;
@@ -6396,6 +6547,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      send_own_thing: {
+        Args: { p_carrier?: string; p_order_id: string; p_tracking?: string };
+        Returns: undefined;
+      };
       service_sites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -6524,6 +6679,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      settle_home_sale: { Args: { p_order_id: string }; Returns: undefined };
       share_back: {
         Args: { p_role: Database['public']['Enums']['team_role']; p_team_id: string };
         Returns: string;
@@ -6643,6 +6799,7 @@ export type Database = {
       };
       undo_own_sale: { Args: { p_item_id: string }; Returns: undefined };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
+      unlist_own_thing: { Args: { p_item_id: string }; Returns: undefined };
       unpost_own_thing: { Args: { p_post_id: string }; Returns: undefined };
       update_my_item: {
         Args: { p_description: string; p_item_id: string; p_title: string };

@@ -186,6 +186,56 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
         disabled={!editable}
         className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
       >
+        <legend className="px-1 font-display text-lg font-bold">Sold and sent by its owner</legend>
+        <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
+          <input
+            type="checkbox"
+            name="home_sales_open"
+            defaultChecked={s.home_sales_open}
+            className="size-5"
+          />
+          People can sell things from home in our shop
+        </label>
+        <Field label="Our fee (%)" hint="Of the price, not of the shipping.">
+          <input
+            name="home_sale_fee"
+            defaultValue={percent(s.home_sale_fee_bps)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Lowest price ($)">
+          <input
+            name="home_minimum_price"
+            defaultValue={dollars(s.home_minimum_price_cents)}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
+        <Field label="Days to send it" hint="After that the buyer gets their money back.">
+          <input
+            name="home_ship_days"
+            defaultValue={s.home_ship_days}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <Field
+          label="Days to report a problem"
+          hint="Counted from when it was sent. After that the seller is paid."
+        >
+          <input
+            name="home_arrive_days"
+            defaultValue={s.home_arrive_days}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
         <legend className="px-1 font-display text-lg font-bold">Selling elsewhere</legend>
         <label className="flex items-center gap-2 text-sm font-semibold">
           <input
