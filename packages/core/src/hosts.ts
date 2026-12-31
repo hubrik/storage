@@ -1,7 +1,7 @@
 // Becoming a host: words and rules for the application, shared by the app, the website and the
 // back office. The database decides; this only says it.
 import { formatCents, type Cents } from './money';
-import type { OwnPlace } from './own-places';
+import { choicesByName, type OwnPlace } from './own-places';
 
 export const HOST_CHECKS = [
   'identity',
@@ -152,3 +152,6 @@ export const hostPriceLines = (p: HostPrices): string[] =>
 /** The areas and lockers they can offer. */
 export const placesToOffer = (places: readonly OwnPlace[]): OwnPlace[] =>
   places.filter((p) => p.kind === 'locker' || p.kind === 'shelf');
+
+export const choicesToOffer = (places: readonly OwnPlace[]) =>
+  choicesByName(places, new Set(placesToOffer(places).map((p) => p.id)));

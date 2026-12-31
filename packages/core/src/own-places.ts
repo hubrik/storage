@@ -128,7 +128,7 @@ export function kindsFor(
 export const PLACE_IDEAS = ['Home', 'Garage', 'Basement', 'Cabin', 'Storage unit'];
 
 const KIND_ORDER: MapKind[] = ['site', 'floor', 'locker', 'shelf', 'spot', 'bin'];
-const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+export const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 /** Where the bins on a shelf are, once someone has said how many levels it has. */
 export function ownShelfGrid(places: readonly OwnPlace[], shelf: OwnPlace): ShelfGrid | null {

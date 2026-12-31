@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
 import { STAFF_STATE } from './auth';
+import { pickPlace } from './pick-place';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -77,7 +78,7 @@ test('a site gets a floor, and a locker is put on it', async ({ page }) => {
     }
     await page.reload();
     await page.getByText('Edit Cold room').click();
-    await page.getByRole('combobox', { name: 'Floor' }).selectOption('Upstairs');
+    await pickPlace(page, page, 'Floor', 'Upstairs');
     await page.getByRole('button', { name: 'Move Cold room' }).click();
     const upstairs = page
       .getByRole('listitem')

@@ -1,23 +1,11 @@
 import type { PlaceForThing } from '@storage/api';
 import {
-  choicesByName,
   choicesForThing,
-  placeLine,
   placeNeedsLabel,
+  placeRows,
   type OwnPlace,
   type PlaceRow,
 } from '@storage/core';
-
-/** The places in `can`, each under what it is in, for a list to pick from. */
-export const placeRows = (places: OwnPlace[], can: OwnPlace[]): PlaceRow[] =>
-  choicesByName(places, new Set(can.map((p) => p.id))).map(({ place, depth, allowed }) => ({
-    id: place.id,
-    name: place.name,
-    line: placeLine(places, place.id),
-    depth,
-    allowed,
-    bin: place.kind === 'bin',
-  }));
 
 /** Where things that are in one place can go. Not in a bin without a label to find them by. */
 export const placesForThings = (places: OwnPlace[], from: string | null): PlaceRow[] =>

@@ -4,6 +4,7 @@ import { bindLabel, createStorageClient } from '@storage/api';
 import { toDataURL } from 'qrcode';
 import { labelUrl } from '../src/lib/labels/pdf';
 import { STAFF_STATE, signIn } from './auth';
+import { pickPlace } from './pick-place';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -111,11 +112,16 @@ test.describe('back office inventory', () => {
     await page.goto(`/admin/inventory/${thing!.id}`);
     await page.getByRole('button', { name: 'Move', exact: true }).click();
     const form = page.getByRole('form', { name: 'Move' });
-    const to = form.getByLabel(`Move from ${thing!.location_name} to`);
+    await form.getByRole('button', { name: `Move from ${thing!.location_name} to` }).click();
+    const places = page.getByRole('listbox', { name: 'Places' });
+    const option = (name: string) => places.locator(`[role=option][aria-label^="${name},"]`);
     // Another customer's bin and the one it is in are not offered.
-    await expect(to.locator(`option[value="${taken!.id}"]`)).toHaveCount(0);
-    await expect(to.locator(`option[value="${thing!.location_id}"]`)).toHaveCount(0);
-    await to.selectOption(bin!.id);
+    await expect(option(bin!.name)).toBeVisible();
+    await expect(option(taken!.name)).toHaveCount(0);
+    await expect(option(thing!.location_name!)).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Find a place' }).fill(bin!.name);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/office-pick.png` });
+    await option(bin!.name).click();
     await expect(form.getByText('so its owner starts paying for it')).toBeVisible();
     await form.getByRole('button', { name: 'Move it' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Moved.' })).toBeVisible();
@@ -123,7 +129,7 @@ test.describe('back office inventory', () => {
 
     // And back, so that other tests find it where the seed put it.
     await page.getByRole('button', { name: 'Move', exact: true }).click();
-    await form.getByLabel(`Move from ${bin!.name} to`).selectOption(thing!.location_id!);
+    await pickPlace(page, form, `Move from ${bin!.name} to`, `${thing!.location_name},`);
     await form.getByRole('button', { name: 'Move it' }).click();
     await expect(page.getByText(`${bin!.name} → ${thing!.location_name}`)).toBeVisible();
     await db.from('rentals').delete().eq('location_id', taken!.id);
@@ -155,7 +161,7 @@ test.describe('back office inventory', () => {
     await page.goto(`/admin/inventory/${thing!.id}`);
     await page.getByRole('button', { name: 'Move', exact: true }).click();
     const form = page.getByRole('form', { name: 'Move' });
-    await form.getByLabel(`Move from ${thing!.location_name} to`).selectOption(shelf!.id);
+    await pickPlace(page, form, `Move from ${thing!.location_name} to`, `${shelf!.name},`);
     await expect(
       form.getByText('In a locker by itself it costs its owner $15 a month'),
     ).toBeVisible();
@@ -176,7 +182,7 @@ test.describe('back office inventory', () => {
     // Back in its bin, it stops costing anything by itself.
     await page.goto(`/admin/inventory/${thing!.id}`);
     await page.getByRole('button', { name: 'Move', exact: true }).click();
-    await form.getByLabel(`Move from ${shelf!.name} to`).selectOption(thing!.location_id!);
+    await pickPlace(page, form, `Move from ${shelf!.name} to`, `${thing!.location_name},`);
     await form.getByRole('button', { name: 'Move it' }).click();
     await expect(page.getByText(`${shelf!.name} → ${thing!.location_name}`)).toBeVisible();
     expect((await rent())!.every((r) => r.ended_at)).toBe(true);

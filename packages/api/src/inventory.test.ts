@@ -118,6 +118,7 @@ describe('moveTargets', () => {
     kind,
     name: id,
     within: 'Unit',
+    parents: [{ id: 'unit', name: 'Unit' }],
     code: null,
   });
   const places = [
@@ -134,9 +135,9 @@ describe('moveTargets', () => {
   it('leaves out the place it is in, and other customers’ places', () => {
     const thing = { ownerId: 'maya', locationId: null, oversized: false };
     expect(moveTargets(places, rentals, thing).map((t) => [t.id, t.empty])).toEqual([
-      ['A', false],
-      ['B-2', false],
       ['B-10', true],
+      ['B-2', false],
+      ['A', false],
     ]);
     expect(moveTargets(places, rentals, { ...thing, locationId: 'B-2' })).toHaveLength(2);
   });

@@ -1,8 +1,16 @@
 'use client';
 import type { PayRate, Shift, StaffMember } from '@storage/api';
-import { dateIn, OFFICE_TZ, TEAM_ROLE_HELP, TEAM_ROLES, ROLE_LABELS } from '@storage/core';
+import {
+  dateIn,
+  flatRows,
+  OFFICE_TZ,
+  TEAM_ROLE_HELP,
+  TEAM_ROLES,
+  ROLE_LABELS,
+} from '@storage/core';
 import { useState } from 'react';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
+import { PlacePicker } from '@/components/place-picker';
 import {
   add,
   markPaid,
@@ -41,18 +49,15 @@ function SiteField({
   value: string | null;
   empty: string;
 }) {
+  const [site, setSite] = useState(value ?? '');
   return (
-    <label className="flex flex-col gap-1 text-sm font-semibold">
-      Usual site
-      <select name="site_id" defaultValue={value ?? ''} className={control}>
-        <option value="">{empty}</option>
-        {sites.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <PlacePicker
+      label="Usual site"
+      name="site_id"
+      places={flatRows([{ id: '', name: empty }, ...sites])}
+      value={site}
+      onChange={setSite}
+    />
   );
 }
 

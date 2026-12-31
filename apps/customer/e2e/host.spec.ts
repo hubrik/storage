@@ -35,8 +35,10 @@ test('who is invited applies to be a host, changes it and withdraws', async ({ p
   await db.auth.signInWithPassword({ email, password: 'password123' });
   await acceptAgreement(db, (await getLegalDocument(db, 'agreement')).version);
   const home = randomUUID();
+  const garage = randomUUID();
   await addOwnPlace(db, { id: home, kind: 'site', name: 'House', parentId: null });
-  await addOwnPlace(db, { id: randomUUID(), kind: 'locker', name: 'Garage', parentId: home });
+  await addOwnPlace(db, { id: garage, kind: 'locker', name: 'Garage', parentId: home });
+  await addOwnPlace(db, { id: randomUUID(), kind: 'shelf', name: 'Workbench', parentId: garage });
 
   await signInWithCode(page, email);
   await page.getByRole('tab', { name: 'Places' }).click();
@@ -50,7 +52,16 @@ test('who is invited applies to be a host, changes it and withdraws', async ({ p
   // Says what is missing.
   await button('Send my application').click();
   await expect(page.getByText('Choose the space you offer.')).toBeVisible();
-  await page.getByRole('radio', { name: /^Garage/ }).click();
+  await page.getByLabel('Find a place').fill('bench');
+  await expect(page.getByRole('button', { name: /^Workbench/ })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/app-host-pick.png` });
+  await page.getByLabel('Find a place').fill('attic');
+  await expect(page.getByText('No place found.')).toBeVisible();
+  await page.getByLabel('Clear the search').click();
+  await page.getByRole('button', { name: /^Garage/ }).click();
+  await expect(
+    page.getByRole('button', { name: /^Garage.*In House.*choose another/ }),
+  ).toBeVisible();
   await page.getByLabel('Address').fill('5 Test Street, Nelson');
   await page.getByLabel(/^About the space/).fill('Dry, with a lock on the door.');
   await page.getByLabel('When people can come').fill('Saturdays 9 to 12');

@@ -5,7 +5,7 @@ import {
   listOwnPlaces,
   type HostApplication,
 } from '@storage/api';
-import { HOST_STATE, placeLine, placesToOffer } from '@storage/core';
+import { HOST_STATE, placeRows, placesToOffer } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireSignedIn } from '@/lib/auth';
@@ -30,11 +30,7 @@ export default async function HostPage({
     listOwnPlaces(supabase, profile.id),
   ]);
   const { application: a } = hosting;
-  const places = placesToOffer(all).map((p) => ({
-    id: p.id,
-    name: p.name,
-    where: placeLine(all, p.parent_id),
-  }));
+  const places = placeRows(all, placesToOffer(all));
   const start = hostFormStart(hosting);
   const checked = !!a && !['waiting', 'refused'].includes(a.state);
   const form = (

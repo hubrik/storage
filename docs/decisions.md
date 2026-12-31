@@ -1129,3 +1129,13 @@ Rik, Dec 31 2026: customers can offer storage space at home to other people for 
 - **Our own prices are the suggestion** a host starts with.
 - **Withdrawing removes the address and who has a key.** The decisions stay, so an earlier refusal is seen when someone applies again. Deleting the account removes all of it.
 - **Only admins** see applications, and opening one is in the access log. Staff and drivers do not.
+
+## Every list of places can be searched (December 2026)
+
+Rik, Dec 31 2026: whenever someone is asked to choose a location, it is a searchable pick list. This is the rule for new screens too. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Website:** `PlacePicker` (`apps/web/src/components/place-picker.tsx`), never a `<select>`. Now also for the space a host offers, and in the back office for moving a thing, the floor of a room and someone's usual site.
+- **Customer app:** `PlaceChoices` has the search box, wherever a place is picked. With one place to pick there is no box.
+- **Each place is under what it is in, from A to Z,** in the app too. Its lists used to follow the map, with the top floor first.
+- **Sites and floors keep the order they had,** as they are short lists in nothing else.
+- **The staff app is unchanged.** Its lists of bins, lockers and spots could be searched already.
