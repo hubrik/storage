@@ -143,37 +143,22 @@ export function RemoveHelperForm({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** Until people can book, we say who stores with a host. */
-export function AddStayForm({ id, ready }: { id: string; ready: boolean }) {
+/** A practice, before real people come. They book a host themselves. */
+export function AddStayForm({ id }: { id: string }) {
   return (
-    <ActionForm action={addStay} submit="Add them" buttonClass={plain}>
+    <ActionForm action={addStay} submit="Add a practice" buttonClass={plain}>
       <input type="hidden" name="id" value={id} />
       <Field label="Customer’s email" name="email" type="email" required autoComplete="off" />
-      <label className="flex flex-col gap-1 text-sm font-semibold">
-        What for
-        <select name="practice" defaultValue="yes" className={control}>
-          <option value="yes">A practice: cleared away when it ends</option>
-          {ready && <option value="no">For real</option>}
-        </select>
-      </label>
     </ActionForm>
   );
 }
 
-export function EndStayForm({
-  id,
-  practice,
-  things,
-}: {
-  id: string;
-  practice: boolean;
-  things: number;
-}) {
+export function EndStayForm({ id, things }: { id: string; things: number }) {
   const [sure, setSure] = useState(false);
   if (!sure)
     return (
       <button type="button" onClick={() => setSure(true)} className={plain}>
-        {practice ? 'End the practice' : 'End it'}
+        End the practice
       </button>
     );
   return (
@@ -189,9 +174,8 @@ export function EndStayForm({
     >
       <input type="hidden" name="id" value={id} />
       <p className="text-sm">
-        {practice
-          ? `This clears away ${things} practice ${things === 1 ? 'thing' : 'things'} and the bins, and frees the labels.`
-          : 'Only when all of their things are collected.'}
+        This clears away {things} practice {things === 1 ? 'thing' : 'things'} and the bins, and
+        frees the labels.
       </p>
     </ActionForm>
   );

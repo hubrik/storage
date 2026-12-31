@@ -1,5 +1,5 @@
 'use client';
-import { addMyPhoto, addShopPhoto, setPlacePhoto } from '@storage/api';
+import { addHostPhoto, addMyPhoto, addShopPhoto, setPlacePhoto } from '@storage/api';
 import { createClient } from './supabase/client';
 
 const MAX_EDGE = 1600;
@@ -46,4 +46,10 @@ export async function uploadMyPhoto(itemId: string, file: File) {
 export async function uploadPlacePhoto(placeId: string, file: File) {
   const jpeg = await toJpeg(file);
   await setPlacePhoto(createClient(), placeId, crypto.randomUUID(), await jpeg.arrayBuffer());
+}
+
+/** Of what someone wants to store with a host, before they ask. Answers where it is kept. */
+export async function uploadHostPhoto(userId: string, file: File): Promise<string> {
+  const jpeg = await toJpeg(file);
+  return addHostPhoto(createClient(), { userId, id: crypto.randomUUID(), jpeg });
 }

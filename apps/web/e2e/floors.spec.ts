@@ -151,6 +151,8 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await expect(page.getByRole('heading', { name: 'Change this floor' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Shelf A' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Move it down a floor' })).toBeVisible();
+  // The page is made again after a change, and its title comes in just after the rest.
+  await expect(page).toHaveTitle('Crawlspace · STOR.IST');
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
 
   await page.goto(`/places/${home}`);

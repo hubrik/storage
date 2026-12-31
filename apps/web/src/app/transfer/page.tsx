@@ -1,4 +1,10 @@
-import { getMyTransfers, whoseTitle, type Transfers } from '@storage/api';
+import {
+  getHostStorage,
+  getMyTransfers,
+  hostStorageLine,
+  whoseTitle,
+  type Transfers,
+} from '@storage/api';
 import Link from 'next/link';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
@@ -42,7 +48,10 @@ export default async function TransferPage({
   const whose = await loadWhose(supabase, profile.id, (await searchParams).of);
   const { current, ownerId, of } = whose;
   // The four choices work without it, so nothing is said when it does not load.
-  const booked = await getMyTransfers(supabase, ownerId).catch((): Transfers => ({}));
+  const [booked, hosted] = await Promise.all([
+    getMyTransfers(supabase, ownerId).catch((): Transfers => ({})),
+    getHostStorage(supabase).catch(() => null),
+  ]);
   const door = current.name ? 'their' : 'your';
 
   return (
@@ -83,6 +92,16 @@ export default async function TransferPage({
           href={withOf('/retrieve', of)}
         />
       </Group>
+      {!current.name && hosted && (hosted.can_find || hosted.stays.length > 0) && (
+        <Group title="At a host">
+          <Choice
+            icon="home"
+            label="Store with a host"
+            about={hostStorageLine(hosted)}
+            href="/transfer/host"
+          />
+        </Group>
+      )}
     </div>
   );
 }

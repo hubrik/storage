@@ -72,3 +72,94 @@ export async function newCustomer(called: string) {
   await customer.rpc('accept_agreement', { p_version: agreement.version as number });
   return { id: made.user.id, name, email, db: customer };
 }
+
+/** A host that is approved, trained and in the list, with a crawlspace that is open every day. */
+export async function newHost(called: string) {
+  const svc = admin();
+  const host = await newCustomer(called);
+  const ok = ({ error }: { error: unknown }) => {
+    if (error) throw error;
+  };
+  ok(
+    await svc
+      .from('profiles')
+      .update({ host_invited: true, payouts_ready: true })
+      .eq('id', host.id),
+  );
+  const home = crypto.randomUUID();
+  const room = crypto.randomUUID();
+  ok(await host.db.rpc('add_own_place', { p_id: home, p_kind: 'site', p_name: 'House' }));
+  ok(
+    await host.db.rpc('add_own_place', {
+      p_id: room,
+      p_kind: 'locker',
+      p_name: 'Crawlspace',
+      p_parent_id: home,
+    }),
+  );
+  ok(
+    await host.db.rpc('save_host_application', {
+      p_location_id: room,
+      p_address: '9 Test Street, Nelson',
+      p_about: 'Dry, with a lock on the door.',
+      p_times: 'Every day',
+      p_right_to_use: 'own',
+      p_key_holders: '',
+      p_bins_max: 2,
+      p_large_max: 1,
+      p_bin_price: 1500,
+      p_large_price: 2000,
+      p_bin_intake: 500,
+      p_thing_intake: 300,
+    }),
+  );
+  ok(
+    await host.db.rpc('save_host_times', {
+      p_times: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+        weekday,
+        opens: '09:00',
+        closes: '17:00',
+      })),
+    }),
+  );
+  ok(
+    await host.db.rpc('save_host_listing', {
+      p_area: 'Uphill, Nelson',
+      p_intro: 'A dry crawlspace with a lock on the door.',
+    }),
+  );
+  const { data, error } = await svc
+    .from('host_applications')
+    .update({ trained_at: new Date().toISOString() })
+    .eq('host_id', host.id)
+    .select('id')
+    .single();
+  if (error) throw error;
+  const applicationId = data.id as string;
+  const office = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  await office.auth.signInWithPassword({ email: 'admin@storage.test', password: 'password123' });
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Vancouver' });
+  const ends = `${Number(today.slice(0, 4)) + 1}-06-30`;
+  for (const kind of [
+    'identity',
+    'criminal_record',
+    'right_to_use',
+    'zoning',
+    'insurance',
+    'visit',
+    'training',
+  ])
+    ok(
+      await office.rpc('record_host_check', {
+        p_id: applicationId,
+        p_kind: kind,
+        p_passed: true,
+        p_checked_on: today,
+        p_expires_on: ['criminal_record', 'zoning', 'insurance'].includes(kind) ? ends : undefined,
+      }),
+    );
+  ok(await office.rpc('approve_host', { p_id: applicationId }));
+  return { ...host, applicationId };
+}

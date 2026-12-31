@@ -1,21 +1,35 @@
 import 'server-only';
 import {
   addHostHelper,
+  answerHostVisit,
   askSecondLook,
+  getHostWork,
   getMyHosting,
   helperLine,
   hostFormSchema,
   hostFormStart,
   hostNeeds,
+  hostListingSchema,
   pauseHosting,
   removeHostHelper,
   saveHostApplication,
+  saveHostListing,
   saveHostTimes,
   withdrawHostApplication,
   type HostForm,
   type Hosting,
 } from '@storage/api';
-import { HOST_STATE, HOST_WEEK, hostPriceLines, hoursLines, RIGHTS_TO_USE } from '@storage/core';
+import {
+  bringLine,
+  HOST_STATE,
+  HOST_WEEK,
+  hostPriceLines,
+  hostVisitLine,
+  hoursLines,
+  isLive,
+  RIGHTS_TO_USE,
+  visitWhen,
+} from '@storage/core';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { addTool, page, toCents, type Asker } from './tool';
@@ -70,11 +84,15 @@ export function hostingTools(server: McpServer, me: Asker) {
   addTool(server, me, 'get_hosting', {
     title: 'Look at hosting',
     description:
-      'Whether they can offer an area or locker at home to store other people’s things for a fee, and how their application stands. Nobody can book a space yet.',
+      'Whether they can offer an area or locker at home to store other people’s things for a fee, how their application stands, and who wants to come. To store their own things with someone else, see get_host_storage.',
     kind: 'look',
     input: {},
     run: async () => {
-      const { can_apply, max_bins, suggested, application: a } = await getMyHosting(me.db);
+      const [{ can_apply, max_bins, suggested, application: a }, work] = await Promise.all([
+        getMyHosting(me.db),
+        getHostWork(me.db),
+      ]);
+      const place = work.find((w) => w.id === a?.id);
       return {
         can_apply: can_apply && !a,
         max_bins,
@@ -94,6 +112,18 @@ export function hostingTools(server: McpServer, me: Asker) {
           large_things: a.large_max,
           prices: hostPriceLines(a),
           opening_times: hoursLines(a.opening),
+          what_people_read: { part_of_town: a.area, about: a.intro },
+          people_can_find_it: a.listed,
+          visits: (place?.visits ?? [])
+            .filter((v) => isLive(v.status))
+            .map((v) => ({
+              visit_id: v.id,
+              who: v.renter,
+              how: hostVisitLine(v, place!.timezone),
+              brings: v.kind === 'in' ? bringLine(v.bins, v.large) : undefined,
+              what: v.what,
+              needs_an_answer: v.status === 'asked',
+            })),
           in_use: { bins: a.bins_used, large_things: a.large_used },
           helpers: a.helpers.map((h) => ({ id: h.id, name: h.name, how: helperLine(h) })),
           training: a.trained_at ? 'Read.' : 'Not read yet: it is in the STOR.IST Staff app.',
@@ -155,6 +185,52 @@ export function hostingTools(server: McpServer, me: Asker) {
         throw new Error('Give each day once.');
       await saveHostTimes(me.db, week);
       return week.length ? `Saved. ${hoursLines(week).join(', ')}.` : 'Saved. Closed all week.';
+    },
+  });
+
+  addTool(server, me, 'set_host_listing', {
+    title: 'Set what people read about their space',
+    description:
+      'What people who look for a host read, next to the times and prices. Without the address: they get that after a yes.',
+    kind: 'change',
+    input: {
+      part_of_town: z.string().describe('Such as "Uphill, Nelson". No numbers.'),
+      about: z.string().describe('A few words about the space.'),
+    },
+    ask: async (_me, g) => {
+      const l = hostListingSchema.parse({ area: g.part_of_town, intro: g.about });
+      return `Show this to people who look for a host?\n${l.area}\n${l.intro}`;
+    },
+    run: async (_me, g) => {
+      await saveHostListing(me.db, { area: g.part_of_town, intro: g.about });
+      return 'Saved.';
+    },
+  });
+
+  addTool(server, me, 'answer_host_request', {
+    title: 'Answer someone who wants to store with them',
+    description:
+      'Yes or no to a request in get_hosting. After a yes that person gets the address and comes at that time.',
+    kind: 'change',
+    input: {
+      visit_id: z.uuid(),
+      yes: z.boolean(),
+      words: z.string().max(1000).optional().describe('With a no: why. The person reads it.'),
+    },
+    ask: async (_me, g) => {
+      const place = (await getHostWork(me.db)).find((w) =>
+        w.visits.some((v) => v.id === g.visit_id),
+      );
+      const v = place?.visits.find((one) => one.id === g.visit_id && one.status === 'asked');
+      if (!place || !v) throw new Error('There is no such request to answer. See get_hosting.');
+      const who = `${v.renter}, with ${bringLine(v.bins, v.large)} on ${visitWhen(v.starts_at, place.timezone)}`;
+      return g.yes
+        ? `Say yes to ${who}? They wrote: "${v.what}". They get your address.`
+        : `Say no to ${who}?${g.words ? ` They read: "${g.words}".` : ''}`;
+    },
+    run: async (_me, g) => {
+      await answerHostVisit(me.db, g.visit_id, g.yes, g.words);
+      return g.yes ? 'They can come. They got the address.' : 'We told them.';
     },
   });
 

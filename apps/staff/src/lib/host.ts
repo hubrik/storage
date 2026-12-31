@@ -1,5 +1,5 @@
 // The spaces someone hosts at, and who stores there. Asked again each time a screen opens.
-import { getHostWork, type HostStay, type HostWork } from '@storage/api';
+import { getHostWork, type HostStay, type HostVisit, type HostWork } from '@storage/api';
 import { useCallback } from 'react';
 import { useLoad } from './load';
 import { supabase } from './supabase';
@@ -21,6 +21,24 @@ export function useHostStay(stayId: string) {
   );
   return { found: data, error, reload };
 }
+
+/** One visit, with who stores there. The stay is missing until the host says yes. */
+export function useHostVisit(visitId: string) {
+  const { data, error, reload } = useLoad(
+    useCallback(async () => {
+      for (const place of await load()) {
+        const visit = place.visits.find((v) => v.id === visitId);
+        if (visit) return { place, visit, stay: place.stays.find((s) => s.id === visit.stay_id) };
+      }
+      return null;
+    }, [visitId]),
+  );
+  return { found: data, error, reload };
+}
+
+/** They are here with new things: only then can what is stored be moved or named. */
+export const openVisit = ({ place, stay }: Found): HostVisit | undefined =>
+  place.visits.find((v) => v.stay_id === stay.id && v.kind === 'in' && v.status === 'open');
 
 export type Found = { place: HostWork; stay: HostStay };
 
