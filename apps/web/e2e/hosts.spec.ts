@@ -130,8 +130,46 @@ test('a customer applies, is checked, refused, approved and paused', async ({ pa
   await expect(page.getByRole('heading', { name: 'You are approved' })).toBeVisible();
   await expect(page.getByLabel('Address')).toHaveCount(0);
   await page.getByLabel('A bin, each month ($)').fill('20');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
+
+  // The week they are open, and someone who helps.
+  await page.getByLabel('Saturday, from').fill('09:00');
+  await page.getByRole('button', { name: 'Save the times' }).click();
+  await expect(page.getByText('Saturday: give both times, or leave both empty.')).toBeVisible();
+  await page.getByLabel('Saturday, until').fill('12:00');
+  await page.getByRole('button', { name: 'Save the times' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Opening times' }).getByText('Saved.'),
+  ).toBeVisible();
+  const helper = `help-${Date.now()}@storage.test`;
+  await svc.auth.admin.createUser({ email: helper, email_confirm: true });
+  await page.getByLabel('Their name').fill('Hal');
+  await page.getByLabel('Their email').fill(helper);
+  await page.getByRole('button', { name: 'Add a helper' }).click();
+  await expect(page.getByText(/We still have to check them/)).toBeVisible();
+  await accessible(page);
+
+  // The admin checks the helper, and adds a practice once the host has read the training.
+  await office.reload();
+  await expect(office.getByText('Saturday 9 am to 12 pm')).toBeVisible();
+  const helpers = office.getByRole('region', { name: 'Helpers' });
+  await helpers.getByLabel('Good until').fill('2030-05-01');
+  await helpers.getByRole('button', { name: 'Hal passed ID and criminal record' }).click();
+  await expect(helpers.getByText(/Checked, good until May 1, 2030/)).toBeVisible();
+  const storing = office.getByRole('region', { name: 'Who stores there' });
+  await storing.getByLabel('Customer’s email').fill('jordan@storage.test');
+  await storing.getByRole('button', { name: 'Add them' }).click();
+  await expect(storing.getByText('Practice, 0 things in 0 bins')).toBeVisible();
+  await accessible(office);
+  await storing.getByRole('button', { name: 'End the practice' }).click();
+  await storing.getByRole('button', { name: 'Yes, end it' }).click();
+  await expect(storing.getByText(/^Practice, ended/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Checked, good until May 1, 2030/)).toBeVisible();
+  await page.getByRole('button', { name: 'Remove Hal' }).click();
+  await expect(page.getByText(helper)).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Take a break' }).click();
   await expect(page.getByRole('heading', { name: 'You are taking a break' })).toBeVisible();
 

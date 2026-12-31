@@ -1,21 +1,34 @@
 import 'server-only';
 import {
+  addHostHelper,
   askSecondLook,
   getMyHosting,
+  helperLine,
   hostFormSchema,
   hostFormStart,
   hostNeeds,
   pauseHosting,
+  removeHostHelper,
   saveHostApplication,
+  saveHostTimes,
   withdrawHostApplication,
   type HostForm,
   type Hosting,
 } from '@storage/api';
-import { HOST_STATE, hostPriceLines, RIGHTS_TO_USE } from '@storage/core';
+import { HOST_STATE, HOST_WEEK, hostPriceLines, hoursLines, RIGHTS_TO_USE } from '@storage/core';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { addTool, page, toCents, type Asker } from './tool';
 
+const DAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
 const amount = z.number().min(0).max(500);
 const FORM = {
   place_id: z.uuid().optional().describe('An area or shelf of their own: see list_places.'),
@@ -80,6 +93,10 @@ export function hostingTools(server: McpServer, me: Asker) {
           bins: a.bins_max,
           large_things: a.large_max,
           prices: hostPriceLines(a),
+          opening_times: hoursLines(a.opening),
+          in_use: { bins: a.bins_used, large_things: a.large_used },
+          helpers: a.helpers.map((h) => ({ id: h.id, name: h.name, how: helperLine(h) })),
+          training: a.trained_at ? 'Read.' : 'Not read yet: it is in the STOR.IST Staff app.',
           checks: hostNeeds(a).map((n) => ({ check: n.name, done: n.done, detail: n.detail })),
         },
       };
@@ -109,6 +126,67 @@ export function hostingTools(server: McpServer, me: Asker) {
     run: async (_me, g) => {
       await saveHostApplication(me.db, filled(await getMyHosting(me.db), g));
       return `Saved. How it stands: ${page('/places/host')}`;
+    },
+  });
+
+  addTool(server, me, 'set_host_times', {
+    title: 'Set when people can come',
+    description:
+      'The opening times of the space they offer, for the whole week at once. Days left out are closed.',
+    kind: 'change',
+    input: {
+      days: z
+        .array(
+          z.object({
+            day: z.enum(DAYS),
+            opens: z.string().describe('On a 24 hour clock, such as "09:00".'),
+            closes: z.string().describe('Such as "17:30".'),
+          }),
+        )
+        .max(7),
+    },
+    run: async (_me, { days }) => {
+      const week = days.map(({ day, opens, closes }) => ({
+        weekday: HOST_WEEK.find((d) => d.name === day)!.weekday,
+        opens,
+        closes,
+      }));
+      if (new Set(week.map((d) => d.weekday)).size < week.length)
+        throw new Error('Give each day once.');
+      await saveHostTimes(me.db, week);
+      return week.length ? `Saved. ${hoursLines(week).join(', ')}.` : 'Saved. Closed all week.';
+    },
+  });
+
+  addTool(server, me, 'add_host_helper', {
+    title: 'Add a helper to their hosting',
+    description:
+      'Someone who takes things in with them. STOR.IST checks their ID and criminal record before they can start.',
+    kind: 'change',
+    input: { name: z.string(), email: z.string() },
+    ask: async (_me, { name, email }) =>
+      `Add ${name} (${email}) as a helper? We contact them to check their ID and criminal record.`,
+    run: async (_me, helper) => {
+      await addHostHelper(me.db, helper);
+      return 'Added. We check them first.';
+    },
+  });
+
+  addTool(server, me, 'remove_host_helper', {
+    title: 'Remove a helper',
+    description:
+      'They can no longer take things in or see what is stored. See get_hosting for ids.',
+    kind: 'remove',
+    input: { helper_id: z.uuid() },
+    ask: async (_me, { helper_id }) => {
+      const { application: a } = await getMyHosting(me.db);
+      const helper = a?.helpers.find((h) => h.id === helper_id);
+      if (!helper) throw new Error('They have no such helper.');
+      return `Remove ${helper.name} as a helper?`;
+    },
+    run: async (_me, { helper_id }) => {
+      await removeHostHelper(me.db, helper_id);
+      return 'Removed.';
     },
   });
 

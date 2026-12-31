@@ -1,12 +1,16 @@
 'use server';
 import {
+  addHostHelper,
   askSecondLook,
   hostFormSchema,
+  hostHelperSchema,
   pauseHosting,
+  removeHostHelper,
   saveHostApplication,
+  saveHostTimes,
   withdrawHostApplication,
 } from '@storage/api';
-import { HOST_PRICE, parseDollars, type HostPrices } from '@storage/core';
+import { HOST_PRICE, HOST_WEEK, parseDollars, type HostPrices } from '@storage/core';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
@@ -80,4 +84,29 @@ export async function pause(_prev: ActionResult, form: FormData): Promise<Action
 
 export async function withdraw(): Promise<ActionResult> {
   return change(withdrawHostApplication, 'You took your application back.');
+}
+
+export async function saveTimes(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const typedTime = (name: string) => z.string().parse(form.get(name) ?? '');
+  return change((db) => {
+    const week = HOST_WEEK.flatMap(({ weekday, name }) => {
+      const opens = typedTime(`opens_${weekday}`);
+      const closes = typedTime(`closes_${weekday}`);
+      if (!opens && !closes) return [];
+      if (!opens || !closes) throw new Error(`${name}: give both times, or leave both empty.`);
+      return [{ weekday, opens, closes }];
+    });
+    return saveHostTimes(db, week);
+  }, 'Saved.');
+}
+
+export async function addHelper(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(
+    (db) => addHostHelper(db, hostHelperSchema.parse(Object.fromEntries(form))),
+    'Added. We check them first.',
+  );
+}
+
+export async function removeHelper(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change((db) => removeHostHelper(db, z.uuid().parse(form.get('id'))), 'Removed.');
 }

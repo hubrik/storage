@@ -152,3 +152,92 @@ export const hostPriceLines = (p: HostPrices): string[] =>
 /** The areas and lockers they can offer. */
 export const placesToOffer = (places: readonly OwnPlace[]): OwnPlace[] =>
   places.filter((p) => p.kind === 'locker' || p.kind === 'shelf');
+
+// ---------------------------------------------------------------------------
+// The host's work
+// ---------------------------------------------------------------------------
+
+/** When people can come. 0 is Sunday; times are "09:00", on the clock at the space. */
+export type HostHours = { weekday: number; opens: string; closes: string };
+
+/** The week as people here read it: Monday first. */
+export const HOST_WEEK: readonly { weekday: number; name: string }[] = [
+  { weekday: 1, name: 'Monday' },
+  { weekday: 2, name: 'Tuesday' },
+  { weekday: 3, name: 'Wednesday' },
+  { weekday: 4, name: 'Thursday' },
+  { weekday: 5, name: 'Friday' },
+  { weekday: 6, name: 'Saturday' },
+  { weekday: 0, name: 'Sunday' },
+];
+
+/** "9", "9:30 am", "5pm" or "17:00" as "09:00". Null when it is not a time. */
+export function clockTime(typed: string): string | null {
+  const m = /^(\d{1,2})(?:[:.](\d{2}))?\s*(?:([ap])\.?m\.?)?$/.exec(typed.trim().toLowerCase());
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const minute = Number(m[2] ?? 0);
+  if (minute > 59 || hour > 23 || (m[3] && (hour < 1 || hour > 12))) return null;
+  if (m[3]) hour = (hour % 12) + (m[3] === 'p' ? 12 : 0);
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+/** "09:00" as "9 am", "17:30" as "5:30 pm". */
+export function clockWords(time: string): string {
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  const minutes = minute ? `:${String(minute).padStart(2, '0')}` : '';
+  return `${hour % 12 || 12}${minutes} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
+/** "Saturday 9 am to 12 pm", Monday first. */
+export const hoursLines = (hours: readonly HostHours[]): string[] =>
+  HOST_WEEK.flatMap(({ weekday, name }) =>
+    hours
+      .filter((h) => h.weekday === weekday)
+      .map((h) => `${name} ${clockWords(h.opens)} to ${clockWords(h.closes)}`),
+  );
+
+/** Read in the staff app, one page at a time, before the first practice. */
+export const HOST_TRAINING: readonly { title: string; points: readonly string[] }[] = [
+  {
+    title: 'What you may take in',
+    points: [
+      'Clean, dry things that one or two people can carry.',
+      'Never: food, plants or animals, fuel, gas, paint or other chemicals, weapons, drugs, cash or jewellery.',
+      'When you are not sure, say no and ask us. You may always say no.',
+    ],
+  },
+  {
+    title: 'Look at it together',
+    points: [
+      'Open each bag and bin while the person is there.',
+      'Take a clear photo of each thing. Show scratches and marks.',
+      'The photo is what we go by when someone says that something broke.',
+    ],
+  },
+  {
+    title: 'A label on everything',
+    points: [
+      'Each bin gets one of our labels. Everything in it belongs to one person.',
+      'Something too big for a bin gets its own label.',
+      'Scan the label before you put it away, so that it can always be found.',
+    ],
+  },
+  {
+    title: 'Keep it safe',
+    points: [
+      'Lock the space each time you leave it.',
+      'Keep bins off the floor and away from heat and water.',
+      'Do not open, use, lend or move out what people store with you.',
+      'Only you, and helpers we have checked, go in.',
+    ],
+  },
+  {
+    title: 'When something goes wrong',
+    points: [
+      'Water, fire, a break-in, damage or something missing: tell us the same day.',
+      'In danger, leave and call 911 first.',
+      'Do not settle it with the person yourself. We help you both.',
+    ],
+  },
+];

@@ -1,9 +1,10 @@
-import { getHost, hostNeeds, type HostEvent } from '@storage/api';
+import { getHost, helperLine, hostNeeds, type HostEvent } from '@storage/api';
 import {
   HOST_CHECKS,
   HOST_NEED,
   HOST_STATE_SHORT,
   hostPriceLines,
+  hoursLines,
   OFFICE_TZ,
   RIGHT_TO_USE,
   TEAM_PLACE,
@@ -12,7 +13,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
-import { ApproveForm, CheckForm, PauseForm, RefuseForm } from './forms';
+import {
+  AddStayForm,
+  ApproveForm,
+  CheckForm,
+  ClearHelperForm,
+  EndStayForm,
+  PauseForm,
+  RefuseForm,
+  RemoveHelperForm,
+} from './forms';
 
 export const metadata = { title: 'Host' };
 
@@ -39,6 +49,13 @@ const EVENT: Record<HostEvent, string> = {
   team_paused: 'Paused',
   team_resumed: 'Ended the pause',
   withdrawn: 'Withdrew',
+  trained: 'Read the training',
+  helper_added: 'Added a helper',
+  helper_cleared: 'Checked a helper',
+  helper_removed: 'Removed a helper',
+  stay_added: 'Added someone who stores there',
+  stay_ended: 'Ended storing for someone',
+  taken_back: 'Took a mistake off the list',
 };
 
 /** The kind of check is kept as it is in the code. */
@@ -58,6 +75,7 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
   if (!h) notFound();
   const host = !['waiting', 'refused', 'withdrawn'].includes(h.state);
   const open = h.state !== 'withdrawn';
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: OFFICE_TZ });
   const name = h.host_name ?? h.host_email ?? 'Customer';
   const facts: [string, string][] = [
     ['Space', `${h.place_name} (${TEAM_PLACE[h.place_kind]})`],
@@ -66,7 +84,11 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
     ['Others with a key', h.key_holders ?? 'Nobody'],
     ['About it', h.about],
     ['When people can come', h.times],
-    ['Room for', `${h.bins_max} bins and ${h.large_max} large things`],
+    ['Opening times', hoursLines(h.opening).join('\n') || 'Not given yet'],
+    [
+      'In use',
+      `${h.bins_used} of ${h.bins_max} bins and ${h.large_used} of ${h.large_max} large things`,
+    ],
     ['Prices', hostPriceLines(h).join(', ')],
   ];
   return (
@@ -125,7 +147,7 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
           <CheckForm
             id={h.id}
             kinds={HOST_CHECKS.filter((k) => k !== 'key_holders' || h.key_holders !== null)}
-            today={new Date().toLocaleDateString('en-CA', { timeZone: OFFICE_TZ })}
+            today={today}
           />
         </section>
       )}
@@ -145,6 +167,67 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
             <PauseForm key={h.team_paused_at} id={h.id} paused={h.team_paused_at !== null} />
           )}
           {h.state !== 'refused' && <RefuseForm key={String(host)} id={h.id} host={host} />}
+        </section>
+      )}
+
+      {open && (
+        <section aria-labelledby="work" className={`${box} gap-4`}>
+          <h2 id="work" className={title}>
+            Who stores there
+          </h2>
+          <p className="text-sm text-muted">
+            {h.trained_at
+              ? `${name} read the training on ${when(h.trained_at)}.`
+              : `${name} has not read the training in the staff app yet. They cannot take anything in before that.`}
+          </p>
+          {h.stays.length > 0 && (
+            <ul className="divide-y divide-line">
+              {h.stays.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                  <span>
+                    <Link
+                      href={`/admin/customers/${s.renter_id}`}
+                      className="font-semibold underline"
+                    >
+                      {s.renter ?? 'Customer'}
+                    </Link>
+                    <span className="block text-sm text-muted">
+                      {s.practice ? 'Practice' : 'For real'},{' '}
+                      {s.ended_at
+                        ? `ended ${when(s.ended_at)}`
+                        : `${s.things} things in ${s.bins} bins`}
+                    </span>
+                  </span>
+                  {!s.ended_at && <EndStayForm id={s.id} practice={s.practice} things={s.things} />}
+                </li>
+              ))}
+            </ul>
+          )}
+          {h.state !== 'refused' && (
+            <AddStayForm key={h.stays.length} id={h.id} ready={h.state === 'ready'} />
+          )}
+        </section>
+      )}
+
+      {open && h.helpers.length > 0 && (
+        <section aria-labelledby="helpers" className={box}>
+          <h2 id="helpers" className={title}>
+            Helpers
+          </h2>
+          <ul className="divide-y divide-line">
+            {h.helpers.map((p) => (
+              <li key={p.id} className="flex flex-col gap-3 py-3">
+                <span>
+                  <span className="font-semibold">{p.name}</span>
+                  <span className="block text-sm text-muted">
+                    {p.email}. {helperLine(p)}
+                  </span>
+                </span>
+                {!p.cleared && <ClearHelperForm id={p.id} name={p.name} today={today} />}
+                <RemoveHelperForm id={p.id} name={p.name} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

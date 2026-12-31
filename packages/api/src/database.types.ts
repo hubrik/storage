@@ -855,11 +855,13 @@ export type Database = {
           reason: string | null;
           right_to_use: string;
           second_look_at: string | null;
+          site_id: string | null;
           status: Database['public']['Enums']['host_status'];
           team_pause_reason: string | null;
           team_paused_at: string | null;
           thing_intake_cents: number;
           times: string;
+          trained_at: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -886,11 +888,13 @@ export type Database = {
           reason?: string | null;
           right_to_use: string;
           second_look_at?: string | null;
+          site_id?: string | null;
           status?: Database['public']['Enums']['host_status'];
           team_pause_reason?: string | null;
           team_paused_at?: string | null;
           thing_intake_cents: number;
           times: string;
+          trained_at?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -916,11 +920,13 @@ export type Database = {
           reason?: string | null;
           right_to_use?: string;
           second_look_at?: string | null;
+          site_id?: string | null;
           status?: Database['public']['Enums']['host_status'];
           team_pause_reason?: string | null;
           team_paused_at?: string | null;
           thing_intake_cents?: number;
           times?: string;
+          trained_at?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -950,6 +956,58 @@ export type Database = {
             columns: ['location_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_applications_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: true;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_applications_site_id_fkey';
+            columns: ['site_id'];
+            isOneToOne: true;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      host_bins: {
+        Row: {
+          location_id: string;
+          stay_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          location_id: string;
+          stay_id: string;
+        };
+        Update: {
+          location_id?: string;
+          stay_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'host_bins_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: true;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_bins_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: true;
+            referencedRelation: 'storefront_sites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_bins_stay_id_fkey';
+            columns: ['stay_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_stays';
             referencedColumns: ['id'];
           },
         ];
@@ -1048,6 +1106,141 @@ export type Database = {
           },
           {
             foreignKeyName: 'host_events_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_applications';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      host_helpers: {
+        Row: {
+          application_id: string;
+          checked_on: string | null;
+          created_at: string;
+          email: string;
+          expires_on: string | null;
+          id: string;
+          name: string;
+          profile_id: string | null;
+          trained_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          checked_on?: string | null;
+          created_at?: string;
+          email: string;
+          expires_on?: string | null;
+          id?: string;
+          name: string;
+          profile_id?: string | null;
+          trained_at?: string | null;
+        };
+        Update: {
+          application_id?: string;
+          checked_on?: string | null;
+          created_at?: string;
+          email?: string;
+          expires_on?: string | null;
+          id?: string;
+          name?: string;
+          profile_id?: string | null;
+          trained_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'host_helpers_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_applications';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_helpers_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      host_stays: {
+        Row: {
+          application_id: string;
+          created_at: string;
+          created_by: string | null;
+          ended_at: string | null;
+          id: string;
+          practice: boolean;
+          renter_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          ended_at?: string | null;
+          id?: string;
+          practice?: boolean;
+          renter_id: string;
+        };
+        Update: {
+          application_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          ended_at?: string | null;
+          id?: string;
+          practice?: boolean;
+          renter_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'host_stays_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_applications';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_stays_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_stays_renter_id_fkey';
+            columns: ['renter_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      host_times: {
+        Row: {
+          application_id: string;
+          closes: string;
+          opens: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          closes: string;
+          opens: string;
+          weekday: number;
+        };
+        Update: {
+          application_id?: string;
+          closes?: string;
+          opens?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'host_times_application_id_fkey';
             columns: ['application_id'];
             isOneToOne: false;
             referencedRelation: 'host_applications';
@@ -1642,6 +1835,7 @@ export type Database = {
           ebay_location_key: string | null;
           email: string | null;
           floor_number: number | null;
+          hosted: boolean;
           id: string;
           kind: Database['public']['Enums']['location_kind'];
           map_cutouts: Json | null;
@@ -1681,6 +1875,7 @@ export type Database = {
           ebay_location_key?: string | null;
           email?: string | null;
           floor_number?: number | null;
+          hosted?: boolean;
           id?: string;
           kind: Database['public']['Enums']['location_kind'];
           map_cutouts?: Json | null;
@@ -1719,6 +1914,7 @@ export type Database = {
           ebay_location_key?: string | null;
           email?: string | null;
           floor_number?: number | null;
+          hosted?: boolean;
           id?: string;
           kind?: Database['public']['Enums']['location_kind'];
           map_cutouts?: Json | null;
@@ -3555,6 +3751,11 @@ export type Database = {
     Functions: {
       accept_agreement: { Args: { p_version: number }; Returns: string };
       account_deletion_blockers: { Args: Record<PropertyKey, never>; Returns: string[] };
+      add_host_helper: { Args: { p_email: string; p_name: string }; Returns: undefined };
+      add_host_stay: {
+        Args: { p_application_id: string; p_email: string; p_practice: boolean };
+        Returns: string;
+      };
       add_own_place: {
         Args: {
           p_id: string;
@@ -4073,6 +4274,10 @@ export type Database = {
           stripe_payment_method_id: string;
         }[];
       };
+      clear_host_helper: {
+        Args: { p_checked_on: string; p_expires_on: string; p_id: string };
+        Returns: undefined;
+      };
       clock_in: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4303,6 +4508,7 @@ export type Database = {
         };
       };
       email_failed: { Args: { p_email_id: string; p_error: string }; Returns: undefined };
+      end_host_stay: { Args: { p_id: string }; Returns: undefined };
       erase_account: { Args: { p_customer_id: string }; Returns: undefined };
       facebook_done: {
         Args: { p_listing_id: string };
@@ -4359,6 +4565,7 @@ export type Database = {
         };
       };
       fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
+      finish_host_training: { Args: { p_application_id: string }; Returns: undefined };
       finish_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       forget_stripe_event: { Args: { p_event_id: string }; Returns: undefined };
       get_host: { Args: { p_id: string }; Returns: Json };
@@ -4463,6 +4670,27 @@ export type Database = {
           unlimited: boolean;
         }[];
       };
+      host_add_bin: {
+        Args: { p_bin_id: string; p_label_code: string; p_stay_id: string };
+        Returns: undefined;
+      };
+      host_move_thing: {
+        Args: { p_bin_id?: string; p_item_id: string; p_label_code?: string };
+        Returns: undefined;
+      };
+      host_rename_thing: { Args: { p_item_id: string; p_title: string }; Returns: undefined };
+      host_take_back: { Args: { p_item_id: string }; Returns: undefined };
+      host_take_in: {
+        Args: {
+          p_bin_id?: string;
+          p_item_id: string;
+          p_label_code?: string;
+          p_stay_id: string;
+          p_title: string;
+        };
+        Returns: undefined;
+      };
+      host_work: { Args: Record<PropertyKey, never>; Returns: Json };
       intake_item: {
         Args: {
           p_container_code: string;
@@ -5367,6 +5595,7 @@ export type Database = {
         Returns: undefined;
       };
       remove_email: { Args: { p_email: string }; Returns: undefined };
+      remove_host_helper: { Args: { p_id: string }; Returns: undefined };
       remove_own_place: { Args: { p_id: string }; Returns: undefined };
       remove_own_thing: { Args: { p_item_id: string }; Returns: undefined };
       remove_pickup_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
@@ -5463,6 +5692,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_host_times: { Args: { p_times: Json }; Returns: undefined };
       save_listing_details: {
         Args: {
           p_brand: string;
