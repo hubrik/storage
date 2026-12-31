@@ -10,7 +10,7 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
 test('search, filters and order work together, and the view is remembered', async ({ page }) => {
   await openApp(page);
-  await expect(page.getByText(/^\d+ things in \d+ bins/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^All · [1-9]\d*$/ })).toBeVisible();
   const search = page.getByLabel('Search my stuff');
 
   // The shop's words for the same thing, a bin by its name, and a slip of the finger.
