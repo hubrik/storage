@@ -60,6 +60,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { AddPhotoSheet } from '@/components/add-photo-sheet';
 import { AiQuestion } from '@/components/ai-help';
 import { goBack } from '@/components/back-screen';
 import { CategoryField } from '@/components/category-field';
@@ -155,6 +156,8 @@ export default function ItemScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
   /** Which photo they are looking at. */
   const [looking, setLooking] = useState<number>();
+  /** Whether they are choosing where a new photo comes from. */
+  const [addingPhoto, setAddingPhoto] = useState(false);
   const [canSuggest, setCanSuggest] = useState(false);
   const { profile, session } = useSession();
   const ai = profile?.ai_allowed === true;
@@ -674,24 +677,15 @@ export default function ItemScreen() {
                 );
               })}
               {editable && (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={busy}
-                    onPress={() => addPhoto('camera')}
-                    style={styles.addPhoto}
-                  >
-                    <Text style={styles.addPhotoText}>Take a photo</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={busy}
-                    onPress={() => addPhoto('library')}
-                    style={styles.addPhoto}
-                  >
-                    <Text style={styles.addPhotoText}>Add from photos</Text>
-                  </Pressable>
-                </>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add a photo"
+                  disabled={busy}
+                  onPress={() => setAddingPhoto(true)}
+                  style={styles.addPhoto}
+                >
+                  <LineIcon name="plus" size={32} color={colors.green} />
+                </Pressable>
               )}
             </ScrollView>
           </>
@@ -1208,6 +1202,7 @@ export default function ItemScreen() {
           </>
         )}
       </SlidingPage>
+      {addingPhoto && <AddPhotoSheet onPick={addPhoto} onClose={() => setAddingPhoto(false)} />}
       {looking !== undefined && (
         <PhotoViewer
           title={name}
@@ -1321,13 +1316,6 @@ const useStyles = themedStyles((colors) => ({
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
-  },
-  addPhotoText: {
-    fontFamily: type.semibold,
-    fontSize: 13,
-    textAlign: 'center',
-    color: colors.green,
   },
   label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink, marginBottom: 6 },
   input: {

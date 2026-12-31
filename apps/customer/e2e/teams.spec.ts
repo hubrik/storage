@@ -109,7 +109,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(sam.getByText(/lets you look at this/)).toBeVisible();
   await expect(sam.getByLabel('Notes for buyers')).toHaveCount(0);
   await expect(sam.getByText('What should happen to it?')).toHaveCount(0);
-  await expect(sam.getByRole('button', { name: 'Take a photo' })).toHaveCount(0);
+  await expect(sam.getByRole('button', { name: 'Add a photo' })).toHaveCount(0);
   expect(await axe(sam)).toEqual([]);
   await closeThing(sam);
   await openFromMenu(sam, 'Transfer');
