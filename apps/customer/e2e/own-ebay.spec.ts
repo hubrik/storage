@@ -67,7 +67,7 @@ test('a thing at home is sold on their own eBay', async ({ page }) => {
 
   await signInWithCode(page, email);
   await button(page, /Desk lamp Home/).click();
-  await button(page, /^Post it for sale/).click();
+  await button(page, /^Put it up for sale/).click();
   await button(page, /^eBay/).click();
   await expect(button(page, 'Connect my eBay account')).toBeVisible();
   await seen(page, 'Or post it on eBay yourself');
