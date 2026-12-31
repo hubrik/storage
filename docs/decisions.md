@@ -1037,6 +1037,16 @@ Rik, Dec 30 2026: STOR.IST has no accounts on Facebook Marketplace, Kijiji, eBay
 - Limits and fees of the sites are as found on Dec 30 2026. Check them now and then.
 - **The same on stor.ist,** on a thing's page, and for a connected AI (`get_words_to_post`, `note_own_sale`). In a browser the photos are downloaded one by one.
 
+## A bin to another level (December 2026)
+
+Rik, Dec 30 2026: "Clicking move it should allow me to move a bin between shelves." Move it already offered other shelves, but not another level of the shelf the bin is on. Read as: the levels too. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Move it on a bin** first draws the shelf it is on, when that has levels. A tap on a free place puts it there.
+- **Picking another shelf with levels** asks where on it. A shelf without levels takes it straight away, as before.
+- **Only free places.** Bins do not swap; on a full shelf one has to go elsewhere first.
+- **The other bins stay where they are drawn,** also those nobody placed: `place_own_bin` saves the whole shelf.
+- **In the app only.** The website arranges a shelf on its map page, and a connected AI has `arrange_shelf`.
+
 ## New and Replace for a new label (December 2026)
 
 Rik, Dec 30 2026: after scanning a new label, two buttons under the title. **New** asks what it is on: a floor, area, shelf, bin or anything else that can have a label. **Replace** picks from what is there already. The rest here is how it was built, not yet confirmed by Rik.

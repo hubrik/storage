@@ -4838,6 +4838,10 @@ export type Database = {
       pickup_own_thing: { Args: { p_item_id: string; p_on: boolean }; Returns: undefined };
       pickup_own_things: { Args: { p_ids: string[]; p_on: boolean }; Returns: undefined };
       pickup_price: { Args: { p_site_id: string }; Returns: number };
+      place_own_bin: {
+        Args: { p_bins: Json; p_id: string; p_shelf_id: string; p_slots: number };
+        Returns: undefined;
+      };
       places_for_thing: {
         Args: { p_item_id: string };
         Returns: {
