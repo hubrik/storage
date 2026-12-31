@@ -7,8 +7,19 @@ import { Button, Outcome } from '@/components/primitives';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 
-export function DeleteThing({ item, onDeleted }: { item: MyItem; onDeleted: () => void }) {
-  const [asking, setAsking] = useState(false);
+export function DeleteThing({
+  item,
+  asked = false,
+  onKeep,
+  onDeleted,
+}: {
+  item: MyItem;
+  /** Asks at once: they chose Delete it already. */
+  asked?: boolean;
+  onKeep?: () => void;
+  onDeleted: () => void;
+}) {
+  const [asking, setAsking] = useState(asked);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
 
@@ -35,7 +46,7 @@ export function DeleteThing({ item, onDeleted }: { item: MyItem; onDeleted: () =
           no="Keep it"
           busy={busy}
           onYes={() => void remove()}
-          onNo={() => setAsking(false)}
+          onNo={onKeep ?? (() => setAsking(false))}
         />
       ) : (
         <Button

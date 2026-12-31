@@ -71,6 +71,7 @@ test('a thing goes from the team to one person and back, and stays where it is',
   // Robin gives the team's kayak to Sam.
   await signInWithCode(page, robin.email);
   await page.goto(`/item/${kayak}`);
+  await button(page, 'About it').click();
   await seen(page, 'It belongs to The Millers.');
   await expect(button(page, 'Make it mine')).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -83,6 +84,7 @@ test('a thing goes from the team to one person and back, and stays where it is',
   // It is in the shared home still, where Robin can move it but no more than that.
   await seen(page, /^This belongs to Sam Miller\./);
   await expect(page.getByText('Whose it is')).toHaveCount(0);
+  await button(page, 'Back').click();
   await expect(button(page, 'Delete it')).toHaveCount(0);
   await expect(button(page, 'Move it')).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -115,11 +117,13 @@ test('a thing goes from the team to one person and back, and stays where it is',
 
   // Sam gives the kayak back, and cannot take it again.
   await other.goto(`/item/${kayak}`);
+  await button(other, 'About it').click();
   await seen(other, 'It is yours.');
   await button(other, 'Give it to The Millers').click();
   await button(other, 'Yes, give it').click();
   await seen(other, 'It belongs to The Millers.');
   await expect(button(other, /^(Give it to|Make it mine)/)).toHaveCount(0);
+  await button(other, 'Back').click();
   await expect(button(other, 'Delete it')).toBeVisible();
 
   // Robin sees whose the guitar is.

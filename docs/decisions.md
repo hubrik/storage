@@ -1226,3 +1226,14 @@ Step 3 of 6: people find a host, ask, bring their things, and collect them. No m
 - **Photos of what someone wants to bring** are in the private bucket `host-photos`, and are removed with the account.
 - **An admin no longer adds someone "for real".** People book for themselves; an admin only adds a practice.
 - **A customer's own AI** can find a host, ask, move or call off a visit, book a collection and give notice, and answer for a host. It never sees the code for the door, and cannot check a handover.
+
+## Nine buttons on the page of a thing (December 2026)
+
+Rik, Dec 31 2026: in the app, one plus for adding a photo, no "Photos" heading, and under the photos a grid of nine buttons: Find it, Move it, Label it, Tag it, About it, Price it, Sell it, Add Notes and Delete it. Each opens its part in place of the photos and the buttons, with a link back. The rest here is how it was built, not yet confirmed by Rik.
+
+- **All nine show for whoever may change the thing.** What cannot be done yet says why, such as deleting something we store. Someone who may only look has Find it and About it, and Move it when they may move it.
+- **"What should happen to it?" is gone.** Bringing it home is under Move it, and selling it or taking it off sale under Sell it. Leaving it alone keeps it stored.
+- **Whose it is** and giving it to someone are under About it. "Suggest from the photo" is under About it and Price it, and fills in both and the notes.
+- **After a move** Find it opens, with where the thing is now.
+- **What is under way** (coming home, a delivery, sold) stays at the top of the page, above the photos and above an open part.
+- **In the app only.** The website's page keeps its long form.

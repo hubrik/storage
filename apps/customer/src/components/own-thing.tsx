@@ -7,13 +7,12 @@ import {
   type MyItem,
   type PlaceForThing,
 } from '@storage/api';
-import { placeLine, thingCanUseLabel, type OwnPlace } from '@storage/core';
+import { placeLine, type OwnPlace } from '@storage/core';
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
-import { PartHeading } from '@/components/part-heading';
 import { PlacesForThing } from '@/components/place-choices';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Outcome } from '@/components/primitives';
@@ -23,6 +22,8 @@ import { supabase } from '@/lib/supabase';
 import { themedStyles } from '@/lib/theme';
 
 export function OwnThing({
+  part: shown,
+  onPart,
   item,
   name,
   canManage,
@@ -31,6 +32,9 @@ export function OwnThing({
   onChanged,
   onResult,
 }: {
+  /** What to show of it. */
+  part: 'find' | 'move' | 'label';
+  onPart: (part: 'find' | 'move') => void;
   item: MyItem;
   name: string;
   canManage: boolean;
@@ -68,7 +72,6 @@ export function OwnThing({
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [holder, item.id, item.owner_id, item.shared]),
   );
-  const [open, setOpen] = useState<'move'>();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok?: boolean }>();
   const part = useRef<ComponentRef<typeof View>>(null);
@@ -92,8 +95,9 @@ export function OwnThing({
     try {
       await beforeLeaving();
       await action();
-      setOpen(undefined);
       await onChanged();
+      // Where it is now, with what was done above it.
+      onPart('find');
       setResult({ text: done, ok: true });
     } catch (e) {
       setResult({ text: plainError(e) });
@@ -104,36 +108,47 @@ export function OwnThing({
 
   return (
     <View ref={part} style={{ gap: 10 }}>
-      <PartHeading icon="home" title="Where it is" />
-      {!at && <Body muted>In no place yet.</Body>}
-      {/* The team's, in a private place of someone: its name says where, and there is no more to see. */}
-      {at && !opens && <Body>{at.name}</Body>}
-      {at && opens && (
-        <LinkRow
-          label={at.name}
-          detail={placeLine(places ?? [], isAt?.parent_id ?? null)}
-          onPress={() => router.push({ pathname: '/places/[id]', params: { id: at.id } })}
-        />
-      )}
       {result && <Outcome text={result.text} ok={result.ok} />}
-      {item.to_storage_at && !open && (
+      {shown === 'find' && (
         <>
-          {!result && <Body muted>It is on your pickup list, to go to our storage.</Body>}
-          <BookPickup />
+          {!at && <Body muted>In no place yet.</Body>}
+          {/* The team's, in a private place of someone: its name says where, and there is no more to see. */}
+          {at && !opens && <Body>{at.name}</Body>}
+          {at && opens && (
+            <LinkRow
+              label={at.name}
+              detail={placeLine(places ?? [], isAt?.parent_id ?? null)}
+              onPress={() => router.push({ pathname: '/places/[id]', params: { id: at.id } })}
+            />
+          )}
+          {item.to_storage_at && (
+            <>
+              {!result && <Body muted>It is on your pickup list, to go to our storage.</Body>}
+              <BookPickup />
+            </>
+          )}
+          {!at && canMove && <Button label="Put it in a place" onPress={() => onPart('move')} />}
         </>
       )}
-      {canMove && !open && (
-        <>
-          <Button
-            label={at ? 'Move it' : 'Put it in a place'}
-            variant={at ? 'secondary' : 'primary'}
-            onPress={() => setOpen('move')}
-          />
-          {canManage && thingCanUseLabel(item) && <Body>Is this a large item?</Body>}
-          {canManage && !inBin && at && (
+      {shown === 'label' &&
+        (!at ? (
+          <>
+            <Body muted>Put it in a place first. Then it can have a label.</Body>
+            {canMove && <Button label="Put it in a place" onPress={() => onPart('move')} />}
+          </>
+        ) : inBin ? (
+          <Body muted>
+            {`It is in ${at.name}, and the label on that finds it. Only something large that stands on its own needs a label.`}
+          </Body>
+        ) : (
+          <>
+            <Body muted>
+              {item.label_id
+                ? 'It has a label. If that is lost or damaged, give it another.'
+                : 'For something large that stands on its own, not in a bin.'}
+            </Body>
             <Button
               label={item.label_id ? 'Give it another label' : 'Put a label on it'}
-              variant="secondary"
               onPress={() =>
                 router.push({
                   pathname: '/places/scan',
@@ -141,10 +156,9 @@ export function OwnThing({
                 })
               }
             />
-          )}
-        </>
-      )}
-      {open === 'move' && (
+          </>
+        ))}
+      {shown === 'move' && (
         <>
           <Text style={styles.section}>Where does it go?</Text>
           {canManage && (
@@ -168,7 +182,6 @@ export function OwnThing({
               void run(() => moveOwnThing(supabase, item.id, to.id), `It is in ${to.name} now.`)
             }
           />
-          <Button label="Cancel" variant="secondary" onPress={() => setOpen(undefined)} />
         </>
       )}
     </View>
@@ -176,5 +189,5 @@ export function OwnThing({
 }
 
 const useStyles = themedStyles((colors) => ({
-  section: { marginTop: 22, fontFamily: type.semibold, fontSize: 18, color: colors.ink },
+  section: { fontFamily: type.semibold, fontSize: 18, color: colors.ink },
 }));

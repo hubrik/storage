@@ -65,6 +65,7 @@ test('search, filters and order work together, and the view is remembered', asyn
 test('the owner says what kind of thing it is, and finds it by that', async ({ page }) => {
   await openApp(page);
   await thing(page, /Holiday decorations/).click();
+  await page.getByRole('button', { name: 'About it', exact: true }).click();
   await page.getByRole('button', { name: /^Category: / }).click();
   await page.getByRole('button', { name: 'Home and decor' }).click();
   await expect(page.getByRole('button', { name: 'Category: Home and decor' })).toBeVisible();
@@ -81,6 +82,7 @@ test('the owner says what kind of thing it is, and finds it by that', async ({ p
   await page.getByRole('button', { name: /^Home and decor \(1\)/ }).click();
   await page.getByRole('button', { name: 'Show 1 thing' }).click();
   await thing(page, /Holiday decorations/).click();
+  await page.getByRole('button', { name: 'About it', exact: true }).click();
 
   // An emptied brand and a category pressed again are taken off.
   await page.getByLabel('Brand', { exact: true }).fill('');

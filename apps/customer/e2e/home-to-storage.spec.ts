@@ -102,6 +102,7 @@ test('what is in a bin at home goes on the pickup list, and is booked', async ({
   await button(page, 'Move it').click();
   await button(page, 'Take off the pickup list').click();
   await expect(text(page, 'It is off your pickup list.')).toBeVisible();
+  await button(page, 'Back').click();
   await button(page, 'Move it').click();
   await button(page, /^To our storage/).click();
   await expect(text(page, 'It is on your pickup list.')).toBeVisible();
