@@ -76,6 +76,14 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   // The kayak is too big for a bin, so with it chosen no bin is offered.
   await inside.getByLabel('Choose all 3 things').check();
   await expect(inside.getByText('Move 3 things')).toBeVisible();
+  // In a short list the box stands under the things, also when the window ends above it.
+  const size = page.viewportSize()!;
+  const last = (await inside.getByRole('listitem').last().boundingBox())!;
+  await page.setViewportSize({ width: size.width, height: Math.ceil(last.y + last.height) });
+  const box = (await inside.getByRole('group', { name: 'Move 3 things' }).boundingBox())!;
+  const above = (await inside.getByRole('listitem').last().boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(above.y + above.height);
+  await page.setViewportSize(size);
   const to = inside.getByLabel('To another place at home');
   await inside.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(inside.getByRole('alert')).toHaveText('Choose where it goes.');
