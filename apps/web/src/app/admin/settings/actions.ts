@@ -48,6 +48,7 @@ const formSchema = z.object({
   host_max_bins: z.coerce.number().int().min(1, 'Bins for each host: at least 1').max(1000),
   host_notice_renter_days: noticeDays,
   host_notice_host_days: noticeDays,
+  host_share: percent('Our share of the rent').refine((b) => b <= 5000, 'Our share: at most 50%'),
   suggestions_per_day: z.coerce
     .number()
     .int()
@@ -103,6 +104,7 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       host_booking_open: form.get('host_booking_open') === 'on',
       host_notice_renter_days: f.host_notice_renter_days,
       host_notice_host_days: f.host_notice_host_days,
+      host_share_bps: f.host_share,
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',

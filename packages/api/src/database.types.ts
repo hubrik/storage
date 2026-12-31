@@ -988,17 +988,20 @@ export type Database = {
           location_id: string;
           seal: string | null;
           stay_id: string;
+          visit_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           location_id: string;
           seal?: string | null;
           stay_id: string;
+          visit_id?: string | null;
         };
         Update: {
           location_id?: string;
           seal?: string | null;
           stay_id?: string;
+          visit_id?: string | null;
         };
         Relationships: [
           {
@@ -1020,6 +1023,146 @@ export type Database = {
             columns: ['stay_id'];
             isOneToOne: false;
             referencedRelation: 'host_stays';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_bins_visit_id_fkey';
+            columns: ['visit_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_visits';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      host_charges: {
+        Row: {
+          account_id: string | null;
+          amount_cents: number;
+          application_id: string | null;
+          attempts: number;
+          claimed_at: string | null;
+          created_at: string;
+          dispute: string | null;
+          failures: number;
+          host_back_cents: number;
+          host_cents: number;
+          host_id: string;
+          id: string;
+          intake_cents: number;
+          kind: string;
+          last_error: string | null;
+          lines: NonNullable<Json>;
+          next_attempt_at: string | null;
+          paid_at: string | null;
+          payment_intent_id: string | null;
+          payment_method_id: string | null;
+          period_from: string | null;
+          period_to: string | null;
+          refunded_cents: number;
+          rent_cents: number;
+          renter_id: string;
+          share_cents: number;
+          status: string;
+          stay_id: string | null;
+          visit_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id?: string | null;
+          amount_cents?: never;
+          application_id?: string | null;
+          attempts?: number;
+          claimed_at?: string | null;
+          created_at?: string;
+          dispute?: string | null;
+          failures?: number;
+          host_back_cents?: number;
+          host_cents?: never;
+          host_id: string;
+          id?: string;
+          intake_cents: number;
+          kind: string;
+          last_error?: string | null;
+          lines: NonNullable<Json>;
+          next_attempt_at?: string | null;
+          paid_at?: string | null;
+          payment_intent_id?: string | null;
+          payment_method_id?: string | null;
+          period_from?: string | null;
+          period_to?: string | null;
+          refunded_cents?: number;
+          rent_cents: number;
+          renter_id: string;
+          share_cents: number;
+          status?: string;
+          stay_id?: string | null;
+          visit_id?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          amount_cents?: never;
+          application_id?: string | null;
+          attempts?: number;
+          claimed_at?: string | null;
+          created_at?: string;
+          dispute?: string | null;
+          failures?: number;
+          host_back_cents?: number;
+          host_cents?: never;
+          host_id?: string;
+          id?: string;
+          intake_cents?: number;
+          kind?: string;
+          last_error?: string | null;
+          lines?: NonNullable<Json>;
+          next_attempt_at?: string | null;
+          paid_at?: string | null;
+          payment_intent_id?: string | null;
+          payment_method_id?: string | null;
+          period_from?: string | null;
+          period_to?: string | null;
+          refunded_cents?: number;
+          rent_cents?: number;
+          renter_id?: string;
+          share_cents?: number;
+          status?: string;
+          stay_id?: string | null;
+          visit_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'host_charges_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_applications';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_charges_host_id_fkey';
+            columns: ['host_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_charges_renter_id_fkey';
+            columns: ['renter_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_charges_stay_id_fkey';
+            columns: ['stay_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_stays';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_charges_visit_id_fkey';
+            columns: ['visit_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_visits';
             referencedColumns: ['id'];
           },
         ];
@@ -1177,6 +1320,55 @@ export type Database = {
           },
         ];
       };
+      host_refunds: {
+        Row: {
+          amount_cents: number;
+          asked_by: string | null;
+          charge_id: string;
+          created_at: string;
+          id: string;
+          reason: string | null;
+          status: string;
+          stripe_refund_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          asked_by?: string | null;
+          charge_id: string;
+          created_at?: string;
+          id: string;
+          reason?: string | null;
+          status?: string;
+          stripe_refund_id?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          asked_by?: string | null;
+          charge_id?: string;
+          created_at?: string;
+          id?: string;
+          reason?: string | null;
+          status?: string;
+          stripe_refund_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'host_refunds_asked_by_fkey';
+            columns: ['asked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'host_refunds_charge_id_fkey';
+            columns: ['charge_id'];
+            isOneToOne: false;
+            referencedRelation: 'host_charges';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       host_stays: {
         Row: {
           accepted_at: string | null;
@@ -1188,6 +1380,8 @@ export type Database = {
           id: string;
           notice_by: string | null;
           practice: boolean;
+          rent_from: string | null;
+          rent_to: string | null;
           renter_id: string;
         };
         ComputedFields: never;
@@ -1201,6 +1395,8 @@ export type Database = {
           id?: string;
           notice_by?: string | null;
           practice?: boolean;
+          rent_from?: string | null;
+          rent_to?: string | null;
           renter_id: string;
         };
         Update: {
@@ -1213,6 +1409,8 @@ export type Database = {
           id?: string;
           notice_by?: string | null;
           practice?: boolean;
+          rent_from?: string | null;
+          rent_to?: string | null;
           renter_id?: string;
         };
         Relationships: [
@@ -3322,6 +3520,7 @@ export type Database = {
           host_max_bins: number;
           host_notice_host_days: number;
           host_notice_renter_days: number;
+          host_share_bps: number;
           hosts_open: boolean;
           id: boolean;
           intake_fee_cents: number;
@@ -3357,6 +3556,7 @@ export type Database = {
           host_max_bins?: number;
           host_notice_host_days?: number;
           host_notice_renter_days?: number;
+          host_share_bps?: number;
           hosts_open?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
@@ -3391,6 +3591,7 @@ export type Database = {
           host_max_bins?: number;
           host_notice_host_days?: number;
           host_notice_renter_days?: number;
+          host_share_bps?: number;
           hosts_open?: boolean;
           id?: boolean;
           intake_fee_cents?: number;
@@ -4294,6 +4495,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      begin_host_refund: {
+        Args: {
+          p_admin_id: string;
+          p_amount_cents: number;
+          p_charge_id: string;
+          p_reason: string;
+          p_refund_id: string;
+        };
+        Returns: string;
+      };
       begin_payout: {
         Args: { p_admin_id: string; p_payout_id: string };
         Returns: {
@@ -4690,6 +4901,21 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_host_charges: {
+        Args: { p_limit?: number };
+        Returns: {
+          account_id: string;
+          again: boolean;
+          amount_cents: number;
+          attempt: number;
+          first_try_at: string;
+          host_cents: number;
+          id: string;
+          payment_method_id: string;
+          period_from: string;
+          stripe_customer_id: string;
+        }[];
+      };
       claim_listing_work: {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_limit?: number };
         Returns: {
@@ -5035,6 +5261,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      fail_host_refund: { Args: { p_refund_id: string }; Returns: undefined };
       fail_payout: { Args: { p_error: string; p_payout_id: string }; Returns: undefined };
       find_hosts: { Args: { p_bins: number; p_large: number }; Returns: Json };
       finish_host_training: { Args: { p_application_id: string }; Returns: undefined };
@@ -5128,6 +5355,10 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_seconds: number };
         Returns: boolean;
       };
+      hold_host_charge: {
+        Args: { p_attempt: number; p_charge_id: string; p_error: string };
+        Returns: undefined;
+      };
       home_plan: {
         Args: { p_owner_id?: string };
         Returns: {
@@ -5148,11 +5379,13 @@ export type Database = {
         Args: { p_bin_id: string; p_label_code: string; p_stay_id: string };
         Returns: undefined;
       };
+      host_charge_customer: { Args: { p_charge_id: string }; Returns: string };
       host_free_times: { Args: { p_application_id: string }; Returns: Json };
       host_move_thing: {
         Args: { p_bin_id?: string; p_item_id: string; p_label_code?: string };
         Returns: undefined;
       };
+      host_payments_to_look_at: { Args: Record<PropertyKey, never>; Returns: Json };
       host_rename_thing: { Args: { p_item_id: string; p_title: string }; Returns: undefined };
       host_take_back: { Args: { p_item_id: string }; Returns: undefined };
       host_take_in: {
@@ -5283,6 +5516,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      let_host_charge_go: { Args: { p_id: string }; Returns: undefined };
       list_hosts: { Args: Record<PropertyKey, never>; Returns: Json[] };
       list_item: {
         Args: { p_item_id: string };
@@ -5496,6 +5730,7 @@ export type Database = {
       move_own_place: { Args: { p_id: string; p_to_id: string }; Returns: undefined };
       move_own_thing: { Args: { p_item_id: string; p_location_id: string }; Returns: undefined };
       move_own_things: { Args: { p_ids: string[]; p_location_id: string }; Returns: undefined };
+      my_host_money: { Args: Record<PropertyKey, never>; Returns: Json };
       my_host_storage: { Args: Record<PropertyKey, never>; Returns: Json };
       my_hosting: { Args: Record<PropertyKey, never>; Returns: Json };
       my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
@@ -5940,6 +6175,33 @@ export type Database = {
           p_passed: boolean;
         };
         Returns: undefined;
+      };
+      record_host_dispute: {
+        Args: { p_payment_intent_id: string; p_state: string };
+        Returns: boolean;
+      };
+      record_host_failure: {
+        Args: {
+          p_attempt: number;
+          p_charge_id: string;
+          p_error: string;
+          p_payment_intent_id: string;
+        };
+        Returns: undefined;
+      };
+      record_host_payment: {
+        Args: { p_charge_id: string; p_payment_intent_id: string };
+        Returns: undefined;
+      };
+      record_host_refund: {
+        Args: {
+          p_amount_cents: number;
+          p_from_host: boolean;
+          p_payment_intent_id: string;
+          p_refund_id?: string;
+          p_stripe_refund_id: string;
+        };
+        Returns: boolean;
       };
       record_order_dispute: {
         Args: {
@@ -6641,6 +6903,7 @@ export type Database = {
           site_id: string;
         }[];
       };
+      try_host_charge_again: { Args: { p_id: string }; Returns: undefined };
       undo_own_sale: { Args: { p_item_id: string }; Returns: undefined };
       undo_staff_pay: { Args: { p_id: string }; Returns: undefined };
       unpost_own_thing: { Args: { p_post_id: string }; Returns: undefined };

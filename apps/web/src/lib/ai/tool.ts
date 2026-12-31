@@ -36,6 +36,7 @@ export const page = (path: string) => new URL(path, env.NEXT_PUBLIC_SITE_URL).hr
 /** What only the person can do, and where. */
 const FIX: Record<string, string> = {
   no_card: `They add a card at ${page('/money')}.`,
+  host_unpaid: `They change it at ${page('/transfer/host')}.`,
   agreement: `They read and accept the storage agreement when they book at ${page('/pickups')}.`,
   ai_needs_plan: `They can start or renew it at ${page('/places/plan')}.`,
 };

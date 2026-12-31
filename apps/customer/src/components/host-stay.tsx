@@ -8,7 +8,16 @@ import {
   sealLine,
   type HostStorageStay,
 } from '@storage/api';
-import { count, hoursLines, isLive, noticeLine, renterVisitWords } from '@storage/core';
+import {
+  count,
+  formatCents,
+  hostPeriod,
+  hoursLines,
+  isLive,
+  nextRentLine,
+  noticeLine,
+  renterVisitWords,
+} from '@storage/core';
 import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
@@ -17,6 +26,7 @@ import { Text, View } from 'react-native';
 import { SectionTitle } from '@/components/back-screen';
 import { CheckRow } from '@/components/check-row';
 import { Confirm } from '@/components/confirm';
+import { HostBillLines } from '@/components/host-money';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { VisitTimes } from '@/components/visit-times';
@@ -44,6 +54,7 @@ export function HostStay(props: Props) {
   const [words, setWords] = useState('');
   const v = s.visit;
   const live = !!v && isLive(v.status);
+  const next = v?.status !== 'checking' && s.rent && nextRentLine(s.rent, s.ends_on);
   const said =
     v && (v.status !== 'done' || s.things.length === 0) && renterVisitWords(v, s.host, s.timezone);
   const run = async (action: () => Promise<void>, done: string) => {
@@ -91,9 +102,20 @@ export function HostStay(props: Props) {
         </Body>
       )}
 
+      {next && <Body>{next}</Body>}
+
       {v?.status === 'checking' && (
         <>
           <Checking {...props} />
+          {v.bill && (
+            <View style={styles.box}>
+              <Text style={styles.title}>
+                {`With your yes we charge ${formatCents(v.bill.cents)} to your card.`}
+              </Text>
+              <HostBillLines lines={v.bill.lines} />
+              <Body muted>{`The rent is for ${hostPeriod(v.bill.from, v.bill.to)}.`}</Body>
+            </View>
+          )}
           {doing === 'wrong' ? (
             <>
               <Field

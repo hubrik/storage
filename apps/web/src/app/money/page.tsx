@@ -4,8 +4,10 @@ import {
   describeBill,
   describePlanPayment,
   describeStatement,
+  getHostStorage,
   getMyBill,
   getMyCard,
+  getMyHostMoney,
   getPayoutSummary,
   listMyStatements,
   listPlanPayments,
@@ -16,7 +18,9 @@ import {
   type PayoutSummary,
 } from '@storage/api';
 import { formatCents, formatPrice } from '@storage/core';
+import Link from 'next/link';
 import { CardButton } from '@/components/card-button';
+import { HostEarnings, HostPayments } from '@/components/host-money';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { requireSignedIn } from '@/lib/auth';
 import { PayoutButton } from './payout-button';
@@ -32,7 +36,7 @@ export default async function MoneyPage({
 }) {
   const { supabase, profile, customer } = await requireSignedIn('/money');
   if (!customer) return null;
-  const [{ card: cardCame, payouts: bankCame }, bill, card, payouts, past, plan] =
+  const [{ card: cardCame, payouts: bankCame }, bill, card, payouts, past, plan, hosts, hosting] =
     await Promise.all([
       searchParams,
       getMyBill(supabase),
@@ -40,6 +44,8 @@ export default async function MoneyPage({
       getPayoutSummary(supabase),
       listMyStatements(supabase, profile.id),
       listPlanPayments(supabase, profile.id),
+      getHostStorage(supabase),
+      getMyHostMoney(supabase),
     ]);
   const waiting = cardCame === 'saved' && !card;
 
@@ -94,6 +100,28 @@ export default async function MoneyPage({
             </ul>
           )}
         </section>
+
+        {hosts.payments.length > 0 && (
+          <section aria-labelledby="hosts" className={box}>
+            <h2 id="hosts" className={title}>
+              Storage with a host
+            </h2>
+            <HostPayments payments={hosts.payments} />
+            <Link href="/transfer/host" className="inline-flex min-h-11 items-center underline">
+              What you store there
+            </Link>
+          </section>
+        )}
+
+        {hosting.payments.length > 0 && (
+          <section aria-labelledby="hosting" className={box}>
+            <h2 id="hosting" className={title}>
+              What you earn as a host
+            </h2>
+            <p className="mt-2 text-muted">Stripe sends this to your bank account by itself.</p>
+            <HostEarnings payments={hosting.payments} />
+          </section>
+        )}
 
         {plan.length > 0 && (
           <section aria-labelledby="plan" className={box}>

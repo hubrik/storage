@@ -23,6 +23,7 @@ export * from './own-places';
 export * from './place-picker';
 export * from './home-plan';
 export * from './hosts';
+export * from './host-money';
 export * from './host-booking';
 export * from './person-name';
 export * from './marketplaces';

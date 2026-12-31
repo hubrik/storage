@@ -1,7 +1,8 @@
-import { listHosts, type ListedHost } from '@storage/api';
+import { listHostPaymentTrouble, listHosts, type ListedHost } from '@storage/api';
 import { HOST_NEED, HOST_STATE_SHORT, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
+import { HostPaymentList } from './payments';
 
 export const metadata = { title: 'Hosts' };
 
@@ -15,7 +16,10 @@ const day = (iso: string) =>
 
 export default async function HostsPage() {
   const { supabase } = await requireAdmin();
-  const all = await listHosts(supabase);
+  const [all, payments] = await Promise.all([
+    listHosts(supabase),
+    listHostPaymentTrouble(supabase),
+  ]);
   const waiting = all.filter((h) => h.state === 'waiting');
   const refused = all.filter((h) => h.state === 'refused');
   const hosts = all.filter((h) => h.state !== 'waiting' && h.state !== 'refused');
@@ -24,10 +28,20 @@ export default async function HostsPage() {
       <div>
         <h1 className="font-display text-3xl font-bold">Hosts</h1>
         <p className="text-muted">
-          Customers who offer space at home to store other people’s things. Nobody can book a space
-          yet. Invite someone on their page under Customers, or open it to everyone in Settings.
+          Customers who offer space at home to store other people’s things. Invite someone on their
+          page under Customers, or open it to everyone in Settings.
         </p>
       </div>
+      {payments.length > 0 && (
+        <section aria-labelledby="payments">
+          <h2 id="payments" className="font-display text-xl font-bold">
+            Payments to look at
+          </h2>
+          <div className="mt-3 rounded-xl border border-line bg-white px-4 py-1">
+            <HostPaymentList payments={payments} showHost />
+          </div>
+        </section>
+      )}
       <List title="To decide" hosts={waiting} none="Nobody is waiting." />
       <List title="Hosts" hosts={hosts} none="No hosts yet." />
       {refused.length > 0 && <List title="Refused" hosts={refused} none="" />}

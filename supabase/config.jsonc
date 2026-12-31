@@ -546,6 +546,8 @@
     "billing-card": { "verify_jwt": false },
     "stripe-webhook": { "verify_jwt": false },
     "charge-statements": { "verify_jwt": false },
+    "charge-hosts": { "verify_jwt": false },
+    "refund-host": { "verify_jwt": false },
     "payout-onboarding": { "verify_jwt": false },
     "approve-payout": { "verify_jwt": false },
     "storefront-checkout": { "verify_jwt": false },
