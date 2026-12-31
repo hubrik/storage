@@ -92,11 +92,11 @@ function ResultCard({ result }: { result: Result }) {
     title = label.title ?? 'Item';
     if (label.status) lines.push(CUSTOMER_STATUS_LABELS[label.status]);
     if (label.owner_name) lines.push(`Belongs to ${label.owner_name}`);
-    lines.push(place ? `Where: ${place}` : 'Where: not in a bin, shelf or spot');
+    lines.push(place ? `Where: ${place}` : 'Where: not in a bin, locker or spot');
     lines.push(`Item label ${code}`);
   } else {
     title =
-      `${label.target_type === 'bin' ? 'Bin' : label.target_type === 'shelf' ? 'Shelf' : label.target_type === 'spot' ? 'Spot' : 'Bag'} ${label.location_name ?? ''}`.trim();
+      `${label.target_type === 'bin' ? 'Bin' : label.target_type === 'shelf' ? 'Locker' : label.target_type === 'spot' ? 'Spot' : 'Bag'} ${label.location_name ?? ''}`.trim();
     if (label.item_count != null && !holderKind(label))
       lines.push(`${label.item_count} ${label.item_count === 1 ? 'item' : 'items'} in it`);
     if (place) lines.push(`Where: ${place}`);

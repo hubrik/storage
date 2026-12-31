@@ -30,7 +30,7 @@ export function ShelfSpots({
   const { oneOnRight, failed } = useOneOnRight(places, shelf.id);
   const grid = gridForBin(places, shelf, bin);
   if (!grid) return null;
-  if (failed) return <Outcome text="The shelf could not be loaded. Pull down to try again." />;
+  if (failed) return <Outcome text="The locker could not be loaded. Pull down to try again." />;
   if (oneOnRight === undefined || busy) return <ActivityIndicator color={colors.green} />;
   const now = ownShelfGrid(places, shelf)?.places[bin.id];
   const taken = Object.keys(grid.places).length + (now ? 1 : 0);
@@ -39,9 +39,9 @@ export function ShelfSpots({
     <>
       <Body muted>
         {full
-          ? `Every place on ${shelf.name} is taken. Move another bin first.`
+          ? `Every place in ${shelf.name} is taken. Move another bin first.`
           : grid.slots > 3
-            ? 'Tap a free place. Swipe sideways to see the whole shelf.'
+            ? 'Tap a free place. Swipe sideways to see the whole locker.'
             : 'Tap a free place.'}
       </Body>
       <ShelfFront

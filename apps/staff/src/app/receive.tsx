@@ -57,7 +57,7 @@ export default function Receive() {
     setChecking(false);
     if (code === packed.code || (label && label.target_type !== 'shelf')) {
       feedback.error();
-      setError('That is not a shelf.');
+      setError('That is not a locker.');
       return;
     }
     queue.add({ kind: 'receive_bin', binCode: packed.code, shelfCode: code });
@@ -129,10 +129,10 @@ export default function Receive() {
             <>
               <Body>
                 {packed.things} {packed.things === 1 ? 'thing' : 'things'} came in it from a pickup.
-                Put the bin on a shelf, then scan the shelf.
+                Put the bin in a locker, then scan the locker.
               </Body>
               <Scanner
-                prompt="Scan the shelf"
+                prompt="Scan the locker"
                 paused={checking}
                 onScan={(code) => void onShelf(code)}
               />
@@ -151,10 +151,10 @@ export default function Receive() {
             <>
               {note && <Body>{note}</Body>}
               <Body>
-                Scan the bin the things go into, or the shelf or floor spot they stand on.
+                Scan the bin the things go into, or the locker or floor spot they stand in.
               </Body>
               <Scanner
-                prompt="Scan a bin, shelf or spot"
+                prompt="Scan a bin, locker or spot"
                 paused={checking}
                 onScan={async (code) => {
                   if (stillInView(code)) return;
@@ -165,7 +165,7 @@ export default function Receive() {
                   setChecking(false);
                   if (label && !holderKind(label)) {
                     feedback.error();
-                    setError('That is not a bin, shelf or floor spot.');
+                    setError('That is not a bin, locker or floor spot.');
                     return;
                   }
                   feedback.ok();

@@ -200,7 +200,7 @@ test('a thing without its own label gets one when it moves to a spot', async ({ 
   await page.getByRole('button', { name: 'Tent', exact: true }).click();
   await page.getByRole('button', { name: 'Move it' }).click();
   await typeCode(page, spot.code);
-  await expect(page.getByText(`On spot ${spot.name} it needs its own label`)).toBeVisible();
+  await expect(page.getByText(`In spot ${spot.name} it needs its own label`)).toBeVisible();
   // A label that is on something else is refused, and nothing has moved.
   await typeCode(page, bins[1]!.code);
   await expect(page.getByText(/already in use/)).toBeVisible();

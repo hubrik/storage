@@ -5,6 +5,7 @@ import {
   removeEmail,
   saveDetails,
   switchHomeUnlimited,
+  switchHostInvited,
   switchOwnPlaces,
   switchUnlimitedAi,
 } from './actions';
@@ -101,6 +102,19 @@ export function HomeUnlimitedForm({ customerId, on }: { customerId: string; on: 
     <ActionForm
       action={switchHomeUnlimited}
       submit={on ? 'Stop giving it for free' : 'Give Unlimited for free'}
+      buttonClass={plain}
+    >
+      <input type="hidden" name="customer_id" value={customerId} />
+      <input type="hidden" name="on" value={on ? 'no' : 'yes'} />
+    </ActionForm>
+  );
+}
+
+export function HostInvitedForm({ customerId, on }: { customerId: string; on: boolean }) {
+  return (
+    <ActionForm
+      action={switchHostInvited}
+      submit={on ? 'Take the invitation back' : 'Let them apply to be a host'}
       buttonClass={plain}
     >
       <input type="hidden" name="customer_id" value={customerId} />

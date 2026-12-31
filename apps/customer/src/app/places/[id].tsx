@@ -37,6 +37,7 @@ import {
   placeLine,
   placeNeedsLabel,
   placeSizeText,
+  placesToOffer,
   withInside,
   type MapKind,
   type OwnPlace,
@@ -62,6 +63,7 @@ import { WhoseThingSection } from '@/components/whose-thing';
 import { ShelfFront } from '@/components/shelf-front';
 import { ShelfSpots } from '@/components/shelf-spots';
 import { type } from '@/lib/fonts';
+import { useHosting } from '@/lib/hosting';
 import { labelKind, placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { useOneOnRight } from '@/lib/one-on-right';
 import { useSession } from '@/lib/session';
@@ -97,6 +99,7 @@ function Place() {
   const own = useOwnPlaces();
   const userId = useSession().session?.user.id ?? '';
   const { places, things, canThings, plan } = own;
+  const { hosting } = useHosting();
   const { all: lists, current, choose, mine, reload: reloadTeams } = useTeams();
   const [open, setOpen] = useState<Open>();
   const [name, setName] = useState('');
@@ -180,6 +183,12 @@ function Place() {
 
   // Only the iPhone app may sell more. Elsewhere it is shown as what the free plan has.
   const noRoom = CAN_ADD[place.kind].includes('locker') && !!plan && !canAddRoom(plan);
+
+  // Store other people's things here: while they can apply, and for the one they offer.
+  const offers =
+    !own.owner &&
+    placesToOffer([place]).length > 0 &&
+    (hosting?.application ? hosting.application.location_id === place.id : hosting?.can_apply);
 
   const becomes = otherKind(places, place, !!plan && canAddRoom(plan));
 
@@ -439,6 +448,13 @@ function Place() {
               onPress={() => start({ what: 'share' })}
             />
           )}
+          {offers && (
+            <Button
+              label={hosting?.application ? 'Hosting' : 'Offer it as a host'}
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/places/host', params: { place: place.id } })}
+            />
+          )}
           <Button label="Remove it" variant="secondary" onPress={() => start({ what: 'remove' })} />
         </>
       )}
@@ -487,7 +503,7 @@ function Place() {
           )}
           {itsShelf && (
             <>
-              <SectionTitle>{`On ${itsShelf.name}, where it is now`}</SectionTitle>
+              <SectionTitle>{`In ${itsShelf.name}, where it is now`}</SectionTitle>
               <ShelfSpots
                 places={places}
                 shelf={itsShelf}
@@ -514,7 +530,7 @@ function Place() {
       )}
       {open?.what === 'spot' && (
         <>
-          <SectionTitle>{`Where on ${open.shelf.name} does ${place.name} go?`}</SectionTitle>
+          <SectionTitle>{`Where in ${open.shelf.name} does ${place.name} go?`}</SectionTitle>
           <ShelfSpots
             places={places}
             shelf={open.shelf}

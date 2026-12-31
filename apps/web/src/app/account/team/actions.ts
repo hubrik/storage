@@ -32,7 +32,7 @@ async function change<T extends z.ZodType>(
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }
-  // Whose things someone may see shows on Stuff, Pickups and Places too.
+  // Whose things someone may see shows on Stuff, Transfer and Places too.
   revalidatePath('/', 'layout');
   return { ok: true, message };
 }

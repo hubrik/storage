@@ -30,10 +30,26 @@ export const PLACE_KIND: Record<MapKind, string> = {
   site: 'Place',
   floor: 'Floor',
   locker: 'Area',
-  shelf: 'Shelf',
+  // The code says shelf. Its "locker" is an area here, and a room to the team (`TEAM_PLACE`).
+  shelf: 'Locker',
   bin: 'Bin',
   spot: 'Spot',
 };
+
+/** The words of the back office and the staff app, in the middle of a sentence. */
+export const TEAM_PLACE: Record<MapKind | 'region', string> = {
+  region: 'region',
+  site: 'site',
+  floor: 'floor',
+  locker: 'room',
+  shelf: 'locker',
+  bin: 'bin',
+  spot: 'spot',
+};
+
+/** What a label is on, in the words of the team: "bin", "locker", "item". */
+export const teamLabelWord = (type: string | null | undefined): string =>
+  type === 'shelf' ? TEAM_PLACE.shelf : (type ?? 'blank');
 
 /** "a bin", "an area" */
 export const aPlace = (kind: MapKind): string =>
@@ -73,11 +89,46 @@ export function otherKind(
   return places.some((p) => p.parent_id === place.id && p.kind === 'locker') ? null : 'locker';
 }
 
+/** What a place at home can be changed into, when it was added as the wrong one. */
+export const CHANGED_KINDS = ['floor', 'locker', 'shelf', 'bin'] as const;
+export type ChangedKind = (typeof CHANGED_KINDS)[number];
+
+/**
+ * What a place can be changed into with everything in it, the most likely first. An area is not in an
+ * area, so a shelf in one becomes an area beside it. The database has the same rules, and also refuses
+ * a bin for something too big for one.
+ */
+export function kindsFor(
+  places: readonly OwnPlace[],
+  place: OwnPlace,
+  roomForArea: boolean,
+): ChangedKind[] {
+  const other = otherKind(places, place, roomForArea);
+  if (place.kind === 'floor') return other ? [other] : [];
+  if (place.kind !== 'locker' && place.kind !== 'shelf' && place.kind !== 'bin') return [];
+  const inside = places.filter((p) => p.parent_id === place.id);
+  // Where it is, and all around that. Someone who sees only this place cannot tell.
+  const around = wayTo(places, place.parent_id);
+  const parent = around.at(-1);
+  if (!parent) return [];
+  const sameTeam = place.kind !== 'locker' || place.shared === parent.shared;
+  const can: Record<ChangedKind, boolean> = {
+    bin: sameTeam && inside.length === 0,
+    shelf:
+      sameTeam &&
+      inside.every((p) => p.kind === 'bin') &&
+      around.some((p) => GOES_IN.shelf.includes(p.kind)),
+    locker: roomForArea && around.some((p) => GOES_IN.locker.includes(p.kind)),
+    floor: other === 'floor',
+  };
+  return (['floor', 'bin', 'shelf', 'locker'] as const).filter((k) => k !== place.kind && can[k]);
+}
+
 /** Names people pick from for a new place. */
 export const PLACE_IDEAS = ['Home', 'Garage', 'Basement', 'Cabin', 'Storage unit'];
 
 const KIND_ORDER: MapKind[] = ['site', 'floor', 'locker', 'shelf', 'spot', 'bin'];
-const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+export const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 /** Where the bins on a shelf are, once someone has said how many levels it has. */
 export function ownShelfGrid(places: readonly OwnPlace[], shelf: OwnPlace): ShelfGrid | null {
@@ -197,16 +248,25 @@ export type PlaceChoice<P extends OwnPlace = OwnPlace> = {
 function choices<P extends OwnPlace>(
   places: readonly P[],
   allowed: (place: P) => boolean,
+  inside: (places: readonly P[], parentId: string | null) => P[] = ownPlacesIn,
 ): PlaceChoice<P>[] {
   const down = (parentId: string | null, depth: number): PlaceChoice<P>[] =>
-    ownPlacesIn(places, parentId).flatMap((place) => {
-      const inside = down(place.id, depth + 1);
+    inside(places, parentId).flatMap((place) => {
+      const under = down(place.id, depth + 1);
       const ok = allowed(place);
       // A place that cannot be picked shows only to say what the ones inside it are in.
-      return ok || inside.length > 0 ? [{ place, depth, allowed: ok }, ...inside] : [];
+      return ok || under.length > 0 ? [{ place, depth, allowed: ok }, ...under] : [];
     });
   return down(null, 0);
 }
+
+/** The ones that can be picked, each under what it is in, from A to Z on every level. */
+export const choicesByName = <P extends OwnPlace>(places: readonly P[], can: ReadonlySet<string>) =>
+  choices(
+    places,
+    (p) => can.has(p.id),
+    (all, parentId) => ownPlacesIn(all, parentId).sort((a, b) => byName.compare(a.name, b.name)),
+  );
 
 /** Every place under what it is in, and how deep that is. */
 export const nestedPlaces = <P extends OwnPlace>(places: readonly P[]) =>

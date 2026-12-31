@@ -140,7 +140,7 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await button('Check the list').click();
     await expect(page.getByLabel('Name').nth(0)).toHaveValue('Blue helmet');
     await expect(page.getByLabel('Name').nth(1)).toHaveValue('Yellow kayak');
-    await expect(page.getByText('so it goes on a shelf or a floor spot')).toBeVisible();
+    await expect(page.getByText('so it goes in a locker or a floor spot')).toBeVisible();
     await expect(page.getByText('Worth about $25 second-hand')).toHaveCount(2);
     expect(claude.asked).toHaveLength(2);
     // Another name is another thing, so its price goes.
@@ -167,7 +167,7 @@ test('photos first, taken or from the phone, then where they go', async ({ page 
     await expect(page.getByLabel('Name')).toHaveCount(1);
     await button('Choose where 1 thing goes').click();
     await button('Pick from a list').click();
-    await page.getByLabel('Find a bin, shelf or spot').fill(spot.name);
+    await page.getByLabel('Find a bin, locker or spot').fill(spot.name);
     await button(new RegExp(`^Spot ${spot.name}`)).click();
     await button(/^Jordan Customer/).click();
     await button(`Add 1 thing to spot ${spot.name}`).click();
@@ -222,7 +222,7 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   const blanks = await svc.from('labels').insert(bins.map(({ code }) => ({ code })));
   if (blanks.error) throw blanks.error;
   const [first, second] = [bins[0]!, bins[1]!];
-  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Locker B').single();
+  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Room B').single();
   const shelf = { id: randomUUID(), name: `N-${run}-S`, code: newCode() };
   const onto = await svc
     .from('locations')
@@ -255,7 +255,7 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   await snap('Tent');
   await typeCode(first.code);
   await expect(page.getByText('That label is blank')).toBeVisible();
-  await page.getByLabel('Find a bin, shelf or spot').fill(run);
+  await page.getByLabel('Find a bin, locker or spot').fill(run);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/4-blank.png` });
   await button(new RegExp(`^Bin ${first.name}`)).click();
   await page.getByLabel('Name, email or phone').fill('jordan');
@@ -266,7 +266,7 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   // The bin first, then its label. One that is in use is refused.
   await snap('Stove');
   await button('Pick from a list').click();
-  await page.getByLabel('Find a bin, shelf or spot').fill(second.name);
+  await page.getByLabel('Find a bin, locker or spot').fill(second.name);
   await button(new RegExp(`^Bin ${second.name}.*No label yet`)).click();
   await typeCode(first.code);
   await expect(page.getByText('That label is on something already.')).toBeVisible();
@@ -278,9 +278,9 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   // A new shelf takes one too.
   await snap('Drum');
   await typeCode(shelf.code);
-  await page.getByLabel('Find a bin, shelf or spot').fill(shelf.name);
-  await button(new RegExp(`^Shelf ${shelf.name}`)).click();
-  await expect(page.getByText(`Customers share shelf ${shelf.name}.`)).toBeVisible();
+  await page.getByLabel('Find a bin, locker or spot').fill(shelf.name);
+  await button(new RegExp(`^Locker ${shelf.name}`)).click();
+  await expect(page.getByText(`Customers share locker ${shelf.name}.`)).toBeVisible();
 
   await expect.poll(() => titles(first.id), { timeout: 40_000 }).toEqual(['Tent']);
   await expect.poll(() => titles(second.id), { timeout: 40_000 }).toEqual(['Stove']);

@@ -4,6 +4,7 @@ import { bindLabel, createStorageClient } from '@storage/api';
 import { toDataURL } from 'qrcode';
 import { labelUrl } from '../src/lib/labels/pdf';
 import { STAFF_STATE, signIn } from './auth';
+import { pickPlace } from './pick-place';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -111,11 +112,16 @@ test.describe('back office inventory', () => {
     await page.goto(`/admin/inventory/${thing!.id}`);
     await page.getByRole('button', { name: 'Move', exact: true }).click();
     const form = page.getByRole('form', { name: 'Move' });
-    const to = form.getByLabel(`Move from ${thing!.location_name} to`);
+    await form.getByRole('button', { name: `Move from ${thing!.location_name} to` }).click();
+    const places = page.getByRole('listbox', { name: 'Places' });
+    const option = (name: string) => places.locator(`[role=option][aria-label^="${name},"]`);
     // Another customer's bin and the one it is in are not offered.
-    await expect(to.locator(`option[value="${taken!.id}"]`)).toHaveCount(0);
-    await expect(to.locator(`option[value="${thing!.location_id}"]`)).toHaveCount(0);
-    await to.selectOption(bin!.id);
+    await expect(option(bin!.name)).toBeVisible();
+    await expect(option(taken!.name)).toHaveCount(0);
+    await expect(option(thing!.location_name!)).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Find a place' }).fill(bin!.name);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/office-pick.png` });
+    await option(bin!.name).click();
     await expect(form.getByText('so its owner starts paying for it')).toBeVisible();
     await form.getByRole('button', { name: 'Move it' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Moved.' })).toBeVisible();
@@ -123,7 +129,7 @@ test.describe('back office inventory', () => {
 
     // And back, so that other tests find it where the seed put it.
     await page.getByRole('button', { name: 'Move', exact: true }).click();
-    await form.getByLabel(`Move from ${bin!.name} to`).selectOption(thing!.location_id!);
+    await pickPlace(page, form, `Move from ${bin!.name} to`, `${thing!.location_name},`);
     await form.getByRole('button', { name: 'Move it' }).click();
     await expect(page.getByText(`${bin!.name} → ${thing!.location_name}`)).toBeVisible();
     await db.from('rentals').delete().eq('location_id', taken!.id);
@@ -139,11 +145,7 @@ test.describe('back office inventory', () => {
       .select('id, location_id, location_name, owner_id')
       .eq('title', 'Board games')
       .single();
-    const { data: locker } = await db
-      .from('locations')
-      .select('id')
-      .eq('name', 'Locker B')
-      .single();
+    const { data: locker } = await db.from('locations').select('id').eq('name', 'Room B').single();
     const { data: shelf } = await db
       .from('locations')
       .insert({ name: `W-${run}`, kind: 'shelf', parent_id: locker!.id })
@@ -159,9 +161,9 @@ test.describe('back office inventory', () => {
     await page.goto(`/admin/inventory/${thing!.id}`);
     await page.getByRole('button', { name: 'Move', exact: true }).click();
     const form = page.getByRole('form', { name: 'Move' });
-    await form.getByLabel(`Move from ${thing!.location_name} to`).selectOption(shelf!.id);
+    await pickPlace(page, form, `Move from ${thing!.location_name} to`, `${shelf!.name},`);
     await expect(
-      form.getByText('On a shelf by itself it costs its owner $15 a month'),
+      form.getByText('In a locker by itself it costs its owner $15 a month'),
     ).toBeVisible();
     await form.getByLabel(/^New label for the thing/).fill(code.toLowerCase());
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/office-move.png` });
@@ -180,7 +182,7 @@ test.describe('back office inventory', () => {
     // Back in its bin, it stops costing anything by itself.
     await page.goto(`/admin/inventory/${thing!.id}`);
     await page.getByRole('button', { name: 'Move', exact: true }).click();
-    await form.getByLabel(`Move from ${shelf!.name} to`).selectOption(thing!.location_id!);
+    await pickPlace(page, form, `Move from ${shelf!.name} to`, `${thing!.location_name},`);
     await form.getByRole('button', { name: 'Move it' }).click();
     await expect(page.getByText(`${shelf!.name} → ${thing!.location_name}`)).toBeVisible();
     expect((await rent())!.every((r) => r.ended_at)).toBe(true);
@@ -306,7 +308,7 @@ test.describe('back office inventory', () => {
     await page.getByRole('button', { name: 'Check' }).click();
     await expect(page.getByText('There it costs its owner $15 a month.')).toBeVisible();
     await page.getByRole('button', { name: 'Move it here' }).click();
-    await expect(page.getByText(`Moved ${thing!.title} to shelf B2.`)).toBeVisible();
+    await expect(page.getByText(`Moved ${thing!.title} to locker B2.`)).toBeVisible();
     await page.goto(`/admin/locations/${thing!.location.id}`);
     await move(thing!.location.name, third!);
     await expect(page.getByText(`Moved ${thing!.title} to bin`)).toBeVisible();
@@ -316,13 +318,13 @@ test.describe('back office inventory', () => {
     // A bin goes onto another shelf, and not into a bin.
     await page.goto(`/admin/locations/${shelf!.id}`);
     await move('B2', second!);
-    await expect(page.getByText(`Moved Bin ${bin} to shelf B2.`)).toBeVisible();
+    await expect(page.getByText(`Moved Bin ${bin} to locker B2.`)).toBeVisible();
     await expect(page.getByRole('link', { name: bin, exact: true })).toBeVisible();
     await page.goto(`/admin/locations/${thing!.location.id}`);
     await page.getByLabel(`Scan a QR code for ${thing!.location.name}`).click();
     await page.getByLabel('Or type the code under it').fill(second!);
     await page.getByRole('button', { name: 'Check' }).click();
-    await expect(page.getByText('goes on a shelf, not in a bin.')).toBeVisible();
+    await expect(page.getByText('goes in a locker, not in a bin.')).toBeVisible();
   });
 
   test('without a camera, it says to type the code', async ({ page }) => {

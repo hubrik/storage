@@ -57,10 +57,10 @@ Admins can change a customer under **Details**:
 ## Labels
 
 - Print labels in batches: **Back office → Labels → Make labels → Print on 2-inch labels**.
-- A label is blank until it is first scanned. The first scan ties it to a bin, a shelf, a floor spot or a thing. After that it never changes.
+- A label is blank until it is first scanned. The first scan ties it to a bin, a locker, a floor spot or a thing. After that it never changes.
 - Any phone camera can scan a label. Staff see where it is; the owner sees their thing; anyone else sees a short note about STOR.IST.
-- To label a bin, shelf or floor spot: **Staff app → Label a bin or shelf**, tap the place, then scan its new label. Places with no label yet are at the top. Or in the back office: **Locations → Attach a label** next to the place, then **Open the camera** and scan the label, or type the code printed under it.
-- A damaged label on a bin, shelf or spot: do the same (in the back office it says **Scan a QR code**). The new label replaces the old one.
+- To label a bin, locker or floor spot: **Staff app → Label a bin or locker**, tap the place, then scan its new label. Places with no label yet are at the top. Or in the back office: **Locations → Attach a label** next to the place, then **Open the camera** and scan the label, or type the code printed under it.
+- A damaged label on a bin, locker or spot: do the same (in the back office it says **Scan a QR code**). The new label replaces the old one.
 
 ## Categories
 
@@ -72,30 +72,30 @@ The AI gives each thing a category, and often a kind, such as **Camping, water a
 
 ## What is in a place
 
-Every bin, shelf, floor spot, locker and site has its own page in the back office. It lists the bins in it and every item, with a photo, whose it is and which bin it is in. Open it from:
+Every bin, locker, floor spot, room and site has its own page in the back office. It lists the bins in it and every item, with a photo, whose it is and which bin it is in. Open it from:
 
 - **Inventory**: click the place in the **Where** column.
 - **Locations**: click the name of the place.
 - **Locations → Map**: click the place, then **Open the page of** it.
 
-The links at the top of the page go up to the shelf, locker and site it is in.
+The links at the top of the page go up to the locker, room and site it is in.
 
-**Scan a QR code** on the page of a bin, spot or shelf (it says **Attach a label** until it has one) opens the camera, on a phone or a laptop. Scan a thing to move it to that bin, shelf or spot, or a bin to move it onto that shelf. It says what it read and asks before it moves anything.
+**Scan a QR code** on the page of a bin, spot or locker (it says **Attach a label** until it has one) opens the camera, on a phone or a laptop. Scan a thing to move it to that bin, locker or spot, or a bin to move it into that locker. It says what it read and asks before it moves anything.
 
 **Photo and size.** Every place can have a photo and a width, depth and height, so the next person finds it and knows what fits.
 
-- In the staff app: **Look up a label**, scan the bin, shelf or spot, then **Add a photo** or **Add the size**. This needs a signal.
+- In the staff app: **Look up a label**, scan the bin, locker or spot, then **Add a photo** or **Add the size**. This needs a signal.
 - In the back office: open its page under **Locations**.
-- Type inches for bins, shelves and spots, and feet for lockers and sites. The map draws it at that size.
+- Type inches for bins, lockers and spots, and feet for rooms and sites. The map draws it at that size.
 
 ## The map
 
-- **Back office → Locations → Map** shows a site from above. Click a locker to go inside it, and a bin or floor spot to see what is in it and whose it is. Green is in use, a dashed outline is free.
-- A building with several floors: **Back office → Locations → Edit** the site, and add each floor. Then **Edit** a locker or floor spot to pick its floor. The map shows the floors one above another.
+- **Back office → Locations → Map** shows a site from above. Click a room to go inside it, and a bin or floor spot to see what is in it and whose it is. Green is in use, a dashed outline is free.
+- A building with several floors: **Back office → Locations → Edit** the site, and add each floor. Then **Edit** a room or floor spot to pick its floor. The map shows the floors one above another.
 - **Show on the map**, on a thing's page under Inventory, points out its bin.
-- To make it match the real place: open the site or locker and choose **Arrange**. Type the room's width and depth in feet, say which wall the door is in, then drag things into place. Click one to type its size or turn it. **Save map** keeps it.
+- To make it match the real place: open the site or room and choose **Arrange**. Type the room's width and depth in feet, say which wall the door is in, then drag things into place. Click one to type its size or turn it. **Save map** keeps it.
 - A room that is not a rectangle: type its widest and deepest measurements, then choose **Cut out a corner** for each part that is not in the room. Drag each one into place and type its size.
-- Bins above each other: click the shelf, choose **Add levels**, and say how many levels it has. Then drag each bin to its place, as you see it from the middle of the room. **Save shelf** keeps it.
+- Bins above each other: click the locker, choose **Add levels**, and say how many levels it has. Then drag each bin to its place, as you see it from the middle of the room. **Save locker** keeps it.
 
 ## Drop-offs
 
@@ -120,7 +120,7 @@ A customer can bring their things to you, at one of the times under **Back offic
    - To label one thing on its own, tap it on the list, or **Add a thing not on the list**. Stick a blank label on it, scan it, take the photo.
    - **Not saved** in red means a label or bin was refused, so that thing does not count yet. Tap it to label it again, or remove it under **need a look**. The customer can sign once nothing is red.
 3. When everything is packed or labelled, hand the phone to the customer: they type their name and tap **I confirm N things**. They are billed one intake fee for each packed bin, and one for each thing with its own label, plus the price of the pickup itself. If the list has to change after that, open the pickup and tap **Change the list**: the customer signs again for the new one. This works until something from it is stored.
-4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it on a shelf and scan the shelf: everything in it is stored. For things with their own label, scan the bin, shelf or floor spot they go on, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
+4. Back at the unit, go straight to **Receive a pickup**. For a bin you packed at the door, scan the bin, put it in a locker and scan the locker: everything in it is stored. For things with their own label, scan the bin, locker or floor spot they go in, then for each thing: scan its label and photograph just the thing. That is the picture shoppers see if it goes up for sale; the photos from the door stay private.
 
 If the signal drops, keep working. Scans and photos wait in the queue (the number at the top of the home screen) and send themselves when the signal returns. Do not sign out with items in the queue.
 
@@ -131,19 +131,19 @@ A customer can have whole bins brought to their door. They book it in the app or
 1. **Back office → Pickups** shows deliveries between the pickups, marked **delivery**. Give each one a driver.
 2. Before leaving, **Staff app → Deliveries**, tap the stop, and scan each bin as it goes into the van. The app says so if it is not one of theirs.
 3. At the door, hand over the things, type the name of the person who takes them, and tap **Handed over**. The price goes on their bill. Take the empty bins back with you: they are free for someone else.
-4. Nobody home? Tap **Nobody home, bring it back**. They pay nothing and get a message. Put the bins back where they were, or scan them onto another shelf as in **Moving things**.
+4. Nobody home? Tap **Nobody home, bring it back**. They pay nothing and get a message. Put the bins back where they were, or scan them into another locker as in **Moving things**.
 
 The customer can cancel until the first bin is in the van. After that, only the team can. Something in the bin that is already sold stays with us: take it out and scan it to another place first. The app names it. These steps need a signal.
 
 ## Intake at the unit
 
 1. **Start intake**, then pick the customer (or **Add a new customer**).
-2. Scan a bin. For something about as big as a bin that does not fit in one, scan the shelf it goes on. For oversized things, scan a floor spot.
+2. Scan a bin. For something about as big as a bin that does not fit in one, scan the locker it goes in. For oversized things, scan a floor spot.
 3. For a bin: tap **Snap** once for each thing, one after another. The names, sizes, brands and models fill in while you go on. Then tap **Check the list**, fix what is wrong, and tap **Add N things to** the bin.
-   - Without a signal, for a shelf or floor spot, or with **One at a time instead**: take a photo, pick the size, type a name, and tap **Add item**. On a shelf the app then asks for the thing's own label: stick a new one on it and scan it.
-4. When you are done with the bin, scan the shelf it goes on. Everything in the bin moves with it.
+   - Without a signal, for a locker or floor spot, or with **One at a time instead**: take a photo, pick the size, type a name, and tap **Add item**. In a locker the app then asks for the thing's own label: stick a new one on it and scan it.
+4. When you are done with the bin, scan the locker it goes in. Everything in the bin moves with it.
 
-Someone brings more for a bin they already have? Do the same: pick them, scan their bin, add the things, and scan the shelf it goes back on. A bin with another customer's things in it is refused. Each thing pays the fee for a thing.
+Someone brings more for a bin they already have? Do the same: pick them, scan their bin, add the things, and scan the locker it goes back in. A bin with another customer's things in it is refused. Each thing pays the fee for a thing.
 
 The customer sees each thing in their app as soon as it is scanned in, with its photo. Its estimated value shows too, and all of them are added up at the top of **My stuff**. Something you typed in by hand gets its price a few minutes later.
 
@@ -153,9 +153,9 @@ For a few things that do not have a bin picked out yet:
 
 1. **Add things from photos**. Tap **Snap** once for each thing, or **Choose photos from this phone** for photos you already have, one photo for each thing. The names fill in by themselves.
 2. **Check the list**, fix what is wrong, and untick what is not going in. Then tap **Choose where N things go**.
-3. Scan the label of the bin, shelf or floor spot, or tap **Pick from a list** and find it by name.
-   - A new bin or shelf without a label? Scan a blank label and tap the place it is for, or pick the place and scan a blank label. Your photos stay.
-4. The app shows whose bin it is. If the place is empty, pick the customer. Then tap **Add N things to** it. On a shelf, stick a new label on each thing as the app asks for it, and scan it.
+3. Scan the label of the bin, locker or floor spot, or tap **Pick from a list** and find it by name.
+   - A new bin or locker without a label? Scan a blank label and tap the place it is for, or pick the place and scan a blank label. Your photos stay.
+4. The app shows whose bin it is. If the place is empty, pick the customer. Then tap **Add N things to** it. In a locker, stick a new label on each thing as the app asks for it, and scan it.
 
 What you unticked, and anything too big for the bin you chose, stays on the list, so you can choose another place for it. Choosing the place needs a signal. Each thing pays the fee for a thing.
 
@@ -173,24 +173,24 @@ Then set how it runs:
 
 With more than one site, **Collection** and the **Pick list** show a button for each. A thing with a collection booked cannot move to another site until the booking is cancelled.
 
-## Things straight on a shelf
+## Things straight in a locker
 
-Something about as big as a bin that does not fit in one, such as a trunk or an amplifier, can stand on a shelf by itself.
+Something about as big as a bin that does not fit in one, such as a trunk or an amplifier, can stand in a locker by itself.
 
-- It always needs its own label, because different customers' things stand on the same shelf.
-- Its owner pays for each thing on a shelf by the month, the same as for a bin unless an admin changes **Thing on a shelf, per month** under **Back office → Settings**. It stops when the thing leaves the shelf.
-- The front pick shelf and the collection shelf cost nothing.
+- It always needs its own label, because different customers' things stand in the same locker.
+- Its owner pays for each thing in a locker by the month, the same as for a bin unless an admin changes **Thing in a locker, per month** under **Back office → Settings**. It stops when the thing leaves the locker.
+- The front pick locker and the collection locker cost nothing.
 
 ## Moving things
 
-- Scan a bin, then a shelf: the bin and everything in it moves.
+- Scan a bin, then a locker: the bin and everything in it moves.
 - When the last thing leaves a bin or spot, the customer stops paying for it after that day, and it is free for someone else.
-- To move one thing in the staff app, find it with **Look up a label**, tap it, tap **Move it**, and scan the bin, shelf or spot it goes to. This needs a signal, and the move counts only once the app goes back to the list.
-- In the back office, open the thing under **Inventory** and press **Move**. The list shows every shelf, and the bins and spots that are empty or already its owner's. Moving a thing by hand changes nothing until one of these is done.
-- A thing that shares its bin's or spot's label and moves to a shelf or spot needs its own: the app asks for a new label. Stick one on and scan it.
+- To move one thing in the staff app, find it with **Look up a label**, tap it, tap **Move it**, and scan the bin, locker or spot it goes to. This needs a signal, and the move counts only once the app goes back to the list.
+- In the back office, open the thing under **Inventory** and press **Move**. The list shows every locker, and the bins and spots that are empty or already its owner's. Moving a thing by hand changes nothing until one of these is done.
+- A thing that shares its bin's or spot's label and moves to a locker or spot needs its own: the app asks for a new label. Stick one on and scan it.
 - **Look up a label** tells you what any label is, where it is and whose it is.
-- For a bin or a floor spot it also lists what is in it, and for a shelf the things that stand on it by themselves. Tap a thing to see it. This needs a signal.
-  - **Add things** puts more in, for the same customer. The bin stays where it is, so there is no shelf to scan. Each thing pays the fee for a thing.
+- For a bin or a floor spot it also lists what is in it, and for a locker the things that stand in it by themselves. Tap a thing to see it. This needs a signal.
+  - **Add things** puts more in, for the same customer. The bin stays where it is, so there is no locker to scan. Each thing pays the fee for a thing.
   - To take one out for good, tap it, then **Take it out of storage**, and say where it is going:
     - **Home with its owner**: only when they are taking it now. If they booked a time to collect it, use the pick list and **Hand over** instead.
     - **Nowhere: it was listed by mistake**: it goes from the customer's things. If it had its own intake fee, they get that back.
@@ -199,7 +199,7 @@ Something about as big as a bin that does not fit in one, such as a trunk or an 
 ## Collection days (things going home, and buyers collecting)
 
 1. **Back office → Collection** sets the collection times. Customers and buyers book from those.
-2. On the day, **Staff app → Pick list** shows everything booked, grouped by shelf. Scan each thing as you pull it.
+2. On the day, **Staff app → Pick list** shows everything booked, grouped by locker. Scan each thing as you pull it.
 3. When the person arrives, **Hand over**: scan each thing. The app shows its photo, who it is for and anything they still owe (Facebook buyers pay now). If it is the right one, tap **Hand over**. That closes it out. If not, tap **Not this one**: nothing happens until you confirm.
 4. **Owes … on past bills** means an earlier bill was not paid. Ask them to add or change their card in the app, under Money, and check with an admin before you hand it over. The app does not stop you.
 5. A thing whose buyer disputed the payment cannot be handed over. Tell the buyer an admin will be in touch.
@@ -239,7 +239,7 @@ Something about as big as a bin that does not fit in one, such as a trunk or an 
 1. Check the return window on the order. **Take back and refund** only shows inside it.
 2. Admin: **Back office → Orders → Take back and refund**, with the reason. A shop buyer is refunded to their card automatically. For eBay, refund the buyer in Seller Hub; for Facebook, give the cash back.
 3. The owner's share and the commission come off automatically, and the owner gets an email that the thing is back.
-4. The order now says **Returned**. Click **Put it back in storage**. The thing has no label (its old one was retired at handover). Scan the bin, shelf or spot it goes to; for a shelf or spot, also stick on a new label and scan it. Add a new photo of it, because it may not look the way it did. Press **Put back**. It is stored again, and the owner can sell it again.
+4. The order now says **Returned**. Click **Put it back in storage**. The thing has no label (its old one was retired at handover). Scan the bin, locker or spot it goes to; for a locker or spot, also stick on a new label and scan it. Add a new photo of it, because it may not look the way it did. Press **Put back**. It is stored again, and the owner can sell it again.
 
 ## Money (admins)
 

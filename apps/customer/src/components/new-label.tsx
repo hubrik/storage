@@ -45,7 +45,7 @@ type Step =
 
 const KINDS: { kind: NewKind; label: string; detail: string }[] = [
   { kind: 'bin', label: 'Bin', detail: 'A bin, box or drawer' },
-  { kind: 'shelf', label: 'Shelf', detail: 'A shelf or rack, for bins and things' },
+  { kind: 'shelf', label: 'Locker', detail: 'A locker, shelf or rack, for bins and things' },
   { kind: 'locker', label: 'Area', detail: 'A room, closet or crawlspace' },
   { kind: 'floor', label: 'Floor', detail: 'Upstairs, or the basement' },
   { kind: 'site', label: 'Place', detail: 'A home, garage or cabin' },
@@ -343,7 +343,7 @@ export function NewLabel({
         </View>
       </View>
       <Body muted>
-        New adds what you stuck it on: a bin, shelf, area, floor, place or large thing.
+        New adds what you stuck it on: a bin, locker, area, floor, place or large thing.
       </Body>
       <Body muted>Replace puts it on something you have here already.</Body>
       <Button label="Scan another label" variant="secondary" onPress={onScanAgain} />

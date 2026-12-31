@@ -48,7 +48,7 @@ export function SnapIntoBin({
     <Button
       label={
         doneLabel ??
-        (count === 0 ? 'Wrong bin? Scan again' : `Done with ${containerName}: scan shelf`)
+        (count === 0 ? 'Wrong bin? Scan again' : `Done with ${containerName}: scan locker`)
       }
       variant="secondary"
       onPress={onDone}

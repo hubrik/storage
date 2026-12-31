@@ -55,9 +55,9 @@ export default function PickItem() {
           </>
         ) : (
           <>
-            <Body>Put it on the collection shelf and scan the shelf.</Body>
+            <Body>Put it in the collection locker and scan the locker.</Body>
             <Scanner
-              prompt="Scan the collection shelf"
+              prompt="Scan the collection locker"
               paused={busy}
               onScan={async (code) => {
                 setBusy(true);

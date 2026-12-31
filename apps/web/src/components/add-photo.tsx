@@ -1,9 +1,12 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type ComponentProps } from 'react';
+import { useRef, useState, type ChangeEvent, type ComponentProps } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { errorMessage } from '@/lib/errors';
 import { uploadMyPhoto, uploadShopPhoto } from '@/lib/photos';
+
+const button =
+  'min-h-11 rounded-lg border border-line-strong bg-white px-4 font-semibold disabled:opacity-60';
 
 /** A button that takes a picture from the computer or phone and puts it with a thing. */
 export function AddPhoto({
@@ -29,6 +32,7 @@ export function PhotoButton({
   name,
   of,
   done,
+  camera,
 }: {
   send: (file: File) => Promise<void>;
   label: string;
@@ -37,9 +41,12 @@ export function PhotoButton({
   /** Which thing, when several are on one page. */
   of?: string;
   done: string;
+  /** On a phone or tablet, also a button that opens its camera. */
+  camera?: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const lens = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<ActionResult>(null);
 
@@ -57,6 +64,13 @@ export function PhotoButton({
     }
   }
 
+  const picked = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Cleared so that picking the same picture again, after a failure, still counts.
+    e.target.value = '';
+    if (file) void add(file);
+  };
+
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
       <input
@@ -66,18 +80,36 @@ export function PhotoButton({
         aria-label={name}
         className="sr-only"
         tabIndex={-1}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          // Cleared so that picking the same picture again, after a failure, still counts.
-          e.target.value = '';
-          if (file) void add(file);
-        }}
+        onChange={picked}
       />
+      {camera && (
+        // A computer has no camera to open this way, and would show the same files twice.
+        <span className="hidden pointer-coarse:block">
+          <input
+            ref={lens}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            aria-label="From the camera"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={picked}
+          />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => lens.current?.click()}
+            className={button}
+          >
+            Take a photo
+          </button>
+        </span>
+      )}
       <button
         type="button"
         disabled={busy}
         onClick={() => input.current?.click()}
-        className="min-h-11 rounded-lg border border-line-strong bg-white px-4 font-semibold disabled:opacity-60"
+        className={button}
       >
         {busy ? 'Adding…' : label}
         {of && <span className="sr-only"> of {of}</span>}

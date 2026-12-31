@@ -45,6 +45,7 @@ async function house(name: string) {
   const crawlspace = await add('locker', 'Crawlspace', basement);
   await add('locker', 'Carport', home);
   const shelf = await add('shelf', 'Shelf A', crawlspace);
+  const wrong = await add('shelf', 'Coffee box', crawlspace);
   const bins: string[] = [];
   for (let i = 1; i <= 5; i++) bins.push(await add('bin', `Bin ${i}`, shelf));
   await saveShelf(db, {
@@ -53,7 +54,7 @@ async function house(name: string) {
     slots: 2,
     bins: bins.map((id, i) => ({ id, level: 1 + Math.floor(i / 2), slot: 1 + (i % 2) })),
   });
-  return { email, home, basement, crawlspace, shelf };
+  return { email, home, basement, crawlspace, shelf, bins, wrong };
 }
 
 test('floors go from the top down, and a shelf shows its levels', async ({ page }) => {
@@ -89,6 +90,7 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
     'Den',
     'Basement',
     'Crawlspace',
+    'Coffee box',
     'Shelf A',
     'Bin 5',
     'Bin 3',
@@ -106,6 +108,34 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
   await accessible();
   await page.goto(`/places/${shelf}`);
   await expect(page.getByRole('table', { name: 'Shelf A from the front' })).toBeVisible();
+});
+
+test('a shelf made by mistake becomes a bin, and an area', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { email, shelf, wrong } = await house('Bea');
+  await page.context().clearCookies();
+  await signIn(page, email, '/places');
+  await expect(page.getByRole('link', { name: 'Crawlspace' })).toBeVisible();
+
+  await page.goto(`/places/${wrong}`);
+  await expect(page.getByText('Locker · empty')).toBeVisible();
+  await page.getByRole('button', { name: 'Change it to a bin' }).click();
+  await expect(page.getByText('It is a bin now, with everything in it.')).toBeVisible();
+  await expect(page.getByText('Bin · empty')).toBeVisible();
+  await expect(page.getByText('This bin has no label yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Change it to an area' }).click();
+  await expect(page.getByText('It is an area now, with everything in it.')).toBeVisible();
+  await expect(page.getByText('Area · empty')).toBeVisible();
+  // Beside the area it was in.
+  await expect(page.getByRole('navigation', { name: 'Where this is' })).not.toContainText(
+    'Crawlspace',
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  // One with bins on it cannot be a bin.
+  await page.goto(`/places/${shelf}`);
+  await expect(page.getByRole('button', { name: 'Change it to an area' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change it to a bin' })).toHaveCount(0);
 });
 
 test('an area becomes a floor with everything in it, and back', async ({ page }) => {
@@ -131,4 +161,68 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await page.getByRole('button', { name: 'Change it to an area' }).click();
   await expect(page.getByText('It is an area now, with everything in it.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Shelf A' }).first()).toBeVisible();
+});
+
+test('the map in 3D, on a place and on My places, with one bin lit up', async ({ page }) => {
+  test.setTimeout(120_000);
+  const accessible = async () =>
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  const { email, home, crawlspace, shelf, bins } = await house('Cleo');
+  await page.context().clearCookies();
+  await signIn(page, email, `/places/${bins[4]}`);
+
+  // From a bin to where it is.
+  await page.getByRole('link', { name: 'Show on the map' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Crawlspace' })).toBeVisible();
+  await expect(page.getByText('Bin 5 is highlighted, in Shelf A.')).toBeVisible();
+  const picture = page.getByRole('group', { name: '3D map of Crawlspace' });
+  await expect(picture.getByRole('link', { name: 'Bin 5' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await accessible();
+
+  // Bigger, with what is lit up in sight, and from the next corner.
+  const drawing = picture.getByTestId('map-3d');
+  const wide = async () => (await drawing.boundingBox())!.width;
+  const whole = await wide();
+  await picture.getByRole('button', { name: 'Closer to Crawlspace' }).click();
+  await expect.poll(wide).toBeGreaterThan(whole * 2);
+  await picture.evaluate((el) => el.scrollIntoView());
+  await expect(picture.getByRole('link', { name: 'Bin 5' })).toBeInViewport();
+  await accessible();
+  await picture.getByRole('button', { name: 'Show all of Crawlspace' }).click();
+  const lit = drawing.locator('polygon.stroke-sale').first();
+  const before = await lit.getAttribute('points');
+  await picture.getByRole('button', { name: 'Turn Crawlspace' }).click();
+  await expect(lit).not.toHaveAttribute('points', before!);
+
+  await page.getByRole('radio', { name: 'From above' }).check();
+  await expect(page.getByText('Bin 5 is in Shelf A, which is highlighted.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Map of Crawlspace', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: '3D' }).check();
+
+  // The block itself opens too, not only its name.
+  await drawing.locator('polygon', { hasText: 'Bin 5' }).first().click({ timeout: 10_000 });
+  await expect(page).toHaveURL(`/places/${bins[4]}`);
+  await page.goto(`/places/${crawlspace}`);
+  await picture.getByRole('link', { name: 'Shelf A' }).click();
+  await expect(page).toHaveURL(`/places/${shelf}`);
+
+  // The third view on My places. The floors are under each other.
+  await page.goto('/places');
+  await page.getByRole('navigation', { name: 'View' }).getByRole('link', { name: 'Map' }).click();
+  await expect(page.getByRole('group', { name: '3D map of Main floor' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '3D map of Basement' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '3D map of House' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Which place' })).toHaveCount(0);
+  await accessible();
+
+  // On a phone, the page itself does not scroll sideways.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`/places/${home}`);
+  await expect(page.getByRole('group', { name: '3D map of Basement' })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 });

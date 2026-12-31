@@ -7,6 +7,7 @@ import { startTransition, useState, useTransition } from 'react';
 import { control, plain, primary } from '@/components/action-form';
 import { CopyButton } from '@/components/copy-button';
 import { FormMessage, type ActionResult } from '@/components/form-message';
+import { Part } from '@/components/part';
 import { postThing, soldThing, takeOffEbay, undoSale, unpostThing } from './actions';
 import { OwnEbay, type EbayState } from './own-ebay';
 import { PriceField } from './price-field';
@@ -69,11 +70,8 @@ export function SellMyself({ thing }: { thing: Selling }) {
   }
 
   return (
-    <section aria-labelledby="sell-myself" className="rounded-xl border border-line bg-white p-5">
-      <h2 id="sell-myself" className="font-display text-xl font-bold">
-        {sold ? 'You sold it' : 'Sell it yourself'}
-      </h2>
-      <p className="mt-1 text-muted">
+    <Part icon="money" title={sold ? 'You sold it' : 'Sell it yourself'}>
+      <p className="text-muted">
         {sold
           ? `${sold}.`
           : 'You sell it on your own account, so all the money is yours. We help with the words and photos, and keep track of where it is posted.'}
@@ -186,7 +184,7 @@ export function SellMyself({ thing }: { thing: Selling }) {
       <div className="mt-3 empty:hidden">
         <FormMessage state={message} />
       </div>
-    </section>
+    </Part>
   );
 }
 

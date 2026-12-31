@@ -1,8 +1,9 @@
 'use client';
 import type { MoveTarget } from '@storage/api';
-import { formatCents } from '@storage/core';
+import { formatCents, rowsInside, TEAM_PLACE } from '@storage/core';
 import { useActionState, useState } from 'react';
 import { FormMessage, type ActionResult } from '@/components/form-message';
+import { PlacePicker } from '@/components/place-picker';
 import { moveThing } from './actions';
 
 type Props = {
@@ -44,7 +45,6 @@ export function MoveForm({ id, from, targets, hasLabel, shelfPrice }: Props) {
     );
 
   const target = targets.find((t) => t.id === to);
-  const groups = Map.groupBy(targets, (t) => t.within);
   return (
     <form
       action={action}
@@ -55,28 +55,19 @@ export function MoveForm({ id, from, targets, hasLabel, shelfPrice }: Props) {
       {targets.length === 0 ? (
         <p className="text-sm">There is no other place it can go. Every other one is in use.</p>
       ) : (
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          Move from {from} to
-          <select
-            name="to"
-            required
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="min-h-11 rounded-lg border border-line-strong px-3 font-normal"
-          >
-            <option value="">Choose a bin, shelf or spot</option>
-            {[...groups].map(([within, places]) => (
-              <optgroup key={within} label={within}>
-                {places.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                    {t.kind === 'shelf' ? ' (on the shelf itself)' : t.empty ? ' (empty)' : ''}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <PlacePicker
+          label={`Move from ${from} to`}
+          placeholder="Choose a bin, locker or spot"
+          name="to"
+          places={rowsInside(
+            targets.map((t) => ({
+              ...t,
+              note: t.kind === 'shelf' ? 'in the locker itself' : t.empty ? 'empty' : undefined,
+            })),
+          )}
+          value={to}
+          onChange={setTo}
+        />
       )}
       {target?.empty && (
         <p className="text-sm text-muted">
@@ -85,16 +76,16 @@ export function MoveForm({ id, from, targets, hasLabel, shelfPrice }: Props) {
       )}
       {target?.kind === 'shelf' && (
         <p className="text-sm text-muted">
-          On a shelf by itself it costs its owner {formatCents(shelfPrice)} a month. The front pick
-          shelf is free.
+          In a locker by itself it costs its owner {formatCents(shelfPrice)} a month. The front pick
+          locker is free.
         </p>
       )}
       {target && target.kind !== 'bin' && !hasLabel && (
         <label className="flex flex-col gap-1 text-sm font-semibold">
           New label for the thing
           <span className="font-normal text-muted">
-            On a {target.kind} it needs its own. Stick on an unused label and type the code under
-            the QR code.
+            In a {TEAM_PLACE[target.kind]} it needs its own. Stick on an unused label and type the
+            code under the QR code.
           </span>
           <input
             name="label"

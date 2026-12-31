@@ -5,6 +5,7 @@ import {
   intakeReducer,
   newIntakeSession,
   sizesFor,
+  teamLabelWord,
   type ContainerKind,
   type SizeCategory,
 } from '@storage/core';
@@ -83,7 +84,7 @@ export default function IntakeSession() {
       feedback.error();
       setMessage(
         label.found
-          ? `That is a ${label.target_type ?? 'blank'} label. Scan a bin, a shelf or a floor spot.`
+          ? `That is a ${teamLabelWord(label.target_type)} label. Scan a bin, a locker or a floor spot.`
           : 'Not a STOR.IST label.',
       );
       return;
@@ -123,7 +124,7 @@ export default function IntakeSession() {
     if (code === state.container.code) {
       // The bin's own label, caught again: easy to do, and the server would refuse it later.
       feedback.error();
-      setMessage(`That is ${containerName ?? 'the bin'} again. Scan the shelf label.`);
+      setMessage(`That is ${containerName ?? 'the bin'} again. Scan the locker label.`);
       return;
     }
     setChecking(true);
@@ -131,13 +132,13 @@ export default function IntakeSession() {
     setChecking(false);
     if (label && (!label.found || label.target_type !== 'shelf')) {
       feedback.error();
-      setMessage('That is not a shelf label. Scan the shelf this bin goes on.');
+      setMessage('That is not a locker label. Scan the locker this bin goes in.');
       return;
     }
     queue.add({ kind: 'move_bin', binCode: state.container.code, shelfCode: code });
     feedback.done();
     setMessage(
-      `${containerName ?? 'Bin'} is on ${label?.location_name ?? 'the shelf'}. Scan the next bin.`,
+      `${containerName ?? 'Bin'} is in ${label?.location_name ?? 'the locker'}. Scan the next bin.`,
     );
     dispatch({ type: 'shelf_scanned' });
   }
@@ -184,7 +185,7 @@ export default function IntakeSession() {
         {state.step === 'container' && !unknownCode && (
           <>
             <Scanner
-              prompt="Scan a bin, shelf or spot"
+              prompt="Scan a bin, locker or spot"
               onScan={(c) => void onContainer(c)}
               paused={checking}
             />
@@ -195,9 +196,9 @@ export default function IntakeSession() {
         {state.step === 'container' && unknownCode && (
           <View style={{ gap: 14 }}>
             <Heading>No signal</Heading>
-            <Body>Label {unknownCode} saved. Is it a bin, a shelf or a floor spot?</Body>
+            <Body>Label {unknownCode} saved. Is it a bin, a locker or a floor spot?</Body>
             <Button label="A bin" variant="go" onPress={() => chooseKind('bin')} />
-            <Button label="A shelf" onPress={() => chooseKind('shelf')} />
+            <Button label="A locker" onPress={() => chooseKind('shelf')} />
             <Button label="A floor spot (oversized)" onPress={() => chooseKind('spot')} />
             <Button
               label="Scan again"
@@ -232,7 +233,7 @@ export default function IntakeSession() {
           <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
             <LabelThing
               title={toLabel.title || 'it'}
-              place={`shelf ${containerName ?? state.container.code}`}
+              place={`locker ${containerName ?? state.container.code}`}
               used={[state.container.code, ...used]}
               onLabel={(code) => {
                 addItem(toLabel, code);
@@ -267,7 +268,7 @@ export default function IntakeSession() {
         {state.step === 'shelf' && (
           <>
             <Scanner
-              prompt={`Scan the shelf for ${containerName}`}
+              prompt={`Scan the locker for ${containerName}`}
               onScan={(c) => void onShelf(c)}
               paused={checking}
             />
@@ -346,8 +347,7 @@ function ItemStep({
       automaticallyAdjustKeyboardInsets
     >
       <Text style={styles.container}>
-        {placeTitle({ kind, name: containerName })} · {count}{' '}
-        {doneLabel ? 'added' : kind === 'shelf' ? 'on it' : 'in it'}
+        {placeTitle({ kind, name: containerName })} · {count} {doneLabel ? 'added' : 'in it'}
       </Text>
       <View style={styles.cameraBox}>
         {photo ? (
@@ -413,7 +413,7 @@ function ItemStep({
           (count === 0
             ? 'Wrong bin? Scan again'
             : kind === 'bin'
-              ? `Done with ${containerName}: scan shelf`
+              ? `Done with ${containerName}: scan locker`
               : `Done with ${containerName}`)
         }
         variant="secondary"

@@ -35,7 +35,7 @@ select public.bind_label('SHAAAAAA', 'shelf', pg_temp.id('T-1')), public.bind_la
 
 -- Taking things in -------------------------------------------------------------------------------
 select throws_ok(format($$ select public.intake_item(%L, 'SHAAAAAA', %L, 'oversized', 'Trunk') $$, pg_temp.id('trunk'), :maya),
-  'P0001', 'On a shelf it needs its own label. Scan a new label for it.', 'a thing on a shelf needs its own label');
+  'P0001', 'In a locker it needs its own label. Scan a new label for it.', 'a thing on a shelf needs its own label');
 select throws_ok(format($$ select public.intake_item(%L, 'TMAAAAAA', %L, 'large', 'Trunk') $$, pg_temp.id('trunk'), :maya),
   '22023', null, 'a blank label is not a place');
 select lives_ok(format($$ select public.intake_item(%L, 'SHAAAAAA', %L, 'oversized', 'Trunk', 'TMAAAAAA') $$, pg_temp.id('trunk'), :maya),
@@ -73,7 +73,7 @@ select tests.act_as(:staff);
 select lives_ok(format($$ select public.move_item(%L, %L) $$, pg_temp.id('trunk'), pg_temp.id('T-2')), 'to another shelf');
 select is(pg_temp.rents('trunk'), '1 of 1 on T-2', 'the same rental goes along');
 select throws_ok(format($$ select public.move_item(%L, %L) $$, pg_temp.id('trunk'), pg_temp.id('T-bin')), '22023',
-  'Oversized items go on a shelf or in a spot, not in a bin', 'it still does not fit in a bin');
+  'Oversized items go in a locker or in a spot, not in a bin', 'it still does not fit in a bin');
 select public.move_item(pg_temp.id('trunk'), pg_temp.id('T-front'));
 select is(pg_temp.rents('trunk'), '0 of 1 on -', 'the front pick shelf costs nothing');
 select public.move_item(pg_temp.id('trunk'), pg_temp.id('T-1'));

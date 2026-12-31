@@ -46,7 +46,7 @@ export function RoomMap({
             : 'Seen from above, to scale.'}{' '}
           Tap anything to see what is in it.
           {stacks &&
-            ' Bins above each other are drawn side by side: tap a shelf to see its levels.'}
+            ' Bins above each other are drawn side by side: tap a locker to see its levels.'}
         </p>
       )}
       <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-white p-3">
@@ -79,7 +79,7 @@ export function RoomMap({
           <Key className="border-green-dark bg-green-light">In use</Key>
           <Key className="border-dashed border-field bg-white">Free</Key>
           {home !== 'own' && room.kind === 'locker' && (
-            <Key className="border-ink-soft bg-sale-tint">Front pick shelf</Key>
+            <Key className="border-ink-soft bg-sale-tint">Front pick locker</Key>
           )}
         </ul>
       )}

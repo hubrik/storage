@@ -117,7 +117,7 @@ export async function needsCard(db: StorageClient, userId: string): Promise<bool
 }
 
 /** The page of the website that Stripe sends someone back to. Left out: they are in the app. */
-export type StripeReturn = 'money' | 'pickups' | 'deliveries' | 'places/plan';
+export type StripeReturn = 'money' | 'pickups' | 'drop-off' | 'deliveries' | 'places/plan';
 
 /** Opens Stripe's card page: returns its URL. The card is saved when Stripe confirms. */
 export async function startCardSetup(db: StorageClient, from?: StripeReturn): Promise<string> {
@@ -330,6 +330,8 @@ export const settingsSchema = z.object({
   home_plan_price_cents: z.number().int().min(100),
   free_rooms: z.number().int().min(0),
   free_things: z.number().int().min(0),
+  hosts_open: z.boolean(),
+  host_max_bins: z.number().int().min(1).max(1000),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -337,7 +339,7 @@ export async function getSettings(db: StorageClient): Promise<Settings> {
   const { data, error } = await db
     .from('settings')
     .select(
-      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required, home_plan_price_cents, free_rooms, free_things',
+      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required, home_plan_price_cents, free_rooms, free_things, hosts_open, host_max_bins',
     )
     .single();
   if (error) fail(error);

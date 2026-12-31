@@ -80,13 +80,13 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   await expect(sold.getByText('Sold for $40 on Kijiji.')).toBeVisible();
   // It was not our sale.
   await expect(page.getByText(/selling fee/)).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Move it' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Where it is' })).toHaveCount(0);
   await fine();
   await sold.getByRole('button', { name: 'I took it off Ski swap' }).click();
   await expect(sold.getByRole('button', { name: 'I took it off Ski swap' })).toHaveCount(0);
 
   await sold.getByRole('button', { name: 'It did not sell after all' }).click();
-  await expect(page.getByRole('region', { name: 'Move it' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Where it is' })).toBeVisible();
   const { data } = await db.from('items').select('status, location_id').eq('id', skis).single();
   expect(data).toEqual({ status: 'stored', location_id: home });
 });

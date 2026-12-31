@@ -1,15 +1,6 @@
 // Transfer: the two ways things go to our storage, the two ways they come back, and what is booked
 // for each.
-import {
-  getMyBookings,
-  getMyOpenDelivery,
-  getMyOpenPickup,
-  listMyItems,
-  listSites,
-  pickupWhen,
-  whoseTitle,
-} from '@storage/api';
-import { dayName, OFFICE_TZ, windowLabel } from '@storage/core';
+import { getMyTransfers, whoseTitle, type Transfers } from '@storage/api';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import Animated from 'react-native-reanimated';
@@ -21,39 +12,16 @@ import { WhoseThings } from '@/components/whose-things';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
 
-/** When each one is booked for. */
-type Booked = { pickup?: string; delivery?: string; dropOff?: string; retrieve?: string };
-
-async function whatIsBooked(ownerId: string): Promise<Booked> {
-  const [coming, delivery, bookings, items, sites] = await Promise.all([
-    getMyOpenPickup(supabase, ownerId),
-    getMyOpenDelivery(supabase, ownerId),
-    getMyBookings(supabase),
-    listMyItems(supabase, ownerId),
-    listSites(supabase),
-  ]);
-  const clock = (siteId?: string) => sites.find((s) => s.id === siteId)?.timezone ?? OFFICE_TZ;
-  // Those of everyone whose team they are on come along.
-  const next = bookings.find((b) => b.items.some((i) => items.some((m) => m.id === i.item_id)));
-  const when = coming ? pickupWhen(coming, clock(coming.site_id)) : undefined;
-  return {
-    pickup: coming?.window ? undefined : when,
-    dropOff: coming?.window ? when : undefined,
-    delivery: delivery ? dayName(delivery.delivery_date) : undefined,
-    retrieve: next && windowLabel(next.window, clock(next.window.site_id)),
-  };
-}
-
 export default function TransferTab() {
   const { current } = useTeams();
   const { ownerId, name: owner } = current;
-  const [loaded, setLoaded] = useState<{ for: string; booked: Booked }>();
+  const [loaded, setLoaded] = useState<{ for: string; booked: Transfers }>();
 
   // The four choices work without it, so nothing is said when it does not load.
   const load = useCallback(async () => {
     if (!ownerId) return;
     try {
-      setLoaded({ for: ownerId, booked: await whatIsBooked(ownerId) });
+      setLoaded({ for: ownerId, booked: await getMyTransfers(supabase, ownerId) });
     } catch {
       setLoaded(undefined);
     }

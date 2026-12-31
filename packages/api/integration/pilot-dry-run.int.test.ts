@@ -131,7 +131,7 @@ describe('pilot dry run', () => {
     const { data: spot } = await admin
       .from('locations')
       .insert({
-        parent_id: locations.find((l) => l.name === 'Locker C')!.id,
+        parent_id: locations.find((l) => l.name === 'Room C')!.id,
         kind: 'spot',
         name: `DRY-${run}`,
       })

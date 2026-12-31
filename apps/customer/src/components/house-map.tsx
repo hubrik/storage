@@ -94,7 +94,7 @@ export function HouseMap({
       )}
       {solid && hasUsualHeights(map, room, heightOf) && (
         <Body muted>
-          Shelves and bins without a height are drawn at a usual one. To add it, open one and choose
+          Lockers and bins without a height are drawn at a usual one. To add it, open one and choose
           Settings.
         </Body>
       )}

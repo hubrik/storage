@@ -35,11 +35,11 @@ export function PutBackForm({ id }: { id: string }) {
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="id" value={id} />
       <p className="text-sm">
-        A buyer returned this. Put it in a bin, or on a shelf or floor spot. Out of a bin it needs
+        A buyer returned this. Put it in a bin, or in a locker or floor spot. Out of a bin it needs
         its own new label.
       </p>
       <label className="flex flex-col gap-1 text-sm font-semibold">
-        Bin, shelf or spot label
+        Bin, locker or spot label
         <input
           name="container"
           required
@@ -48,7 +48,7 @@ export function PutBackForm({ id }: { id: string }) {
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
-        New label for the thing (for a shelf or spot)
+        New label for the thing (for a locker or spot)
         <input
           name="label"
           autoComplete="off"

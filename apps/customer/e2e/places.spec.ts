@@ -103,9 +103,9 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(button(page, 'Add an area')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
   await expect(heading(page, 'Back room')).toBeVisible();
-  await button(page, 'Add a shelf').click();
-  await button(page, 'Add the shelf').click();
-  await expect(page.getByText('Shelf 1 is added.')).toBeVisible();
+  await button(page, 'Add a locker').click();
+  await button(page, 'Add the locker').click();
+  await expect(page.getByText('Locker 1 is added.')).toBeVisible();
   await button(page, 'Add a bin').click();
   await button(page, 'Scan its label').click();
   expect(await axe(page)).toEqual([]);
@@ -206,23 +206,23 @@ test('someone lists what is in their garage, and everything gets a label', async
   // The one area and the one place of the free plan are there already.
   await expect(button(page, /^(Area|Place) /)).toHaveCount(0);
   await button(page, /^Bin /).click();
-  await button(page, /^Shelf 1/).click();
+  await button(page, /^Locker 1/).click();
   await button(page, 'Add the bin').click();
   await expect(heading(page, 'Bin 3')).toBeVisible();
 
   // All of it is in the list of their things, found by name.
   await page.goto('/');
-  await expect(page.getByText('3 things in My places')).toBeVisible();
+  await expect(button(page, 'All · 3')).toBeVisible();
   await page.getByLabel('Search my stuff').fill('ladder');
   await expect(button(page, /Ladder/)).toBeVisible();
 
   // Everything at once, each under what it is in. The choice is kept.
   await page.goto('/places');
   await button(page, 'Full list').click();
-  await expect(button(page, /^(Place|Area|Shelf|Bin) .*(Empty|things)$/)).toHaveText([
+  await expect(button(page, /^(Place|Area|Locker|Bin) .*(Empty|things)$/)).toHaveText([
     /^PlaceGarage3 things$/,
     /^AreaBack room3 things$/,
-    /^ShelfShelf 1Empty$/,
+    /^LockerLocker 1Empty$/,
     /^BinBin 3Empty$/,
     /^Bin · 24 × 18 × 12 inBin 13 things$/,
     /^BinBin 2Needs a labelEmpty$/,
@@ -251,25 +251,25 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Show map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
   expect(await axe(page)).toEqual([]);
-  await goTo(page, /^Shelf 1/, 'Shelf 1');
+  await goTo(page, /^Locker 1/, 'Locker 1');
 
   // Where a shelf is opens the map with it pointed out, and a tap on it goes back to its page.
   await button(page, /^In Back room, Garage/).click();
-  await expect(page.getByText(/^Shelf 1 is highlighted\./)).toBeVisible();
-  const lit = button(page, /^Shelf 1/);
+  await expect(page.getByText(/^Locker 1 is highlighted\./)).toBeVisible();
+  const lit = button(page, /^Locker 1/);
   const orange = 'rgb(154, 74, 18)';
   await expect(lit).toHaveCSS('background-color', orange);
   expect(await axe(page)).toEqual([]);
   await lit.click();
-  await expect(heading(page, 'Shelf 1')).toHaveCount(1);
+  await expect(heading(page, 'Locker 1')).toHaveCount(1);
   // A bin on a shelf is lit up itself in 3D. From above the map shows the shelf.
   await goTo(page, /^Bin 3/, 'Bin 3');
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await button(page, /^In Shelf 1, Back room, Garage/).click();
-  await expect(page.getByText(/^Bin 3 is highlighted, on Shelf 1\./)).toBeVisible();
+  await button(page, /^In Locker 1, Back room, Garage/).click();
+  await expect(page.getByText(/^Bin 3 is highlighted, in Locker 1\./)).toBeVisible();
   await expect(button(page, 'Bin 3')).toHaveCSS('background-color', orange);
   await page.getByRole('radio', { name: 'From above' }).click();
-  await expect(page.getByText(/^Bin 3 is on Shelf 1, which is highlighted\./)).toBeVisible();
+  await expect(page.getByText(/^Bin 3 is in Locker 1, which is highlighted\./)).toBeVisible();
   await expect(lit).toHaveCSS('background-color', orange);
 });
