@@ -1,5 +1,7 @@
 import {
+  askToDelete,
   binTitle,
+  canDelete,
   canSellMyself,
   categoryName,
   collectAt,
@@ -41,6 +43,7 @@ import {
   priceToPost,
   SIZE_LABELS,
   tagText,
+  thingCanUseLabel,
   windowLabel,
   wordsToPost,
 } from '@storage/core';
@@ -51,15 +54,18 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
 import { AddPhoto } from '@/components/add-photo';
-import { Gallery } from '@/components/gallery';
+import { Part } from '@/components/part';
 import { requireSignedIn } from '@/lib/auth';
 import { allOf, whoseIs, withOf } from '@/lib/whose';
 import { MoveThings } from '../../places/move-things';
 import { placesForThing } from '../../places/places-for-things';
+import { DeleteThing } from '../delete-thing';
 import { ThingDetails } from '../details-form';
 import { GiveThing } from '../give-thing';
+import { LabelThing } from '../label-thing';
 import { SellMyself, type Selling } from '../sell-myself';
 import { ThingChoice, type Sale } from '../thing-choice';
+import { ThingGallery } from '../thing-gallery';
 import { ThingPhoto } from '../thing-photo';
 import { ThingTags } from '../thing-tags';
 
@@ -227,28 +233,18 @@ export default async function ThingPage({ params }: Props) {
     whose.current;
   const delivery = deliveryOf(item);
 
-  const where = at && (
-    <>
-      {item.in_own_place && places.some((p) => p.id === at.id) ? (
-        <Link href={`/places/${at.id}`} className="underline">
-          {placeLine(places, at.id)}
-        </Link>
-      ) : (
-        placeName(item)
-      )}
-    </>
-  );
+  // Whose it is has a part of its own, unless there is nothing to change about that.
+  const showWhose = !!belongs && (goesTo.length > 0 || (canManage && !!belongs.whose));
+  const isAt = item.in_own_place && places.find((p) => p.id === at?.id);
+  const around = isAt && placeLine(places, isAt.parent_id);
+  // A thing in a bin is found by the label of the bin.
+  const canLabel = canManage && canMove && at && at.kind !== 'bin' && at.kind !== 'spot';
+
   const known: [string, React.ReactNode][] = [
-    // Nothing to say for someone who shares nothing.
-    ['Belongs to', belongs?.whose ?? (goesTo.length > 0 && 'You')],
-    ['Where it is', where ?? (item.in_own_place && theirs && 'In no place yet')],
-    [
-      'Estimated value',
-      theirs &&
-        item.estimated_value != null &&
-        (item.estimated_value === 0 ? 'Not much' : formatCents(item.estimated_value)),
-    ],
+    ['Belongs to', !showWhose && belongs?.whose],
     [owner ? 'Price' : 'Your price', item.list_price != null && formatCents(item.list_price)],
+    // Not for someone who only looks.
+    ['Lowest price', canManage && item.floor_price != null && formatCents(item.floor_price)],
     ['Replacement cost', item.replacement_cost != null && formatCents(item.replacement_cost)],
     ['Category', categoryName(categories, item.category, item.kind)],
     [
@@ -265,7 +261,7 @@ export default async function ThingPage({ params }: Props) {
   ];
 
   const facts = (
-    <dl className="w-full divide-y divide-line rounded-xl border border-line bg-white px-4">
+    <dl className="w-full divide-y divide-line border-y border-line empty:hidden">
       {known.map(
         ([term, value]) =>
           value && (
@@ -278,6 +274,107 @@ export default async function ThingPage({ params }: Props) {
     </dl>
   );
 
+  const parts = [
+    canManage && theirs && <ThingTags key="tags" id={item.id} tags={item.tags} />,
+    !['sold', 'handed_over'].includes(item.status) && (
+      <Part key="where" icon="home" title="Where it is">
+        {isAt ? (
+          <p>
+            <Link href={`/places/${isAt.id}`} className="font-semibold underline">
+              {isAt.name}
+            </Link>
+            {around && <span className="block text-sm text-muted">{around}</span>}
+          </p>
+        ) : (
+          <p>{placeName(item) ?? (item.in_own_place ? 'In no place yet' : label)}</p>
+        )}
+        {canMove && (
+          <div className="mt-4">
+            <MoveThings
+              canMove
+              things={[
+                {
+                  id: item.id,
+                  name,
+                  oversized: item.size_category === 'oversized',
+                  listed: item.to_storage_at !== null,
+                  canSend: canManage,
+                },
+              ]}
+              places={placesForThing(goesIn, at?.id ?? null)}
+              pickupHref={withOf('/pickups', whose.of)}
+            />
+          </div>
+        )}
+        {canLabel && (
+          <div className="mt-4 border-t border-line pt-4">
+            {thingCanUseLabel(item) && <p className="mb-2">Is this a large item?</p>}
+            <LabelThing id={item.id} name={name} hasLabel={item.label_id !== null} />
+          </div>
+        )}
+      </Part>
+    ),
+    selling && <SellMyself key="sell" thing={selling} />,
+    showWhose && (
+      <Part key="whose" icon="person" title="Whose it is">
+        <p className="mb-4 last:mb-0">
+          {belongs.whose ? `It belongs to ${belongs.whose}.` : 'It is yours.'}
+        </p>
+        {goesTo.length > 0 && (
+          // Afresh for each owner, so that nothing stays chosen.
+          <GiveThing
+            key={`${item.owner_id} ${item.shared}`}
+            id={item.id}
+            name={name}
+            goesTo={goesTo}
+            userId={userId}
+          />
+        )}
+      </Part>
+    ),
+    ((canManage && theirs) || known.some(([, value]) => value)) && (
+      <Part key="about" icon="info" title="About it">
+        {canManage && theirs ? (
+          <ThingDetails
+            id={item.id}
+            details={{
+              title: item.title ?? '',
+              description: item.description ?? '',
+              category: item.category ?? '',
+              kind: item.kind ?? '',
+              brand: item.brand ?? '',
+              model: item.model ?? '',
+              color: item.color ?? '',
+              condition: item.condition ?? '',
+              conditionNote: item.condition_note ?? '',
+              price: item.list_price == null ? '' : priceText(item.list_price),
+              lowest: item.floor_price == null ? '' : priceText(item.floor_price),
+              replacement: item.replacement_cost == null ? '' : priceText(item.replacement_cost),
+            }}
+            categories={categories}
+            minPrice={rules.minPrice}
+            checked={item.listed_at != null}
+            priced={item.status !== 'for_sale'}
+            own={item.in_own_place}
+            estimate={item.estimated_value}
+            canSuggest={rules.canSuggest}
+            aiAllowed={aiAllowed}
+          >
+            {facts}
+          </ThingDetails>
+        ) : (
+          facts
+        )}
+      </Part>
+    ),
+    canManage && canDelete(item) && (
+      <DeleteThing key="delete" id={item.id} of={whose.of} ask={askToDelete([item])} />
+    ),
+  ];
+  const choice = sale && <ThingChoice key="choice" thing={sale} />;
+  // What is on its way asks for a time first. Otherwise it comes last, as in the app.
+  const comingHome = sale?.status === 'coming' || sale?.status === 'ready';
+
   return (
     <>
       <Link
@@ -289,20 +386,39 @@ export default async function ThingPage({ params }: Props) {
       <div className="mt-2 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div>
           {shown.length > 0 ? (
-            <Gallery
-              photos={shown.map((p) => urls[p.storage_path]!)}
-              small={shown.map((p) => urls[smallest(p)] ?? urls[p.storage_path]!)}
+            <ThingGallery
+              id={item.id}
               title={name}
+              photos={shown.map((p) => ({
+                id: p.id,
+                url: urls[p.storage_path]!,
+                small: urls[smallest(p)] ?? urls[p.storage_path]!,
+              }))}
+              main={photos[0]!.id}
+              canChange={canManage && theirs}
             />
           ) : (
             <ThingPhoto group={group} className="aspect-[4/3] w-full rounded-xl" />
           )}
           {canManage && theirs && (
-            <AddPhoto itemId={item.id} label="Add a photo" name="Your photo" done="Photo added." />
+            <AddPhoto
+              itemId={item.id}
+              label="Add a photo"
+              name="Your photo"
+              done="Photo added."
+              camera
+            />
           )}
         </div>
         <div>
           <h1 className="font-display text-3xl font-bold">{name}</h1>
+          {theirs && item.estimated_value != null && (
+            <p className="mt-1 text-muted">
+              {item.estimated_value === 0
+                ? 'We estimate it would not sell for much'
+                : `Estimated value ${formatCents(item.estimated_value)}`}
+            </p>
+          )}
           <p className="mt-3 flex flex-wrap items-center gap-3">
             <span
               className="rounded-full px-3 py-1 text-sm font-semibold"
@@ -343,84 +459,8 @@ export default async function ThingPage({ params }: Props) {
                 </Link>
               </section>
             )}
-            {sale && <ThingChoice thing={sale} />}
-            {canManage && theirs && <ThingTags id={item.id} tags={item.tags} />}
-            {selling && <SellMyself thing={selling} />}
-            {goesTo.length > 0 && (
-              <section
-                aria-labelledby="whose"
-                className="rounded-xl border border-line bg-white p-5"
-              >
-                <h2 id="whose" className="font-display text-xl font-bold">
-                  Whose it is
-                </h2>
-                <p className="mt-1 mb-4 text-muted">
-                  {belongs?.whose ? `It belongs to ${belongs.whose}.` : 'It is yours.'}
-                </p>
-                {/* Afresh for each owner, so that nothing stays chosen. */}
-                <GiveThing
-                  key={`${item.owner_id} ${item.shared}`}
-                  id={item.id}
-                  name={name}
-                  goesTo={goesTo}
-                  userId={userId}
-                />
-              </section>
-            )}
-            {canMove && (
-              <section
-                aria-labelledby="move"
-                className="rounded-xl border border-line bg-white p-5"
-              >
-                <h2 id="move" className="font-display text-xl font-bold">
-                  Move it
-                </h2>
-                <MoveThings
-                  canMove
-                  things={[
-                    {
-                      id: item.id,
-                      name,
-                      oversized: item.size_category === 'oversized',
-                      listed: item.to_storage_at !== null,
-                      canSend: canManage,
-                    },
-                  ]}
-                  places={placesForThing(goesIn, at?.id ?? null)}
-                  pickupHref={withOf('/pickups', whose.of)}
-                />
-              </section>
-            )}
-            {canManage && theirs ? (
-              <ThingDetails
-                id={item.id}
-                details={{
-                  title: item.title ?? '',
-                  description: item.description ?? '',
-                  category: item.category ?? '',
-                  kind: item.kind ?? '',
-                  brand: item.brand ?? '',
-                  model: item.model ?? '',
-                  color: item.color ?? '',
-                  condition: item.condition ?? '',
-                  conditionNote: item.condition_note ?? '',
-                  price: item.list_price == null ? '' : priceText(item.list_price),
-                  replacement:
-                    item.replacement_cost == null ? '' : priceText(item.replacement_cost),
-                }}
-                categories={categories}
-                minPrice={rules.minPrice}
-                checked={item.listed_at != null}
-                priced={item.status !== 'for_sale'}
-                own={item.in_own_place}
-                canSuggest={rules.canSuggest}
-                aiAllowed={aiAllowed}
-              >
-                {facts}
-              </ThingDetails>
-            ) : (
-              facts
-            )}
+            {/* In one list, so that what it says stays when it goes from last to first. */}
+            {(comingHome ? [choice, ...parts] : [...parts, choice]).filter(Boolean)}
           </div>
           {theirs && !canManage && (
             <p className="mt-4 text-sm text-muted">

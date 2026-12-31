@@ -3,14 +3,18 @@ import {
   bookCollection,
   bringHome,
   closeSort,
+  deleteThings,
   giveThing,
   keepStored,
+  labelOwn,
   moveCollection,
   postOwnThing,
+  parseLabelCode,
   saveThingDetails,
   sellItem,
   sellOwnThing,
   setItemCategory,
+  setMyMainPhoto,
   sortMyThings,
   tagThings,
   thingDetailsSchema,
@@ -27,6 +31,7 @@ import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
 import { requireCustomer } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
+import { withOf } from '@/lib/whose';
 
 type Db = Awaited<ReturnType<typeof requireCustomer>>['supabase'];
 
@@ -162,12 +167,68 @@ export async function soldThing(
   return result;
 }
 
+/** The photo that stands for it in their list. */
+export async function makeMainPhoto(id: string, photoId: string) {
+  return change(
+    z.object({ id: z.uuid(), photoId: z.uuid() }),
+    { id, photoId },
+    'This is the main photo now.',
+    (db, t) => setMyMainPhoto(db, t.id, t.photoId),
+  );
+}
+
+const label = z.object({
+  id: z.uuid(),
+  code: z
+    .string()
+    .max(200)
+    .transform((typed, ctx) => {
+      const code = parseLabelCode(typed);
+      if (code) return code;
+      ctx.addIssue('That is not one of our labels. The code is 8 letters and numbers.');
+      return z.NEVER;
+    }),
+});
+
+/** Puts a blank label on a thing at home. The one it had stops working. */
+export async function labelThing(id: string, code: string) {
+  const result = await change(label, { id, code }, 'The label is on it.', async (db, t) => {
+    try {
+      await labelOwn(db, t.code, { kind: 'item', id: t.id });
+    } catch (e) {
+      if (e && typeof e === 'object' && 'code' in e && e.code === '23505')
+        throw new Error('That label is already on something else. Use another one.');
+      throw e;
+    }
+  });
+  if (result?.ok) revalidatePath('/places', 'layout');
+  return result;
+}
+
 export async function undoSale(id: string) {
   const result = await change(thing, { id }, 'It is back on your list, where it was.', (db, t) =>
     undoOwnSale(db, t.id),
   );
   if (result?.ok) revalidatePath('/places', 'layout');
   return result;
+}
+
+/** Off their list for good, and off a pickup. Then back to the list. */
+export async function deleteThing(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireCustomer('/stuff');
+  const parsed = z
+    .object({ id: z.uuid(), of: z.string().max(100).optional() })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, message: 'Something went wrong. Try again.' };
+  try {
+    await deleteThings(supabase, [parsed.data.id]);
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+  revalidatePath('/places', 'layout');
+  revalidatePath('/pickups');
+  revalidatePath('/stuff', 'layout');
+  redirect(withOf('/stuff', parsed.data.of));
 }
 
 const filing = z.object({

@@ -20,6 +20,7 @@ export * from './site-map';
 export * from './map-3d';
 export * from './place-size';
 export * from './own-places';
+export * from './place-picker';
 export * from './home-plan';
 export * from './person-name';
 export * from './marketplaces';

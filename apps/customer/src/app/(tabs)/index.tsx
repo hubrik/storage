@@ -21,7 +21,6 @@ import {
   smallest,
   STUFF_GROUPS,
   stuffChoices,
-  stuffSummary,
   toggleStuff,
   whoseTitle,
   wordsOf,
@@ -669,13 +668,11 @@ function StuffOf() {
                           ))}
                         </View>
                       </View>
-                      <Text role="status" style={styles.small}>
-                        {!narrowed
-                          ? stuffSummary(things)
-                          : visible.length > 0
-                            ? `${search.close ? 'No exact match. Close: ' : ''}${visible.length} of ${things.length} things`
-                            : ''}
-                      </Text>
+                      {narrowed && visible.length > 0 && (
+                        <Text role="status" style={styles.small}>
+                          {`${search.close ? 'No exact match. Close: ' : ''}${visible.length} of ${things.length} things`}
+                        </Text>
+                      )}
                     </>
                   )}
                 </View>

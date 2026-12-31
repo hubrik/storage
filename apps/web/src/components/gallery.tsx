@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PhotoViewer } from './photo-viewer';
 
 /** The photos of a thing: one large, the rest as thumbnails, and full screen to look closer. */
@@ -8,11 +8,17 @@ export function Gallery({
   photos,
   small,
   title,
+  main,
+  children,
 }: {
   photos: string[];
   /** The same photos, small, for the thumbnails. */
   small: string[];
   title: string;
+  /** Which one is marked as the main photo. */
+  main?: number;
+  /** Goes under the photos, for the one that is shown. */
+  children?: (at: number, show: (at: number) => void) => ReactNode;
 }) {
   const [seen, setAt] = useState(0);
   const [open, setOpen] = useState(false);
@@ -49,10 +55,10 @@ export function Gallery({
             <li key={p} className="shrink-0">
               <button
                 type="button"
-                aria-label={`Show photo ${i + 1}`}
+                aria-label={`Show photo ${i + 1}${i === main ? ', the main photo' : ''}`}
                 aria-pressed={i === at}
                 onClick={() => setAt(i)}
-                className={`block size-16 overflow-hidden rounded-lg border-2 sm:size-20 ${
+                className={`relative block size-16 overflow-hidden rounded-lg border-2 sm:size-20 ${
                   i === at ? 'border-ink' : 'border-transparent'
                 }`}
               >
@@ -64,11 +70,29 @@ export function Gallery({
                   unoptimized
                   className="size-full object-cover"
                 />
+                {i === main && (
+                  <span className="absolute right-1 bottom-1 rounded-full bg-ink p-1 text-white">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                      className="size-3"
+                    >
+                      <path d="M5 12l5 5L20 7" />
+                    </svg>
+                  </span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
+
+      {children?.(at, setAt)}
 
       {open && (
         <PhotoViewer

@@ -108,7 +108,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   await expect(other.getByText(/Robin/)).toHaveCount(0);
   await other.getByRole('link', { name: 'Kayak' }).first().click();
   await expect(other.getByRole('link', { name: 'All our stuff' })).toBeVisible(FIRST_VISIT);
-  await expect(other.getByRole('definition').filter({ hasText: 'The Millers' })).toBeVisible();
+  await expect(other.getByText('It belongs to The Millers.')).toBeVisible();
 
   // Sam adds to it, and Robin sees that. Sam cannot take it for themselves.
   await other.goto(`/places/${home}`);

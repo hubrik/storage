@@ -16,6 +16,7 @@ import {
 } from '@storage/api';
 import { dayName, firstName, formatCents } from '@storage/core';
 import { CardFirst } from '@/components/card-first';
+import { ToTransfer } from '@/components/to-transfer';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
 import { loadWhose, type Whose } from '@/lib/whose';
@@ -41,6 +42,7 @@ export default async function DeliveriesPage({
 
   return (
     <div className="max-w-2xl">
+      <ToTransfer of={whose.of} />
       <h1 className="font-display text-3xl font-bold">
         {hidden
           ? 'Deliveries'

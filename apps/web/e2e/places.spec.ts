@@ -116,6 +116,9 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
   await page.getByRole('button', { name: 'Save map' }).click();
   await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible(FIRST_VISIT);
+  await expect(page.getByRole('group', { name: '3D map of Back room' })).toBeVisible();
+  await expectAccessible(page, 'Back room');
+  await page.getByRole('radio', { name: 'From above' }).check();
   await expect(page.getByText('Seen from above, to scale.', { exact: false })).toBeVisible();
   await expectAccessible(page, 'Back room');
   await page
@@ -194,8 +197,9 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await page.getByRole('button', { name: 'Yes, remove Tools' }).click();
   await expect(page.getByRole('alert').filter({ hasText: /things/ })).toBeVisible();
   await page.getByRole('button', { name: 'Keep it' }).click();
-  await page.getByLabel('Move it to').selectOption('Shelf 1, Back room, Garage');
-  await page.getByRole('button', { name: 'Move it' }).click();
+  await page.getByLabel('Move it to').click();
+  await page.getByRole('option', { name: 'Shelf 1, Back room, Garage' }).click();
+  await page.getByRole('button', { name: 'Move it', exact: true }).click();
   await expect(
     page.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: 'Shelf 1' }),
   ).toBeVisible();

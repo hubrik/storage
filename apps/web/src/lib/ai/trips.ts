@@ -222,7 +222,7 @@ export function tripTools(server: McpServer, me: Asker) {
         things: await goods(me, owner, a),
         ownerId: mine(me, owner),
       });
-      return { done: true, pickup_id: a.newId, page: page('/pickups') };
+      return { done: true, pickup_id: a.newId, page: page('/drop-off') };
     },
   });
 

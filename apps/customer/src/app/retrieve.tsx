@@ -2,21 +2,17 @@
 import {
   bookCollection,
   collectAt,
-  getMyBookings,
-  getThingsToRetrieve,
+  getRetrievable,
   getVisitTimes,
   itemName,
-  listMyItems,
-  listSites,
-  placeName,
+  siteClock,
   siteLabel,
   whoseTitle,
-  type CollectionBooking,
   type CollectionSlot,
-  type MyItem,
-  type Site,
+  type Retrievable,
+  type RetrievableThing,
 } from '@storage/api';
-import { count, findThings, OFFICE_TZ, searchable, windowLabel } from '@storage/core';
+import { count, findThings, windowLabel } from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -38,15 +34,6 @@ const MANY = 10;
 
 /** What went wrong, shown next to the part it is about. */
 type Problem = { where: 'things' | 'time' | 'book'; text: string };
-type Thing = {
-  item: MyItem;
-  siteId: string;
-  name: string;
-  place: string | null;
-  find: ReturnType<typeof searchable>;
-};
-type Loaded = { things: Thing[]; booked: CollectionBooking[]; items: MyItem[]; sites: Site[] };
-
 /** One for each person, so that nothing picked for one is booked for another. */
 export default function RetrieveScreen() {
   return <Retrieve key={useTeams().current.key} />;
@@ -56,7 +43,7 @@ function Retrieve() {
   const colors = useColors();
   const { current } = useTeams();
   const { ownerId, name: owner, shared, canManage } = current;
-  const [loaded, setLoaded] = useState<Loaded>();
+  const [loaded, setLoaded] = useState<Retrievable>();
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [words, setWords] = useState('');
@@ -72,34 +59,9 @@ function Retrieve() {
   const load = useCallback(async () => {
     if (!ownerId) return;
     try {
-      const [ready, items, bookings, sites] = await Promise.all([
-        getThingsToRetrieve(supabase, ownerId),
-        listMyItems(supabase, ownerId),
-        getMyBookings(supabase),
-        listSites(supabase),
-      ]);
-      const at = new Map(ready.map((r) => [r.item_id, r.site_id]));
-      const things = items
-        .flatMap((item): Thing[] => {
-          const siteId = at.get(item.id);
-          if (!siteId || (shared !== undefined && item.shared !== shared)) return [];
-          const [name, place] = [itemName(item), placeName(item)];
-          return [{ item, siteId, name, place, find: searchable([name, place]) }];
-        })
-        // What is in one bin stays together.
-        .sort(
-          (a, b) =>
-            a.siteId.localeCompare(b.siteId) ||
-            (a.place ?? '').localeCompare(b.place ?? '', 'en', { numeric: true }) ||
-            a.name.localeCompare(b.name),
-        );
-      setLoaded({
-        things,
-        items,
-        sites,
-        booked: bookings.filter((b) => b.items.some((i) => items.some((m) => m.id === i.item_id))),
-      });
-      setChosen((now) => now.filter((id) => at.has(id)));
+      const now = await getRetrievable(supabase, ownerId, shared);
+      setLoaded(now);
+      setChosen((ids) => ids.filter((id) => now.things.some((t) => t.item.id === id)));
       setFailed(false);
     } catch {
       setFailed(true);
@@ -135,14 +97,14 @@ function Retrieve() {
   }, [siteId, loadTimes]);
   const slots = times && times.siteId === siteId ? times.slots : undefined;
   const slot = slots?.find((s) => s.id === time);
-  const clock = (id?: string) => sites.find((s) => s.id === id)?.timezone ?? OFFICE_TZ;
+  const clock = (id?: string) => siteClock(sites, id);
 
   const solved = (where: Problem['where']) =>
     setProblem((was) => (was?.where === where ? undefined : was));
   const problemAt = (where: Problem['where']) =>
     problem?.where === where && <Outcome text={problem.text} />;
 
-  function toggle(one: Thing) {
+  function toggle(one: RetrievableThing) {
     solved('things');
     setAsking(false);
     setChosen((now) =>

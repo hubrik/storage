@@ -6,11 +6,14 @@ import {
   nextName,
   PLACE_IDEAS,
   PLACE_KIND,
+  type ChangedKind,
   type MapKind,
   type OwnPlace,
+  type PlaceRow,
 } from '@storage/core';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
 import { Choice } from '@/components/choice';
+import { PlacePicker } from '@/components/place-picker';
 import {
   addPlace,
   changeKind,
@@ -160,33 +163,38 @@ export function FloorForm({ id, up }: { id: string; up: boolean }) {
   );
 }
 
-/** An area into a floor, or back. It stays on the page after that, to say what happened. */
-export function KindForm({ id, to }: { id: string; to: 'floor' | 'locker' }) {
+/**
+ * Into another kind, for one added as the wrong one. One form for all of them, so that it stays on the
+ * page after that, to say what happened.
+ */
+export function KindForm({ id, to }: { id: string; to: ChangedKind[] }) {
+  const label = (kind: ChangedKind) => `Change it to ${aPlace(kind)}`;
+  const [first, ...rest] = to;
+  if (!first) return null;
   return (
-    <ActionForm action={changeKind} submit={`Change it to ${aPlace(to)}`} buttonClass={plain}>
+    <ActionForm
+      action={changeKind}
+      submit={label(first)}
+      buttonClass={plain}
+      extra={rest.map((kind) => (
+        // Its value comes after the hidden one, and so replaces it.
+        <button key={kind} type="submit" name="kind" value={kind} className={plain}>
+          {label(kind)}
+        </button>
+      ))}
+    >
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="kind" value={to} />
+      <input type="hidden" name="kind" value={first} />
     </ActionForm>
   );
 }
 
-export function MoveForm({ id, choices }: { id: string; choices: { id: string; name: string }[] }) {
+export function MoveForm({ id, choices }: { id: string; choices: PlaceRow[] }) {
+  const [to, setTo] = useState('');
   return (
     <ActionForm action={movePlace} submit="Move it" buttonClass={plain}>
       <input type="hidden" name="id" value={id} />
-      <label className="flex flex-col gap-1 text-sm font-semibold">
-        Move it to
-        <select name="to" defaultValue="" required className={control}>
-          <option value="" disabled>
-            Choose
-          </option>
-          {choices.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PlacePicker name="to" label="Move it to" places={choices} value={to} onChange={setTo} />
     </ActionForm>
   );
 }

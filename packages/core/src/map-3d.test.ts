@@ -3,6 +3,7 @@ import {
   bestTurn,
   drawOrder,
   hasUsualHeights,
+  nameSpots,
   placeAt,
   placeNear,
   room3d,
@@ -180,4 +181,51 @@ it('knows whether a height is missing', () => {
   expect(hasUsualHeights([room, area, inside], room, none)).toBe(true);
   expect(hasUsualHeights([room, area, inside], room, () => 40)).toBe(false);
   expect(hasUsualHeights([room, area], room, none)).toBe(false);
+});
+
+describe('nameSpots', () => {
+  const sheet = { width: 300, height: 200 };
+  const named = (name: string, x: number, y: number, lit = false) => ({
+    place: { name },
+    at: { x, y },
+    lit,
+  });
+
+  it('keeps names apart, on the sheet, and off what is lit up', () => {
+    const lit = { left: 100, top: 100, wide: 30, high: 20 };
+    const spots = nameSpots(
+      [named('Bin 5', 115, 100, true), named('A-1', 115, 110), named('A-2', 298, 2)],
+      sheet,
+      1.2,
+      lit,
+    );
+    expect(spots).toHaveLength(3);
+    const all = [lit, ...spots];
+    for (const a of all) {
+      expect(a.left).toBeGreaterThanOrEqual(0);
+      expect(a.left + a.wide).toBeLessThanOrEqual(sheet.width);
+      expect(a.top).toBeGreaterThanOrEqual(0);
+      for (const b of all)
+        if (a !== b)
+          expect(
+            a.left + a.wide <= b.left ||
+              b.left + b.wide <= a.left ||
+              a.top + a.high <= b.top ||
+              b.top + b.high <= a.top,
+          ).toBe(true);
+    }
+  });
+
+  it('puts a name beside something large that is lit up', () => {
+    const lit = { left: 80, top: 50, wide: 140, high: 100 };
+    const [spot] = nameSpots([named('Shelf A', 160, 100)], sheet, 1, lit);
+    expect(spot?.left).toBeGreaterThanOrEqual(lit.left + lit.wide);
+  });
+
+  it('leaves out a name that has no space', () => {
+    const crowd = Array.from({ length: 40 }, (_, i) => named(`Shelf ${i}`, 150, 100));
+    const spots = nameSpots(crowd, sheet, 1);
+    expect(spots.length).toBeGreaterThan(1);
+    expect(spots.length).toBeLessThan(40);
+  });
 });

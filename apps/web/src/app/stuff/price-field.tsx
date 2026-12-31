@@ -1,5 +1,5 @@
 'use client';
-import { formatCents, parsePrice } from '@storage/core';
+import { formatCents, parsePrice, priceText } from '@storage/core';
 import { useId } from 'react';
 import { control } from '@/components/action-form';
 
@@ -10,6 +10,7 @@ export function PriceField({
   onChange,
   min,
   optional,
+  guess,
 }: {
   label: string;
   text: string;
@@ -18,6 +19,8 @@ export function PriceField({
   min: number;
   /** It may be left empty. */
   optional?: boolean;
+  /** Shown in grey while it is empty: what we think it is, in cents. */
+  guess?: number;
 }) {
   const id = useId();
   const wrong = parsePrice(text, min) == null && !(optional && !text.trim());
@@ -35,6 +38,7 @@ export function PriceField({
           inputMode="decimal"
           autoComplete="off"
           maxLength={9}
+          placeholder={guess == null ? undefined : priceText(guess)}
           value={text}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={wrong}

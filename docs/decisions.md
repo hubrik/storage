@@ -88,7 +88,7 @@ Accepted for the pilot, not changed:
 ## Phase 5: Billing, credit and payouts
 
 - **Stripe test mode only, through a stand-in locally.** No Stripe account was connected during the build. Locally and in tests the edge functions talk to a small stand-in for the Stripe API (`packages/api/integration/stripe-stand-in.ts`, port 55398) with a made-up `sk_test_` key, configured in `supabase/config.jsonc`. The shared Stripe client refuses `sk_live_` and `rk_live_` keys unless `STRIPE_ALLOW_LIVE=yes` is set on purpose. To try a real Stripe sandbox, put its test key and webhook secret in the edge function secrets and leave `STRIPE_API_URL` empty. Stripe SDK 23, API version `2026-11-18.endive`.
-- **Card on file: Stripe Checkout in setup mode.** The app asks the `billing-card` function for a Checkout page (`mode: setup`, CAD, cards only, with Link hidden: Link saves no card digits, so Money said "No card yet" after it) and opens it in the in-app browser. The card is recorded only when the `checkout.session.completed` webhook arrives: the function fetches the SetupIntent's card, makes it the customer's default, and stores the brand and last four digits. Stripe's pages send people to `/app-return` on the web app, which tells them to close the page; the app reloads when the browser closes. Someone who started on the website goes back to the page they came from (`/money` or `/pickups`).
+- **Card on file: Stripe Checkout in setup mode.** The app asks the `billing-card` function for a Checkout page (`mode: setup`, CAD, cards only, with Link hidden: Link saves no card digits, so Money said "No card yet" after it) and opens it in the in-app browser. The card is recorded only when the `checkout.session.completed` webhook arrives: the function fetches the SetupIntent's card, makes it the customer's default, and stores the brand and last four digits. Stripe's pages send people to `/app-return` on the web app, which tells them to close the page; the app reloads when the browser closes. Someone who started on the website goes back to the page they came from (`/money`, `/pickups`, `/drop-off` or `/deliveries`).
 - **Statements: the ledger decides, Stripe moves the money.** On the 1st (pg_cron, 01:00 at the unit) `run_statements` posts each rental's storage for the month just ended as a ledger entry, then gathers every entry not yet on a statement (storage, intake, adjustments, sales, commission, payments) onto one statement per customer. The amount due is the customer's ledger balance, if positive, so credit is always applied first; `credit_applied` and `carried_in` show how. Admins can also make a month's statements from the dashboard; making them twice changes nothing.
 - **Part months are prorated by day** (setting `prorate_rentals`, on): a bin is charged for each day it is open, the first and last days included, divided by the days in the month. Rounded to the cent. The running bill in the app uses the same rule.
 - **Tax is a ledger entry** (`tax`) on storage and intake, at `storage_tax_rate_bps`, which stays 0 until an accountant confirms. Sales tax is a setting for Phase 6 orders.
@@ -589,6 +589,7 @@ Step 2 of the plan for customer-run locations. Rik, Dec 25 2026: QR labels are r
 - **My places has two views** (Rik, Dec 26 2026): Overview, with the whole places and their floors and areas, and Full list, with everything nested as in the back office. The app remembers the one used last; on the website it is in the address.
 - **What is above what** (Rik, Dec 26 2026): floors are listed and drawn from the top down, and so are the bins on a shelf with levels, each with its level. A shelf's page in the app shows it from the front, as the website did already. Levels are set on the website. A new floor goes on top; Change moves it up or down, one floor at a time, since names say more to people than floor numbers.
 - **An area can become a floor, and back** (Rik, Dec 27 2026, for the crawlspace): Change has a button for it, in the app and on the website. It is the same place with another kind, so its shelves, bins, things, labels, picture, size and map stay as they are. The rest here is not yet confirmed by Rik. A floor therefore takes shelves too; in the back office shelves still go in a locker. It goes on top like any new floor. An area that was on a floor becomes a floor of the whole place. A floor with areas on it cannot become an area. Floors do not count on the free plan, as before, so an area that becomes a floor stops counting, and the way back needs room for an area.
+- **A shelf, a bin and an area can become each other** (Rik, Dec 30 2026, who made a shelf that was meant to be a bin): the same buttons under Change on the website, and the customer's own AI can do it. What is in it, its label, picture, size and spot on the map stay. The rest is not yet confirmed by Rik. A shelf or bin in an area becomes an area beside it, because an area is not in an area. A bin holds only things, so a place with others in it cannot become one, nor one with something too big for a bin. The levels of a shelf are forgotten when it stops being one. The app still has only area to floor and back.
 - **Nothing is charged and nothing is for sale.** Things there open no rental, post no intake fee and cannot be sold or brought home. Sending something to our storage is below, under From home to our storage.
 - **Names from photos** use the same function as pickups (`list-pickup-photo`), for customers with this on: 200 photos of one thing a day. It follows the same switch in Settings.
 - **The map is drawn on the website** and only shown in the app, because dragging shelves needs a bigger screen.
@@ -645,7 +646,7 @@ Rik, Dec 26 2026: tapping a photo of a thing under Stuff or in the Shop opens al
 Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own page, one menu everywhere, and a user menu.
 
 - **The shop is at `/shop`.** `/search`, `/items/[id]` and `/orders/[token]` stay where they were, so links in emails and on shared things keep working. An old `/?city=` link goes to the search.
-- **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, About us, Contact. Customers: My stuff, Pickups, Money, My places, Shop.
+- **One header, `SiteHeader`,** on every page outside the back office. What it holds depends only on who is signed in, never on the page. Visitors, and the team: Shop, How it works, About us, Contact. Customers: My places, My stuff, Transfer, Money, Shop.
 - **The circle at the top right shows initials.** Its menu has Account details and Sign out, and Back office for the team. Signing out leads to the home page.
 - **Account details (`/account`)** is the app's "Edit your account": name, phone and emails. The team can change a name and phone there.
 - **My team (`/account/team`)** is under Account details in that menu (Rik, Dec 26 2026). It does what "Your team" does in the app, and invitations from others are answered there too. The words are one copy, in `packages/api/src/teams.ts`. People who work for us have no team, so they do not see it.
@@ -846,7 +847,7 @@ Rik, Dec 26 2026: in the app's tab bar, Places second and Pickup in place of Mon
 - **One pickup or drop-off at a time,** as it was for pickups: both are filled from the same list of things.
 - **Nobody is paid per pickup for a drop-off.** That rate is for driving. Staff at the counter have their hours.
 - **Retrieve books one time for several things** (`book_collection` could do that already). Changing a time or keeping a thing stored stays on the page of the thing.
-- **Not on the website yet:** booking a drop-off, and collecting several things at once. A drop-off booked in the app does show there, and can be cancelled.
+- **The website has the same page** (Rik, Dec 30 2026): Transfer at `/transfer`, in the menu in place of Pickups and Deliveries. Its four choices are pages of their own: `/pickups`, `/drop-off`, `/deliveries` and `/retrieve`. Old links to `/pickups` and `/deliveries` keep working, and Transfer stays underlined in the menu on all four. Booking a drop-off and collecting several things at once are new there. What is booked, and what can be collected, is worked out in one place for both: `packages/api/src/transfers.ts`.
 
 ## Connecting your own AI (December 2026)
 
@@ -990,11 +991,12 @@ Rik, Dec 30 2026: a row of four buttons above "Mine" and the team: Scan (QR code
 
 Rik, Dec 29 2026: make the map 3D, as an angled view in the customer app where the thing you look for is lit up. The flat map stays for arranging. The rest here is how it was built, not yet confirmed by Rik.
 
-- **An angled drawing, not a 3D engine.** `room3d` in `packages/core/src/map-3d.ts` works out the blocks and their order from the same plan as the flat map, and the app draws them with the drawing library it already has. So it needs no new build of the app, and the website can use it later.
+- **An angled drawing, not a 3D engine.** `room3d` in `packages/core/src/map-3d.ts` works out the blocks and their order from the same plan as the flat map, and the app draws them with the drawing library it already has. So it needs no new build of the app, and the website draws the same picture.
 - **3D comes first, From above is one tap away.** Turn shows the room from its next corner. Closer makes it bigger, starting at what is lit up.
 - **A bin is lit up itself,** not only its shelf, and its outline shows through what stands in front of it. If it can hardly be seen from the usual corner, the map starts at another one.
-- **Map is a third view on My places** (Rik, Dec 29 2026), beside Overview and Full list, and opens in 3D. With more than one place that has something in it, buttons choose which; the fullest comes first. The website does not have it yet.
+- **Map is a third view on My places** (Rik, Dec 29 2026), beside Overview and Full list, and opens in 3D. With more than one place that has something in it, buttons choose which; the fullest comes first.
 - **The map page of a place links to the place** (Rik, Dec 30 2026), beside its title.
+- **The website has it too** (Rik, Dec 30 2026): on the page of a place, and as Map on My places. A bin, shelf or spot has **Show on the map**, which lights it up. The back office keeps the flat map only.
 - **Usual heights until someone types them:** a shelf 20 inches a level, a bin 13, a spot with things 16, a room 96. The page says so. A shelf without levels is drawn with one.
 - **Walls are drawn only at the back,** and low where they would hide a part of the room. The areas on a floor have low walls all the same, to see into them.
 - **Things that lie straight on a shelf are not drawn,** as on the flat map.
@@ -1086,3 +1088,23 @@ Rik, Dec 30 2026: when moving an item, add the option to scan a label. The rest 
 - **A scan moves it right away,** the same as a tap in the list, and the page says where it is now.
 - **A label it cannot go to says why:** where it is now, too big for a bin, on a thing, or on nothing yet.
 - **Things at home only.** What we store is moved by our team.
+
+## A list of places to search on the website (December 2026)
+
+Rik, Dec 30 2026: the list of places to move something to becomes one that can be searched, organized by what is in what, and alphabetical. The rest here is how it was built, not yet confirmed by Rik.
+
+- **In both lists of places at home:** "To another place at home" for things, and "Move it to" for a place itself.
+- **From A to Z on every level,** also floors, shelves and bins, with 2 before 10. My places keeps its own order: floors from the top down, areas before shelves.
+- **What a found place is in shows with it,** so that two shelves with the same name can be told apart.
+- **Finding a room finds what is in it, but finding a whole place does not.** Otherwise "Grace" would find everything in "Home - Rik, Sonja, and Grace".
+- **A place it cannot go to is a heading,** when something inside it can be picked.
+
+## The page of a thing on the website, as in the app (December 2026)
+
+Rik, Dec 30 2026: the item page on the website gets the same capabilities and options as the one in the app. The rest here is how it was built, not yet confirmed by Rik.
+
+- **New on the website:** choosing the main photo, a label of its own for a thing at home, the lowest price with our estimates in grey, deleting it, and "Suggest from the photo" without opening the form first.
+- **Same order and headings:** tags, where it is, whose it is, about it, delete, and what should happen to it. What is coming home is first, as it asks for a time.
+- **A label is scanned with the camera of the computer or phone, or typed.** The app only scans.
+- **The details still open with a button and are saved with one.** The app saves while typing, which is less expected on a website.
+- **"Take a photo" shows only on phones and tablets.** A computer has no camera to open that way.
