@@ -2,6 +2,7 @@ import {
   askToDelete,
   binTitle,
   canDelete,
+  canSellMyself,
   categoryName,
   collectAt,
   deliveryOf,
@@ -16,6 +17,8 @@ import {
   inventoryOf,
   itemName,
   listCategories,
+  listMarketplaces,
+  marketName,
   listOwnPlaces,
   listPlacesForThing,
   mayChangeOwnPlaces,
@@ -23,6 +26,7 @@ import {
   placeName,
   sellerShare,
   smallest,
+  soldText,
   startingPrices,
   whoseThing,
   type MyItem,
@@ -36,10 +40,12 @@ import {
   OFFICE_TZ,
   placeLine,
   priceText,
+  priceToPost,
   SIZE_LABELS,
   tagText,
   thingCanUseLabel,
   windowLabel,
+  wordsToPost,
 } from '@storage/core';
 import { statusColors } from '@/lib/status-colors';
 import type { Metadata } from 'next';
@@ -57,6 +63,7 @@ import { DeleteThing } from '../delete-thing';
 import { ThingDetails } from '../details-form';
 import { GiveThing } from '../give-thing';
 import { LabelThing } from '../label-thing';
+import { SellMyself, type Selling } from '../sell-myself';
 import { ThingChoice, type Sale } from '../thing-choice';
 import { ThingGallery } from '../thing-gallery';
 import { ThingPhoto } from '../thing-photo';
@@ -144,6 +151,42 @@ async function loadSale(
   };
 }
 
+/** What selling it themselves on another site needs. Null when there is nothing to say about that. */
+async function loadSelling(
+  db: Db,
+  item: MyItem,
+  urls: Record<string, string>,
+): Promise<Selling | null> {
+  const open = canSellMyself(item);
+  if (!open && !item.own_sale && item.posts.length === 0) return null;
+  const sites = open ? await listMarketplaces(db) : [];
+  const price = priceToPost(item);
+  return {
+    id: item.id,
+    posts: item.posts.map((p) => ({
+      id: p.id,
+      slug: p.marketplace,
+      name: marketName(p) ?? '',
+      typed: p.site_name,
+    })),
+    sold: item.own_sale && soldText(item.own_sale),
+    open,
+    sites: sites.map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      url: s.post_url,
+      tip: s.tip,
+      words: wordsToPost(item, s),
+      photos: s.photos_max,
+    })),
+    price: price === null ? null : { text: priceText(price), ours: item.list_price === null },
+    photos: galleryPhotos(item).flatMap((p, n) => {
+      const url = urls[p.storage_path];
+      return url ? [`${url}&download=photo-${n + 1}.jpg`] : [];
+    }),
+  };
+}
+
 /** One thing: its photos and details, and what should happen to it. */
 export default async function ThingPage({ params }: Props) {
   const thing = await loadThing((await params).id);
@@ -179,6 +222,7 @@ export default async function ThingPage({ params }: Props) {
   const canMove = theirs && item.in_own_place && belongs?.can_move && on;
   const goesTo = belongs?.goes_to ?? [];
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
+  const selling = canManage ? await loadSelling(supabase, item, urls) : null;
   const at = item.location;
   // Someone else's thing in a space of a team is in the list of that team.
   const list =
@@ -270,6 +314,7 @@ export default async function ThingPage({ params }: Props) {
         )}
       </Part>
     ),
+    selling && <SellMyself key="sell" thing={selling} />,
     showWhose && (
       <Part key="whose" icon="person" title="Whose it is">
         <p className="mb-4 last:mb-0">
@@ -388,13 +433,15 @@ export default async function ThingPage({ params }: Props) {
               We are checking it and taking photos. We tell you when it is in the shop.
             </p>
           )}
-          {(item.status === 'sold' || item.status === 'handed_over') && item.list_price != null && (
-            <p className="mt-4 rounded-xl bg-green-tint p-4">
-              Sold for {formatCents(item.list_price)}. After the {rules.commissionBps / 100}%
-              selling fee, {formatCents(sellerShare(item.list_price, rules.commissionBps))} comes
-              off {owner ? 'their' : 'your'} bill.
-            </p>
-          )}
+          {!item.own_sale &&
+            (item.status === 'sold' || item.status === 'handed_over') &&
+            item.list_price != null && (
+              <p className="mt-4 rounded-xl bg-green-tint p-4">
+                Sold for {formatCents(item.list_price)}. After the {rules.commissionBps / 100}%
+                selling fee, {formatCents(sellerShare(item.list_price, rules.commissionBps))} comes
+                off {owner ? 'their' : 'your'} bill.
+              </p>
+            )}
           <div className="mt-5 flex flex-col gap-5">
             {delivery && (
               <section className="rounded-xl border border-line bg-white p-5">

@@ -71,6 +71,7 @@ import { OwnThing } from '@/components/own-thing';
 import { PartHeading } from '@/components/part-heading';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { Body } from '@/components/primitives';
+import { SellMyself } from '@/components/sell-myself';
 import { PriceField } from '@/components/price-field';
 import { TimeChoices } from '@/components/time-choices';
 import { WhoseThingSection } from '@/components/whose-thing';
@@ -522,7 +523,7 @@ export default function ItemScreen() {
             </Text>
           </View>
         )}
-        {(item.status === 'sold' || item.status === 'handed_over') && (
+        {!item.own_sale && (item.status === 'sold' || item.status === 'handed_over') && (
           <Text style={styles.soldNote}>
             Sold{item.list_price != null ? ` for ${formatCents(item.list_price)}` : ''}. After the{' '}
             {commissionBps / 100}% selling fee,{' '}
@@ -705,7 +706,7 @@ export default function ItemScreen() {
         {editable && <ThingTags on={item.tags} onToggle={(tag) => void toggleTag(tag)} />}
         {messageAt('tags')}
 
-        {own && (
+        {own && !item.own_sale && (
           <OwnThing
             item={item}
             name={name}
@@ -728,6 +729,13 @@ export default function ItemScreen() {
             <PartHeading icon="home" title="Where it is" />
             <Body>{[p.label, placeName(item)].filter(Boolean).join(' · ')}</Body>
           </View>
+        )}
+        {canManage && (
+          <SellMyself
+            item={item}
+            beforeLeaving={flush}
+            onBack={() => getMyItem(supabase, id).then(show)}
+          />
         )}
         {/* Who may only look or move it reads whose it is under About it. */}
         {belongs && (belongs.goes_to.length > 0 || (canManage && belongs.whose)) && (

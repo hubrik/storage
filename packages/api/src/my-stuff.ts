@@ -22,6 +22,7 @@ import {
 } from '@storage/core';
 import type { MyItem } from './customer';
 import { categoryName, type Category } from './categories';
+import { postedOn, soldText } from './own-sales';
 
 /** Name shown for an item; staff may not have named it yet. */
 export const itemName = (item: Pick<MyItem, 'title'>) => item.title?.trim() || 'Unnamed item';
@@ -138,7 +139,11 @@ export function describeItem(item: MyItem): { group: CustomerGroup; label: strin
       break;
     case 'sold':
     case 'handed_over':
-      meta = item.list_price != null ? `Sold for ${formatCents(item.list_price)}` : 'Sold';
+      meta = item.own_sale
+        ? soldText(item.own_sale)
+        : item.list_price != null
+          ? `Sold for ${formatCents(item.list_price)}`
+          : 'Sold';
       break;
     case 'return_requested':
       meta = delivery ? `Delivery ${dayName(delivery.delivery_date)}` : 'We are getting it ready';
@@ -149,11 +154,15 @@ export function describeItem(item: MyItem): { group: CustomerGroup; label: strin
     default:
       meta = placeName(item) ?? CUSTOMER_STATUS_LABELS[item.status];
   }
-  const label = item.in_own_place
-    ? 'At your place'
-    : delivery
-      ? CUSTOMER_STATUS_LABELS.return_requested
-      : CUSTOMER_STATUS_LABELS[item.status];
+  // Also a sold one: it still has to come off the other sites.
+  if (item.posts.length > 0)
+    meta += item.own_sale ? ` · still on ${postedOn(item)}` : ` · on ${postedOn(item)}`;
+  const label =
+    item.in_own_place && !item.own_sale
+      ? 'At your place'
+      : delivery
+        ? CUSTOMER_STATUS_LABELS.return_requested
+        : CUSTOMER_STATUS_LABELS[item.status];
   return { group: customerGroup(item.status), label, meta };
 }
 
@@ -169,6 +178,7 @@ export const factsOf = (item: MyItem): StuffFacts => ({
   own: item.in_own_place,
   hasPhoto: item.photos.length > 0,
   tags: item.tags,
+  posts: item.posts.length,
   since: item.created_at,
   worth: worthOf(item),
 });
@@ -183,12 +193,14 @@ export const wordsOf = (item: MyItem, categories: Category[]): (string | null | 
   placeName(item),
   describeItem(item).label,
   tagText(item.tags),
+  postedOn(item),
 ];
 
 /** "14 things in 4 bins and 3 oversized spots, 2 in a locker" */
 export function stuffSummary(all: StuffFacts[]): string {
   const things = all.filter((t) => !t.own);
-  const own = all.length - things.length;
+  // Not what they sold: it is on the list, but not at home.
+  const own = all.filter((t) => t.own && t.status !== 'handed_over').length;
   const places = (kind: string) =>
     new Set(things.filter((t) => t.place?.kind === kind).map((t) => t.place?.name)).size;
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -220,6 +232,8 @@ export type StuffChoice = { key: string; label: string };
 const NEEDS: { key: StuffNeed; label: string }[] = [
   { key: 'details', label: 'Details missing' },
   { key: 'long_stored', label: 'Stored over 6 months' },
+  { key: 'posted', label: 'Posted for sale by you' },
+  { key: 'still_posted', label: 'Sold, still posted' },
 ];
 const PLACES: { key: StuffPlace; label: string }[] = [
   { key: 'bin', label: 'In a bin' },

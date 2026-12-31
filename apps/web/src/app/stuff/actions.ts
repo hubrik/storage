@@ -8,14 +8,18 @@ import {
   keepStored,
   labelOwn,
   moveCollection,
+  postOwnThing,
   parseLabelCode,
   saveThingDetails,
   sellItem,
+  sellOwnThing,
   setItemCategory,
   setMyMainPhoto,
   sortMyThings,
   tagThings,
   thingDetailsSchema,
+  undoOwnSale,
+  unpostOwnThing,
   whoseThing,
   withdrawItem,
 } from '@storage/api';
@@ -120,6 +124,49 @@ export async function tagThing(id: string, tag: ThingTag, on: boolean) {
   );
 }
 
+const site = z.string().min(1).max(30);
+const typedName = z.string().trim().min(1).max(40).nullable();
+
+/** They posted it on another site themselves. */
+export async function postThing(id: string, marketplace: string, siteName: string | null) {
+  return change(
+    z.object({ id: z.uuid(), marketplace: site, siteName: typedName }),
+    { id, marketplace, siteName },
+    'Noted. When it sells, say so here.',
+    (db, t) => postOwnThing(db, t.id, t),
+  );
+}
+
+export async function unpostThing(postId: string) {
+  return change(z.uuid(), postId, 'Noted. It is not there any more.', unpostOwnThing);
+}
+
+/** They sold it themselves. The price and the site may be left out. */
+export async function soldThing(
+  id: string,
+  price: number | null,
+  marketplace: string | null,
+  siteName: string | null,
+) {
+  const result = await change(
+    z.object({
+      id: z.uuid(),
+      price: cents.nullable(),
+      marketplace: site.nullable(),
+      siteName: typedName,
+    }),
+    { id, price, marketplace, siteName },
+    'Well done. It is under Sold on My stuff now.',
+    (db, t) =>
+      sellOwnThing(db, t.id, {
+        price: t.price,
+        site: t.marketplace ? { marketplace: t.marketplace, siteName: t.siteName } : null,
+      }),
+  );
+  if (result?.ok) revalidatePath('/places', 'layout');
+  return result;
+}
+
 /** The photo that stands for it in their list. */
 export async function makeMainPhoto(id: string, photoId: string) {
   return change(
@@ -154,6 +201,14 @@ export async function labelThing(id: string, code: string) {
       throw e;
     }
   });
+  if (result?.ok) revalidatePath('/places', 'layout');
+  return result;
+}
+
+export async function undoSale(id: string) {
+  const result = await change(thing, { id }, 'It is back on your list, where it was.', (db, t) =>
+    undoOwnSale(db, t.id),
+  );
   if (result?.ok) revalidatePath('/places', 'layout');
   return result;
 }

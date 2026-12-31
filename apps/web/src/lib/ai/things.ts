@@ -22,6 +22,7 @@ import {
   itemName,
   keepStored,
   listCategories,
+  listMarketplaces,
   listItemsAtHome,
   listMyItems,
   listOwnPlaces,
@@ -29,12 +30,15 @@ import {
   listSameWords,
   listSites,
   listStuff,
+  marketName,
   moveCollection,
   photoUrls,
+  postOwnThing,
   placeName,
   saveThingDetails,
   sellerShare,
   sellItem,
+  sellOwnThing,
   setMyMainPhoto,
   sortMyThings,
   sortNews,
@@ -42,6 +46,8 @@ import {
   suggestDetails,
   tagThings,
   thingDetailsSchema,
+  undoOwnSale,
+  unpostOwnThing,
   whosePlace,
   whoseThing,
   whoseThings,
@@ -58,12 +64,14 @@ import {
   itemConditionSchema,
   OFFICE_TZ,
   placeLine,
+  priceToPost,
   searchable,
   sortStuff,
   STUFF_SORTS,
   THING_TAGS,
   totalWorth,
   windowLabel,
+  wordsToPost,
   type OwnPlace,
 } from '@storage/core';
 import type { McpServer } from '@modelcontextprotocol/server';
@@ -90,6 +98,7 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   price: item.list_price === null ? undefined : formatCents(item.list_price),
   estimated_value: item.estimated_value === null ? undefined : formatCents(item.estimated_value),
   tags: item.tags.length > 0 ? item.tags : undefined,
+  posted_by_them_on: item.posts.length > 0 ? item.posts.map(marketName) : undefined,
 });
 
 /**
@@ -143,10 +152,10 @@ export function thingTools(server: McpServer, me: Asker) {
       size: size.optional(),
       tag: z.enum(THING_TAGS).optional().describe('What the person means to do with it'),
       worth_a_look: z
-        .enum(['details', 'long_stored'])
+        .enum(['details', 'long_stored', 'posted', 'still_posted'])
         .optional()
         .describe(
-          'details: something about it is missing. long_stored: with STOR.IST for over 6 months.',
+          'details: something about it is missing. long_stored: with STOR.IST for over 6 months. posted: they posted it for sale on another site themselves. still_posted: sold by them, and still to take down elsewhere.',
         ),
       place_id: z
         .uuid()
@@ -449,7 +458,7 @@ export function thingTools(server: McpServer, me: Asker) {
   addTool(server, me, 'sell_thing', {
     title: 'Put a thing up for sale',
     description:
-      'Puts a stored thing in the STOR.IST shop, or changes the price of one that is for sale. Only for things STOR.IST stores, not things at home.',
+      'Puts a stored thing in the STOR.IST shop, or changes the price of one that is for sale. Only for things STOR.IST stores, not things at home: for those, see get_words_to_post.',
     kind: 'change',
     input: {
       id,
@@ -468,6 +477,79 @@ export function thingTools(server: McpServer, me: Asker) {
         floorPrice: toCents(a.lowest_price),
       });
       return 'Done. Staff check a new thing before it shows in the shop.';
+    },
+  });
+
+  const site = z
+    .string()
+    .describe('The slug of a site from get_words_to_post. "other" for any other site.');
+  const site_name = z.string().max(40).optional().describe('The name of the site, for "other"');
+
+  addTool(server, me, 'get_words_to_post', {
+    title: 'Get the words to sell a thing on other sites',
+    description:
+      'For a thing at home that the person sells themselves on Facebook Marketplace, Kijiji, eBay, Poshmark, Depop or elsewhere, with their own account: a title, description and price that fit each site, and the page to post it on. The person posts it. STOR.IST does not, and takes no fee. Let them read the words first, because their own notes are in them.',
+    kind: 'look',
+    input: { id },
+    run: async (_, a) => {
+      const [item, sites] = await Promise.all([getMyItem(me.db, a.id), listMarketplaces(me.db)]);
+      const price = priceToPost(item);
+      return {
+        price: price === null ? undefined : formatCents(price),
+        price_is_our_estimate: (price !== null && item.list_price === null) || undefined,
+        posted_on: item.posts.map(marketName),
+        sites: sites.map((s) => ({
+          site: s.slug,
+          name: s.name,
+          post_it_at: s.post_url ?? undefined,
+          most_photos: s.photos_max ?? undefined,
+          tip: s.tip ?? undefined,
+          ...wordsToPost(item, s),
+        })),
+      };
+    },
+  });
+
+  addTool(server, me, 'note_own_sale', {
+    title: 'Note where a thing is posted, or that it sold',
+    description:
+      'Keeps track of a thing at home that the person sells themselves on another site. Only a note: it changes nothing on that site. posted: they posted it there. taken_down: it is not there any more. sold: it sold, so it leaves its place; price and site may be left out. not_sold_after_all: puts a sold thing back.',
+    kind: 'change',
+    input: {
+      id,
+      what: z.enum(['posted', 'taken_down', 'sold', 'not_sold_after_all']),
+      site: site.optional(),
+      site_name,
+      price: dollars.optional().describe('What it sold for, in dollars'),
+    },
+    run: async (_, a) => {
+      if (a.what === 'not_sold_after_all') {
+        await undoOwnSale(me.db, a.id);
+        return 'It is back on their list, where it was.';
+      }
+      const at = a.site ? { marketplace: a.site, siteName: a.site_name } : null;
+      if (a.what === 'sold') {
+        await sellOwnThing(me.db, a.id, {
+          price: a.price === undefined ? null : toCents(a.price),
+          site: at,
+        });
+        const { posts } = await getMyItem(me.db, a.id);
+        return { done: true, still_to_take_down_on: posts.map(marketName) };
+      }
+      if (!at) throw new Error('Say on which site.');
+      if (a.what === 'posted') {
+        await postOwnThing(me.db, a.id, at);
+        return 'Noted.';
+      }
+      const { posts } = await getMyItem(me.db, a.id);
+      const post = posts.find(
+        (p) =>
+          p.marketplace === at.marketplace &&
+          (p.site_name ?? '').toLowerCase() === (at.siteName ?? '').toLowerCase(),
+      );
+      if (!post) throw new Error('It is not noted as posted there.');
+      await unpostOwnThing(me.db, post.id);
+      return 'Noted.';
     },
   });
 
