@@ -39,6 +39,7 @@ const formSchema = z.object({
   home_plan_price: dollars('Unlimited plan').refine((c) => c >= 100, 'Unlimited plan: at least $1'),
   free_rooms: z.coerce.number().int().min(0, 'Free rooms: a whole number').max(1000),
   free_things: z.coerce.number().int().min(0, 'Free things: a whole number').max(100000),
+  host_max_bins: z.coerce.number().int().min(1, 'Bins for each host: at least 1').max(1000),
   suggestions_per_day: z.coerce
     .number()
     .int()
@@ -89,6 +90,8 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       home_plan_price_cents: f.home_plan_price,
       free_rooms: f.free_rooms,
       free_things: f.free_things,
+      hosts_open: form.get('hosts_open') === 'on',
+      host_max_bins: f.host_max_bins,
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',
