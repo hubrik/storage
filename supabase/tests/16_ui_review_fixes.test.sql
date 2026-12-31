@@ -18,7 +18,7 @@ union all select 'board', id, null from public.items where title = 'Snowboard an
 union all select 'tires', id, null from public.items where title = 'Winter tires (4)'
 union all select 'kayak', id, null from public.items where title = 'Sea kayak'
 union all select 'site', id, null from public.locations where kind = 'site'
-union all select 'locker', id, null from public.locations where name = 'Locker A'
+union all select 'locker', id, null from public.locations where name = 'Room A'
 union all select 'buyer_a', gen_random_uuid(), null
 union all select 'buyer_b', gen_random_uuid(), null;
 insert into ids select 'shelf', l.id, lb.code from public.locations l
@@ -89,10 +89,10 @@ select volatility_is('public', 'handover_check', array['text'], 'volatile', 'the
 -- Look up -------------------------------------------------------------------------------------
 select is(public.lookup_label('PKR88888') ->> 'owner_name', 'Maya Customer', 'look up says whose it is');
 select is(public.lookup_label('PKR88888') -> 'path',
-  '[{"kind":"shelf","name":"A2 collection"},{"kind":"locker","name":"Locker A"},{"kind":"site","name":"Nelson unit"}]'::jsonb,
+  '[{"kind":"shelf","name":"A2 collection"},{"kind":"locker","name":"Room A"},{"kind":"site","name":"Nelson unit"}]'::jsonb,
   'and where it is');
 select is(public.lookup_label((select code from ids where k = 'shelf')) -> 'path',
-  '[{"kind":"locker","name":"Locker A"},{"kind":"site","name":"Nelson unit"}]'::jsonb, 'and what a shelf is in');
+  '[{"kind":"locker","name":"Room A"},{"kind":"site","name":"Nelson unit"}]'::jsonb, 'and what a shelf is in');
 select tests.act_as(:maya);
 select ok(not public.lookup_label('PKR88888') ? 'path', 'customers are not shown the place');
 select throws_ok($$ select public.handover_check('PKR88888') $$, '42501', null, 'or the handover check');

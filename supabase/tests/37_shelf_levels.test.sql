@@ -15,7 +15,7 @@ select id as b01 from bins where name = 'B-01' \gset
 select id as b02 from bins where name = 'B-02' \gset
 select id as b07 from bins where name = 'B-07' \gset
 
-select throws_ok($$ update public.locations set shelf_levels = 2, shelf_slots = 2 where name = 'Locker B' $$,
+select throws_ok($$ update public.locations set shelf_levels = 2, shelf_slots = 2 where name = 'Room B' $$,
   '23514', null, 'only a shelf has levels');
 select throws_ok(format($$ update public.locations set bin_level = 1 where id = %L $$, :'b01'),
   '23514', null, 'a place on a shelf has a level and a slot');

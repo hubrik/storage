@@ -6,6 +6,7 @@ import {
   type PlaceWithContents,
   type StoredThing,
 } from '@storage/api';
+import { TEAM_PLACE } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -95,7 +96,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
       </nav>
       <h1 className="mt-2 font-display text-3xl font-bold">{place.name}</h1>
       <p className="mt-1 text-sm text-muted">
-        <span className="capitalize">{place.kind}</span> ·{' '}
+        <span className="capitalize">{TEAM_PLACE[place.kind]}</span> ·{' '}
         {holds(place) ? (inUse(place) ? (ownerAt(place) ?? 'In use') : 'Free') : usage(place)}
         {label && (
           <>
@@ -153,7 +154,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
           </h2>
           {inside.length === 0 ? (
             <p className="mt-2 text-muted">
-              {place.kind === 'shelf' ? 'No bins on' : 'Nothing in'} {place.name} yet. Add to it
+              {place.kind === 'shelf' ? 'No bins in' : 'Nothing in'} {place.name} yet. Add to it
               under{' '}
               <Link href="/admin/locations" className="underline">
                 Locations
@@ -170,7 +171,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
                       {p.name}
                     </Link>
                     <span className="text-muted">
-                      {p.kind} ·{' '}
+                      {TEAM_PLACE[p.kind]} ·{' '}
                       {holds(p) ? (inUse(p) ? (ownerAt(p) ?? 'in use') : 'free') : usage(p)}
                       {thingsIn(p) > 0 && ` · ${count(thingsIn(p), 'item')}`}
                     </span>

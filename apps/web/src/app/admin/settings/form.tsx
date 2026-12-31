@@ -52,8 +52,8 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
           />
         </Field>
         <Field
-          label="Thing on a shelf, per month ($)"
-          hint="For each thing that stands on a shelf by itself. The front pick shelf is free."
+          label="Thing in a locker, per month ($)"
+          hint="For each thing that stands in a locker by itself. The front pick locker is free."
         >
           <input
             name="shelf_price"

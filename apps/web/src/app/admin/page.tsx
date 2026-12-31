@@ -58,7 +58,7 @@ export default async function AdminHome() {
           <Stat label="Items" value={items.data?.length ?? 0} />
           <Stat label="Bins rented" value={bins} />
           <Stat label="Oversized spots rented" value={spots} />
-          <Stat label="Things rented on shelves" value={shelved} />
+          <Stat label="Things rented in lockers" value={shelved} />
           <Stat label="Blank labels" value={unbound.count ?? 0} />
         </dl>
         <ul className="mt-4 flex flex-wrap gap-2">

@@ -66,19 +66,19 @@ test('intake with no signal syncs once the signal returns, with no duplicates', 
   // Chrome on Linux has no QR reader of its own, so the web build downloads one on the first scan.
   // Scan once with signal first; the phone apps read codes natively and need no download.
   await page.getByRole('button', { name: 'Look up a label' }).click();
-  await expect(page.getByText(/^(Bin B-02|Shelf C1)$/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^(Bin B-02|Locker C1)$/)).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Start intake' }).click();
   await page.getByLabel('Name, email or phone').fill('jordan');
   await page.getByText('Jordan Customer').click();
 
   await context.setOffline(true);
-  await expect(page.getByText(/Is it a bin, a shelf or a floor spot/)).toBeVisible({
+  await expect(page.getByText(/Is it a bin, a locker or a floor spot/)).toBeVisible({
     timeout: 20_000,
   });
   await page.getByRole('button', { name: 'A bin' }).click();
   for (let i = 1; i <= 3; i++) await addItem(page, `E2E ${run} ${i}`, i);
-  await page.getByRole('button', { name: /: scan shelf/ }).click();
+  await page.getByRole('button', { name: /: scan locker/ }).click();
   await expect(page.getByText(/· 1 done/)).toBeVisible({ timeout: 20_000 });
   // 3 items, 3 photos and the shelf move wait on the phone.
   await expect(page.getByText(/7 (saved|waiting)/).last()).toBeVisible();
@@ -100,5 +100,5 @@ test('intake with no signal syncs once the signal returns, with no duplicates', 
 test('lookup shows what a bin label is', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Look up a label' }).click();
-  await expect(page.getByText(/^(Bin B-02|Shelf C1)$/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^(Bin B-02|Locker C1)$/)).toBeVisible({ timeout: 20_000 });
 });

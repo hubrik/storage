@@ -1,5 +1,5 @@
 import { lookupLabel, parseLabelCode } from '@storage/api';
-import { isStaffRole } from '@storage/core';
+import { isStaffRole, teamLabelWord } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -40,13 +40,13 @@ export default async function LabelPage({ params }: { params: Promise<{ code: st
           <h1 className="font-display text-3xl font-bold">Label {code}</h1>
           {info.bound ? (
             <p className="mt-2">
-              {info.target_type} <strong>{info.location_name}</strong>
+              {teamLabelWord(info.target_type)} <strong>{info.location_name}</strong>
               {info.item_count != null && ` · ${info.item_count} items`}
               {info.retired && ' · this label has been replaced'}
             </p>
           ) : (
             <p className="mt-2">
-              This label is blank. Scan it in the staff app to put it on a bin, shelf or item.
+              This label is blank. Scan it in the staff app to put it on a bin, locker or item.
             </p>
           )}
           <Link href={`/admin/inventory?q=${code}`} className="mt-4 inline-block underline">

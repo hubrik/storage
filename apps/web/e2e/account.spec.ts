@@ -50,7 +50,7 @@ async function newCustomer(name: string) {
 
 /** Something of theirs in a spot of its own, taken in by staff. */
 async function storedThing(owner: Awaited<ReturnType<typeof newCustomer>>, title: string) {
-  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Locker C').single();
+  const { data: locker } = await svc.from('locations').select('id').eq('name', 'Room C').single();
   const { data: spot } = await svc
     .from('locations')
     .insert({ parent_id: locker!.id, kind: 'spot', name: `W-${Date.now().toString(36)}` })

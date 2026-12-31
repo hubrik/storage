@@ -30,11 +30,26 @@ export const PLACE_KIND: Record<MapKind, string> = {
   site: 'Place',
   floor: 'Floor',
   locker: 'Area',
-  // The code, the back office and the staff app say shelf. Their "locker" is an area here.
+  // The code says shelf. Its "locker" is an area here, and a room to the team (`TEAM_PLACE`).
   shelf: 'Locker',
   bin: 'Bin',
   spot: 'Spot',
 };
+
+/** The words of the back office and the staff app, in the middle of a sentence. */
+export const TEAM_PLACE: Record<MapKind | 'region', string> = {
+  region: 'region',
+  site: 'site',
+  floor: 'floor',
+  locker: 'room',
+  shelf: 'locker',
+  bin: 'bin',
+  spot: 'spot',
+};
+
+/** What a label is on, in the words of the team: "bin", "locker", "item". */
+export const teamLabelWord = (type: string | null | undefined): string =>
+  type === 'shelf' ? TEAM_PLACE.shelf : (type ?? 'blank');
 
 /** "a bin", "an area" */
 export const aPlace = (kind: MapKind): string =>

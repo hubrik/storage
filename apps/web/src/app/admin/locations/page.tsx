@@ -1,4 +1,5 @@
 import { buildLocationTree, listLocations, siteOf, type LocationNode } from '@storage/api';
+import { TEAM_PLACE } from '@storage/core';
 import { requireTeam } from '@/lib/auth';
 import { AddRegionForm, NodeForms } from './node-forms';
 import { ScanForm } from './scan-form';
@@ -55,7 +56,7 @@ export default async function LocationsPage() {
       <li className="border-l border-line pl-4">
         <div className="flex flex-wrap items-baseline gap-x-3 py-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {node.kind}
+            {TEAM_PLACE[node.kind]}
           </span>
           <Link href={`/admin/locations/${node.id}`} className="font-semibold underline">
             {node.name}
@@ -133,15 +134,15 @@ export default async function LocationsPage() {
     <>
       <h1 className="font-display text-3xl font-bold">Locations</h1>
       <p className="mt-1 text-muted">
-        The location tree: region, site, floors, lockers, shelves, bins and oversized spots. A site
+        The location tree: region, site, floors, rooms, lockers, bins and oversized spots. A site
         with one floor can do without floors. Under Attach a label or Scan a QR code, scan a blank
-        label to put it on a place, a thing to move it to a bin, shelf or spot, or a bin to move it
-        onto a shelf. The staff app does the same.
+        label to put it on a place, a thing to move it to a bin, locker or spot, or a bin to move it
+        into a locker. The staff app does the same.
       </p>
       {tree.length === 0 ? (
         <p className="mt-6">
           {role === 'admin'
-            ? 'No locations yet. Add a region, then a site inside it, then lockers, shelves and bins.'
+            ? 'No locations yet. Add a region, then a site inside it, then rooms, lockers and bins.'
             : 'You do not work at a site yet. Ask an admin to add you to one.'}
         </p>
       ) : (

@@ -173,7 +173,7 @@ export type LabelPlace = {
   id: string;
   kind: 'bin' | 'shelf' | 'spot';
   name: string;
-  /** Where it is, e.g. "Lockers A, A1 front pick". */
+  /** Where it is, e.g. "Rooms A, A1 front pick". */
   within: string;
   /** Its current label, if it has one. */
   code: string | null;
@@ -326,12 +326,12 @@ export const labelLookupSchema = z.object({
 export type LabelLookup = z.infer<typeof labelLookupSchema>;
 
 const PLACE_WORDS: Partial<Record<z.infer<typeof locationKindSchema>, string>> = {
-  shelf: 'Shelf',
+  shelf: 'Locker',
   bin: 'Bin',
   spot: 'Spot',
 };
 
-/** "Bin B-14, Shelf A1, Locker A, Nelson unit". Null when it has no place. */
+/** "Bin B-14, Locker A1, Room A, Nelson unit". Null when it has no place. */
 export function placePath(path: LabelLookup['path']): string | null {
   if (!path?.length) return null;
   return path

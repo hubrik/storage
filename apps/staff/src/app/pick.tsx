@@ -124,7 +124,7 @@ export default function PickList() {
         <Body muted>
           {rows.length === 0
             ? 'Nothing booked for collection.'
-            : `${left} to pull · ${rows.length - left} on the collection shelf`}
+            : `${left} to pull · ${rows.length - left} in the collection locker`}
         </Body>
         {groupPickList(rows).map((locker) => (
           <View key={locker.locker} style={{ gap: 8 }}>
@@ -134,7 +134,7 @@ export default function PickList() {
             {locker.shelves.map((shelf) => (
               <View key={shelf.shelf} style={{ gap: 8 }}>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: colors.muted }}>
-                  SHELF {shelf.shelf.toUpperCase()}
+                  LOCKER {shelf.shelf.toUpperCase()}
                 </Text>
                 {shelf.rows.map((row) => {
                   const { pulled } = row;

@@ -27,8 +27,8 @@ select throws_ok(format($$ insert into public.locations (parent_id, kind, name) 
 select throws_ok(format($$ insert into public.locations (parent_id, kind, name) values (%L, 'shelf', 'X') $$, :main),
   '23514', null, 'a shelf still goes in a locker');
 select lives_ok(format($$ insert into public.locations (parent_id, kind, name) values
-  (%L, 'locker', 'Locker B'), (%L, 'spot', 'F-1'), (%L, 'bin', 'X-1') $$, :up, :up, :up),
-  'a floor holds lockers, spots and bins, and two floors can have a Locker B');
+  (%L, 'locker', 'Room B'), (%L, 'spot', 'F-1'), (%L, 'bin', 'X-1') $$, :up, :up, :up),
+  'a floor holds lockers, spots and bins, and two floors can have a Room B');
 
 select lives_ok(format($$ select public.save_map(%L, 600, 300, 'left', '[]') $$, :site), 'a site has a plan');
 select lives_ok(format($$ select public.save_map(%L, 600, 300, 'left', '[]') $$, :main), 'and so does a floor');
@@ -40,7 +40,7 @@ select is((select p ->> 'floor' from jsonb_array_elements(public.site_map(:site)
 select throws_ok(format($$ select public.set_floor(%L, %L) $$, :b1, :main),
   '22023', null, 'a shelf does not move this way');
 select throws_ok(format($$ select public.move_item((select id from public.items where status = 'stored' limit 1), %L) $$, :main),
-  '22023', 'Put the item in a bin, on a shelf or in a spot', 'a thing is never just on a floor');
+  '22023', 'Put the item in a bin, in a locker or in a spot', 'a thing is never just on a floor');
 
 select tests.reset_role();
 insert into public.locations (id, parent_id, kind, name)

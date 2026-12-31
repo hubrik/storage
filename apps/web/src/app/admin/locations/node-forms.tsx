@@ -1,6 +1,6 @@
 'use client';
 import { useActionState } from 'react';
-import { CANADIAN_TIME_ZONES, priceText } from '@storage/core';
+import { CANADIAN_TIME_ZONES, priceText, TEAM_PLACE } from '@storage/core';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { addLocation, chooseFloor, deleteLocation, editLocation } from './actions';
 
@@ -130,7 +130,7 @@ export function NodeForms({
               Zone
               <select name="zone" defaultValue={zone ?? ''} className={input}>
                 <option value="">None</option>
-                <option value="front">Front pick shelf</option>
+                <option value="front">Front pick locker</option>
                 <option value="back">Back</option>
               </select>
             </label>
@@ -303,7 +303,7 @@ export function NodeForms({
               <select name="kind" className={input}>
                 {childKinds.map((k) => (
                   <option key={k} value={k}>
-                    {k}
+                    {TEAM_PLACE[k]}
                   </option>
                 ))}
               </select>

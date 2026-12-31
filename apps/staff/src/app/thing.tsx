@@ -7,7 +7,14 @@ import {
   takeOutOfStorage,
   thingPhoto,
 } from '@storage/api';
-import { CUSTOMER_STATUS_LABELS, formatCents, makeText, type ItemStatus } from '@storage/core';
+import {
+  CUSTOMER_STATUS_LABELS,
+  formatCents,
+  makeText,
+  TEAM_PLACE,
+  teamLabelWord,
+  type ItemStatus,
+} from '@storage/core';
 import { radii } from '@storage/ui';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -102,7 +109,7 @@ export default function Thing() {
   const make = makeText({ brand: thing.brand ?? undefined, model: thing.model ?? undefined });
   const owner = thing.owner.full_name ?? thing.owner.email ?? 'its owner';
   const place = thing.location;
-  const placeText = place && `${place.kind} ${place.name}`;
+  const placeText = place && `${teamLabelWord(place.kind)} ${place.name}`;
 
   /** On a shelf or spot a thing needs its own label, unless it has one. In a bin it shares the bin's. */
   async function onPlace(code: string) {
@@ -113,8 +120,8 @@ export default function Thing() {
       const { target_id: to, retired } = label;
       const kind = holderKind(label);
       if (!kind || !to || retired)
-        throw new Error('That is not a bin, shelf or spot label. Scan the place it goes.');
-      if (to === place?.id) throw new Error(`That is the ${kind} it is in already.`);
+        throw new Error('That is not a bin, locker or spot label. Scan the place it goes.');
+      if (to === place?.id) throw new Error(`That is the ${TEAM_PLACE[kind]} it is in already.`);
       if (kind !== 'bin' && !thing.label) {
         needsLabel = true;
         setSpot({ id: to, name: placeName({ kind, name: label.location_name ?? code }) });
@@ -133,7 +140,7 @@ export default function Thing() {
       <SafeAreaView style={{ flex: 1 }}>
         <Screen>
           <Heading>{`Move ${title}`}</Heading>
-          <Body>Put it in its new bin, or on its shelf or spot, then scan that label.</Body>
+          <Body>Put it in its new bin, or in its locker or spot, then scan that label.</Body>
           {problem && <ErrorText>{problem}</ErrorText>}
           <Scanner
             key="place"
@@ -151,7 +158,7 @@ export default function Thing() {
       <SafeAreaView style={{ flex: 1 }}>
         <Screen>
           <Heading>{`Label ${title}`}</Heading>
-          <Body>{`On ${spot.name} it needs its own label. Stick a new one on it, then scan it.`}</Body>
+          <Body>{`In ${spot.name} it needs its own label. Stick a new one on it, then scan it.`}</Body>
           {problem && <ErrorText>{problem}</ErrorText>}
           <Scanner
             key="label"
@@ -186,7 +193,7 @@ export default function Thing() {
             {make !== '' && <Body>{make}</Body>}
             <Body>{CUSTOMER_STATUS_LABELS[thing.status]}</Body>
             <Body>{`Belongs to ${owner}`}</Body>
-            {place && <Body>{`${place.kind === 'shelf' ? 'On' : 'In'} ${placeText}`}</Body>}
+            {place && <Body>{`In ${placeText}`}</Body>}
             {thing.label && <Body>{`Its own label is ${thing.label.code}`}</Body>}
             {ELSEWHERE[thing.status] ? (
               <Body muted>{ELSEWHERE[thing.status]}</Body>

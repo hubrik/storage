@@ -212,7 +212,7 @@ function ConfirmPlace({
       <Body>{`For ${ownerName}.`}</Body>
       {tooBig > 0 && (
         <Body>
-          {`${things(tooBig)} ${tooBig === 1 ? 'is' : 'are'} too big for a bin and ${tooBig === 1 ? 'stays' : 'stay'} on the list. Choose a shelf or floor spot next.`}
+          {`${things(tooBig)} ${tooBig === 1 ? 'is' : 'are'} too big for a bin and ${tooBig === 1 ? 'stays' : 'stay'} on the list. Choose a locker or floor spot next.`}
         </Body>
       )}
       {place.kind === 'shelf' && <Body>Each thing needs its own label. You scan them next.</Body>}

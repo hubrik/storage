@@ -29,7 +29,7 @@ type Result = { ok: boolean; text: string };
 const NO_SIGNAL = 'No signal. Try again in a moment.';
 const reason = (e: unknown) => (e instanceof ActionError ? e.message : NO_SIGNAL);
 
-/** "Locker B, B3": from the largest place to the smallest, without the site. */
+/** "Room B, B3": from the largest place to the smallest, without the site. */
 const whereIs = (bin: Bin) =>
   bin.path
     .filter((p) => p.kind !== 'site')
