@@ -7,13 +7,18 @@ import {
   collectAt,
   deliveryOf,
   describeItem,
+  ebayPage,
+  ebayTerms,
   getBinsToDeliver,
   galleryPhotos,
   getCollectionSlots,
+  getHomePlan,
   getHomeSaleRules,
   getItemSite,
   getMyBookings,
   getMyItem,
+  getOwnEbay,
+  getOwnEbayListing,
   getSaleRules,
   homeSaleOf,
   inventoryOf,
@@ -75,7 +80,10 @@ import { ThingPhoto } from '../thing-photo';
 import { ThingTags } from '../thing-tags';
 
 type Db = Awaited<ReturnType<typeof requireSignedIn>>['supabase'];
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ebay?: string | string[] }>;
+};
 
 /** Null for the team, who have no things of their own: the frame around the page says so. */
 const loadThing = cache(async (param: string) => {
@@ -161,15 +169,20 @@ async function loadSelling(
   db: Db,
   item: MyItem,
   urls: Record<string, string>,
+  userId: string,
+  back: string | string[] | undefined,
   categories: Category[],
 ): Promise<Selling | null> {
   const open = canSellMyself(item);
   const sale = homeSaleOf(item);
   const inShop = open || !!sale;
   if (!inShop && !item.own_sale && item.posts.length === 0) return null;
-  const [sites, rules] = await Promise.all([
+  const [sites, rules, own, listing, plan] = await Promise.all([
     open ? listMarketplaces(db) : [],
     inShop ? getHomeSaleRules(db) : null,
+    getOwnEbay(db),
+    getOwnEbayListing(db, item.id),
+    getHomePlan(db, userId),
   ]);
   const price = priceToPost(item);
   return {
@@ -195,6 +208,27 @@ async function loadSelling(
       const url = urls[p.storage_path];
       return url ? [`${url}&download=photo-${n + 1}.jpg`] : [];
     }),
+    ebay:
+      own.possible || listing
+        ? {
+            account: own.account && {
+              username: own.account.username,
+              postalCode: own.account.postal_code,
+              reconnect: own.account.must_reconnect,
+            },
+            listing: listing && {
+              url: ebayPage(listing),
+              terms: ebayTerms(listing),
+              ending: listing.state === 'ending',
+              error: listing.error,
+              price: listing.price_cents,
+              mail: listing.mail_cents,
+              pickup: listing.pickup,
+            },
+            plan: plan.unlimited,
+          }
+        : null,
+    back: back === 'connected' || back === 'failed' || back === 'no' ? back : null,
     shop: rules && {
       rules,
       listing: item.home_listing,
@@ -210,10 +244,11 @@ async function loadSelling(
 }
 
 /** One thing: its photos and details, and what should happen to it. */
-export default async function ThingPage({ params }: Props) {
+export default async function ThingPage({ params, searchParams }: Props) {
   const thing = await loadThing((await params).id);
   if (!thing) return null;
   const { supabase, item, userId, aiAllowed } = thing;
+  const { ebay: back } = await searchParams;
   const photos = galleryPhotos(item);
   const holder = item.location?.owner_id;
   const [urls, categories, places, goesIn, whose, belongs, rules, on] = await Promise.all([
@@ -244,7 +279,9 @@ export default async function ThingPage({ params }: Props) {
   const canMove = theirs && item.in_own_place && belongs?.can_move && on;
   const goesTo = belongs?.goes_to ?? [];
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
-  const selling = canManage ? await loadSelling(supabase, item, urls, categories) : null;
+  const selling = canManage
+    ? await loadSelling(supabase, item, urls, userId, back, categories)
+    : null;
   const at = item.location;
   // Someone else's thing in a space of a team is in the list of that team.
   const list =

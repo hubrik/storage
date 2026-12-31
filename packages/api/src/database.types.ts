@@ -2340,6 +2340,7 @@ export type Database = {
       };
       marketplaces: {
         Row: {
+          can_connect: boolean;
           description_max: number | null;
           has_title: boolean;
           is_active: boolean;
@@ -2353,6 +2354,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          can_connect?: boolean;
           description_max?: number | null;
           has_title?: boolean;
           is_active?: boolean;
@@ -2365,6 +2367,7 @@ export type Database = {
           title_max?: number | null;
         };
         Update: {
+          can_connect?: boolean;
           description_max?: number | null;
           has_title?: boolean;
           is_active?: boolean;
@@ -2554,6 +2557,129 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'storefront_items';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      own_ebay_accounts: {
+        Row: {
+          checked_at: string | null;
+          connected_at: string;
+          ebay_user_id: string;
+          must_reconnect: boolean;
+          orders_until: string;
+          postal_code: string | null;
+          profile_id: string;
+          username: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_at?: string | null;
+          connected_at?: string;
+          ebay_user_id: string;
+          must_reconnect?: boolean;
+          orders_until?: string;
+          postal_code?: string | null;
+          profile_id: string;
+          username: string;
+        };
+        Update: {
+          checked_at?: string | null;
+          connected_at?: string;
+          ebay_user_id?: string;
+          must_reconnect?: boolean;
+          orders_until?: string;
+          postal_code?: string | null;
+          profile_id?: string;
+          username?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'own_ebay_accounts_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      own_ebay_listings: {
+        Row: {
+          changed_at: string;
+          error: string | null;
+          id: string;
+          item_id: string | null;
+          listed_at: string;
+          listing_id: string;
+          mail_cents: number | null;
+          offer_id: string;
+          order_ids: string[];
+          pickup: boolean;
+          price_cents: number;
+          profile_id: string;
+          sku: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          error?: string | null;
+          id?: string;
+          item_id?: string | null;
+          listed_at?: string;
+          listing_id: string;
+          mail_cents?: number | null;
+          offer_id: string;
+          order_ids?: string[];
+          pickup: boolean;
+          price_cents: number;
+          profile_id: string;
+          sku: string;
+          state?: string;
+        };
+        Update: {
+          changed_at?: string;
+          error?: string | null;
+          id?: string;
+          item_id?: string | null;
+          listed_at?: string;
+          listing_id?: string;
+          mail_cents?: number | null;
+          offer_id?: string;
+          order_ids?: string[];
+          pickup?: boolean;
+          price_cents?: number;
+          profile_id?: string;
+          sku?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'own_ebay_listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_ebay_listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_ebay_listings_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'own_ebay_listings_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'own_ebay_accounts';
+            referencedColumns: ['profile_id'];
           },
         ];
       };
@@ -5651,6 +5777,47 @@ export type Database = {
       };
       name_team: { Args: { p_name: string }; Returns: undefined };
       open_host_visit: { Args: { p_code: string; p_visit_id: string }; Returns: boolean };
+      own_ebay_closed: { Args: { p_ebay_user_id: string; p_username: string }; Returns: number };
+      own_ebay_connected: {
+        Args: { p_ebay_user_id: string; p_token: string; p_user: string; p_username: string };
+        Returns: undefined;
+      };
+      own_ebay_ended: {
+        Args: { p_error?: string; p_item_id: string; p_user: string };
+        Returns: undefined;
+      };
+      own_ebay_forget: { Args: { p_user: string }; Returns: undefined };
+      own_ebay_item: { Args: { p_item_id: string; p_user: string }; Returns: Json };
+      own_ebay_listed: {
+        Args: {
+          p_item_id: string;
+          p_listing_id: string;
+          p_mail: number;
+          p_offer_id: string;
+          p_pickup: boolean;
+          p_postal_code: string;
+          p_price: number;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      own_ebay_must_reconnect: { Args: { p_user: string }; Returns: undefined };
+      own_ebay_read_until: { Args: { p_until: string; p_user: string }; Returns: undefined };
+      own_ebay_returned: { Args: { p_state_hash: string; p_user: string }; Returns: boolean };
+      own_ebay_sold: {
+        Args: { p_order_id: string; p_price: number; p_sku: string; p_user: string };
+        Returns: string;
+      };
+      own_ebay_start: { Args: { p_state_hash: string; p_user: string }; Returns: undefined };
+      own_ebay_token: { Args: { p_user: string }; Returns: string };
+      own_ebay_work: {
+        Args: { p_limit?: number };
+        Returns: {
+          orders_until: string;
+          profile_id: string;
+          to_end: string[];
+        }[];
+      };
       own_places: {
         Args: { p_owner_id?: string };
         Returns: {
@@ -6980,7 +7147,8 @@ export type Database = {
         | 'plan_ended'
         | 'delivery_loaded'
         | 'delivery_cancelled'
-        | 'host_visit';
+        | 'host_visit'
+        | 'own_ebay';
       order_status: 'paid' | 'handed_over' | 'refunded';
       payout_status: 'requested' | 'approved' | 'paid' | 'rejected' | 'failed';
       photo_kind: 'customer_pre' | 'door_verification' | 'intake' | 'listing';
@@ -7170,6 +7338,7 @@ export const Constants = {
         'delivery_loaded',
         'delivery_cancelled',
         'host_visit',
+        'own_ebay',
       ],
       order_status: ['paid', 'handed_over', 'refunded'],
       payout_status: ['requested', 'approved', 'paid', 'rejected', 'failed'],

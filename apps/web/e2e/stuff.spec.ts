@@ -183,9 +183,21 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await expect(thing(page, 'Step ladder')).toContainText('Donate');
   await page.goto(`/stuff/${ladderId}`);
 
-  // Maya's things are not Robin's to see, until Robin is on Maya's team.
-  const maya = await signedIn('maya@storage.test');
-  const kayak = await maya.from('items').select('id, owner_id').eq('title', 'Sea kayak').single();
+  // Nora's things are not Robin's to see, until Robin is on Nora's team. Not Maya: team.spec.ts changes
+  // her team, and can run at the same time.
+  const norasEmail = `nora-${Date.now()}@storage.test`;
+  const added = await client(status.SECRET_KEY).auth.admin.createUser({
+    email: norasEmail,
+    password: 'password123',
+    email_confirm: true,
+    user_metadata: { full_name: 'Nora Keeper' },
+  });
+  expect(added.error).toBeNull();
+  const nora = await signedIn(norasEmail);
+  const shed = randomUUID();
+  await addOwnPlace(nora, { id: shed, kind: 'site', name: 'Shed', parentId: null });
+  await addOwnThings(nora, shed, [{ id: randomUUID(), title: 'Sea kayak', size: 'large' }]);
+  const kayak = await nora.from('items').select('id, owner_id').eq('title', 'Sea kayak').single();
   await page.goto(`/stuff/${kayak.data!.id}`);
   await expect(page.getByText('Sea kayak')).toHaveCount(0);
   await expect(page.getByText('This page could not be found.')).toBeVisible();
@@ -193,29 +205,29 @@ test('things at home are there too, with photos, and those of a team', async ({ 
   await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible();
   await expect(thing(page, 'Sea kayak')).toHaveCount(0);
 
-  await inviteToTeam(maya, email, { role: 'view', spaceIds: null });
+  await inviteToTeam(nora, email, { role: 'view', spaceIds: null });
   try {
     await page.reload();
-    await expect(page.getByText(/^Maya Customer invited you to their team\./)).toBeVisible();
+    await expect(page.getByText(/^Nora Keeper invited you to their team\./)).toBeVisible();
     const [invitation] = await listTeamsIAmOn(robin);
     await answerTeamInvitation(robin, invitation!.id, true);
     await page.goto('/stuff');
     await page
       .getByRole('navigation', { name: 'Whose things' })
-      .getByRole('link', { name: 'Maya Customer' })
+      .getByRole('link', { name: 'Nora Keeper' })
       .click();
-    await expect(page.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nora’s stuff' })).toBeVisible();
     await expect(thing(page, 'Step ladder')).toHaveCount(0);
     await expectAccessible(page, 'My stuff');
     await page.getByLabel('Search these things').fill('kayak');
     await expect(page).toHaveURL(/of=.*&q=kayak/);
     await thing(page, 'Sea kayak').click();
-    await expect(page.getByRole('link', { name: 'All of Maya Customer’s stuff' })).toBeVisible(
+    await expect(page.getByRole('link', { name: 'All of Nora Keeper’s stuff' })).toBeVisible(
       FIRST_VISIT,
     );
   } finally {
-    const member = (await listMyTeam(maya)).find((m) => m.email === email);
-    if (member) await removeTeamMember(maya, member.id);
+    const member = (await listMyTeam(nora)).find((m) => m.email === email);
+    if (member) await removeTeamMember(nora, member.id);
   }
 });
 

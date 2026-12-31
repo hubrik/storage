@@ -1,14 +1,15 @@
 'use client';
 // Selling a thing at home yourself: in our shop first, then on your own account on another site, with the
 // words and photos to take along, where it is posted, and that it sold.
-import { OTHER_SITE } from '@storage/api';
+import { EBAY, OTHER_SITE } from '@storage/api';
 import { parsePrice } from '@storage/core';
 import { startTransition, useState, useTransition } from 'react';
 import { control, plain, primary } from '@/components/action-form';
 import { CopyButton } from '@/components/copy-button';
 import { FormMessage, type ActionResult } from '@/components/form-message';
 import { Part } from '@/components/part';
-import { postThing, soldThing, undoSale, unpostThing } from './actions';
+import { postThing, soldThing, takeOffEbay, undoSale, unpostThing } from './actions';
+import { OwnEbay, type EbayState } from './own-ebay';
 import { PriceField } from './price-field';
 import { SellInShop, type ShopSelling } from './sell-in-shop';
 
@@ -33,34 +34,43 @@ export type Selling = {
   price: { text: string; ours: boolean } | null;
   /** Links that download each photo, in order. */
   photos: string[];
+  /** Null while eBay cannot be connected. */
+  ebay: EbayState | null;
+  /** They are back from connecting eBay: how that went. */
+  back: 'connected' | 'failed' | 'no' | null;
   shop: ShopSelling | null;
   /** "It did not sell after all" is possible: not for what is with its buyer from our shop. */
   mayUndo: boolean;
+};
+const BACK: Record<NonNullable<Selling['back']>, ActionResult> = {
+  connected: { ok: true, message: 'Your eBay account is connected.' },
+  failed: { ok: false, message: 'Your eBay account could not be connected. Try again.' },
+  no: { ok: false, message: 'Your eBay account was not connected.' },
 };
 
 const chip = (on: boolean) =>
   `min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-field bg-white'}`;
 
 export function SellMyself({ thing }: { thing: Selling }) {
-  const { id, posts, sold, open, sites, shop } = thing;
+  const { id, posts, sold, open, sites, shop, ebay, back } = thing;
   const [busy, start] = useTransition();
-  const [message, setMessage] = useState<ActionResult>(null);
-  const [slug, setSlug] = useState<string>();
+  const [message, setMessage] = useState<ActionResult>(back && BACK[back]);
+  const [slug, setSlug] = useState<string | undefined>(back ? EBAY : undefined);
   const [selling, setSelling] = useState(false);
   const site = open && !selling ? sites.find((s) => s.slug === slug) : undefined;
 
+  function done(result: ActionResult) {
+    // In a transition of its own, so that it shows together with the changed page, not before it.
+    startTransition(() => {
+      setMessage(result);
+      if (!result?.ok) return;
+      setSlug(undefined);
+      setSelling(false);
+    });
+  }
   function run(action: () => Promise<ActionResult>) {
     setMessage(null);
-    start(async () => {
-      const result = await action();
-      // In a transition of its own, so that it shows together with the changed page, not before it.
-      startTransition(() => {
-        setMessage(result);
-        if (!result?.ok) return;
-        setSlug(undefined);
-        setSelling(false);
-      });
-    });
+    start(async () => done(await action()));
   }
 
   return (
@@ -83,19 +93,29 @@ export function SellMyself({ thing }: { thing: Selling }) {
             {sold || !open ? 'Take it down here' : 'Where it is posted'}
           </h3>
           <ul className="mt-2 flex flex-col gap-2">
-            {posts.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{p.name}</span>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => run(() => unpostThing(p.id))}
-                  className={plain}
-                >
-                  I took it off {p.name}
-                </button>
-              </li>
-            ))}
+            {posts.map((p) =>
+              p.slug === EBAY && ebay?.listing ? (
+                <OnEbay
+                  key={p.id}
+                  listing={ebay.listing}
+                  busy={busy}
+                  onChange={open && !ebay.listing.ending ? () => setSlug(EBAY) : undefined}
+                  onTakeOff={() => run(() => takeOffEbay(id))}
+                />
+              ) : (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>{p.name}</span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run(() => unpostThing(p.id))}
+                    className={plain}
+                  >
+                    I took it off {p.name}
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         </div>
       )}
@@ -124,7 +144,16 @@ export function SellMyself({ thing }: { thing: Selling }) {
                 </button>
               ))}
           </div>
-          {site ? (
+          {site?.slug === EBAY && ebay && (
+            <OwnEbay
+              id={id}
+              ebay={ebay}
+              words={site.words}
+              price={thing.price?.text ?? ''}
+              onDone={done}
+            />
+          )}
+          {site?.slug === EBAY && (ebay?.listing || ebay?.account) ? null : site ? (
             <PostIt
               key={site.slug}
               thing={thing}
@@ -171,6 +200,41 @@ export function SellMyself({ thing }: { thing: Selling }) {
   );
 }
 
+/** It is on their own eBay, put there from here. */
+function OnEbay({
+  listing,
+  busy,
+  onChange,
+  onTakeOff,
+}: {
+  listing: NonNullable<EbayState['listing']>;
+  busy: boolean;
+  onChange?: () => void;
+  onTakeOff: () => void;
+}) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2">
+      <span>
+        <a href={listing.url} target="_blank" rel="noopener noreferrer" className="underline">
+          eBay
+        </a>
+        , {listing.ending ? 'and we are taking it off.' : listing.terms}
+        {listing.error && <span className="block text-sm text-danger">{listing.error}</span>}
+      </span>
+      <span className="flex flex-wrap gap-2">
+        {onChange && (
+          <button type="button" disabled={busy} onClick={onChange} className={plain}>
+            Change it
+          </button>
+        )}
+        <button type="button" disabled={busy} onClick={onTakeOff} className={plain}>
+          Take it off eBay
+        </button>
+      </span>
+    </li>
+  );
+}
+
 function SiteName({ value, onChange }: { value: string; onChange: (name: string) => void }) {
   return (
     <label className="flex flex-col gap-1">
@@ -211,6 +275,9 @@ function PostIt({
   const photos = thing.photos.slice(0, site.photos ?? undefined);
   return (
     <div className="mt-4 flex flex-col gap-3">
+      {site.slug === EBAY && thing.ebay && (
+        <h3 className="mt-2 font-semibold">Or post it on eBay yourself</h3>
+      )}
       {site.tip && <p>{site.tip}</p>}
       <h3 className="font-semibold">1. Copy the words</h3>
       <p className="text-sm text-muted">

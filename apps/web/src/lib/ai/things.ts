@@ -7,6 +7,10 @@ import {
   categoryName,
   closeSort,
   describeItem,
+  ebayCategories,
+  ebayPage,
+  ebayQuestions,
+  ebayTerms,
   factsOf,
   galleryPhotos,
   giveBlocked,
@@ -22,6 +26,8 @@ import {
   getItemSite,
   getMyBookings,
   getMyItem,
+  getOwnEbay,
+  getOwnEbayListing,
   getSaleRules,
   getSorting,
   getThingsToRetrieve,
@@ -31,6 +37,7 @@ import {
   listMarketplaces,
   listItemsAtHome,
   listMyItems,
+  listOnOwnEbay,
   listOwnThing,
   listOwnPlaces,
   listPhoto,
@@ -54,6 +61,7 @@ import {
   STUFF_GROUPS,
   suggestDetails,
   tagThings,
+  takeOffOwnEbay,
   thingDetailsSchema,
   undoOwnSale,
   unlistOwnThing,
@@ -618,6 +626,117 @@ export function thingTools(server: McpServer, me: Asker) {
           ...wordsToPost(item, s),
         })),
       };
+    },
+  });
+
+  // On eBay from here: only what is needed to say whether that can be done, and what to do if not.
+  const onEbay = async (itemId: string) => {
+    const [own, listing] = await Promise.all([getOwnEbay(me.db), getOwnEbayListing(me.db, itemId)]);
+    if (!own.possible && !listing) return undefined;
+    return {
+      on_ebay_now: listing
+        ? {
+            terms: ebayTerms(listing),
+            page: ebayPage(listing),
+            problem: listing.error ?? undefined,
+          }
+        : undefined,
+      account_connected: !!own.account && !own.account.must_reconnect,
+      postal_code: own.account?.postal_code ?? undefined,
+      to_connect:
+        own.account && !own.account.must_reconnect
+          ? undefined
+          : `The person does that themselves, on the page of the thing: ${page(`/stuff/${itemId}`)}, under "Sell it yourself", eBay. It is part of the Unlimited plan.`,
+    };
+  };
+
+  addTool(server, me, 'get_ebay_choices', {
+    title: 'See what eBay asks about a thing',
+    description:
+      "For put_on_ebay: whether the person's own eBay account is connected, eBay's categories that fit the thing, the best first, and what eBay asks in one of them, with our guesses. Without category_id it is the best one.",
+    kind: 'look',
+    input: {
+      id,
+      search: z
+        .string()
+        .min(1)
+        .max(200)
+        .describe('What it is, in a few words, such as "ski boots"'),
+      category_id: z.string().max(20).optional(),
+    },
+    run: async (_, a) => {
+      const ebay = await onEbay(a.id);
+      if (!ebay) return 'eBay cannot be connected yet. Use get_words_to_post.';
+      if (!ebay.account_connected) return ebay;
+      const categories = await ebayCategories(me.db, a.id, a.search);
+      const category = a.category_id ?? categories[0]?.id;
+      return {
+        ...ebay,
+        categories,
+        category_id: category,
+        questions: category ? await ebayQuestions(me.db, a.id, category) : [],
+      };
+    },
+  });
+
+  addTool(server, me, 'put_on_ebay', {
+    title: 'Put a thing up for sale on their own eBay',
+    description:
+      'Puts a thing at home up for sale on the eBay account that the person connected, with its photos, or changes what is there. Buyers can buy it straight away. Take the words from get_words_to_post, and the category and answers from get_ebay_choices. Leave out mail_price if they do not mail it.',
+    kind: 'change',
+    input: {
+      id,
+      title: z.string().trim().min(1).max(80),
+      description: z.string().trim().min(1).max(3500),
+      price: dollars.describe('The price, in dollars'),
+      mail_price: z
+        .number()
+        .min(0)
+        .max(1000)
+        .optional()
+        .describe('What the buyer pays for mailing within Canada, in dollars. 0: free'),
+      pickup: z.boolean().describe('The buyer may come and get it'),
+      postal_code: z.string().max(20).describe('Where it is. Ask, if get_ebay_choices has none.'),
+      category_id: z.string().max(20),
+      answers: z
+        .record(z.string(), z.string().max(200))
+        .describe('The answer to each question of get_ebay_choices, by its name'),
+    },
+    ask: async (_, a) => {
+      const [item, own] = await Promise.all([getMyItem(me.db, a.id), getOwnEbay(me.db)]);
+      if (!own.account)
+        throw new Error('Their eBay account is not connected. See get_ebay_choices.');
+      const terms = ebayTerms({
+        price_cents: toCents(a.price),
+        mail_cents: a.mail_price === undefined ? null : toCents(a.mail_price),
+        pickup: a.pickup,
+      });
+      return `Put ${itemName(item)} up for sale on eBay, as ${own.account.username}: "${a.title}", ${terms}. Description: "${a.description}". Buyers can buy it straight away, there are no returns, and eBay takes a fee when it sells.`;
+    },
+    run: async (_, a) => {
+      const listing = await listOnOwnEbay(me.db, a.id, {
+        title: a.title,
+        description: a.description,
+        price: toCents(a.price),
+        mail: a.mail_price === undefined ? null : toCents(a.mail_price),
+        pickup: a.pickup,
+        postalCode: a.postal_code,
+        categoryId: a.category_id,
+        answers: a.answers,
+      });
+      return `It is on eBay: ${ebayPage({ listing_id: listing })}. STOR.IST tells them when it sells.`;
+    },
+  });
+
+  addTool(server, me, 'take_off_ebay', {
+    title: 'Take a thing off their eBay',
+    description:
+      'Ends the sale on eBay of a thing that was put there from STOR.IST. One that they posted there themselves: they delete it on eBay, and note_own_sale keeps track.',
+    kind: 'change',
+    input: { id },
+    run: async (_, a) => {
+      await takeOffOwnEbay(me.db, a.id);
+      return 'Done. It is off eBay.';
     },
   });
 
