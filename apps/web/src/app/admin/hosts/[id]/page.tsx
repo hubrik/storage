@@ -8,6 +8,7 @@ import {
   OFFICE_TZ,
   RIGHT_TO_USE,
   TEAM_PLACE,
+  type VisitStatus,
 } from '@storage/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -58,6 +59,17 @@ const EVENT: Record<HostEvent, string> = {
   taken_back: 'Took a mistake off the list',
 };
 
+const VISIT: Record<VisitStatus, string> = {
+  asked: 'waiting for the host',
+  booked: 'booked',
+  open: 'going on now',
+  checking: 'the customer checks it',
+  done: 'done, both confirmed it',
+  declined: 'the host said no',
+  cancelled: 'called off',
+  expired: 'did not happen',
+};
+
 /** The kind of check is kept as it is in the code. */
 const noteOf = (note: string | null) => {
   if (!note) return '';
@@ -82,7 +94,10 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
     ['Address', h.address ?? 'Removed'],
     ['Right to use it', RIGHT_TO_USE[h.right_to_use]],
     ['Others with a key', h.key_holders ?? 'Nobody'],
-    ['About it', h.about],
+    ['About it, for us', h.about],
+    ['Part of town', h.area ?? 'Not given yet'],
+    ['What people read', h.intro ?? 'Not given yet'],
+    ['In the list', h.listed ? 'Yes, people can find it' : 'No'],
     ['When people can come', h.times],
     ['Opening times', hoursLines(h.opening).join('\n') || 'Not given yet'],
     [
@@ -197,14 +212,40 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
                         ? `ended ${when(s.ended_at)}`
                         : `${s.things} things in ${s.bins} bins`}
                     </span>
+                    {s.notice_by && s.ends_on && !s.ended_at && (
+                      <span className="block text-sm">
+                        {s.notice_by === 'host' ? 'The host' : 'The customer'} gave notice. It ends
+                        on {s.ends_on}.
+                      </span>
+                    )}
+                    {s.visits.map((v) => (
+                      <span key={v.id} className="block text-sm text-muted">
+                        {v.kind === 'in' ? 'Bringing' : 'Collecting'}, {when(v.starts_at)}:{' '}
+                        {VISIT[v.status]}
+                        {v.words && `. "${v.words}"`}
+                        {v.broken_seals > 0 && (
+                          <strong className="block text-danger">
+                            {v.broken_seals === 1
+                              ? '1 seal was broken or different.'
+                              : `${v.broken_seals} seals were broken or different.`}
+                          </strong>
+                        )}
+                      </span>
+                    ))}
                   </span>
-                  {!s.ended_at && <EndStayForm id={s.id} practice={s.practice} things={s.things} />}
+                  {!s.ended_at && s.practice && <EndStayForm id={s.id} things={s.things} />}
                 </li>
               ))}
             </ul>
           )}
           {h.state !== 'refused' && (
-            <AddStayForm key={h.stays.length} id={h.id} ready={h.state === 'ready'} />
+            <>
+              <p className="text-sm text-muted">
+                People book the host themselves. A practice is for trying it out first, and is
+                cleared away when it ends.
+              </p>
+              <AddStayForm key={h.stays.length} id={h.id} />
+            </>
           )}
         </section>
       )}

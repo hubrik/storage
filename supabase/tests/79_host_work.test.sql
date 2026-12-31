@@ -67,7 +67,7 @@ select throws_ok($$ select * from public.host_helpers $$, '42501');
 select tests.act_as(:staff);
 select throws_ok($$ select public.add_host_stay(pg_temp.app(), 'jordan@storage.test', true) $$, '42501', 'Only admins can do this');
 select tests.act_as(:admin);
-select throws_ok($$ select public.add_host_stay(pg_temp.app(), 'jordan@storage.test', false) $$, '55000', 'Only an approved host can store for people. Before that, add a practice');
+select throws_ok($$ select public.add_host_stay(pg_temp.app(), 'jordan@storage.test', false) $$, '55000', 'People book a host themselves. Here you can only add a practice');
 select throws_ok($$ select public.add_host_stay(pg_temp.app(), 'nobody@storage.test', true) $$, 'P0002', 'No customer has that email');
 select throws_ok($$ select public.add_host_stay(pg_temp.app(), 'maya@storage.test', true) $$, '22023', 'Choose someone who does not work there');
 -- Another host with the same first name is there already.
@@ -98,13 +98,13 @@ select lives_ok($$ select public.host_add_bin(pg_temp.stay(), 'ba000000-0000-400
 select is(public.host_work() #>> '{0,bins_used}', '1');
 select throws_ok($$ select public.host_add_bin(pg_temp.stay(), 'ba000000-0000-4000-a000-000000000012', 'HSTAAAA2') $$, '23505', null, 'a label is for one bin');
 select public.host_add_bin(pg_temp.stay(), :bin2, 'HSTAAAA3');
-select throws_ok($$ select public.host_add_bin(pg_temp.stay(), gen_random_uuid(), 'HSTAAAA6') $$, '55000', 'It is full: you have room for 2 bins');
+select throws_ok($$ select public.host_add_bin(pg_temp.stay(), gen_random_uuid(), 'HSTAAAA6') $$, '55000', 'It is full: there is no room for another bin');
 select throws_ok($$ select public.host_take_in(pg_temp.stay(), 'ba000000-0000-4000-a000-000000000021', ' ', 'ba000000-0000-4000-a000-000000000011') $$, '22023', 'Say what it is');
 select public.host_take_in(pg_temp.stay(), :lamp, 'Lamp', :bin1);
 select lives_ok($$ select public.host_take_in(pg_temp.stay(), 'ba000000-0000-4000-a000-000000000021', 'Lamp', 'ba000000-0000-4000-a000-000000000011') $$, 'sent twice is one thing');
 select throws_ok($$ select public.host_take_in(pg_temp.stay(), 'ba000000-0000-4000-a000-000000000022', 'Sofa') $$, '22023', 'Outside a bin it needs its own label. Scan a new label for it');
 select public.host_take_in(pg_temp.stay(), :sofa, 'Sofa', null, 'HSTAAAA4');
-select throws_ok($$ select public.host_take_in(pg_temp.stay(), gen_random_uuid(), 'Bed', null, 'HSTAAAA5') $$, '55000', 'It is full: you have room for 1 large things');
+select throws_ok($$ select public.host_take_in(pg_temp.stay(), gen_random_uuid(), 'Bed', null, 'HSTAAAA5') $$, '55000', 'It is full: there is no room for another large thing');
 select is((pg_temp.thing(:lamp)).owner_id, :jordan::uuid, 'the renter''s');
 select is((pg_temp.thing(:lamp)).in_own_place, false);
 select is((select count(*)::integer from public.scan_events where item_id = :lamp), 0, 'the history is not for the host');
@@ -156,7 +156,7 @@ select throws_ok($$ select public.host_take_back('ba000000-0000-4000-a000-000000
 select tests.reset_role();
 select is(pg_temp.fees(), (select fees from was), 'no intake fee of ours');
 select is((select count(*) from public.rentals where customer_id = :jordan), (select rentals from was), 'no rent of ours');
-select is((select title from public.notifications where user_id = :jordan and item_id = :sofa), 'Sofa is with your host');
+select is((select count(*)::integer from public.notifications where user_id = :jordan and item_id = :sofa), 0, 'one message for the visit, not one for each thing');
 
 -- The renter sees them. Selling and collecting are not there yet.
 select tests.act_as(:jordan);
@@ -218,13 +218,17 @@ select tests.act_as(:maya);
 select is(public.host_work() #>> '{0,bins_used}', '0', 'the room is free again');
 select throws_ok($$ select public.host_rename_thing('ba000000-0000-4000-a000-000000000021', 'Mine') $$, '42501', 'That is not in your space');
 
--- An approved host: a real stay. It only ends when the things are gone, and a pause stops new ones.
+-- An approved host, at a booked visit (80_host_booking). It only ends when the things are gone, and a pause stops new ones.
 select tests.act_as(:admin);
 select public.record_host_check(pg_temp.app(), k, true, current_date,
   case when k in ('criminal_record', 'zoning', 'insurance') then current_date + 300 end)
 from unnest(enum_range(null::public.host_check_kind)) k where k <> 'key_holders';
 select public.approve_host(pg_temp.app());
-select public.add_host_stay(pg_temp.app(), 'jordan@storage.test', false);
+select tests.reset_role();
+insert into public.host_stays (application_id, renter_id, accepted_at) values (pg_temp.app(), :jordan, now());
+insert into public.host_visits (id, stay_id, application_id, kind, status, starts_at, what, bins, bin_price_cents, large_price_cents,
+  bin_intake_cents, thing_intake_cents, rules_version, code)
+values (gen_random_uuid(), pg_temp.stay(), pg_temp.app(), 'in', 'open', now(), 'Skis', 2, 1800, 3000, 1000, 300, 1, '123456');
 select tests.act_as(:maya);
 select public.host_add_bin(pg_temp.stay(), 'ba000000-0000-4000-a000-000000000013', 'HSTAAAA5');
 select public.host_take_in(pg_temp.stay(), 'ba000000-0000-4000-a000-000000000025', 'Skis', 'ba000000-0000-4000-a000-000000000013');
@@ -236,7 +240,7 @@ select tests.act_as(:maya);
 select public.host_add_bin(pg_temp.stay(), 'ba000000-0000-4000-a000-000000000014', 'HSTAAAA6');
 select is(public.host_work() #>> '{0,stays,0,bins,1,name}', 'Bin 8', 'a new bin never has a name that is taken');
 select tests.act_as(:admin);
-select throws_ok($$ select public.end_host_stay(pg_temp.stay()) $$, '55000', 'Their things are still there');
+select throws_ok($$ select public.end_host_stay(pg_temp.stay()) $$, '55000', 'It ends when they have collected everything');
 select public.pause_host(pg_temp.app(), true, 'A check');
 select tests.act_as(:maya);
 select throws_ok($$ select public.host_take_in(pg_temp.stay(), gen_random_uuid(), 'Poles', 'ba000000-0000-4000-a000-000000000013') $$, '55000', 'We paused hosting here. Nothing new can come in for now');

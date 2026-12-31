@@ -332,6 +332,9 @@ export const settingsSchema = z.object({
   free_things: z.number().int().min(0),
   hosts_open: z.boolean(),
   host_max_bins: z.number().int().min(1).max(1000),
+  host_booking_open: z.boolean(),
+  host_notice_renter_days: z.number().int().min(0).max(365),
+  host_notice_host_days: z.number().int().min(0).max(365),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -339,7 +342,7 @@ export async function getSettings(db: StorageClient): Promise<Settings> {
   const { data, error } = await db
     .from('settings')
     .select(
-      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required, home_plan_price_cents, free_rooms, free_things, hosts_open, host_max_bins',
+      'bin_price_cents, oversized_price_cents, shelf_price_cents, intake_fee_cents, bin_intake_fee_cents, commission_rate_bps, payout_minimum_cents, return_window_days, prorate_rentals, storage_tax_rate_bps, sales_tax_rate_bps, payment_retry_days, ebay_enabled, facebook_enabled, minimum_price_cents, card_required, privacy_email, photo_suggestions, ai_suggestions_per_day, pickup_photo_lists, second_step_required, home_plan_price_cents, free_rooms, free_things, hosts_open, host_max_bins, host_booking_open, host_notice_renter_days, host_notice_host_days',
     )
     .single();
   if (error) fail(error);

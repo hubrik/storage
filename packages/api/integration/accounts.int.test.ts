@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceptAgreement,
+  addHostPhoto,
   agreementToAccept,
   createCustomer,
   deleteAccount,
@@ -44,6 +45,12 @@ describe('accounts', () => {
     await accept(db);
     const itemId = await listedThing(db, 'Lamp');
     const path = await addPhoto(itemId, 'intake', 'jpeg');
+    // And one of what they wanted to bring to a host.
+    const hostPhoto = await addHostPhoto(db, {
+      userId: id,
+      id: randomUUID(),
+      jpeg: new Blob(['jpeg'], { type: 'image/jpeg' }),
+    });
 
     expect(await getDeletionBlockers(db)).toEqual([]);
     await deleteAccount(db);
@@ -58,6 +65,7 @@ describe('accounts', () => {
     expect(stripe.callsTo('DELETE', `/v1/customers/${before!.stripe_customer_id}`)).toHaveLength(1);
     expect((await svc.from('item_photos').select('id').eq('item_id', itemId)).data).toEqual([]);
     expect((await svc.storage.from('item-photos').download(path)).data).toBeNull();
+    expect((await svc.storage.from('host-photos').download(hostPhoto)).data).toBeNull();
     const { error } = await anonClient().auth.signInWithPassword({
       email,
       password: 'password123',

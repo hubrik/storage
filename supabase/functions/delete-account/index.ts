@@ -66,6 +66,19 @@ async function removePlacePhotos(db: Db, customerId: string) {
   }
 }
 
+/** The pictures of what they wanted to bring to a host. */
+async function removeHostPhotos(db: Db, customerId: string) {
+  for (;;) {
+    const { data, error } = await db.storage.from('host-photos').list(customerId, { limit: 100 });
+    if (error) throw error;
+    if (data.length === 0) return;
+    const gone = await db.storage
+      .from('host-photos')
+      .remove(data.map((f) => `${customerId}/${f.name}`));
+    if (gone.error) throw gone.error;
+  }
+}
+
 serve('delete-account', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Use POST', 405);
@@ -105,6 +118,7 @@ serve('delete-account', async (req) => {
     }
     await removePhotos(db, caller.id);
     await removePlacePhotos(db, caller.id);
+    await removeHostPhotos(db, caller.id);
     // Soft: bills and sales still point at this id. It clears the email and ends every sign-in.
     const gone = await db.auth.admin.deleteUser(caller.id, true);
     if (gone.error) throw gone.error;

@@ -9,7 +9,7 @@ import { HostScreen } from '@/components/host-screen';
 import { HostTarget } from '@/components/host-target';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { useFeedback } from '@/lib/feedback';
-import { useHostStay } from '@/lib/host';
+import { openVisit, useHostStay } from '@/lib/host';
 import { refusal } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 
@@ -28,6 +28,12 @@ export default function HostThingScreen() {
   const stay = found?.stay;
   const thing = stay?.things.find((t) => t.id === id);
   const path = thing?.photo;
+  // Outside a visit it is sealed, and stays as the two of them confirmed it.
+  const visit = found ? openVisit(found) : undefined;
+  const canChange = !!stay?.practice || !!visit;
+  const canTakeBack = stay?.practice
+    ? !!thing && opened - Date.parse(thing.at) < HOUR
+    : !!visit?.items.some((i) => i.id === id);
 
   useEffect(() => {
     let gone = false;
@@ -106,9 +112,15 @@ export default function HostThingScreen() {
               .filter(Boolean)
               .join(', ')}
           </Body>
-          <Button label="Move it" variant="go" onPress={() => setDoing('move')} />
-          <Field label="Name" value={name} onChangeText={setTyped} maxLength={200} />
-          {name.trim() !== '' && name.trim() !== thing.title && (
+          {canChange ? (
+            <>
+              <Button label="Move it" variant="go" onPress={() => setDoing('move')} />
+              <Field label="Name" value={name} onChangeText={setTyped} maxLength={200} />
+            </>
+          ) : (
+            <Body>It stays as you both confirmed it. You can move it at their next visit.</Body>
+          )}
+          {canChange && name.trim() !== '' && name.trim() !== thing.title && (
             <Button
               label="Save the name"
               busy={busy}
@@ -132,7 +144,7 @@ export default function HostThingScreen() {
               onNo={() => setDoing(undefined)}
             />
           ) : (
-            opened - Date.parse(thing.at) < HOUR && (
+            canTakeBack && (
               <Button
                 label="Added by mistake"
                 variant="secondary"

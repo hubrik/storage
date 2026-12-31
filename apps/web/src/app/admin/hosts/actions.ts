@@ -106,7 +106,7 @@ export async function removeHelper(_prev: ActionResult, form: FormData): Promise
 export async function addStay(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   return change(
     hostStaySchema,
-    { ...Object.fromEntries(form), practice: form.get('practice') === 'yes' },
+    Object.fromEntries(form),
     (db, s) => addHostStay(db, s),
     'Added. The host sees them in the staff app.',
   );
