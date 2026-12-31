@@ -54,12 +54,12 @@ test('an admin adds someone, sets their pay, corrects hours, records pay and rem
   await job.getByRole('button', { name: 'Save job' }).click();
   await expect(job.getByText('Saved.')).toBeVisible();
   // The usual site is always one of theirs, and someone who works at none cannot do anything.
-  await expect(job.getByLabel('Nelson unit', { exact: true })).toBeChecked();
+  await expect(job.getByRole('checkbox', { name: 'Nelson unit' })).toBeChecked();
   await pickPlace(page, job, 'Usual site', 'No usual site');
-  await job.getByLabel('Nelson unit', { exact: true }).uncheck();
+  await job.getByRole('checkbox', { name: 'Nelson unit' }).uncheck();
   await job.getByRole('button', { name: 'Save job' }).click();
   await expect(job.getByText('Pick at least one site.', { exact: false })).toBeVisible();
-  await job.getByLabel('Nelson unit', { exact: true }).check();
+  await job.getByRole('checkbox', { name: 'Nelson unit' }).check();
   await job.getByRole('button', { name: 'Save job' }).click();
   await expect(job.getByText('Saved.')).toBeVisible();
   const rate = page.getByRole('region', { name: 'Pay rate' });
