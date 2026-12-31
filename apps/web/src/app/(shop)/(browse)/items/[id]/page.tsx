@@ -87,7 +87,7 @@ export default async function ItemPage({ params }: Props) {
       >
         All things for sale
       </Link>
-      <div className="mt-2 grid gap-8 md:grid-cols-[1.2fr_1fr]">
+      <div className="mt-2 grid gap-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {photos.length === 0 ? (
           <ListingPhoto alt={item.title} />
         ) : (
