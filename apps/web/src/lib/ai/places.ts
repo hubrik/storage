@@ -127,13 +127,13 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'edit_place', {
     title: 'Rename, move or measure a place at home',
     description:
-      'Changes the name or size of a place, or moves it with everything in it into another. A floor moves up or down in its building. An area can become a floor and a floor without areas an area, with everything in it; a new floor is the top one. Send only what changes.',
+      'Changes the name or size of a place, or moves it with everything in it into another. A floor moves up or down in its building. One added as the wrong kind can become another, with everything in it: an area a floor and back (a new floor is the top one), and a shelf, a bin and an area each other. Nothing but things can be in a new bin, and only bins and things on a new shelf. A shelf or bin in an area becomes an area beside it. Send only what changes.',
     kind: 'change',
     input: {
       place_id: placeId,
       name: z.string().optional(),
       into_place_id: z.uuid().optional(),
-      kind: z.enum(['floor', 'area']).optional().describe('What an area or a floor becomes'),
+      kind: z.enum(['floor', 'area', 'shelf', 'bin']).optional().describe('What it becomes'),
       floor: z.enum(['up', 'down']).optional(),
       size: z
         .object({
@@ -148,7 +148,7 @@ export function placeTools(server: McpServer, me: Asker) {
       if (a.name !== undefined) await renameOwnPlace(me.db, a.place_id, a.name);
       if (a.into_place_id) await moveOwnPlace(me.db, a.place_id, a.into_place_id);
       if (a.kind)
-        await changeOwnPlaceKind(me.db, a.place_id, a.kind === 'floor' ? 'floor' : 'locker');
+        await changeOwnPlaceKind(me.db, a.place_id, a.kind === 'area' ? 'locker' : a.kind);
       if (a.floor) await moveOwnFloor(me.db, a.place_id, a.floor === 'up');
       if (a.size) await setPlaceSize(me.db, a.place_id, a.size);
       return 'Done.';

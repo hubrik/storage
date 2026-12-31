@@ -17,9 +17,9 @@ import {
   canAddRoom,
   choicesForPlace,
   count,
+  kindsFor,
   levelOf,
   onMap,
-  otherKind,
   ownPlacesIn,
   PLACE_KIND,
   placeNeedsLabel,
@@ -109,7 +109,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
   const kinds = canAdd.filter((k) => k !== 'locker' || canAddRoom(plan));
   /** The team it belongs to, or could. */
   const team = mine ? (whose.mine.name ?? 'your team') : whose.current.team;
-  const becomes = otherKind(places, place, canAddRoom(plan));
+  const becomes = kindsFor(places, place, canAddRoom(plan));
   const moves = choicesForPlace(places, place).filter((c) => c.allowed);
 
   return (
@@ -133,7 +133,8 @@ export default async function PlacePage({ params, searchParams }: Props) {
         <div>
           <h1 className="font-display text-3xl font-bold">{place.name}</h1>
           <p className="text-muted">
-            {total === 0 ? 'Empty' : `${total} ${total === 1 ? 'thing' : 'things'}`}
+            {PLACE_KIND[place.kind]}
+            {total === 0 ? ' · empty' : ` · ${total} ${total === 1 ? 'thing' : 'things'}`}
             {level && ` · level ${level}`}
             {place.shared &&
               (bin && bin.whose === null
@@ -335,7 +336,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
               {order.length > 1 && place.id !== order.at(-1)?.id && (
                 <FloorForm id={place.id} up={false} />
               )}
-              {becomes && <KindForm id={place.id} to={becomes} />}
+              {becomes.length > 0 && <KindForm id={place.id} to={becomes} />}
               {moves.length > 0 && (
                 <MoveForm
                   key={place.parent_id}
