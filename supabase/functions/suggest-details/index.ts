@@ -6,11 +6,12 @@ import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
 import { aiRefused } from '../_shared/ai-allowed.ts';
 import { overAiLimit } from '../_shared/ai-limit.ts';
+import { aiFailed } from '../_shared/ai-problem.ts';
 import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { MAKE_RULES, makeFields, readMake } from '../_shared/make.ts';
-import { reportError, serve } from '../_shared/sentry.ts';
+import { serve } from '../_shared/sentry.ts';
 import { readReplacement, REPLACEMENT_RULES, replacementField } from '../_shared/worth.ts';
 
 const MAX_PHOTOS = 3;
@@ -175,9 +176,9 @@ serve('suggest-details', async (req) => {
       marks: s.marks?.trim().slice(0, 500) || null,
     });
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError)
-      return errorResponse('Suggestions are busy. Try again in a minute.', 503);
-    await reportError('suggest-details', e);
-    return errorResponse('No suggestion this time. Try again, or type it yourself.', 502);
+    return await aiFailed('suggest-details', e, {
+      instead: 'Fill it in yourself.',
+      other: 'No suggestion this time. Try again, or type it yourself.',
+    });
   }
 });

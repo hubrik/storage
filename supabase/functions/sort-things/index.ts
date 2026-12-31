@@ -6,6 +6,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@4';
+import { aiProblem } from '../_shared/ai-problem.ts';
 import { askClaude } from '../_shared/ai-use.ts';
 import { adminClient, hasServiceKey } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
@@ -189,7 +190,8 @@ serve('sort-things', async (req) => {
       if (done === null) return errorResponse('Not sorted this time', 502);
       sorted += done;
     } catch (e) {
-      if (!(e instanceof Anthropic.RateLimitError)) await reportError('sort-things', e);
+      if (!(e instanceof Anthropic.RateLimitError) || aiProblem(e) === 'paused')
+        await reportError('sort-things', e);
       return errorResponse('Not sorted this time', 502);
     }
   }
