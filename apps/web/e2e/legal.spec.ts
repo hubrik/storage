@@ -12,7 +12,12 @@ test('visitors can read how the shop works, how returns work and how to reach us
   await expect(page.getByRole('heading', { level: 3 })).toHaveText([
     'Do it yourself',
     'Have someone come',
+    'In our shop',
+    'On other sites',
   ]);
+  for (const name of ['Storing', 'Pickup and drop-off', 'Selling'])
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(page.getByText(/Hosting is by invitation for now/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What the condition means' })).toBeVisible();
   await page.getByRole('link', { name: 'How returns work' }).click();
   await expect(
