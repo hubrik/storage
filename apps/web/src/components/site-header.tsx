@@ -17,8 +17,8 @@ const SHOP: NavLink = { href: '/shop', label: 'Shop', also: ['/search', '/items'
 const VISITOR: NavLink[] = [
   SHOP,
   { href: '/how-it-works', label: 'How it works' },
-  { href: '/about', label: 'About us', also: ['/sustainability', '/founder-letter', '/investors'] },
-  { href: '/contact', label: 'Contact' },
+  { href: '/about', label: 'About us', also: ['/sustainability'] },
+  { href: '/contact', label: 'Contact us' },
 ];
 const CUSTOMER: NavLink[] = [
   { href: '/places', label: 'My places' },

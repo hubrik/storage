@@ -658,15 +658,16 @@ Rik, Dec 26 2026: a home page that gets people to the app, the shop on its own p
 - **A new account starts at an empty My stuff, with two equal ways to start, as tabs** (Rik, Dec 26 2026): get the app, or book a pickup. The app is a QR code on a computer and a button on a phone. Both open `/app`, which sends an iPhone to the App Store and an Android phone to Google Play once `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL` are set. Until then they go to `/get-the-app`, which tells Android phones to use the website.
 - **The words** come from the brand messaging guide. The logo's colours are used on the home page only.
 
-## About us and investors (December 2026)
+## About us and contact (December 2026)
 
 Rik, Dec 26 2026: an about page, a sustainability commitment, a founder's letter and an investor page.
 
-- **"How it works" moved to `/how-it-works`.** `/about` is about us. The four pages share one frame, `story-page.tsx`, and link to each other.
+- **"How it works" moved to `/how-it-works`.** `/about` is about us. These pages share one frame, `story-page.tsx`, and link to each other.
 - **How it works starts with Organizing** (Rik, Dec 26 2026): do it yourself, or have someone come and do it, booked like a pickup. Nobody can book that visit yet and it has no price, so the page says it is coming soon.
-- **About us gives the mission, vision and values** (Rik, Dec 27 2026). The mission and vision are Rik's own, written as aims, not results. The page ends with a short part in Rik's own words. The letter is Rik's promise to customers and investors. Rik signs it, so a promise is added only with Rik.
-- **No amount, date or terms of an investment on the website,** and a line says it is not an offer. In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise.
-- **The letter does not mention AI credits,** because we do not sell them.
+- **Every word on About us is Rik's** (Rik, Dec 31 2026): the mission, vision, values and a part from the founder. Change them only with Rik.
+- **The founder's letter and the investor page are gone** (Rik, Dec 31 2026), because About us covers it. Their addresses lead to `/about`.
+- **No amount, date or terms of an investment on the website.** In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise.
+- **Contact us** gives one email address for everything, then the phone and email of each site from Back office.
 - **No claims about emissions or waste avoided** until there are results, with how they were measured. Canada's Competition Act asks for proof of such claims.
 
 ## What the AI costs (December 2026)

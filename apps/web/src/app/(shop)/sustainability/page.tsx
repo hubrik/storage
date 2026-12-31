@@ -8,7 +8,7 @@ export const metadata = {
     'What STOR.IST commits to, how we will measure whether things really get used again, and what we do not know yet.',
 };
 
-// Everything here comes from Rik's About text and founder's letter. In Canada a claim about the
+// Everything here comes from Rik's own texts. In Canada a claim about the
 // environment needs proof (Competition Act), so add a result only together with how it was measured.
 const COMMITMENTS = [
   [
