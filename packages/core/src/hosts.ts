@@ -149,9 +149,10 @@ export const HOST_PRICE_MAX: Cents = 50_000;
 export const hostPriceLines = (p: HostPrices): string[] =>
   HOST_PRICES.map((k) => `${formatCents(p[k])} ${HOST_PRICE[k].words}`);
 
+/** The same as below, each under what it is in, to pick one. */
+export const choicesToOffer = (places: readonly OwnPlace[]) =>
+  choicesByName(places, new Set(placesToOffer(places).map((p) => p.id)));
+
 /** The areas and lockers they can offer. */
 export const placesToOffer = (places: readonly OwnPlace[]): OwnPlace[] =>
   places.filter((p) => p.kind === 'locker' || p.kind === 'shelf');
-
-export const choicesToOffer = (places: readonly OwnPlace[]) =>
-  choicesByName(places, new Set(placesToOffer(places).map((p) => p.id)));
