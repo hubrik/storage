@@ -40,6 +40,13 @@ const formSchema = z.object({
   free_rooms: z.coerce.number().int().min(0, 'Free rooms: a whole number').max(1000),
   free_things: z.coerce.number().int().min(0, 'Free things: a whole number').max(100000),
   host_max_bins: z.coerce.number().int().min(1, 'Bins for each host: at least 1').max(1000),
+  home_sale_fee: percent('Fee on things sent by their owner'),
+  home_minimum_price: dollars('Lowest price from home').refine(
+    (c) => c >= 100,
+    'Lowest price from home: at least $1',
+  ),
+  home_ship_days: z.coerce.number().int().min(1, 'Days to send it: at least 1').max(30),
+  home_arrive_days: z.coerce.number().int().min(1, 'Days to report: at least 1').max(60),
   suggestions_per_day: z.coerce
     .number()
     .int()
@@ -92,6 +99,11 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       free_things: f.free_things,
       hosts_open: form.get('hosts_open') === 'on',
       host_max_bins: f.host_max_bins,
+      home_sales_open: form.get('home_sales_open') === 'on',
+      home_sale_fee_bps: f.home_sale_fee,
+      home_minimum_price_cents: f.home_minimum_price,
+      home_ship_days: f.home_ship_days,
+      home_arrive_days: f.home_arrive_days,
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',

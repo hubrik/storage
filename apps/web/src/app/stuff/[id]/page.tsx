@@ -10,10 +10,12 @@ import {
   getBinsToDeliver,
   galleryPhotos,
   getCollectionSlots,
+  getHomeSaleRules,
   getItemSite,
   getMyBookings,
   getMyItem,
   getSaleRules,
+  homeSaleOf,
   inventoryOf,
   itemName,
   listCategories,
@@ -22,13 +24,16 @@ import {
   listOwnPlaces,
   listPlacesForThing,
   mayChangeOwnPlaces,
+  OUR_SHOP,
   photoUrls,
   placeName,
   sellerShare,
   smallest,
   soldText,
+  startHomeListing,
   startingPrices,
   whoseThing,
+  type Category,
   type MyItem,
 } from '@storage/api';
 import {
@@ -156,10 +161,16 @@ async function loadSelling(
   db: Db,
   item: MyItem,
   urls: Record<string, string>,
+  categories: Category[],
 ): Promise<Selling | null> {
   const open = canSellMyself(item);
-  if (!open && !item.own_sale && item.posts.length === 0) return null;
-  const sites = open ? await listMarketplaces(db) : [];
+  const sale = homeSaleOf(item);
+  const inShop = open || !!sale;
+  if (!inShop && !item.own_sale && item.posts.length === 0) return null;
+  const [sites, rules] = await Promise.all([
+    open ? listMarketplaces(db) : [],
+    inShop ? getHomeSaleRules(db) : null,
+  ]);
   const price = priceToPost(item);
   return {
     id: item.id,
@@ -184,6 +195,17 @@ async function loadSelling(
       const url = urls[p.storage_path];
       return url ? [`${url}&download=photo-${n + 1}.jpg`] : [];
     }),
+    shop: rules && {
+      rules,
+      listing: item.home_listing,
+      sale: sale ?? null,
+      start: startHomeListing(item),
+      category: item.category,
+      condition: item.condition,
+      categories,
+      photos: item.photos.length,
+    },
+    mayUndo: !item.own_sale || item.own_sale.marketplace !== OUR_SHOP || !!sale?.refunded_at,
   };
 }
 
@@ -222,7 +244,7 @@ export default async function ThingPage({ params }: Props) {
   const canMove = theirs && item.in_own_place && belongs?.can_move && on;
   const goesTo = belongs?.goes_to ?? [];
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
-  const selling = canManage ? await loadSelling(supabase, item, urls) : null;
+  const selling = canManage ? await loadSelling(supabase, item, urls, categories) : null;
   const at = item.location;
   // Someone else's thing in a space of a team is in the list of that team.
   const list =

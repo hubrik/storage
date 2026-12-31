@@ -101,6 +101,32 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   await ai.call('note_own_sale', { id: paddle!.id, what: 'not_sold_after_all' });
   expect((await ai.call('find_things', { where: 'own' })).data.total).toBe(2);
 
+  // In our own shop from home: after a yes, and out again.
+  await svc
+    .from('item_photos')
+    .insert({ item_id: paddle!.id, storage_path: `${paddle!.id}/shop.jpg`, kind: 'customer_pre' });
+  const forSale = {
+    id: paddle!.id,
+    title: 'Long paddle',
+    description: 'Two parts.',
+    category: 'outdoors',
+    condition: 'good',
+    price: 20,
+    shipping: 5,
+  };
+  const put = await ai.call('sell_from_home', forSale);
+  expect(put.words).toContain('they get $23');
+  expect((await ai.call('search_shop', { query: 'Long paddle' })).words).not.toContain(paddle!.id);
+  const listed = await ai.call('sell_from_home', {
+    ...forSale,
+    confirm_code: put.data.confirm_code,
+  });
+  expect(listed.failed, listed.words).toBe(false);
+  expect((await ai.call('get_shop_item', { id: paddle!.id })).data.shipping_in_canada).toBe('$5');
+  expect((await ai.call('find_things')).words).toContain('$20, $5 shipping');
+  await ai.call('take_out_of_shop', { id: paddle!.id });
+  expect((await ai.call('get_shop_item', { id: paddle!.id })).failed).toBe(true);
+
   // To the team and back, each after a yes.
   await svc.from('profiles').update({ team_name: 'The Inas' }).eq('id', id);
   for (const [name, the_team] of [

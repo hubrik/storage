@@ -4,7 +4,7 @@
 import { adminClient } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { rateLimit } from '../_shared/rate-limit.ts';
-import { STOREFRONT } from '../_shared/storefront.ts';
+import { FROM_HOME, STOREFRONT } from '../_shared/storefront.ts';
 import { isStripeError, stripeClient } from '../_shared/stripe.ts';
 import { serve } from '../_shared/sentry.ts';
 
@@ -24,7 +24,7 @@ serve('storefront-checkout', async (req) => {
   if (limited) return limited;
   const { data: item, error } = await db
     .from('storefront_items')
-    .select('id, title, description, price, photos')
+    .select('id, title, description, price, photos, shipping_cents')
     .eq('id', itemId)
     .maybeSingle();
   if (error) return errorResponse('Could not load the thing', 500);
@@ -34,7 +34,14 @@ serve('storefront-checkout', async (req) => {
   // The project's public address, for photo links Stripe can fetch (unset locally).
   const supabaseUrl = Deno.env.get('PUBLIC_SUPABASE_URL');
   const buyerToken = crypto.randomUUID();
-  const metadata = { kind: STOREFRONT, item_id: item.id as string, buyer_token: buyerToken };
+  // Null: collected from us. Otherwise its owner sends it to the buyer.
+  const shipping = item.shipping_cents as number | null;
+  const metadata = {
+    kind: shipping === null ? STOREFRONT : FROM_HOME,
+    item_id: item.id as string,
+    buyer_token: buyerToken,
+    ...(shipping === null ? {} : { shipping_cents: String(shipping) }),
+  };
   const photo = (item.photos as string[])[0];
   try {
     const session = await stripeClient().checkout.sessions.create({
@@ -59,6 +66,20 @@ serve('storefront-checkout', async (req) => {
         },
       ],
       phone_number_collection: { enabled: true },
+      ...(shipping === null
+        ? {}
+        : {
+            shipping_address_collection: { allowed_countries: ['CA'] },
+            shipping_options: [
+              {
+                shipping_rate_data: {
+                  type: 'fixed_amount',
+                  display_name: 'Sent by its owner',
+                  fixed_amount: { amount: shipping, currency: 'cad' },
+                },
+              },
+            ],
+          }),
       metadata,
       payment_intent_data: { metadata, description: `STOR.IST shop: ${item.title as string}` },
       success_url: `${site}/orders/${buyerToken}?paid=1`,

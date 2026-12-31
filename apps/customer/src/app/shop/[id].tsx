@@ -1,8 +1,10 @@
 // One thing another customer is selling: photos, price, and paying for it on Stripe's page.
 import {
   getReturnWindowDays,
+  getSendingDays,
   getStorefrontItem,
   listingPhotoUrl,
+  shippingText,
   startCheckout,
   type StorefrontItem,
 } from '@storage/api';
@@ -30,6 +32,7 @@ export default function ShopItem() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<StorefrontItem | null>();
   const [returnDays, setReturnDays] = useState(0);
+  const [days, setDays] = useState<Awaited<ReturnType<typeof getSendingDays>>>();
   const [busy, setBusy] = useState(false);
   const [gone, setGone] = useState(false);
   /** The photo they tapped. */
@@ -43,6 +46,9 @@ export default function ShopItem() {
     // Without it, the page says nothing about returns.
     getReturnWindowDays(supabase)
       .then(setReturnDays)
+      .catch(() => undefined);
+    getSendingDays(supabase)
+      .then(setDays)
       .catch(() => undefined);
   }, [id]);
 
@@ -71,6 +77,9 @@ export default function ShopItem() {
       setBusy(false);
     }
   }
+
+  // Its owner sends it, and it never comes to us.
+  const shipping = item?.shipping_cents ?? null;
 
   return (
     <>
@@ -129,7 +138,10 @@ export default function ShopItem() {
             <Text accessibilityRole="header" style={styles.title}>
               {item.title}
             </Text>
-            <Text style={styles.price}>{formatCents(item.price)}</Text>
+            <View>
+              <Text style={styles.price}>{formatCents(item.price)}</Text>
+              {shipping !== null && <Body muted>{`plus ${shippingText(shipping)}`}</Body>}
+            </View>
             <View style={{ gap: 2 }}>
               <Body>{conditionText(item.condition, item.condition_note)}</Body>
               <Body muted>{conditionInfo(item.condition).meaning}</Body>
@@ -160,12 +172,13 @@ export default function ShopItem() {
             </View>
             {gone ? (
               <Text accessibilityRole="alert" style={styles.gone}>
-                This is now sold. If you paid, we are emailing you a link to book a time to collect
-                it.
+                {shipping === null
+                  ? 'This is now sold. If you paid, we are emailing you a link to book a time to collect it.'
+                  : 'This is now sold. If you paid, we are emailing you a link to your order. Its owner sends it to you.'}
               </Text>
             ) : (
               <Button
-                label={`Buy for ${formatCents(item.price)}`}
+                label={`Buy for ${formatCents(item.price + (shipping ?? 0))}`}
                 busy={busy}
                 onPress={() => void buy()}
               />
@@ -173,7 +186,18 @@ export default function ShopItem() {
           </>
         )}
         {error && <ErrorText>{error}</ErrorText>}
-        {item && (
+        {item && shipping !== null && (
+          <Body muted>
+            Sold by its owner, who sends it to you anywhere in Canada
+            {days ? ` within ${days.home_ship_days} days` : ''}. If it does not come, you get your
+            money back.
+            {days
+              ? ` If something is wrong, tell us on your order page within ${days.home_arrive_days} days after it was sent.`
+              : ''}{' '}
+            You cannot return it because you changed your mind.
+          </Body>
+        )}
+        {item && shipping === null && (
           <Body muted>
             Collect it from us{item.pickup_city ? ` in ${item.pickup_city}` : ''}, at a time you
             book after paying.

@@ -227,7 +227,9 @@ export class StripeStandIn {
         const key = k.match(/^metadata\[(.+)\]$/)?.[1];
         if (key) metadata[key] = v;
       }
-      const amount = Number(body['line_items[0][price_data][unit_amount]']);
+      const amount =
+        Number(body['line_items[0][price_data][unit_amount]']) +
+        Number(body['shipping_options[0][shipping_rate_data][fixed_amount][amount]'] ?? 0);
       this.paymentSessions.push({ id, amount, metadata });
       return ok({
         id,

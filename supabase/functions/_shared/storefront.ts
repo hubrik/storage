@@ -3,6 +3,29 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import type { Stripe } from './stripe.ts';
 
 export const STOREFRONT = 'storefront';
+/** A thing at someone's home: they send it to the buyer themselves. */
+export const FROM_HOME = 'from_home';
+
+/** The buyer's whole payment back, once: whoever asks for it, the key is the same. */
+export async function refundOrder(stripe: Stripe, orderId: string, paymentIntent: string) {
+  const refund = await stripe.refunds.create(
+    {
+      payment_intent: paymentIntent,
+      reason: 'requested_by_customer',
+      metadata: { order_id: orderId },
+    },
+    { idempotencyKey: `order-refund:${orderId}` },
+  );
+  return refund.id;
+}
+
+/** Where to send it, as the database keeps it. */
+function shipTo(session: Stripe.Checkout.Session) {
+  const to = session.collected_information?.shipping_details;
+  if (!to?.address?.line1) return null;
+  const { line1, line2, city, state, postal_code } = to.address;
+  return { name: to.name, line1, line2, city, province: state, postal_code };
+}
 
 /**
  * A storefront Checkout was paid. The database decides: the first paid buyer gets an order; a
@@ -14,7 +37,8 @@ export async function storefrontPaid(
   db: SupabaseClient,
   session: Stripe.Checkout.Session,
 ) {
-  if (session.mode !== 'payment' || session.metadata?.kind !== STOREFRONT) return;
+  const kind = session.metadata?.kind;
+  if (session.mode !== 'payment' || (kind !== STOREFRONT && kind !== FROM_HOME)) return;
   if (session.payment_status !== 'paid') return; // async methods settle later
   const itemId = session.metadata?.item_id;
   const buyerToken = session.metadata?.buyer_token;
@@ -25,7 +49,7 @@ export async function storefrontPaid(
       : session.payment_intent?.id;
   if (!paymentIntent) throw new Error('Paid session without a payment');
 
-  const { data, error } = await db.rpc('record_storefront_payment', {
+  const payment = {
     p_session_id: session.id,
     p_payment_intent_id: paymentIntent,
     p_item_id: itemId,
@@ -34,10 +58,18 @@ export async function storefrontPaid(
     p_buyer_name: session.customer_details?.name ?? null,
     p_buyer_email: session.customer_details?.email ?? null,
     p_buyer_phone: session.customer_details?.phone ?? null,
-  });
-  if (error) throw new Error(`record_storefront_payment: ${error.message}`);
-  const payment = data as { outcome: 'order' | 'refund'; stripe_refund_id: string | null };
-  if (payment.outcome !== 'refund' || payment.stripe_refund_id) return;
+  };
+  const { data, error } =
+    kind === FROM_HOME
+      ? await db.rpc('record_home_payment', {
+          ...payment,
+          p_shipping: Number(session.metadata?.shipping_cents ?? 0),
+          p_ship_to: shipTo(session),
+        })
+      : await db.rpc('record_storefront_payment', payment);
+  if (error) throw new Error(`recording the sale: ${error.message}`);
+  const result = data as { outcome: 'order' | 'refund'; stripe_refund_id: string | null };
+  if (result.outcome !== 'refund' || result.stripe_refund_id) return;
 
   const refund = await stripe.refunds.create(
     {

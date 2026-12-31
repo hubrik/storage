@@ -30,7 +30,22 @@ export function productJsonLd(item: StorefrontItem, page: { url: string; photos:
       '@type': 'Offer',
       price: (item.price / 100).toFixed(2),
       priceCurrency: 'CAD',
-      availability: 'https://schema.org/InStoreOnly',
+      availability:
+        item.shipping_cents == null
+          ? 'https://schema.org/InStoreOnly'
+          : 'https://schema.org/InStock',
+      shippingDetails:
+        item.shipping_cents == null
+          ? undefined
+          : {
+              '@type': 'OfferShippingDetails',
+              shippingRate: {
+                '@type': 'MonetaryAmount',
+                value: (item.shipping_cents / 100).toFixed(2),
+                currency: 'CAD',
+              },
+              shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'CA' },
+            },
       url: page.url,
     },
   };
