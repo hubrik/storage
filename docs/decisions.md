@@ -1060,6 +1060,16 @@ Setting it up, sandbox first, then the same with the live keys:
 4. For live keys: under Alerts and Notifications, give eBay the same notice address and token, and wait for its check. Live also needs `EBAY_API_URL` `https://api.ebay.com` and `EBAY_ALLOW_PRODUCTION=yes`.
 5. Set `can_connect` to true for `ebay` in `marketplaces`, and connect one test seller.
 
+## A bin to another level (December 2026)
+
+Rik, Dec 30 2026: "Clicking move it should allow me to move a bin between shelves." Move it already offered other shelves, but not another level of the shelf the bin is on. Read as: the levels too. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Move it on a bin** first draws the shelf it is on, when that has levels. A tap on a free place puts it there.
+- **Picking another shelf with levels** asks where on it. A shelf without levels takes it straight away, as before.
+- **Only free places.** Bins do not swap; on a full shelf one has to go elsewhere first.
+- **The other bins stay where they are drawn,** also those nobody placed: `place_own_bin` saves the whole shelf.
+- **In the app only.** The website arranges a shelf on its map page, and a connected AI has `arrange_shelf`.
+
 ## New and Replace for a new label (December 2026)
 
 Rik, Dec 30 2026: after scanning a new label, two buttons under the title. **New** asks what it is on: a floor, area, shelf, bin or anything else that can have a label. **Replace** picks from what is there already. The rest here is how it was built, not yet confirmed by Rik.
