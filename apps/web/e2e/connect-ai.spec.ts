@@ -233,8 +233,8 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   expect(visit!.code).toMatch(/^\d{6}$/);
   expect(stored.words).not.toContain(visit!.code);
   const visit_id = askedFor.data.visit_id;
-  const off = await ai.call('cancel_host_visit', { visit_id });
-  await ai.call('cancel_host_visit', { visit_id, confirm_code: off.data.confirm_code });
+  const callOff = await ai.call('cancel_host_visit', { visit_id });
+  await ai.call('cancel_host_visit', { visit_id, confirm_code: callOff.data.confirm_code });
   expect((await ai.call('get_host_storage')).words).toContain('You called it off');
 
   // Without the plan it is told so. With the plan again it goes on.
