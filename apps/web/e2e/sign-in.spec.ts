@@ -7,7 +7,16 @@ test('signed-out visitors are sent from /admin to sign-in', async ({ page }) => 
 });
 
 test('customers are not told to sign in as the team', async ({ page }) => {
-  for (const next of ['/stuff', '/pickups', '/money', '/places', '/account']) {
+  for (const next of [
+    '/stuff',
+    '/transfer',
+    '/pickups',
+    '/drop-off',
+    '/retrieve',
+    '/money',
+    '/places',
+    '/account',
+  ]) {
     await page.goto(next);
     await expect(page).toHaveURL(new RegExp(`/sign-in\\?next=%2F${next.slice(1)}$`));
     await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();

@@ -30,7 +30,7 @@ async function expectMenu(page: Page, names: string[]) {
 }
 
 const VISITOR = ['Shop', 'How it works', 'About us', 'Contact'];
-const CUSTOMER = ['My places', 'My stuff', 'Pickups', 'Deliveries', 'Money', 'Shop'];
+const CUSTOMER = ['My places', 'My stuff', 'Transfer', 'Money', 'Shop'];
 
 test('a visitor gets one menu everywhere, and the home page leads to the app', async ({ page }) => {
   test.setTimeout(120_000);
@@ -230,7 +230,7 @@ test('a customer has their own menu, changes their details, and signs out', asyn
   expect(made.error).toBeNull();
   await signIn(page, email, '/stuff');
   await expect(page.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
-  for (const path of ['/', '/shop', '/about', '/pickups', '/money', '/places']) {
+  for (const path of ['/', '/shop', '/about', '/transfer', '/pickups', '/money', '/places']) {
     await page.goto(path);
     await expectMenu(page, CUSTOMER);
   }

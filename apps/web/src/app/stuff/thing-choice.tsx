@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { startTransition, useState, useTransition } from 'react';
 import { plain, primary } from '@/components/action-form';
 import { FormMessage, type ActionResult } from '@/components/form-message';
+import { TimeChoices, type Slot } from '@/components/time-choices';
 import { bringThingHome, changeTime, keepThing, sellThing, takeOffSale } from './actions';
 import { PriceField } from './price-field';
 
-export type Slot = { id: string; label: string; left: number };
 export type Sale = {
   id: string;
   name: string;
@@ -205,7 +205,9 @@ function Choose({ thing, busy, run }: Part) {
       {choice === 'home' && (
         <div className="mt-4 flex flex-col gap-4">
           <p>Pick a time to collect it{thing.collectAt}. We have it ready for you.</p>
-          <SlotPicker
+          <TimeChoices
+            legend="Time to collect it"
+            none="No collection times are open yet. We will let you know."
             slots={thing.slots}
             value={slot}
             onChange={(next) => {
@@ -284,7 +286,17 @@ function ComingHome({ thing, busy, run }: Part) {
       </p>
       {(!booking || changing) && (
         <>
-          <SlotPicker slots={thing.slots} value={slot} onChange={setSlot} other={!!booking} />
+          <TimeChoices
+            legend="Time to collect it"
+            none={
+              booking
+                ? 'No other times are open right now.'
+                : 'No collection times are open yet. We will let you know.'
+            }
+            slots={thing.slots}
+            value={slot}
+            onChange={setSlot}
+          />
           {booking && booking.things > 1 && (
             <p className="text-sm text-muted">
               This moves all {booking.things} things you are collecting then.
@@ -329,53 +341,5 @@ function ComingHome({ thing, busy, run }: Part) {
         )}
       </div>
     </div>
-  );
-}
-
-function SlotPicker({
-  slots,
-  value,
-  onChange,
-  other,
-}: {
-  slots: Slot[];
-  value?: string;
-  onChange: (id: string) => void;
-  /** These are the times besides the one already booked. */
-  other?: boolean;
-}) {
-  if (slots.length === 0)
-    return (
-      <p className="text-muted">
-        {other
-          ? 'No other times are open right now.'
-          : 'No collection times are open yet. We will let you know.'}
-      </p>
-    );
-  return (
-    <fieldset className="w-full">
-      <legend className="sr-only">Time to collect it</legend>
-      <div className="flex flex-col gap-2">
-        {slots.map((s) => (
-          <label
-            key={s.id}
-            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-line-strong px-3 py-1 has-checked:border-green has-checked:bg-green-tint"
-          >
-            <input
-              type="radio"
-              name="slot"
-              checked={s.id === value}
-              disabled={s.left <= 0}
-              onChange={() => onChange(s.id)}
-              className="size-5 shrink-0"
-            />
-            <span className="flex-1">{s.label}</span>
-            <span className="text-sm text-muted">
-              {s.left <= 0 ? 'Full' : `${s.left} ${s.left === 1 ? 'spot' : 'spots'} left`}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

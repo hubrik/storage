@@ -25,6 +25,7 @@ export * from './thing-details';
 export * from './my-stuff';
 export * from './pickups';
 export * from './deliveries';
+export * from './transfers';
 export * from './billing';
 export * from './my-money';
 export * from './storefront';

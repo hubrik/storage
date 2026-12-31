@@ -6,11 +6,14 @@ import { cancelThePickup } from './actions';
 export function CancelForm({
   id,
   what,
+  from,
   day,
   of,
 }: {
   id: string;
   what: 'pickup' | 'drop-off';
+  /** The page this is on, to come back to. */
+  from: 'pickup' | 'drop-off';
   day: string;
   of?: string;
 }) {
@@ -34,6 +37,8 @@ export function CancelForm({
         }
       >
         <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="what" value={what} />
+        <input type="hidden" name="from" value={from} />
         {of && <input type="hidden" name="of" value={of} />}
         <p>
           <strong>
