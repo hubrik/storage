@@ -1,12 +1,15 @@
 'use server';
 import {
   addHostHelper,
+  answerHostVisit,
   askSecondLook,
   hostFormSchema,
   hostHelperSchema,
+  hostListingSchema,
   pauseHosting,
   removeHostHelper,
   saveHostApplication,
+  saveHostListing,
   saveHostTimes,
   withdrawHostApplication,
 } from '@storage/api';
@@ -109,4 +112,28 @@ export async function addHelper(_prev: ActionResult, form: FormData): Promise<Ac
 
 export async function removeHelper(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   return change((db) => removeHostHelper(db, z.uuid().parse(form.get('id'))), 'Removed.');
+}
+
+export async function saveListing(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(
+    (db) => saveHostListing(db, hostListingSchema.parse(Object.fromEntries(form))),
+    'Saved.',
+  );
+}
+
+export async function answer(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const yes = form.get('yes') === 'yes';
+  return change(
+    (db) =>
+      answerHostVisit(
+        db,
+        z.uuid().parse(form.get('visit')),
+        yes,
+        z
+          .string()
+          .max(1000)
+          .parse(form.get('words') ?? ''),
+      ),
+    yes ? 'They can come. We told them the address.' : 'We told them.',
+  );
 }

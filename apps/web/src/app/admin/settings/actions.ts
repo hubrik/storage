@@ -23,6 +23,12 @@ const percent = (label: string) =>
     .max(100)
     .transform((p) => Math.round(p * 100));
 
+const noticeDays = z.coerce
+  .number({ message: 'Notice: whole days' })
+  .int('Notice: whole days')
+  .min(1, 'Notice: at least 1 day')
+  .max(365, 'Notice: at most 365 days');
+
 const formSchema = z.object({
   bin_price: dollars('Bin price'),
   oversized_price: dollars('Oversized price'),
@@ -40,6 +46,8 @@ const formSchema = z.object({
   free_rooms: z.coerce.number().int().min(0, 'Free rooms: a whole number').max(1000),
   free_things: z.coerce.number().int().min(0, 'Free things: a whole number').max(100000),
   host_max_bins: z.coerce.number().int().min(1, 'Bins for each host: at least 1').max(1000),
+  host_notice_renter_days: noticeDays,
+  host_notice_host_days: noticeDays,
   suggestions_per_day: z.coerce
     .number()
     .int()
@@ -92,6 +100,9 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       free_things: f.free_things,
       hosts_open: form.get('hosts_open') === 'on',
       host_max_bins: f.host_max_bins,
+      host_booking_open: form.get('host_booking_open') === 'on',
+      host_notice_renter_days: f.host_notice_renter_days,
+      host_notice_host_days: f.host_notice_host_days,
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',

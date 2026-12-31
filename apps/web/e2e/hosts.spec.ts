@@ -128,7 +128,7 @@ test('a customer applies, is checked, refused, approved and paused', async ({ pa
   // Approved: the prices are still theirs, and they can take a break.
   await page.reload();
   await expect(page.getByRole('heading', { name: 'You are approved' })).toBeVisible();
-  await expect(page.getByLabel('Address')).toHaveCount(0);
+  await expect(page.getByLabel('Address', { exact: true })).toHaveCount(0);
   await page.getByLabel('A bin, each month ($)').fill('20');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
@@ -159,7 +159,7 @@ test('a customer applies, is checked, refused, approved and paused', async ({ pa
   await expect(helpers.getByText(/Checked, good until May 1, 2030/)).toBeVisible();
   const storing = office.getByRole('region', { name: 'Who stores there' });
   await storing.getByLabel('Customer’s email').fill('jordan@storage.test');
-  await storing.getByRole('button', { name: 'Add them' }).click();
+  await storing.getByRole('button', { name: 'Add a practice' }).click();
   await expect(storing.getByText('Practice, 0 things in 0 bins')).toBeVisible();
   await accessible(office);
   await storing.getByRole('button', { name: 'End the practice' }).click();

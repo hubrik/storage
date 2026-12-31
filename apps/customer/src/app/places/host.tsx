@@ -29,6 +29,7 @@ import { Text, View, type ScrollView } from 'react-native';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { Choice } from '@/components/choice';
 import { Confirm } from '@/components/confirm';
+import { HostRequests } from '@/components/host-requests';
 import { HostWork } from '@/components/host-work';
 import { LineIcon } from '@/components/line-icon';
 import { PriceField } from '@/components/price-field';
@@ -134,6 +135,7 @@ export default function HostScreen() {
       {result && <Outcome text={result.text} ok={result.ok} />}
       {a ? (
         <>
+          {a.asked > 0 && <HostRequests a={a} busy={busy} onRun={run} />}
           <State a={a} busy={busy} onRun={run} />
           <SectionTitle>What we check</SectionTitle>
           <Needs a={a} />

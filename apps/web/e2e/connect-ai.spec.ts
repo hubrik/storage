@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
 import { TestAi } from './ai-client';
 import { signIn } from './auth';
+import { newHost } from '../../staff/e2e/people';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -170,6 +171,49 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   const stop = await ai.call('stop_hosting');
   await ai.call('stop_hosting', { confirm_code: stop.data.confirm_code });
   expect((await ai.call('get_hosting')).data).toMatchObject({ can_apply: true, application: null });
+
+  // It stores something with a host for them, after a yes to the price and the rules. The code for the
+  // door stays on their own page.
+  const host = await newHost('Hedda');
+  await svc.from('profiles').update({ host_renter_invited: true }).eq('id', id);
+  const found = (await ai.call('find_hosts', { bins: 2, large_things: 0 })).data as unknown as {
+    host_id: string;
+    price: string;
+  }[];
+  expect(found.find((h) => h.host_id === host.applicationId)?.price).toContain('$30 a month');
+  const times = (await ai.call('list_host_times', { host_id: host.applicationId }))
+    .data as unknown as { times: { starts_at: string }[] }[];
+  const request = {
+    host_id: host.applicationId,
+    bins: 2,
+    large_things: 0,
+    what: 'Winter clothes',
+    starts_at: times[1]!.times[0]!.starts_at,
+  };
+  const wants = await ai.call('ask_host', request);
+  expect(wants.data.ask_the_person).toContain('Your storage contract is with the host');
+  const askedFor = await ai.call('ask_host', {
+    ...request,
+    confirm_code: wants.data.confirm_code,
+  });
+  await host.db.rpc('answer_host_visit', {
+    p_visit_id: askedFor.data.visit_id,
+    p_yes: true,
+    p_words: '',
+  });
+  const stored = await ai.call('get_host_storage');
+  expect(stored.words).toContain('Hedda said yes');
+  const { data: visit } = await svc
+    .from('host_visits')
+    .select('code')
+    .eq('id', askedFor.data.visit_id as string)
+    .single();
+  expect(visit!.code).toMatch(/^\d{6}$/);
+  expect(stored.words).not.toContain(visit!.code);
+  const visit_id = askedFor.data.visit_id;
+  const off = await ai.call('cancel_host_visit', { visit_id });
+  await ai.call('cancel_host_visit', { visit_id, confirm_code: off.data.confirm_code });
+  expect((await ai.call('get_host_storage')).words).toContain('You called it off');
 
   // Without the plan it is told so. With the plan again it goes on.
   await setPlan(id, false);

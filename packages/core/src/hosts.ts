@@ -101,7 +101,7 @@ export const HOST_STATE: Record<HostState, { title: string; words: string }> = {
   paused: { title: 'You are taking a break', words: 'Nobody can book your space now.' },
   ready: {
     title: 'You are approved',
-    words: 'Everything is checked. We tell you when the first people can book.',
+    words: 'Everything is checked. We tell you when someone wants to store with you.',
   },
 };
 

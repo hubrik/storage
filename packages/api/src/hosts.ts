@@ -9,6 +9,7 @@ import {
   HOST_PRICE_MAX,
   HOST_STATES,
   RIGHTS_TO_USE,
+  VISIT_STATUSES,
   type HostHours,
   type HostNeed,
   type HostPrices,
@@ -70,6 +71,13 @@ const hostSchema = prices.extend({
   team_pause_reason: z.string().nullable(),
   created_at: z.string(),
   trained_at: z.string().nullable(),
+  /** What people read before a yes: the part of town, and a few words. */
+  area: z.string().nullable(),
+  intro: z.string().nullable(),
+  /** People can find it. */
+  listed: z.boolean(),
+  /** How many wait for an answer. */
+  asked: z.number().int(),
   bins_used: z.number().int(),
   large_used: z.number().int(),
   opening: z.array(
@@ -313,8 +321,20 @@ const hostDetail = listedHost.extend({
       practice: z.boolean(),
       created_at: z.string(),
       ended_at: z.string().nullable(),
+      notice_by: z.enum(['renter', 'host']).nullable(),
+      ends_on: z.string().nullable(),
       bins: z.number().int(),
       things: z.number().int(),
+      visits: z.array(
+        z.object({
+          id: z.uuid(),
+          kind: z.enum(['in', 'out']),
+          status: z.enum(VISIT_STATUSES),
+          starts_at: z.string(),
+          words: z.string().nullable(),
+          broken_seals: z.number().int(),
+        }),
+      ),
     }),
   ),
   events: z.array(
@@ -410,16 +430,15 @@ export async function clearHostHelper(db: StorageClient, input: z.input<typeof c
 export const hostStaySchema = z.object({
   id: z.uuid(),
   email: z.string().trim().toLowerCase().pipe(z.email('Give their email address.')),
-  practice: z.boolean(),
 });
 
-/** Someone stores with this host. A practice is cleared away when it ends. */
+/** A practice, which is cleared away when it ends. People book the rest themselves. */
 export async function addHostStay(db: StorageClient, input: z.input<typeof hostStaySchema>) {
   const s = hostStaySchema.parse(input);
   const { error } = await db.rpc('add_host_stay', {
     p_application_id: s.id,
     p_email: s.email,
-    p_practice: s.practice,
+    p_practice: true,
   });
   check(error);
 }
@@ -464,10 +483,49 @@ const hostStay = z.object({
   practice: z.boolean(),
   /** Why nothing new can come in. */
   cannot_take_in: z.string().nullable(),
-  bins: z.array(z.object({ id: z.uuid(), name: z.string(), code: z.string().nullable() })),
+  notice_by: z.enum(['renter', 'host']).nullable(),
+  ends_on: z.string().nullable(),
+  bins: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      code: z.string().nullable(),
+      seal: z.string().nullable(),
+    }),
+  ),
   things: z.array(hostThing),
 });
 export type HostStay = z.infer<typeof hostStay>;
+
+export const visitSeal = z.object({
+  bin_id: z.uuid(),
+  name: z.string(),
+  /** On it when it was opened, and whether it was whole. */
+  seal_was: z.string().nullable(),
+  seal_whole: z.boolean().nullable(),
+  seal_new: z.string().nullable(),
+});
+export type VisitSeal = z.infer<typeof visitSeal>;
+
+const hostVisit = z.object({
+  id: z.uuid(),
+  stay_id: z.uuid(),
+  renter: z.string(),
+  kind: z.enum(['in', 'out']),
+  status: z.enum(VISIT_STATUSES),
+  starts_at: z.string(),
+  what: z.string().nullable(),
+  bins: z.number().int(),
+  large: z.number().int(),
+  photos: z.array(z.string()),
+  /** What they said is not right. */
+  problem: z.string().nullable(),
+  /** What still has to happen before the host is done. */
+  missing: z.string().nullable(),
+  items: z.array(z.object({ id: z.uuid(), title: z.string(), bin_id: z.uuid().nullable() })),
+  seals: z.array(visitSeal),
+});
+export type HostVisit = z.infer<typeof hostVisit>;
 
 const hostWork = z.object({
   id: z.uuid(),
@@ -479,6 +537,10 @@ const hostWork = z.object({
   large_max: z.number().int(),
   bins_used: z.number().int(),
   large_used: z.number().int(),
+  timezone: z.string(),
+  listed: z.boolean(),
+  notice_days: z.number().int(),
+  visits: z.array(hostVisit),
   stays: z.array(hostStay),
 });
 export type HostWork = z.infer<typeof hostWork>;

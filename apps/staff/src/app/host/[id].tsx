@@ -1,5 +1,5 @@
 // A host's space: who stores there, and the training.
-import { HOST_STATE } from '@storage/core';
+import { HOST_STATE, hostVisitLine } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { HostRow, HostScreen } from '@/components/host-screen';
 import { Body, Button, Subheading } from '@/components/primitives';
@@ -36,6 +36,15 @@ export default function HostPlaceScreen() {
           ) : (
             <Body muted>{roomLine(w)}</Body>
           )}
+          {w.visits.length > 0 && <Subheading>Visits</Subheading>}
+          {w.visits.map((v) => (
+            <HostRow
+              key={v.id}
+              name={v.renter}
+              detail={hostVisitLine(v, w.timezone)}
+              onPress={() => router.push({ pathname: '/host/visit', params: { id: v.id } })}
+            />
+          ))}
           {w.stays.length > 0 && <Subheading>Who stores here</Subheading>}
           {w.stays.map((s) => (
             <HostRow
@@ -46,7 +55,13 @@ export default function HostPlaceScreen() {
             />
           ))}
           {w.trained && w.stays.length === 0 && (
-            <Body>Nobody stores here yet. We add a practice for you when we visit.</Body>
+            <Body>
+              {w.state === 'waiting'
+                ? 'Nobody stores here yet. We add a practice for you when we visit.'
+                : w.listed
+                  ? 'Nobody stores here yet. People can find your space.'
+                  : 'Nobody stores here yet. People find your space once you give your opening times and the part of town, under Hosting in the STOR.IST app.'}
+            </Body>
           )}
           {w.trained && (
             <Button label="Read the training again" variant="secondary" onPress={training} />

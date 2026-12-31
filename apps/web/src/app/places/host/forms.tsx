@@ -14,9 +14,11 @@ import { useState, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
 import {
   addHelper,
+  answer,
   pause,
   removeHelper,
   saveHost,
+  saveListing,
   saveTimes,
   secondLook,
   withdraw,
@@ -279,6 +281,68 @@ export function RemoveHelperForm({ id, name }: { id: string; name: string }) {
   return (
     <ActionForm action={removeHelper} submit={`Remove ${name}`} buttonClass={plain}>
       <input type="hidden" name="id" value={id} />
+    </ActionForm>
+  );
+}
+
+export function ListingForm({ area, intro }: { area: string; intro: string }) {
+  return (
+    <ActionForm action={saveListing} submit="Save what people read" buttonClass={plain}>
+      <Field
+        label="Part of town"
+        name="area"
+        placeholder="Uphill, Nelson"
+        defaultValue={area}
+        required
+        maxLength={80}
+      />
+      <Words
+        label="A few words about the space"
+        hint="Without the address. For example: a dry, heated basement, no smoke, one cat upstairs."
+        name="intro"
+        defaultValue={intro}
+        required
+        maxLength={500}
+      />
+    </ActionForm>
+  );
+}
+
+/** Yes or no to someone who wants to bring things. */
+export function AnswerForm({ visit, renter }: { visit: string; renter: string }) {
+  const [refusing, setRefusing] = useState(false);
+  if (refusing)
+    return (
+      <ActionForm
+        action={answer}
+        submit="Send the no"
+        extra={
+          <button type="button" onClick={() => setRefusing(false)} className={plain}>
+            Not yet
+          </button>
+        }
+      >
+        <input type="hidden" name="visit" value={visit} />
+        <input type="hidden" name="yes" value="no" />
+        <Words
+          label="Why not? They read it. You may leave it empty."
+          name="words"
+          maxLength={1000}
+        />
+      </ActionForm>
+    );
+  return (
+    <ActionForm
+      action={answer}
+      submit={`Yes, ${renter} can come`}
+      extra={
+        <button type="button" onClick={() => setRefusing(true)} className={plain}>
+          No
+        </button>
+      }
+    >
+      <input type="hidden" name="visit" value={visit} />
+      <input type="hidden" name="yes" value="yes" />
     </ActionForm>
   );
 }

@@ -6,6 +6,7 @@ import {
   removeCustomerEmail,
   setHomeUnlimited,
   setHostInvited,
+  setHostRenterInvited,
   setOwnPlaces,
   setUnlimitedAi,
   updateMyDetails,
@@ -118,5 +119,19 @@ export async function switchHostInvited(
   return change(
     () => setHostInvited(supabase, parsed.data.customer_id, on),
     on ? 'They can apply now, under My places.' : 'They cannot apply any more.',
+  );
+}
+
+export async function switchHostRenterInvited(
+  _prev: ActionResult,
+  form: FormData,
+): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const parsed = customer.extend({ on: z.enum(['yes', 'no']) }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return refused(parsed.error);
+  const on = parsed.data.on === 'yes';
+  return change(
+    () => setHostRenterInvited(supabase, parsed.data.customer_id, on),
+    on ? 'They can find a host now, under Transfer.' : 'They cannot find a host any more.',
   );
 }

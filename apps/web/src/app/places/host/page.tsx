@@ -1,18 +1,32 @@
 import {
+  getHostWork,
   getMyHosting,
   helperLine,
   hostFormStart,
   hostNeeds,
+  hostPhotoUrls,
   listOwnPlaces,
   type HostApplication,
+  type StorageClient,
 } from '@storage/api';
-import { HOST_STATE, placeLine, placesToOffer } from '@storage/core';
+import {
+  bringLine,
+  HOST_STATE,
+  hostVisitLine,
+  isLive,
+  placeLine,
+  placesToOffer,
+  stop,
+  visitWhen,
+} from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireSignedIn } from '@/lib/auth';
 import {
   AddHelperForm,
+  AnswerForm,
   HostApplicationForm,
+  ListingForm,
   PauseForm,
   RemoveHelperForm,
   SecondLookForm,
@@ -68,6 +82,7 @@ export default async function HostPage({
       <div className="mt-6 flex flex-col gap-6">
         {a ? (
           <>
+            <Visits db={supabase} id={a.id} />
             <State a={a} />
             <Needs a={a} />
             {a.state !== 'refused' && <Work a={a} />}
@@ -82,6 +97,7 @@ export default async function HostPage({
                 <TimesForm opening={a.opening} />
               </section>
             )}
+            {a.state !== 'refused' && <Listing a={a} />}
             {a.state !== 'refused' && <Helpers a={a} />}
             <section aria-labelledby="yours" className={box}>
               <h2 id="yours" className={title}>
@@ -182,6 +198,98 @@ function Work({ a }: { a: HostApplication }) {
         In use: {a.bins_used} of {a.bins_max} bins and {a.large_used} of {a.large_max} large things.
       </p>
     </section>
+  );
+}
+
+function Listing({ a }: { a: HostApplication }) {
+  return (
+    <section aria-labelledby="listing" className={box}>
+      <h2 id="listing" className={title}>
+        What people read
+      </h2>
+      <p>
+        {a.listed
+          ? 'People can find your space. They see this, your first name, your times and your prices.'
+          : 'People find your space once you are approved, and this and your opening times are filled in.'}{' '}
+        They get the address after you say yes.
+      </p>
+      <ListingForm area={a.area ?? ''} intro={a.intro ?? ''} />
+    </section>
+  );
+}
+
+/** Who wants to come, to answer, and who comes. The visit itself is in the staff app. */
+async function Visits({ db, id }: { db: StorageClient; id: string }) {
+  const place = (await getHostWork(db)).find((w) => w.id === id);
+  const live = (place?.visits ?? []).filter((v) => isLive(v.status));
+  if (!place || live.length === 0) return null;
+  const asked = await Promise.all(
+    live
+      .filter((v) => v.status === 'asked')
+      .map(async (v) => ({
+        ...v,
+        // The words are enough to answer when the photos do not load.
+        urls: await hostPhotoUrls(db, v.photos).catch(() => []),
+      })),
+  );
+  const planned = live.filter((v) => v.status !== 'asked');
+  return (
+    <>
+      {asked.length > 0 && (
+        <section aria-labelledby="asked" className={box}>
+          <h2 id="asked" className={title}>
+            Wants to store with you
+          </h2>
+          <ul className="flex flex-col gap-6">
+            {asked.map((v) => (
+              <li key={v.id} className="flex flex-col gap-3">
+                <p className="font-semibold">
+                  {v.renter}, {bringLine(v.bins, v.large)}
+                </p>
+                <p>{stop(`Comes ${visitWhen(v.starts_at, place.timezone)}`)}</p>
+                {v.what && <p className="whitespace-pre-line">{v.what}</p>}
+                {v.urls.length > 0 && (
+                  <ul className="flex flex-wrap gap-2">
+                    {v.urls.map((url, i) => (
+                      <li key={v.photos[i]}>
+                        <a href={url} target="_blank" rel="noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- signed, short-lived URLs */}
+                          <img
+                            src={url}
+                            alt={`Photo ${i + 1} of what ${v.renter} brings`}
+                            className="size-32 rounded-lg object-cover"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-sm text-muted">After a yes they get your address.</p>
+                <AnswerForm visit={v.id} renter={v.renter} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {planned.length > 0 && (
+        <section aria-labelledby="planned" className={box}>
+          <h2 id="planned" className={title}>
+            Visits
+          </h2>
+          <ul className="divide-y divide-line">
+            {planned.map((v) => (
+              <li key={v.id} className="py-2">
+                <span className="block font-semibold">{v.renter}</span>
+                <span className="block text-sm text-muted">{hostVisitLine(v, place.timezone)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">
+            Open the visit in the Staff app when they are there. You can call one off there too.
+          </p>
+        </section>
+      )}
+    </>
   );
 }
 

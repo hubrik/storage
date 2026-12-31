@@ -1145,3 +1145,18 @@ Step 2 of 6: taking things in, labelling them and putting them away, opening tim
 - **No intake fee** is charged at a host yet: step 4 has the money.
 - **A customer's own AI** can set opening times and add or remove helpers. It has no tool for taking in, because that needs someone there to scan and photograph.
 - **Stopping as a host, or deleting the account,** is refused while people's things are there.
+
+## Booking and handover at a host (December 2026)
+
+Step 3 of 6: people find a host, ask, bring their things, and collect them. No money moves yet, and we tell people so. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Off until it is switched on.** `settings.host_booking_open` is off. Until then only customers an admin invites on their page can find a host.
+- **What people read before a yes** is the host's first name, the part of town, a few words, the times and the prices. The address comes after the yes. The part of town cannot have numbers in it. What a host wrote in the application (`about`) stays between them and us; `intro` is what others read.
+- **Asking:** how many bins and large things, what it is, up to 6 photos, a half hour in the next three weeks, and a yes to the rules (`hostRules`, with a version). The host answers within 3 days, or it ends by itself. The prices of that moment are kept with the visit. The rules, such as nothing worth more than $500, are our draft for the lawyer and the insurer.
+- **A visit** (`host_visits`) is asked, booked, open, checking, then done. The host opens it with the 6 digit code on the other person's screen, so that both are there. Nothing can be taken in or handed back outside an open visit, except in a practice.
+- **Seals.** Every bin that was opened is closed with a new numbered seal. At a collection they look at the old seal together first: a broken or different one stays on the record, and an admin sees it on the host's page. A seal number is used once.
+- **Both say yes.** The one who stores checks the list, photos and seals on their own phone. With "Something is not right" it goes back to the host. Only their yes ends the visit, and the things change hands with it.
+- **Notice:** 30 days from the one who stores, 60 from the host (`host_notice_renter_days`, `host_notice_host_days`). Either can take back their own.
+- **Photos of what someone wants to bring** are in the private bucket `host-photos`, and are removed with the account.
+- **An admin no longer adds someone "for real".** People book for themselves; an admin only adds a practice.
+- **A customer's own AI** can find a host, ask, move or call off a visit, book a collection and give notice, and answer for a host. It never sees the code for the door, and cannot check a handover.

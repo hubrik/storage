@@ -2,6 +2,7 @@ import {
   getCustomerHomePlan,
   hasUnlimitedAi,
   isHostInvited,
+  isHostRenterInvited,
   listCustomerTeam,
   listExtraEmails,
   listPlanPayments,
@@ -16,6 +17,7 @@ import {
   EmailForm,
   HomeUnlimitedForm,
   HostInvitedForm,
+  HostRenterInvitedForm,
   OwnPlacesForm,
   RemoveEmailForm,
   UnlimitedAiForm,
@@ -26,8 +28,8 @@ export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const [extras, team, ownPlaces, unlimitedAi, plan, planPayments, hostInvited] = await Promise.all(
-    [
+  const [extras, team, ownPlaces, unlimitedAi, plan, planPayments, hostInvited, renterInvited] =
+    await Promise.all([
       listExtraEmails(supabase, customer.id),
       listCustomerTeam(supabase, customer.id),
       mayChangeOwnPlaces(supabase, customer.id),
@@ -35,8 +37,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       getCustomerHomePlan(supabase, customer.id),
       listPlanPayments(supabase, customer.id),
       isHostInvited(supabase, customer.id),
-    ],
-  );
+      isHostRenterInvited(supabase, customer.id),
+    ]);
   const canEdit = role === 'admin';
 
   return (
@@ -128,6 +130,12 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </p>
         <p>{hostInvited ? 'Invited: they can apply.' : 'Not invited.'}</p>
         {canEdit && <HostInvitedForm customerId={customer.id} on={hostInvited} />}
+        <p>
+          {renterInvited
+            ? 'Invited: they can find a host and store there.'
+            : 'They cannot find a host yet, unless it is open to everyone.'}
+        </p>
+        {canEdit && <HostRenterInvitedForm customerId={customer.id} on={renterInvited} />}
       </Section>
 
       <Section id="ai-limit" title="AI help">
