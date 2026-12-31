@@ -22,7 +22,6 @@ import {
   otherKind,
   ownPlacesIn,
   PLACE_KIND,
-  placeLine,
   placeNeedsLabel,
   slotOneOnRight,
   thingsInside,
@@ -50,7 +49,7 @@ import {
 } from '../forms';
 import { loadPlace } from '../load';
 import { PlaceMaps } from '../place-maps';
-import { placesForThings } from '../places-for-things';
+import { placeRows, placesForThings } from '../places-for-things';
 import { MoveThings } from '../move-things';
 
 type Props = {
@@ -341,10 +340,10 @@ export default async function PlacePage({ params, searchParams }: Props) {
                 <MoveForm
                   key={place.parent_id}
                   id={place.id}
-                  choices={moves.map(({ place: p }) => ({
-                    id: p.id,
-                    name: placeLine(places, p.id),
-                  }))}
+                  choices={placeRows(
+                    places,
+                    moves.map((m) => m.place),
+                  )}
                 />
               )}
               {sendable > 0 && (

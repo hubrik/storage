@@ -90,6 +90,22 @@ export function ownShelfGrid(places: readonly OwnPlace[], shelf: OwnPlace): Shel
   );
 }
 
+/**
+ * A shelf as it is while a bin looks for a place on it: without that bin, and long enough to take it.
+ * The other bins are where they are drawn now. Null for a shelf without levels.
+ */
+export function gridForBin(
+  places: readonly OwnPlace[],
+  shelf: OwnPlace,
+  bin: OwnPlace,
+): ShelfGrid | null {
+  const now = ownShelfGrid(places, shelf);
+  if (!now) return null;
+  const others = Object.fromEntries(Object.entries(now.places).filter(([id]) => id !== bin.id));
+  const slots = Math.max(now.slots, Math.ceil((Object.keys(others).length + 1) / now.levels));
+  return { levels: now.levels, slots, places: others };
+}
+
 /** The level of its shelf that a bin is on. Null when that has none, or the bin is not on a shelf. */
 export function levelOf(places: readonly OwnPlace[], bin: OwnPlace): number | null {
   const shelf = places.find((p) => p.id === bin.parent_id && p.kind === 'shelf');
@@ -181,16 +197,25 @@ export type PlaceChoice<P extends OwnPlace = OwnPlace> = {
 function choices<P extends OwnPlace>(
   places: readonly P[],
   allowed: (place: P) => boolean,
+  inside: (places: readonly P[], parentId: string | null) => P[] = ownPlacesIn,
 ): PlaceChoice<P>[] {
   const down = (parentId: string | null, depth: number): PlaceChoice<P>[] =>
-    ownPlacesIn(places, parentId).flatMap((place) => {
-      const inside = down(place.id, depth + 1);
+    inside(places, parentId).flatMap((place) => {
+      const under = down(place.id, depth + 1);
       const ok = allowed(place);
       // A place that cannot be picked shows only to say what the ones inside it are in.
-      return ok || inside.length > 0 ? [{ place, depth, allowed: ok }, ...inside] : [];
+      return ok || under.length > 0 ? [{ place, depth, allowed: ok }, ...under] : [];
     });
   return down(null, 0);
 }
+
+/** The ones that can be picked, each under what it is in, from A to Z on every level. */
+export const choicesByName = <P extends OwnPlace>(places: readonly P[], can: ReadonlySet<string>) =>
+  choices(
+    places,
+    (p) => can.has(p.id),
+    (all, parentId) => ownPlacesIn(all, parentId).sort((a, b) => byName.compare(a.name, b.name)),
+  );
 
 /** Every place under what it is in, and how deep that is. */
 export const nestedPlaces = <P extends OwnPlace>(places: readonly P[]) =>

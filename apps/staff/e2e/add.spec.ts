@@ -239,6 +239,8 @@ test('a blank label goes on a new bin while adding, and the photos stay', async 
   // Lists from photos are off here, so the names are typed.
   const snap = async (name: string) => {
     await button('Snap').click();
+    // It comes in above the next button, which would move away under the tap.
+    await expect(page.getByText('Lists from photos are switched off.')).toBeVisible();
     await button('Check the list').click();
     await page.getByLabel('Name').fill(name);
     await button('Choose where 1 thing goes').click();

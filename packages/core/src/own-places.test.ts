@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   aPlace,
+  gridForBin,
   levelOf,
   mainPlaces,
   nestedPlaces,
+  choicesByName,
   choicesForAdding,
   choicesForNew,
   choicesForPlace,
@@ -96,6 +98,19 @@ describe('own places', () => {
     ]);
     // A shared shelf without its room starts the list.
     expect(nestedPlaces([the('shelf'), the('bin2')]).map((p) => p.depth)).toEqual([0, 1]);
+  });
+  it('lists what can be picked from A to Z on every level', () => {
+    const all = [...places, place('spot', 'spot', 'crawl', 'By the hatch')];
+    const can = new Set(['bin10', 'bin2', 'spot', 'shelf', 'den']);
+    expect(names(choicesByName(all, can))).toEqual([
+      '(Home)',
+      '(Crawlspace)',
+      'By the hatch',
+      'Left shelf',
+      'Bin 2',
+      'Bin 10',
+      'Den',
+    ]);
   });
   it('names an area as one', () => {
     expect([aPlace('bin'), aPlace('locker')]).toEqual(['a bin', 'an area']);
@@ -212,6 +227,21 @@ describe('own places', () => {
     expect(otherKind(all, the('shelf'), true)).toBeNull();
     // A floor takes shelves, so what was in the area can stay.
     expect(names(choicesForPlace(all, the('shelf')))).toEqual(['(Home)', 'Upstairs', 'Den']);
+  });
+  it('makes room on a shelf for a bin that is being moved', () => {
+    const shelf = place('s', 'shelf', 'crawl', 'S', { levels: 2, slots: 1 });
+    const a = place('a', 'bin', 's', 'A', { level: 1, slot: 1 });
+    const b = place('b', 'bin', 's', 'B');
+    const c = place('c', 'bin', 'other', 'C');
+    // On its own shelf it leaves its place, and the other one stays where it is drawn.
+    expect(gridForBin([shelf, a, b], shelf, a)).toEqual({
+      levels: 2,
+      slots: 1,
+      places: { b: { level: 2, slot: 1 } },
+    });
+    // From elsewhere onto a full shelf, which gets longer.
+    expect(gridForBin([shelf, a, b, c], shelf, c)?.slots).toBe(2);
+    expect(gridForBin(places, the('shelf'), the('bin10'))).toBeNull();
   });
   it('knows what still needs a label', () => {
     expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);

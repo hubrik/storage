@@ -8,9 +8,11 @@ import {
   PLACE_KIND,
   type MapKind,
   type OwnPlace,
+  type PlaceRow,
 } from '@storage/core';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
 import { Choice } from '@/components/choice';
+import { PlacePicker } from '@/components/place-picker';
 import {
   addPlace,
   changeKind,
@@ -170,23 +172,12 @@ export function KindForm({ id, to }: { id: string; to: 'floor' | 'locker' }) {
   );
 }
 
-export function MoveForm({ id, choices }: { id: string; choices: { id: string; name: string }[] }) {
+export function MoveForm({ id, choices }: { id: string; choices: PlaceRow[] }) {
+  const [to, setTo] = useState('');
   return (
     <ActionForm action={movePlace} submit="Move it" buttonClass={plain}>
       <input type="hidden" name="id" value={id} />
-      <label className="flex flex-col gap-1 text-sm font-semibold">
-        Move it to
-        <select name="to" defaultValue="" required className={control}>
-          <option value="" disabled>
-            Choose
-          </option>
-          {choices.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PlacePicker name="to" label="Move it to" places={choices} value={to} onChange={setTo} />
     </ActionForm>
   );
 }
