@@ -57,6 +57,8 @@ export function ShelfEditor({
   const [result, setResult] = useState<ActionResult>(null);
   const [saving, startSaving] = useTransition();
   const held = bins.find((b) => b.id === heldId);
+  // Customers call it a locker. In the back office that is a room with shelves.
+  const word = home === 'own' ? 'locker' : 'shelf';
 
   const resize = (levels: number, slots: number) =>
     setGrid(
@@ -130,7 +132,7 @@ export function ShelfEditor({
       <p role="status" className="text-sm text-muted">
         {held
           ? `Now click where ${held.name} goes. If a bin is there, they trade places.`
-          : 'This is the shelf as you see it from the middle of the room. Drag a bin to where it really is, or click the bin and then the place.'}
+          : `This is the ${word} as you see it from the middle of the room. Drag a bin to where it really is, or click the bin and then the place.`}
       </p>
       <div className="rounded-xl border border-line bg-white p-4">
         <ShelfFront
@@ -179,7 +181,7 @@ export function ShelfEditor({
           disabled={saving}
           className="min-h-11 rounded-lg bg-ink px-4 font-semibold text-white disabled:opacity-60"
         >
-          Save shelf
+          Save {word}
         </button>
         <Link href={mapHref(shelf.id, false, home)} className="text-sm underline">
           Cancel

@@ -487,7 +487,7 @@ function Place() {
           )}
           {itsShelf && (
             <>
-              <SectionTitle>{`On ${itsShelf.name}, where it is now`}</SectionTitle>
+              <SectionTitle>{`In ${itsShelf.name}, where it is now`}</SectionTitle>
               <ShelfSpots
                 places={places}
                 shelf={itsShelf}
@@ -514,7 +514,7 @@ function Place() {
       )}
       {open?.what === 'spot' && (
         <>
-          <SectionTitle>{`Where on ${open.shelf.name} does ${place.name} go?`}</SectionTitle>
+          <SectionTitle>{`Where in ${open.shelf.name} does ${place.name} go?`}</SectionTitle>
           <ShelfSpots
             places={places}
             shelf={open.shelf}

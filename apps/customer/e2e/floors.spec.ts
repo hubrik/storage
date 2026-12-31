@@ -173,7 +173,7 @@ test('a bin moves to another level, and to a level of another shelf', async ({ p
   await button(page, /^Settings of/).click();
   await button(page, 'Move it').click();
   await button(page, /^Shelf B/).click();
-  await expect(heading(page, 'Where on Shelf B does Bin 1 go?')).toBeVisible();
+  await expect(heading(page, 'Where in Shelf B does Bin 1 go?')).toBeVisible();
   await expect(button(page, /^Here: free place/)).toHaveCount(4);
   expect(await axe(page)).toEqual([]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/other-shelf.png` });
@@ -190,7 +190,7 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await button(page, 'Change it to a floor').click();
   await expect(page.getByText(/^Crawlspace is a floor now, with everything in it/)).toBeVisible();
   await expect(button(page, /^Shelf A/)).toBeVisible();
-  await expect(button(page, 'Add a shelf')).toBeVisible();
+  await expect(button(page, 'Add a locker')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
@@ -218,7 +218,7 @@ test('a room in 3D, with one bin lit up', async ({ page }) => {
 
   await page.goto(`/places/${bins[4]}`);
   await button(page, /In Shelf A, Crawlspace/).click();
-  await expect(page.getByText('Bin 5 is highlighted, on Shelf A.')).toBeVisible();
+  await expect(page.getByText('Bin 5 is highlighted, in Shelf A.')).toBeVisible();
   await expect(page.getByLabel('3D map of Crawlspace')).toBeVisible();
   await expect(button(page, 'Bin 5')).toBeVisible();
   await expect(button(page, 'Shelf A')).toBeVisible();
@@ -251,7 +251,7 @@ test('a room in 3D, with one bin lit up', async ({ page }) => {
 
   // From above the shelf is pointed out, as before.
   await page.getByRole('radio', { name: 'From above' }).click();
-  await expect(page.getByText('Bin 5 is on Shelf A, which is highlighted.')).toBeVisible();
+  await expect(page.getByText('Bin 5 is in Shelf A, which is highlighted.')).toBeVisible();
   await page.getByRole('radio', { name: '3D' }).click();
 
   // A tap on the block itself, just under its name, opens it.

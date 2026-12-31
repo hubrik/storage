@@ -315,6 +315,6 @@ describe('own places', () => {
   });
   it('counts on from the highest number', () => {
     expect(nextName(places, 'bin')).toBe('Bin 11');
-    expect(nextName(places, 'shelf')).toBe('Shelf 1');
+    expect(nextName(places, 'shelf')).toBe('Locker 1');
   });
 });

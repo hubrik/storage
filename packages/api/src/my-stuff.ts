@@ -115,7 +115,7 @@ export function placeName(item: {
   if (!item.location) return null;
   // They named it themselves: "Bin 3", "Garage".
   if (item.in_own_place) return item.location.name;
-  const kind = { bin: 'Bin', shelf: 'Shelf', spot: 'Oversized spot' }[item.location.kind];
+  const kind = { bin: 'Bin', shelf: 'Locker', spot: 'Oversized spot' }[item.location.kind];
   return kind ? `${kind} ${item.location.name}` : item.location.name;
 }
 
@@ -185,7 +185,7 @@ export const wordsOf = (item: MyItem, categories: Category[]): (string | null | 
   tagText(item.tags),
 ];
 
-/** "14 things in 4 bins and 3 oversized spots, 2 on a shelf" */
+/** "14 things in 4 bins and 3 oversized spots, 2 in a locker" */
 export function stuffSummary(all: StuffFacts[]): string {
   const things = all.filter((t) => !t.own);
   const own = all.length - things.length;
@@ -201,7 +201,7 @@ export function stuffSummary(all: StuffFacts[]): string {
     (t) => t.place?.kind === 'shelf' && t.status !== 'ready' && t.status !== 'sold',
   ).length;
   if (things.length === 0) return `${count(own, 'thing')} in My places`;
-  return `${own > 0 ? `${count(own, 'thing')} in My places, and with us ` : ''}${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} on a shelf` : ''}`;
+  return `${own > 0 ? `${count(own, 'thing')} in My places, and with us ` : ''}${count(things.length, 'thing')}${where.length ? ` in ${where.join(' and ')}` : ''}${shelved ? `, ${shelved} in a locker` : ''}`;
 }
 
 export const STUFF_GROUPS: { key: 'all' | CustomerGroup; label: string }[] = [
@@ -223,7 +223,7 @@ const NEEDS: { key: StuffNeed; label: string }[] = [
 ];
 const PLACES: { key: StuffPlace; label: string }[] = [
   { key: 'bin', label: 'In a bin' },
-  { key: 'shelf', label: 'On a shelf' },
+  { key: 'shelf', label: 'In a locker' },
   { key: 'spot', label: 'In an oversized spot' },
   { key: 'own', label: 'In My places' },
   { key: 'not_here', label: 'Not here yet' },

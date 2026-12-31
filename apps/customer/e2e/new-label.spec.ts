@@ -75,7 +75,7 @@ test('a new label goes on something new, or replaces one', async ({ page }) => {
   await expect(button(page, 'Replace')).toBeDisabled();
   await checks(page);
   await button(page, 'New').click();
-  await expect(button(page, /^(Bin|Shelf|Area|Floor|Large thing) /)).toHaveCount(0);
+  await expect(button(page, /^(Bin|Locker|Area|Floor|Large thing) /)).toHaveCount(0);
   await button(page, /^Place /).click();
   await button(page, 'Cabin').click();
   await checks(page);

@@ -58,7 +58,7 @@ select is(pg_temp.at(:box), 'locker in House at - drawn 20 12 size - 18 levels -
 select is(pg_temp.label(), 'room ' || :box, 'with its label');
 select is(pg_temp.mug(), :box::uuid, 'and the mug');
 select throws_ok(format($$ select public.change_own_place_kind(%L, 'shelf') $$, :box), '22023',
-  'A shelf goes in an area or on a floor. Move Coffee box there first.', 'no shelf straight in the house');
+  'A locker goes in an area or on a floor. Move Coffee box there first.', 'no shelf straight in the house');
 select public.change_own_place_kind(:box, 'bin');
 select is(pg_temp.at(:box), 'bin in House at - drawn 20 12 size 20 12 18 levels - level -', 'back to a bin');
 

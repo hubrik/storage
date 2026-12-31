@@ -1094,3 +1094,12 @@ Rik, Dec 30 2026: the item page on the website gets the same capabilities and op
 - **A label is scanned with the camera of the computer or phone, or typed.** The app only scans.
 - **The details still open with a button and are saved with one.** The app saves while typing, which is less expected on a website.
 - **"Take a photo" shows only on phones and tablets.** A computer has no camera to open that way.
+
+## Shelf is called locker for customers (December 2026)
+
+Rik, Dec 31 2026: change the name of Shelf to Locker. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Only the word customers read,** in the app, on the website and in what their own AI is told. In the code and the database the kind is still `shelf`, and `locker` there is what customers see as an area.
+- **The back office and the staff app still say shelf,** because a locker is a room with shelves there.
+- **Names people gave stay,** also "Shelf 1" from before. A new one is filled in as "Locker 1".
+- **Prices, bills and the storage agreement still say "on a shelf".** The agreement is what customers accepted, and a new version asks everyone to accept again. "The collection shelf" also stays: it is where people look at the unit.

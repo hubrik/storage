@@ -87,8 +87,8 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
     .click();
   await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible();
   const add = page.getByRole('region', { name: 'Add to Back room' });
-  await add.getByRole('button', { name: 'Add the shelf' }).click();
-  await expect(add.getByText('Shelf 1 is added.')).toBeVisible();
+  await add.getByRole('button', { name: 'Add the locker' }).click();
+  await expect(add.getByText('Locker 1 is added.')).toBeVisible();
   await add.getByLabel('What').selectOption('Bin');
   await add.getByRole('button', { name: 'Add the bin' }).click();
   await expect(add.getByText('Bin 1 is added.')).toBeVisible();
@@ -102,7 +102,7 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
     'page',
   );
   const room = page.getByRole('listitem').filter({ hasText: /^Area/ });
-  await expect(room.getByRole('link')).toHaveText(['Back room', 'Shelf 1', 'Bin 1']);
+  await expect(room.getByRole('link')).toHaveText(['Back room', 'Locker 1', 'Bin 1']);
   await expectAccessible(page, 'My places');
   await room.getByRole('link', { name: 'Back room' }).click();
   await expect(page.getByRole('heading', { name: 'Back room', level: 1 })).toBeVisible();
@@ -123,10 +123,10 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await expectAccessible(page, 'Back room');
   await page
     .getByRole('group', { name: 'Map of Back room' })
-    .getByRole('link', { name: /^Shelf 1/ })
+    .getByRole('link', { name: /^Locker 1/ })
     .first()
     .click();
-  await expect(page.getByRole('heading', { name: 'Shelf 1', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Locker 1', level: 1 })).toBeVisible();
 
   // A sheet of labels.
   await page.getByRole('link', { name: 'Print labels' }).click();
@@ -198,10 +198,10 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await expect(page.getByRole('alert').filter({ hasText: /things/ })).toBeVisible();
   await page.getByRole('button', { name: 'Keep it' }).click();
   await page.getByLabel('Move it to').click();
-  await page.getByRole('option', { name: 'Shelf 1, Back room, Garage' }).click();
+  await page.getByRole('option', { name: 'Locker 1, Back room, Garage' }).click();
   await page.getByRole('button', { name: 'Move it', exact: true }).click();
   await expect(
-    page.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: 'Shelf 1' }),
+    page.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: 'Locker 1' }),
   ).toBeVisible();
   await expectAccessible(page, 'Tools');
 });
