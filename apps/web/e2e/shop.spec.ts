@@ -277,6 +277,16 @@ test.describe('the shop', () => {
     const link = (title: string) => page.getByRole('link', { name: new RegExp(title) });
     const things = page.getByRole('link', { name: new RegExp(word) });
 
+    // The shop's first page has the filters too.
+    await page.goto('/shop');
+    await page.getByLabel('From').fill('89');
+    await page.getByLabel('To', { exact: true }).fill('91');
+    await page.getByRole('checkbox', { name: /^Worn/ }).check();
+    await page.getByRole('button', { name: 'Show results' }).click();
+    await expect(page).toHaveURL(/\/search\?.*condition=worn/);
+    await expect(link(red)).toBeVisible();
+    await expect(link(blue)).toHaveCount(0);
+
     await page.goto('/shop');
     await page.getByRole('searchbox', { name: 'Search the shop' }).fill(word);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
