@@ -31,7 +31,8 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims?.sub;
 
-  const forMembers = /^\/(admin|places|stuff|pickups|deliveries|money|account|connect)(\/|$)/;
+  const forMembers =
+    /^\/(admin|places|stuff|transfer|pickups|drop-off|deliveries|retrieve|money|account|connect)(\/|$)/;
   if (!signedIn && forMembers.test(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = '/sign-in';

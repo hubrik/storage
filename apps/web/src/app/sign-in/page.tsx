@@ -13,7 +13,10 @@ export default async function SignInPage({
   const { next, error } = await searchParams;
   // A customer comes here for a page of their account, or from a label.
   const forCustomers =
-    !!next && /^\/(stuff|pickups|deliveries|money|places|account|connect|l)(\/|\?|$)/.test(next);
+    !!next &&
+    /^\/(stuff|transfer|pickups|drop-off|deliveries|retrieve|money|places|account|connect|l)(\/|\?|$)/.test(
+      next,
+    );
   return (
     <>
       <SiteHeader />

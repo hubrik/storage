@@ -2,6 +2,8 @@
 import {
   acceptAgreement,
   ActionError,
+  bookDropOff,
+  bookDropOffSchema,
   bookPickup,
   bookPickupSchema,
   cancelPickup,
@@ -15,35 +17,56 @@ import { ASK_OWNER } from '@/lib/ask-owner';
 import { requireCustomer } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 
-const back = (done: 'booked' | 'cancelled', of?: string) =>
-  `/pickups?${new URLSearchParams({ ...(of ? { of } : {}), done })}`;
+type Db = Awaited<ReturnType<typeof requireCustomer>>['supabase'];
+
+type Way = 'pickup' | 'drop-off';
+const PAGE = { pickup: '/pickups', 'drop-off': '/drop-off' } as const;
+const back = (way: Way, done: 'booked' | `${Way}-cancelled`, of?: string) =>
+  `${PAGE[way]}?${new URLSearchParams({ ...(of ? { of } : {}), done })}`;
 
 const ofSchema = z.string().max(60).optional();
-const bookingSchema = bookPickupSchema.extend({
+const more = {
   /** The storage agreement they just ticked, when they had not accepted the one in force. */
   agreement: z.number().int().optional(),
   /** Whose things to show after it. */
   of: ofSchema,
-});
-export type Booking = z.input<typeof bookingSchema>;
+};
+const pickupSchema = bookPickupSchema.extend(more);
+const dropOffSchema = bookDropOffSchema.extend(more);
 
-export async function bookAPickup(given: Booking): Promise<ActionResult> {
-  const { supabase } = await requireCustomer('/pickups');
-  const parsed = bookingSchema.safeParse(given);
+type Extra = { agreement?: number; of?: string; ownerId?: string };
+
+/** Checks what was picked, books it and shows it. */
+async function book<T extends z.ZodType<Extra>>(
+  way: Way,
+  schema: T,
+  given: z.input<T>,
+  run: (db: Db, booking: z.output<T>) => Promise<unknown>,
+): Promise<ActionResult> {
+  const { supabase } = await requireCustomer(PAGE[way]);
+  const parsed = schema.safeParse(given);
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check what you picked.' };
-  const { agreement, of, ...booking } = parsed.data;
+  const { agreement, of, ownerId } = parsed.data;
   try {
-    if (agreement != null && !booking.ownerId) await acceptAgreement(supabase, agreement);
-    await bookPickup(supabase, booking);
+    if (agreement != null && !ownerId) await acceptAgreement(supabase, agreement);
+    await run(supabase, parsed.data);
   } catch (e) {
     // A card or a new agreement may be needed since the page was opened: show it.
-    revalidatePath('/pickups');
-    const ask = booking.ownerId && e instanceof ActionError && e.hint && ASK_OWNER[e.hint];
+    revalidatePath(PAGE[way]);
+    const ask = ownerId && e instanceof ActionError && e.hint && ASK_OWNER[e.hint];
     return { ok: false, message: ask || errorMessage(e) };
   }
-  revalidatePath('/pickups');
-  redirect(back('booked', of));
+  revalidatePath(PAGE[way]);
+  redirect(back(way, 'booked', of));
+}
+
+export async function bookAPickup(given: z.input<typeof pickupSchema>): Promise<ActionResult> {
+  return book('pickup', pickupSchema, given, bookPickup);
+}
+
+export async function bookADropOff(given: z.input<typeof dropOffSchema>): Promise<ActionResult> {
+  return book('drop-off', dropOffSchema, given, bookDropOff);
 }
 
 /** Something listed at home comes off the list for a pickup. */
@@ -59,7 +82,9 @@ export async function keepAtHome(itemId: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-const cancelSchema = z.object({ id: z.uuid(), of: ofSchema });
+const way = z.enum(['pickup', 'drop-off']);
+/** What it is, and the page they cancelled it on. */
+const cancelSchema = z.object({ id: z.uuid(), what: way, from: way, of: ofSchema });
 
 export async function cancelThePickup(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const { supabase } = await requireCustomer('/pickups');
@@ -70,6 +95,7 @@ export async function cancelThePickup(_prev: ActionResult, form: FormData): Prom
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }
-  revalidatePath('/pickups');
-  redirect(back('cancelled', parsed.data.of));
+  const { what, from, of } = parsed.data;
+  revalidatePath(PAGE[from]);
+  redirect(back(from, `${what}-cancelled`, of));
 }

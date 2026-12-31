@@ -15,13 +15,19 @@ import { useRef, useState, useTransition } from 'react';
 import { control, primary } from '@/components/action-form';
 import { AgreementTick } from '@/components/agreement-tick';
 import { FormMessage } from '@/components/form-message';
-import { bookAPickup, keepAtHome } from './actions';
+import { TimeChoices, type Slot } from '@/components/time-choices';
+import { bookADropOff, bookAPickup, keepAtHome } from './actions';
 
 type Site = {
   id: string;
   label: string;
+  /** When we come, for a pickup. */
   days: { date: string; label: string }[];
-  /** What a pickup there costs, in words. */
+  /** When they can come, for a drop-off. */
+  times: Slot[];
+  /** " at 601 Front St, Nelson", for a drop-off. */
+  at: string;
+  /** What it costs, in words. */
   price: string | null;
 };
 /** What went wrong, shown next to the part it is about. */
@@ -33,8 +39,9 @@ const choice =
 const step =
   'flex size-11 items-center justify-center rounded-full border border-field bg-white text-xl font-semibold disabled:opacity-60';
 
-/** Book a pickup by picking: the day, the address, and roughly what there is. */
+/** Book by picking: the day and the address, or the time they bring it, and roughly what there is. */
 export function BookForm({
+  dropOff,
   sites,
   address: lastAddress,
   kept,
@@ -44,6 +51,8 @@ export function BookForm({
   of,
   shared,
 }: {
+  /** They bring it to us. */
+  dropOff: boolean;
   sites: Site[];
   address: string;
   /** Things from a cancelled pickup, still to collect, and those listed at home. */
@@ -60,7 +69,8 @@ export function BookForm({
   shared?: boolean;
 }) {
   const [siteId, setSiteId] = useState(sites.length === 1 ? sites[0]!.id : undefined);
-  const [date, setDate] = useState<string>();
+  /** The day we come, or the time they come. */
+  const [when, setWhen] = useState<string>();
   const [address, setAddress] = useState(lastAddress);
   const [notes, setNotes] = useState('');
   const [things, setThings] = useState(kept);
@@ -74,6 +84,7 @@ export function BookForm({
   const pickupId = useRef<string>(undefined);
 
   const site = sites.find((s) => s.id === siteId);
+  const word = dropOff ? 'drop-off' : 'pickup';
   const full = things.length >= MAX_PICKUP_THINGS;
 
   const more = (c: PickupChoice) => {
@@ -102,17 +113,14 @@ export function BookForm({
 
   function book() {
     if (!site) return show('site', 'Pick the place closest to you.');
-    if (!date) return show('day', 'Pick a day.');
-    if (address.trim().length < 5) return show('address', 'Add your street address.');
+    if (!when) return show('day', dropOff ? 'Pick a time.' : 'Pick a day.');
+    if (!dropOff && address.trim().length < 5) return show('address', 'Add your street address.');
     if (agreement != null && !agreed)
       return show('agreement', 'Read the storage agreement and tick the box first.');
     setProblem(undefined);
     pickupId.current ??= crypto.randomUUID();
     const booking = {
       pickupId: pickupId.current,
-      siteId: site.id,
-      date,
-      address,
       notes,
       things: things.map((t) => ({ ...t, shared })),
       ownerId,
@@ -120,7 +128,9 @@ export function BookForm({
       agreement,
     };
     startBooking(async () => {
-      const result = await bookAPickup(booking);
+      const result = await (dropOff
+        ? bookADropOff({ ...booking, windowId: when })
+        : bookAPickup({ ...booking, siteId: site.id, date: when, address }));
       if (result && !result.ok)
         setProblem({ at: 'book', text: result.message ?? 'That did not work. Try again.' });
     });
@@ -141,7 +151,7 @@ export function BookForm({
     >
       {sites.length > 1 && (
         <fieldset data-part="site" className="flex flex-col gap-3">
-          <legend className={legend}>Where are you?</legend>
+          <legend className={legend}>{dropOff ? 'Which storage?' : 'Where are you?'}</legend>
           <div className="mt-3 flex flex-wrap gap-2">
             {sites.map((s) => (
               <label key={s.id} className={choice}>
@@ -152,7 +162,7 @@ export function BookForm({
                   checked={s.id === siteId}
                   onChange={() => {
                     setSiteId(s.id);
-                    setDate(undefined);
+                    setWhen(undefined);
                     solved('site');
                   }}
                 />
@@ -165,9 +175,23 @@ export function BookForm({
       )}
 
       <fieldset data-part="day" className="flex flex-col gap-3">
-        <legend className={legend}>Day</legend>
+        <legend className={legend}>{dropOff ? 'Time' : 'Day'}</legend>
         {!site ? (
           <p className="mt-3 text-muted">Pick a place first.</p>
+        ) : dropOff ? (
+          <div className="mt-3 flex flex-col gap-3">
+            <p className="text-muted">You bring them to us{site.at}.</p>
+            <TimeChoices
+              legend="Time to bring them"
+              none="No times are open right now. Check again soon, or book a pickup."
+              slots={site.times}
+              value={when}
+              onChange={(id) => {
+                setWhen(id);
+                solved('day');
+              }}
+            />
+          </div>
         ) : site.days.length === 0 ? (
           <p className="mt-3 text-muted">No pickup days are open there right now.</p>
         ) : (
@@ -178,9 +202,9 @@ export function BookForm({
                   type="radio"
                   name="day"
                   className="sr-only"
-                  checked={d.date === date}
+                  checked={d.date === when}
                   onChange={() => {
-                    setDate(d.date);
+                    setWhen(d.date);
                     solved('day');
                   }}
                 />
@@ -192,34 +216,40 @@ export function BookForm({
         {problemAt('day')}
       </fieldset>
 
-      <div data-part="address" className="flex flex-col gap-3">
-        <label className="flex flex-col gap-3">
-          <span className={legend}>Address</span>
-          <input
-            value={address}
-            onChange={(e) => {
-              setAddress(e.target.value);
-              solved('address');
-            }}
-            maxLength={300}
-            placeholder="Street address and city"
-            autoComplete="street-address"
-            className={control}
-          />
-        </label>
-        {problemAt('address')}
-      </div>
+      {!dropOff && (
+        <div data-part="address" className="flex flex-col gap-3">
+          <label className="flex flex-col gap-3">
+            <span className={legend}>Address</span>
+            <input
+              value={address}
+              onChange={(e) => {
+                setAddress(e.target.value);
+                solved('address');
+              }}
+              maxLength={300}
+              placeholder="Street address and city"
+              autoComplete="street-address"
+              className={control}
+            />
+          </label>
+          {problemAt('address')}
+        </div>
+      )}
 
       <fieldset>
-        <legend className={legend}>What are we picking up?</legend>
+        <legend className={legend}>
+          {dropOff ? 'What are you bringing?' : 'What are we picking up?'}
+        </legend>
         <p className="mt-1 text-muted">
-          A rough count is fine: the driver counts everything with you at your door.
+          {dropOff
+            ? 'A rough count is fine: we count everything with you when you come.'
+            : 'A rough count is fine: the driver counts everything with you at your door.'}
           {things.some((t) => !t.fromHome && kept.some((k) => k.id === t.id)) &&
-            ' What is already here was kept from last time. Take off anything we should leave.'}
+            ' What is already here was kept from last time. Take off anything that stays this time.'}
           {things.some((t) => t.fromHome) &&
             ' What you listed at home is here too. Taking something off keeps it at home.'}
           {later > 0 &&
-            ` One pickup holds ${MAX_PICKUP_THINGS} things. ${count(later, 'thing')} more ${later === 1 ? 'stays' : 'stay'} on your list for the next one.`}
+            ` One ${word} holds ${MAX_PICKUP_THINGS} things. ${count(later, 'thing')} more ${later === 1 ? 'stays' : 'stay'} on your list for the next one.`}
         </p>
         {problemAt('things')}
         {namedThings(things).length > 0 && (
@@ -277,18 +307,22 @@ export function BookForm({
         </ul>
         {full && (
           <p className="mt-2 text-sm">
-            That is the most one pickup can hold. Contact us for a bigger one.
+            That is the most one {word} can hold. Contact us for a bigger one.
           </p>
         )}
       </fieldset>
 
       <label className="flex flex-col gap-3">
-        <span className={legend}>Anything the driver should know?</span>
+        <span className={legend}>Anything {dropOff ? 'we' : 'the driver'} should know?</span>
         <input
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           maxLength={1000}
-          placeholder="Optional, such as stairs or a heavy dresser"
+          placeholder={
+            dropOff
+              ? 'Optional, such as a heavy dresser'
+              : 'Optional, such as stairs or a heavy dresser'
+          }
           className={control}
         />
       </label>
@@ -314,7 +348,7 @@ export function BookForm({
             ? 'Choose what you have first'
             : busy
               ? 'Booking…'
-              : `Book pickup of ${things.length} ${things.length === 1 ? 'thing' : 'things'}`}
+              : `Book ${word} of ${things.length} ${things.length === 1 ? 'thing' : 'things'}`}
         </button>
       </div>
     </form>
