@@ -70,7 +70,7 @@ export function PutAway({
       const found = await lookupLabel(supabase, code);
       const place = own.listed.find((p) => p.id === found.target_id);
       if (!place || isRoom(place.kind))
-        return setProblem('That is not the label of one of these bins or shelves.');
+        return setProblem('That is not the label of one of these bins or lockers.');
       if (place.kind === 'bin' && oversized)
         return setProblem('One of these is marked as too big for a bin.');
       await put(place);
@@ -133,7 +133,7 @@ export function PutAway({
         <>
           <LinkRow
             icon="scan"
-            label="Scan the label on a bin or shelf"
+            label="Scan the label on a bin or locker"
             onPress={() => setOpen('scan')}
           />
           <PlaceChoices choices={choices} onPick={(p) => void put(p)} />
@@ -141,8 +141,8 @@ export function PutAway({
       ) : (
         <Body>
           {oversized
-            ? 'There is no shelf for something this big yet. It can stay where it is, with a label of its own.'
-            : 'There is no shelf, and no bin with a label, yet.'}
+            ? 'There is no locker for something this big yet. It can stay where it is, with a label of its own.'
+            : 'There is no locker, and no bin with a label, yet.'}
         </Body>
       )}
       {room && (

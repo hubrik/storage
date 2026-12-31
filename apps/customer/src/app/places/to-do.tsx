@@ -142,7 +142,7 @@ export default function ToDoScreen() {
         <>
           <SectionTitle>{`Put things in places (${toDo.things.length})`}</SectionTitle>
           <Body muted>
-            These are not in a bin or on a shelf yet.
+            These are not in a bin or locker yet.
             {canThings && ' Tap the ones that go together, then choose where.'}
           </Body>
           {rooms.map((room) => {

@@ -66,8 +66,8 @@ export function PlaceMaps({
           {place === drawn
             ? `${place.name} is highlighted.`
             : solid
-              ? `${place.name} is highlighted, on ${drawn.name}.`
-              : `${place.name} is on ${drawn.name}, which is highlighted.`}
+              ? `${place.name} is highlighted, in ${drawn.name}.`
+              : `${place.name} is in ${drawn.name}, which is highlighted.`}
         </p>
       )}
       {solid && (
@@ -77,7 +77,7 @@ export function PlaceMaps({
             room.width === null &&
             ` Nobody has measured ${room.name} yet, so this is a sketch: use Arrange to put everything where it really is.`}
           {hasUsualHeights(map, room, (id) => heights[id] ?? null) &&
-            ' Shelves and bins without a height are drawn at a usual one. To add it, open one and fill in its size.'}
+            ' Lockers and bins without a height are drawn at a usual one. To add it, open one and fill in its size.'}
         </p>
       )}
       {floors.length > 0 && (

@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 const ORGANIZING_YOURSELF = [
-  ['Add your rooms', 'Create an account, then add your rooms, shelves and bins.'],
+  ['Add your rooms', 'Create an account, then add your rooms, lockers and bins.'],
   ['Label your bins', 'Print labels on this website, so a scan shows what is inside.'],
   ['Take photos', 'Give each thing a photo and a place, one bin at a time.'],
   ['Find it on your phone', 'Search for a thing by name, and see exactly where it is.'],

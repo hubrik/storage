@@ -43,7 +43,7 @@ select throws_ok(format($$ select public.save_shelf(%L, 2, 4, jsonb_build_array(
   '22023', 'B-07 is in the same place as another bin', 'two bins are never in one place');
 select throws_ok(format($$ select public.save_shelf(%L, 2, 4, jsonb_build_array(
   jsonb_build_object('id', %L, 'level', 3, 'slot', 1))) $$, :b1, :'b01'),
-  '22023', 'B-01 is not on a level of this shelf', 'nor on a level that is not there');
+  '22023', 'B-01 is not on one of these levels', 'nor on a level that is not there');
 select throws_ok(format($$ select public.save_shelf(%L, 2, 4, jsonb_build_array(
   jsonb_build_object('id', %L, 'level', 1, 'slot', 1))) $$, :b1, :'b02'),
   'P0002', null, 'a bin on another shelf is refused');

@@ -30,7 +30,8 @@ export const PLACE_KIND: Record<MapKind, string> = {
   site: 'Place',
   floor: 'Floor',
   locker: 'Area',
-  shelf: 'Shelf',
+  // The code, the back office and the staff app say shelf. Their "locker" is an area here.
+  shelf: 'Locker',
   bin: 'Bin',
   spot: 'Spot',
 };

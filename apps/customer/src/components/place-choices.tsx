@@ -88,7 +88,7 @@ export function PlacesForThing({
             : other
               ? `That is ${other.name}. This is marked as too big for a bin.`
               : found.item_id
-                ? 'That label is on a thing. Scan the one on a bin, shelf or other place.'
+                ? 'That label is on a thing. Scan the one on a bin, locker or other place.'
                 : found.bound
                   ? 'It cannot go there.'
                   : 'That label is not on anything yet.',
@@ -125,7 +125,7 @@ export function PlacesForThing({
       <LinkRow
         icon="scan"
         label="Scan a label"
-        detail="On the bin, shelf or place it goes to"
+        detail="On the bin, locker or place it goes to"
         onPress={() => setScanning(true)}
       />
       {holders.map((h) => (

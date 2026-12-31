@@ -107,7 +107,7 @@ export default function PlacesScreen() {
         <Body>
           {own.places.length > 0
             ? 'Nothing here is only yours. What you share is with the team.'
-            : 'Start with a place, such as Home. Then add its areas, shelves and bins, and take a photo of each thing.'}
+            : 'Start with a place, such as Home. Then add its areas, lockers and bins, and take a photo of each thing.'}
         </Body>
       )}
       {places.length === 0 && owner && !canPlaces && (

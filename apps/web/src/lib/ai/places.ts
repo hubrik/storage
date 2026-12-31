@@ -45,6 +45,8 @@ import { addTool, dollars, OF, ownerOf, page, toCents, type Asker } from './tool
 
 const placeId = z.uuid().describe('The id of a place at home, from list_places');
 const thingId = z.uuid().describe('The id of a thing at home, from find_things');
+/** The tools keep the word they started with, so what an AI learned about them stays right. */
+const SHELF = 'shelf: what the person sees as a locker';
 const inches = z.number().int().min(1).max(12_000);
 
 async function onePlace(me: Asker, owner: string, id: string) {
@@ -74,7 +76,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'list_places', {
     title: 'List places at home',
     description:
-      'The places the person listed at home, such as a house with its floors, areas, shelves and bins. `depth` says how deep each is inside the one before it. What belongs to the team is seen by everyone on it. For what is in one, use find_things with its place_id.',
+      'The places the person listed at home, such as a house with its floors, areas, lockers and bins. `depth` says how deep each is inside the one before it. What belongs to the team is seen by everyone on it. For what is in one, use find_things with its place_id.',
     kind: 'look',
     input: { ...OF },
     run: async (_, a) => {
@@ -93,10 +95,10 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'add_place', {
     title: 'Add a place at home',
     description:
-      'Adds a place. A whole place such as "Home" goes in nothing. In a place go floors, areas and bins; in a floor, areas, shelves and bins; in an area (a room), shelves and bins; on a shelf, bins. A bin needs a label before things go in it.',
+      'Adds a place. A whole place such as "Home" goes in nothing. In a place go floors, areas and bins; in a floor, areas, lockers and bins; in an area (a room), lockers and bins; in a locker, bins. A bin needs a label before things go in it.',
     kind: 'change',
     input: {
-      kind: z.enum(['place', 'floor', 'area', 'shelf', 'bin']),
+      kind: z.enum(['place', 'floor', 'area', 'shelf', 'bin']).describe(SHELF),
       name: z.string(),
       in_place_id: z.uuid().optional().describe('What it is in. Leave out for a whole place.'),
       label_code: z.string().optional().describe('The code on the blank label stuck on it'),
@@ -127,13 +129,16 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'edit_place', {
     title: 'Rename, move or measure a place at home',
     description:
-      'Changes the name or size of a place, or moves it with everything in it into another. A floor moves up or down in its building. One added as the wrong kind can become another, with everything in it: an area a floor and back (a new floor is the top one), and a shelf, a bin and an area each other. Nothing but things can be in a new bin, and only bins and things on a new shelf. A shelf or bin in an area becomes an area beside it. Send only what changes.',
+      'Changes the name or size of a place, or moves it with everything in it into another. A floor moves up or down in its building. One added as the wrong kind can become another, with everything in it: an area a floor and back (a new floor is the top one), and a locker, a bin and an area each other. Nothing but things can be in a new bin, and only bins and things in a new locker. A locker or bin in an area becomes an area beside it. Send only what changes.',
     kind: 'change',
     input: {
       place_id: placeId,
       name: z.string().optional(),
       into_place_id: z.uuid().optional(),
-      kind: z.enum(['floor', 'area', 'shelf', 'bin']).optional().describe('What it becomes'),
+      kind: z
+        .enum(['floor', 'area', 'shelf', 'bin'])
+        .optional()
+        .describe(`What it becomes. ${SHELF}`),
       floor: z.enum(['up', 'down']).optional(),
       size: z
         .object({
@@ -323,7 +328,7 @@ export function placeTools(server: McpServer, me: Asker) {
 
   addTool(server, me, 'make_labels', {
     title: 'Make labels to print',
-    description: 'Makes blank labels for bins, shelves and things at home. The person prints them.',
+    description: 'Makes blank labels for bins, lockers and things at home. The person prints them.',
     kind: 'change',
     input: { count: z.number().int().min(1).max(100) },
     run: async (_, a) => {
@@ -335,11 +340,11 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'attach_label', {
     title: 'Attach a label at home',
     description:
-      'Links the blank label that is stuck on a bin, shelf, area, floor, whole place or thing at home to it. A label that was on it stops working.',
+      'Links the blank label that is stuck on a bin, locker, area, floor, whole place or thing at home to it. A label that was on it stops working.',
     kind: 'change',
     input: {
       code: z.string().min(4).max(200).describe('The code printed on the label'),
-      kind: z.enum(['bin', 'shelf', 'area', 'floor', 'place', 'thing']),
+      kind: z.enum(['bin', 'shelf', 'area', 'floor', 'place', 'thing']).describe(SHELF),
       id: z.uuid().describe('What the label is on'),
     },
     run: async (_, a) => {
@@ -353,7 +358,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'get_map', {
     title: 'Look at the map of a place at home',
     description:
-      'The floor plan of a whole place, floor or area: its size and where what is in it stands. In inches, from the top left corner. For a shelf: its levels, the bins on each, and which end slot 1 is for someone in the middle of the room.',
+      'The floor plan of a whole place, floor or area: its size and where what is in it stands. In inches, from the top left corner. For a locker: its levels, the bins on each, and which end slot 1 is for someone in the middle of the room.',
     kind: 'look',
     input: { place_id: placeId, ...OF },
     run: async (_, a) => {
@@ -418,9 +423,9 @@ export function placeTools(server: McpServer, me: Asker) {
   });
 
   addTool(server, me, 'arrange_shelf', {
-    title: 'Arrange a shelf at home',
+    title: 'Arrange a locker at home',
     description:
-      'Saves how many levels a shelf has and where each bin on it is. Level 1 is the lowest. Slot 1 is at the left end or the right end for someone in the middle of the room: get_map says which. This replaces the arrangement, so send every bin.',
+      'Saves how many levels a locker has and where each bin in it is. Level 1 is the lowest. Slot 1 is at the left end or the right end for someone in the middle of the room: get_map says which. This replaces the arrangement, so send every bin.',
     kind: 'change',
     input: {
       shelf_id: placeId,

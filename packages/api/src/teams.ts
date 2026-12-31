@@ -25,7 +25,9 @@ export type Space = z.infer<typeof spaceSchema>;
 
 /** "Bin B-21". Places of their own are often named "Bin 3" already. */
 export const spaceName = (space: Space): string =>
-  /^(bin|shelf)\b/i.test(space.name) ? space.name : (placeName({ location: space }) ?? space.name);
+  /^(bin|shelf|locker)\b/i.test(space.name)
+    ? space.name
+    : (placeName({ location: space }) ?? space.name);
 
 export async function listMySpaces(db: StorageClient): Promise<Space[]> {
   const { data, error } = await db.rpc('my_spaces');
