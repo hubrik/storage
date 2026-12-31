@@ -96,5 +96,7 @@ test('Maya has a bin delivered, staff give it to a driver, and she cancels it', 
 test('an admin says what a delivery costs', async ({ page }) => {
   await signIn(page, 'admin@storage.test', '/admin/locations');
   await expect(page.getByRole('heading', { name: 'Locations' })).toBeVisible(FIRST_VISIT);
-  await expect(page.getByLabel(/^Price of a delivery/).first()).toHaveValue('20');
+  // Not just the first one: a host's space is a site too, and has no deliveries.
+  const nelson = page.locator('details', { hasText: 'Edit Nelson unit' });
+  await expect(nelson.getByLabel(/^Price of a delivery/)).toHaveValue('20');
 });

@@ -27,7 +27,13 @@ export function HostPlaces() {
     <HostRow
       key={w.id}
       name={w.place_name}
-      detail={w.trained ? roomLine(w) : 'Start with the training.'}
+      detail={
+        !w.trained
+          ? 'Start with the training.'
+          : w.mine && w.visits.some((v) => v.status === 'asked')
+            ? 'Someone asks to store with you.'
+            : roomLine(w)
+      }
       onPress={() => router.push({ pathname: '/host/[id]', params: { id: w.id } })}
     />
   ));

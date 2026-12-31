@@ -3,7 +3,9 @@ import {
   addHostHelper,
   helperLine,
   hostHelperSchema,
+  hostListingSchema,
   removeHostHelper,
+  saveHostListing,
   saveHostTimes,
   type HostApplication,
 } from '@storage/api';
@@ -39,6 +41,8 @@ export function HostWork(props: Props) {
       </Body>
       <SectionTitle>Opening times</SectionTitle>
       <Times {...props} />
+      <SectionTitle>What people read</SectionTitle>
+      <Listing {...props} />
       <SectionTitle>Helpers</SectionTitle>
       <Helpers key={a.helpers.length} {...props} />
     </>
@@ -102,6 +106,44 @@ function Times({ a, busy, onRun, onProblem }: Props) {
         </View>
       ))}
       <Button label="Save the times" variant="secondary" busy={busy} onPress={save} />
+    </>
+  );
+}
+
+function Listing({ a, busy, onRun, onProblem }: Props) {
+  const [area, setArea] = useState(a.area ?? '');
+  const [intro, setIntro] = useState(a.intro ?? '');
+
+  function save() {
+    const listing = hostListingSchema.safeParse({ area, intro });
+    if (listing.success) void onRun(() => saveHostListing(supabase, listing.data), 'Saved.');
+    else onProblem(listing.error.issues[0]?.message ?? 'Check what you filled in.');
+  }
+
+  return (
+    <>
+      <Body muted>
+        {a.listed
+          ? 'People can find your space. They see this, your first name, your times and your prices. They get the address after you say yes.'
+          : 'People find your space once you are approved and this and your opening times are filled in. They get the address after you say yes.'}
+      </Body>
+      <Field
+        label="Part of town"
+        placeholder="Uphill, Nelson"
+        value={area}
+        onChangeText={setArea}
+        maxLength={80}
+      />
+      <Field
+        label="A few words about the space, without the address"
+        placeholder="A dry, heated basement. No smoke, one cat upstairs."
+        value={intro}
+        onChangeText={setIntro}
+        multiline
+        maxLength={500}
+        style={{ minHeight: 90, paddingVertical: 12, textAlignVertical: 'top' }}
+      />
+      <Button label="Save what people read" variant="secondary" busy={busy} onPress={save} />
     </>
   );
 }

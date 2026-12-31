@@ -1,6 +1,13 @@
 // Transfer: the two ways things go to our storage, the two ways they come back, and what is booked
 // for each.
-import { getMyTransfers, whoseTitle, type Transfers } from '@storage/api';
+import {
+  getHostStorage,
+  getMyTransfers,
+  hostStorageLine,
+  whoseTitle,
+  type HostStorage,
+  type Transfers,
+} from '@storage/api';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import Animated from 'react-native-reanimated';
@@ -17,6 +24,8 @@ export default function TransferTab() {
   const { ownerId, name: owner } = current;
   const [loaded, setLoaded] = useState<{ for: string; booked: Transfers }>();
 
+  const [hosted, setHosted] = useState<HostStorage>();
+
   // The four choices work without it, so nothing is said when it does not load.
   const load = useCallback(async () => {
     if (!ownerId) return;
@@ -25,6 +34,7 @@ export default function TransferTab() {
     } catch {
       setLoaded(undefined);
     }
+    setHosted(await getHostStorage(supabase).catch(() => undefined));
   }, [ownerId]);
   useFocusEffect(
     useCallback(() => {
@@ -81,6 +91,17 @@ export default function TransferTab() {
             detail={line(booked?.retrieve, 'You collect things from our storage')}
             onPress={() => router.push('/retrieve')}
           />
+          {!owner && hosted && (hosted.can_find || hosted.stays.length > 0) && (
+            <>
+              <SectionTitle>At a host</SectionTitle>
+              <LinkRow
+                icon="home"
+                label="Store with a host"
+                detail={hostStorageLine(hosted)}
+                onPress={() => router.push('/host-storage')}
+              />
+            </>
+          )}
         </Animated.ScrollView>
       )}
     </SlidingScreen>

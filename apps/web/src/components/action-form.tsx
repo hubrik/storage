@@ -1,16 +1,11 @@
 'use client';
 import { startTransition, useActionState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { control, danger, plain, primary } from './button-styles';
 import { FormMessage, type ActionResult } from './form-message';
 
 type Action = (prev: ActionResult, form: FormData) => Promise<ActionResult>;
 
-export const control = 'min-h-11 rounded-lg border bg-white px-3 font-normal';
-export const primary =
-  'min-h-11 rounded-xl bg-ink px-4 font-semibold text-white disabled:opacity-60';
-export const plain =
-  'min-h-11 rounded-xl border border-field bg-white px-4 font-semibold disabled:opacity-60';
-export const danger =
-  'min-h-11 rounded-xl bg-danger px-4 font-semibold text-white disabled:opacity-60';
+export { control, danger, plain, primary };
 
 /** A form that keeps what was typed when the server refuses it. */
 export function ActionForm({

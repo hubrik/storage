@@ -153,6 +153,34 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <Field label="Notice from who stores (days)">
+          <input
+            name="host_notice_renter_days"
+            defaultValue={s.host_notice_renter_days}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <Field label="Notice from the host (days)">
+          <input
+            name="host_notice_host_days"
+            defaultValue={s.host_notice_host_days}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
+          <input
+            type="checkbox"
+            name="host_booking_open"
+            defaultChecked={s.host_booking_open}
+            className="size-5"
+          />
+          Everyone can store with a host
+        </label>
+        <p className="text-sm text-muted sm:col-span-3">
+          Off: only customers you invite on their page can find and ask a host.
+        </p>
       </fieldset>
       <fieldset
         disabled={!editable}
