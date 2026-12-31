@@ -21,7 +21,7 @@ const date = (iso: string, timeZone: string) =>
 const REFUND_REASONS = {
   already_sold: 'Someone else bought it a moment before you, so we sent your money back.',
   returned: 'You returned it.',
-  cancelled: 'This order was cancelled.',
+  cancelled: 'We cancelled this order before it was collected.',
 };
 
 type Order = NonNullable<Awaited<ReturnType<typeof getBuyerOrder>>>['order'];
@@ -87,7 +87,9 @@ export default async function OrderPage({
         <h1 className="font-display text-3xl font-bold">Your payment is refunded</h1>
         <p className="mt-2">
           {order.title ? <strong>{order.title}. </strong> : null}
-          {order.sending?.reason ?? (order.why ? REFUND_REASONS[order.why] : null)}
+          {order.sending
+            ? (order.sending.reason ?? 'This order was cancelled.')
+            : order.why && REFUND_REASONS[order.why]}
         </p>
         <p className="mt-2">
           {order.amount ? `We refunded ${formatCents(order.amount)} in full. ` : ''}It reaches your
