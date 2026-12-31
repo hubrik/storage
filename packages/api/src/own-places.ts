@@ -4,6 +4,8 @@ import {
   type ChangedKind,
   type MapKind,
   type OwnPlace,
+  type ShelfGrid,
+  type ShelfPlace,
   type SizeCategory,
   type Sorted,
 } from '@storage/core';
@@ -105,6 +107,23 @@ export async function shareOwnPlace(db: StorageClient, id: string, shared: boole
 /** With everything in it. */
 export async function moveOwnPlace(db: StorageClient, id: string, toId: string) {
   const { error } = await db.rpc('move_own_place', { p_id: id, p_to_id: toId });
+  check(error);
+}
+
+/** To a place on a shelf with levels: another shelf, or the one it is on. `grid` is from `gridForBin`. */
+export async function placeOwnBin(
+  db: StorageClient,
+  id: string,
+  shelfId: string,
+  grid: ShelfGrid,
+  to: ShelfPlace,
+) {
+  const { error } = await db.rpc('place_own_bin', {
+    p_id: id,
+    p_shelf_id: shelfId,
+    p_slots: grid.slots,
+    p_bins: Object.entries({ ...grid.places, [id]: to }).map(([bin, at]) => ({ id: bin, ...at })),
+  });
   check(error);
 }
 

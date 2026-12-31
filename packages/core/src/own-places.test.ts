@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   aPlace,
+  gridForBin,
   levelOf,
   mainPlaces,
   nestedPlaces,
@@ -239,6 +240,21 @@ describe('own places', () => {
     // Shared apart from what it is in, which a shelf or bin cannot be.
     expect(kinds('nook')).toEqual(['floor']);
     expect(kinds('home')).toEqual([]);
+  });
+  it('makes room on a shelf for a bin that is being moved', () => {
+    const shelf = place('s', 'shelf', 'crawl', 'S', { levels: 2, slots: 1 });
+    const a = place('a', 'bin', 's', 'A', { level: 1, slot: 1 });
+    const b = place('b', 'bin', 's', 'B');
+    const c = place('c', 'bin', 'other', 'C');
+    // On its own shelf it leaves its place, and the other one stays where it is drawn.
+    expect(gridForBin([shelf, a, b], shelf, a)).toEqual({
+      levels: 2,
+      slots: 1,
+      places: { b: { level: 2, slot: 1 } },
+    });
+    // From elsewhere onto a full shelf, which gets longer.
+    expect(gridForBin([shelf, a, b, c], shelf, c)?.slots).toBe(2);
+    expect(gridForBin(places, the('shelf'), the('bin10'))).toBeNull();
   });
   it('knows what still needs a label', () => {
     expect(places.filter(placeNeedsLabel).map((p) => p.id)).toEqual(['bin2']);

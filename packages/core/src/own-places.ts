@@ -125,6 +125,22 @@ export function ownShelfGrid(places: readonly OwnPlace[], shelf: OwnPlace): Shel
   );
 }
 
+/**
+ * A shelf as it is while a bin looks for a place on it: without that bin, and long enough to take it.
+ * The other bins are where they are drawn now. Null for a shelf without levels.
+ */
+export function gridForBin(
+  places: readonly OwnPlace[],
+  shelf: OwnPlace,
+  bin: OwnPlace,
+): ShelfGrid | null {
+  const now = ownShelfGrid(places, shelf);
+  if (!now) return null;
+  const others = Object.fromEntries(Object.entries(now.places).filter(([id]) => id !== bin.id));
+  const slots = Math.max(now.slots, Math.ceil((Object.keys(others).length + 1) / now.levels));
+  return { levels: now.levels, slots, places: others };
+}
+
 /** The level of its shelf that a bin is on. Null when that has none, or the bin is not on a shelf. */
 export function levelOf(places: readonly OwnPlace[], bin: OwnPlace): number | null {
   const shelf = places.find((p) => p.id === bin.parent_id && p.kind === 'shelf');
