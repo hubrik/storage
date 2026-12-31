@@ -4,6 +4,7 @@ import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ClockCard } from '@/components/clock-card';
 import { Logo } from '@/components/logo';
+import { HostPlaces } from '@/components/host-places';
 import { Body, Button, Screen } from '@/components/primitives';
 import { SyncBanner } from '@/components/sync-banner';
 import { useSession } from '@/lib/session';
@@ -23,9 +24,7 @@ export default function Home() {
           <Body muted>
             {profile?.full_name ?? session?.user.email} · {role ? ROLE_LABELS[role] : '…'}
           </Body>
-          {role && !isStaffRole(role) && (
-            <Body>This app is for the STOR.IST team. Use the STOR.IST app to see your things.</Body>
-          )}
+          {role && !isStaffRole(role) && <HostPlaces />}
           {canDrive && <SyncBanner />}
           {canDrive && profile && <ClockCard profileId={profile.id} />}
           {role === 'driver' && (

@@ -1129,3 +1129,19 @@ Rik, Dec 31 2026: customers can offer storage space at home to other people for 
 - **Our own prices are the suggestion** a host starts with.
 - **Withdrawing removes the address and who has a key.** The decisions stay, so an earlier refusal is seen when someone applies again. Deleting the account removes all of it.
 - **Only admins** see applications, and opening one is in the access log. Staff and drivers do not.
+
+## The host's work (December 2026)
+
+Step 2 of 6: taking things in, labelling them and putting them away, opening times, helpers and the training. Nobody can book yet, and no money moves: an admin says who stores with a host. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Hosts work in the staff app,** with their own customer account. They see only their space: first names, bins, labels, photos and names of things. Never a value, a price, a bill, a last name or another place. Everything goes through `host_work()` and the `host_…` functions; they have no direct access to the tables.
+- **The offered space is its own site** (`locations.hosted`) in a region "Hosts", made when the first person is added. The host's own place at home is a separate record and stays private. Nobody else can change a hosted space or move things in or out of it with the ordinary tools (`b_hosted`, `b_at_host`), until step 3 builds the handover.
+- **Taking in is where, photo, name.** One scan: a bin of that person, or a new label for a new bin. Something too big for a bin gets its own label. Bins belong to one person, and the room the host gave is the limit.
+- **It needs a signal.** Sending again never makes a second one, but nothing waits in a queue on the phone.
+- **The training is five short pages.** Reading them opens the practice. The "Training" check for approval is still recorded by an admin, after taking in once with us there. The pages are our draft; the insurer and the lawyer may want other words.
+- **A practice** is a stay that is cleared away when it ends. It also works before approval, so that it can be part of our visit. For real only when the host is approved and everything is in order.
+- **A mistake can be taken back within an hour.** After that we do it.
+- **Helpers** (at most 5) start when an admin recorded their ID and criminal record check with a last day, and they have their own account. They read the training too, and are out the day after the check ends.
+- **No intake fee** is charged at a host yet: step 4 has the money.
+- **A customer's own AI** can set opening times and add or remove helpers. It has no tool for taking in, because that needs someone there to scan and photograph.
+- **Stopping as a host, or deleting the account,** is refused while people's things are there.

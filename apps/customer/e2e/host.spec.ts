@@ -73,6 +73,27 @@ test('who is invited applies to be a host, changes it and withdraws', async ({ p
     address: '5 Test Street, Nelson',
   });
 
+  // The week they are open, and someone who helps.
+  await page.getByLabel('Saturday, from').fill('9');
+  await button('Save the times').click();
+  await expect(page.getByText('Saturday: give both times, like 9 am and 5 pm.')).toBeVisible();
+  await page.getByLabel('Saturday, until').fill('noon');
+  await button('Save the times').click();
+  await expect(page.getByText('Saturday: give both times, like 9 am and 5 pm.')).toBeVisible();
+  await page.getByLabel('Saturday, until').fill('12 pm');
+  await button('Save the times').click();
+  await expect(page.getByLabel('Saturday, until')).toHaveValue('12 pm');
+  await expect(page.getByText('Times saved.')).toBeVisible();
+  await page.getByLabel('Their name').fill('Hal');
+  await page.getByLabel('Their email').fill('hal@storage.test');
+  await button('Add a helper').click();
+  await expect(page.getByText('We still have to check them.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await button('Remove Hal').click();
+  await button('Yes, remove').click();
+  await expect(page.getByText('hal@storage.test')).toHaveCount(0);
+
   await button('Withdraw my application').click();
   await button('Yes, withdraw it').click();
   await expect(page.getByText('You took your application back.')).toBeVisible();

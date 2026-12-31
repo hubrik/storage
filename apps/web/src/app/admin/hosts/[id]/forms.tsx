@@ -2,7 +2,17 @@
 import { CHECK_ENDS, HOST_NEED, type HostCheckKind } from '@storage/core';
 import { useState, type TextareaHTMLAttributes } from 'react';
 import { ActionForm, control, danger, Field, plain, primary } from '@/components/action-form';
-import { approve, pauseIt, refuse, resumeIt, saveCheck } from '../actions';
+import {
+  addStay,
+  approve,
+  clearHelper,
+  endStay,
+  pauseIt,
+  refuse,
+  removeHelper,
+  resumeIt,
+  saveCheck,
+} from '../actions';
 
 function Words({
   label,
@@ -105,6 +115,84 @@ export function PauseForm({ id, paused }: { id: string; paused: boolean }) {
     <ActionForm action={pauseIt} submit="Pause them" buttonClass={plain}>
       <input type="hidden" name="id" value={id} />
       <Words label="Why (the host reads it)" name="reason" required />
+    </ActionForm>
+  );
+}
+
+export function ClearHelperForm({ id, name, today }: { id: string; name: string; today: string }) {
+  return (
+    <ActionForm
+      action={clearHelper}
+      submit={`${name} passed ID and criminal record`}
+      buttonClass={plain}
+    >
+      <input type="hidden" name="id" value={id} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Checked on" name="checked_on" type="date" defaultValue={today} required />
+        <Field label="Good until" name="expires_on" type="date" required />
+      </div>
+    </ActionForm>
+  );
+}
+
+export function RemoveHelperForm({ id, name }: { id: string; name: string }) {
+  return (
+    <ActionForm action={removeHelper} submit={`Remove ${name}`} buttonClass={plain}>
+      <input type="hidden" name="id" value={id} />
+    </ActionForm>
+  );
+}
+
+/** Until people can book, we say who stores with a host. */
+export function AddStayForm({ id, ready }: { id: string; ready: boolean }) {
+  return (
+    <ActionForm action={addStay} submit="Add them" buttonClass={plain}>
+      <input type="hidden" name="id" value={id} />
+      <Field label="Customer’s email" name="email" type="email" required autoComplete="off" />
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        What for
+        <select name="practice" defaultValue="yes" className={control}>
+          <option value="yes">A practice: cleared away when it ends</option>
+          {ready && <option value="no">For real</option>}
+        </select>
+      </label>
+    </ActionForm>
+  );
+}
+
+export function EndStayForm({
+  id,
+  practice,
+  things,
+}: {
+  id: string;
+  practice: boolean;
+  things: number;
+}) {
+  const [sure, setSure] = useState(false);
+  if (!sure)
+    return (
+      <button type="button" onClick={() => setSure(true)} className={plain}>
+        {practice ? 'End the practice' : 'End it'}
+      </button>
+    );
+  return (
+    <ActionForm
+      action={endStay}
+      submit="Yes, end it"
+      buttonClass={danger}
+      extra={
+        <button type="button" onClick={() => setSure(false)} className={plain}>
+          Keep it
+        </button>
+      }
+    >
+      <input type="hidden" name="id" value={id} />
+      <p className="text-sm">
+        {practice
+          ? `This clears away ${things} practice ${things === 1 ? 'thing' : 'things'} and the bins, and frees the labels.`
+          : 'Only when all of their things are collected.'}
+      </p>
     </ActionForm>
   );
 }

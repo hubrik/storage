@@ -1,10 +1,16 @@
 'use server';
 import {
+  addHostStay,
   approveHost,
+  clearHelperSchema,
+  clearHostHelper,
+  endHostStay,
   hostCheckSchema,
+  hostStaySchema,
   pauseHost,
   recordHostCheck,
   refuseHost,
+  removeHostHelper,
   type StorageClient,
 } from '@storage/api';
 import { revalidatePath } from 'next/cache';
@@ -82,4 +88,30 @@ export async function resumeIt(_prev: ActionResult, form: FormData): Promise<Act
     (db, h) => pauseHost(db, h.id, false),
     'The pause is over. They get an email.',
   );
+}
+
+export async function clearHelper(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(
+    clearHelperSchema,
+    Object.fromEntries(form),
+    (db, h) => clearHostHelper(db, h),
+    'Saved. They can sign in to the staff app.',
+  );
+}
+
+export async function removeHelper(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(host, Object.fromEntries(form), (db, h) => removeHostHelper(db, h.id), 'Removed.');
+}
+
+export async function addStay(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(
+    hostStaySchema,
+    { ...Object.fromEntries(form), practice: form.get('practice') === 'yes' },
+    (db, s) => addHostStay(db, s),
+    'Added. The host sees them in the staff app.',
+  );
+}
+
+export async function endStay(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(host, Object.fromEntries(form), (db, s) => endHostStay(db, s.id), 'Ended.');
 }

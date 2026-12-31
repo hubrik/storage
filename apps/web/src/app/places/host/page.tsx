@@ -1,5 +1,6 @@
 import {
   getMyHosting,
+  helperLine,
   hostFormStart,
   hostNeeds,
   listOwnPlaces,
@@ -9,7 +10,15 @@ import { HOST_STATE, placeLine, placesToOffer } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireSignedIn } from '@/lib/auth';
-import { HostApplicationForm, PauseForm, SecondLookForm, WithdrawForm } from './forms';
+import {
+  AddHelperForm,
+  HostApplicationForm,
+  PauseForm,
+  RemoveHelperForm,
+  SecondLookForm,
+  TimesForm,
+  WithdrawForm,
+} from './forms';
 
 export const metadata: Metadata = { title: 'Hosting' };
 
@@ -61,6 +70,19 @@ export default async function HostPage({
           <>
             <State a={a} />
             <Needs a={a} />
+            {a.state !== 'refused' && <Work a={a} />}
+            {a.state !== 'refused' && (
+              <section aria-labelledby="opening" className={box}>
+                <h2 id="opening" className={title}>
+                  Opening times
+                </h2>
+                <p>
+                  When people can bring and collect things. Leave a day empty when you are closed.
+                </p>
+                <TimesForm opening={a.opening} />
+              </section>
+            )}
+            {a.state !== 'refused' && <Helpers a={a} />}
             <section aria-labelledby="yours" className={box}>
               <h2 id="yours" className={title}>
                 {a.place_name}
@@ -141,6 +163,54 @@ function State({ a }: { a: HostApplication }) {
       {(a.state === 'ready' || a.host_paused_at) && a.state !== 'refused' && (
         <PauseForm key={a.host_paused_at} paused={!!a.host_paused_at} />
       )}
+    </section>
+  );
+}
+
+function Work({ a }: { a: HostApplication }) {
+  return (
+    <section aria-labelledby="work" className={box}>
+      <h2 id="work" className={title}>
+        Your work
+      </h2>
+      <p>
+        You take things in with the STOR.IST Staff app on your phone. Sign in there with the same
+        email. It starts with {a.trained_at ? 'the people who store with you' : 'a short training'}.
+      </p>
+      <p className="text-sm text-muted">
+        {a.trained_at ? 'Training read. ' : 'Training not read yet. '}
+        In use: {a.bins_used} of {a.bins_max} bins and {a.large_used} of {a.large_max} large things.
+      </p>
+    </section>
+  );
+}
+
+function Helpers({ a }: { a: HostApplication }) {
+  return (
+    <section aria-labelledby="helpers" className={box}>
+      <h2 id="helpers" className={title}>
+        Helpers
+      </h2>
+      <p>
+        Someone who takes things in with you. We check their ID and criminal record first, and they
+        need their own STOR.IST account.
+      </p>
+      {a.helpers.length > 0 && (
+        <ul className="divide-y divide-line">
+          {a.helpers.map((h) => (
+            <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+              <span>
+                <span className="block font-semibold">{h.name}</span>
+                <span className="block text-sm text-muted">
+                  {h.email}. {helperLine(h)}
+                </span>
+              </span>
+              <RemoveHelperForm id={h.id} name={h.name} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <AddHelperForm key={a.helpers.length} />
     </section>
   );
 }

@@ -1,16 +1,26 @@
 'use client';
 import type { HostForm } from '@storage/api';
 import {
+  HOST_WEEK,
   HOST_PRICE,
   HOST_PRICES,
   priceText,
   RIGHT_TO_USE,
   RIGHTS_TO_USE,
+  type HostHours,
   type HostPrices,
 } from '@storage/core';
 import { useState, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { ActionForm, control, danger, Field, plain } from '@/components/action-form';
-import { pause, saveHost, secondLook, withdraw } from './actions';
+import {
+  addHelper,
+  pause,
+  removeHelper,
+  saveHost,
+  saveTimes,
+  secondLook,
+  withdraw,
+} from './actions';
 
 function Words({
   label,
@@ -213,6 +223,62 @@ export function WithdrawForm({ host }: { host: boolean }) {
         We remove the address and who has a key. If you want to be a host later, you apply again and
         we check everything again.
       </p>
+    </ActionForm>
+  );
+}
+
+export function TimesForm({ opening }: { opening: HostHours[] }) {
+  return (
+    <ActionForm action={saveTimes} submit="Save the times" buttonClass={plain}>
+      <div className="flex flex-col gap-2">
+        {HOST_WEEK.map(({ weekday, name }) => {
+          const day = opening.find((h) => h.weekday === weekday);
+          return (
+            <div
+              key={weekday}
+              role="group"
+              aria-label={name}
+              className="grid grid-cols-[6.5rem_1fr_auto_1fr] items-center gap-2"
+            >
+              <span className="font-semibold">{name}</span>
+              <input
+                type="time"
+                name={`opens_${weekday}`}
+                aria-label={`${name}, from`}
+                defaultValue={day?.opens}
+                className={`${control} min-w-0`}
+              />
+              <span className="text-sm">to</span>
+              <input
+                type="time"
+                name={`closes_${weekday}`}
+                aria-label={`${name}, until`}
+                defaultValue={day?.closes}
+                className={`${control} min-w-0`}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </ActionForm>
+  );
+}
+
+export function AddHelperForm() {
+  return (
+    <ActionForm action={addHelper} submit="Add a helper" buttonClass={plain}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Their name" name="name" required maxLength={120} autoComplete="off" />
+        <Field label="Their email" name="email" type="email" required autoComplete="off" />
+      </div>
+    </ActionForm>
+  );
+}
+
+export function RemoveHelperForm({ id, name }: { id: string; name: string }) {
+  return (
+    <ActionForm action={removeHelper} submit={`Remove ${name}`} buttonClass={plain}>
+      <input type="hidden" name="id" value={id} />
     </ActionForm>
   );
 }

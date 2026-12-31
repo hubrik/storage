@@ -29,6 +29,7 @@ import { Text, View, type ScrollView } from 'react-native';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { Choice } from '@/components/choice';
 import { Confirm } from '@/components/confirm';
+import { HostWork } from '@/components/host-work';
 import { LineIcon } from '@/components/line-icon';
 import { PriceField } from '@/components/price-field';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
@@ -87,6 +88,11 @@ export default function HostScreen() {
     }
   }
 
+  function say(text: string) {
+    setResult({ text });
+    page.current?.scrollTo({ y: 0, animated: true });
+  }
+
   const a = hosting?.application;
   const checked = !!a && a.state !== 'waiting' && a.state !== 'refused';
   const offers = placesToOffer(places ?? []);
@@ -101,10 +107,7 @@ export default function HostScreen() {
       checked={checked}
       applied={!!a}
       busy={busy}
-      onProblem={(text) => {
-        setResult({ text });
-        page.current?.scrollTo({ y: 0, animated: true });
-      }}
+      onProblem={say}
       onSave={(f) =>
         void run(
           () => saveHostApplication(supabase, f),
@@ -134,6 +137,7 @@ export default function HostScreen() {
           <State a={a} busy={busy} onRun={run} />
           <SectionTitle>What we check</SectionTitle>
           <Needs a={a} />
+          {a.state !== 'refused' && <HostWork a={a} busy={busy} onRun={run} onProblem={say} />}
           <SectionTitle>{a.place_name}</SectionTitle>
           {form}
           <SectionTitle>{checked ? 'Stop' : 'Changed your mind?'}</SectionTitle>

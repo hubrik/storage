@@ -53,6 +53,11 @@ function RootStack() {
         <Stack.Screen name="pick" />
         <Stack.Screen name="pick-item" />
         <Stack.Screen name="handover" />
+        <Stack.Screen name="host/[id]" />
+        <Stack.Screen name="host/training" />
+        <Stack.Screen name="host/stay" />
+        <Stack.Screen name="host/take-in" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="host/thing" />
         <Stack.Screen name="account/index" />
         <Stack.Screen name="account/details" />
         <Stack.Screen name="account/work" />
