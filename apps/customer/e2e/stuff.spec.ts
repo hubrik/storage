@@ -164,7 +164,7 @@ test('three hundred things stay quick to search', async ({ page }) => {
     return route.fulfill({ response, json: many });
   });
   await openApp(page);
-  await expect(page.getByText('300 things in 40 bins')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'All · 300' })).toBeVisible();
   const search = page.getByLabel('Search my stuff');
   const start = Date.now();
   await search.pressSequentially('blue chair 300');
