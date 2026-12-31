@@ -66,8 +66,13 @@ test('a thing at home is sold on their own eBay', async ({ page }) => {
   await addMyPhoto(db, lamp, randomUUID(), new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer);
 
   await signInWithCode(page, email);
-  await button(page, /Desk lamp Home/).click();
-  await button(page, /^Put it up for sale/).click();
+  // A tap in the moment that the list is first drawn can get lost, so tap again until it opens.
+  const sell = button(page, /^Put it up for sale/);
+  await expect(async () => {
+    if (!(await sell.isVisible())) await button(page, /Desk lamp Home/).click({ timeout: 5_000 });
+    await expect(sell).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 40_000 });
+  await sell.click();
   await button(page, /^eBay/).click();
   await expect(button(page, 'Connect my eBay account')).toBeVisible();
   await seen(page, 'Or post it on eBay yourself');
