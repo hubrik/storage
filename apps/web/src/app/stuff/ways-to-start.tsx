@@ -37,6 +37,18 @@ export async function WaysToStart({ db }: { db: StorageClient }) {
       <h2 id="start" className="text-lg text-muted">
         Nothing here yet. How would you like to start?
       </h2>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-xl border border-green bg-green-tint p-6 md:px-10 md:py-8">
+        <div className="max-w-xl">
+          <h3 className={heading}>Add your first things here</h3>
+          <p className="mt-3 text-lg">
+            Start with one room. Add a photo or a name of each thing, and say where it is.
+          </p>
+        </div>
+        <Link href="/stuff/add" className={mainButton}>
+          Add things
+        </Link>
+      </div>
+      <p className="mt-8 text-lg text-muted">Or start another way.</p>
       <TwoWays
         app={
           <div className="grid gap-x-10 px-6 pt-8 md:grid-cols-[1fr_19rem] md:px-10 md:pt-10">

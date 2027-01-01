@@ -270,9 +270,14 @@ export default async function PlacePage({ params, searchParams }: Props) {
               pickup, or on the way to our storage.
             </p>
           )}
-          <p className="mt-3 text-sm text-muted">
-            Add things in the STOR.IST app: take a photo of each, and the names fill in.
-          </p>
+          {canThings && (
+            <Link
+              href={`/stuff/add?${new URLSearchParams({ ...(whose.of && { of: whose.of }), place: place.id })}`}
+              className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
+            >
+              Add things
+            </Link>
+          )}
         </section>
 
         {bin && bin.goes_to.length > 0 && (
