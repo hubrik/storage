@@ -38,8 +38,6 @@ test('a visitor turns dark mode on, and it stays on', async ({ page }) => {
     '/how-it-works',
     '/about',
     '/sustainability',
-    '/founder-letter',
-    '/investors',
     '/contact',
     '/terms',
     '/get-the-app',

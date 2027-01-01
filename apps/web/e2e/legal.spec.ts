@@ -23,26 +23,24 @@ test('visitors can read how the shop works, how returns work and how to reach us
   await expect(
     page.getByText(/The time starts when you collect it, not when you pay/),
   ).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main' }).getByText('Contact').click();
+  await page.getByRole('navigation', { name: 'Main' }).getByText('Contact us').click();
   await expect(page.getByRole('heading', { name: 'Contact us', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Email rik@stor.ist' })).toHaveAttribute(
+    'href',
+    'mailto:rik@stor.ist',
+  );
 });
 
-test('visitors can read who is behind it, what we commit to, and the investor pages', async ({
-  page,
-}) => {
+test('visitors can read who is behind it, and what we commit to', async ({ page }) => {
   await page.goto('/');
   const main = page.getByRole('navigation', { name: 'Main' });
   await main.getByRole('link', { name: 'About us' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Keep what matters. Live lightly.' }),
-  ).toBeVisible();
-  for (const name of ['Our mission', 'Our vision', 'Our values'])
+  await expect(page.getByRole('heading', { name: 'The art of keeping things.' })).toBeVisible();
+  for (const name of ['Our mission', 'Our vision', 'Our values', 'From the founder'])
     await expect(page.getByRole('heading', { name })).toBeVisible();
   const pages = page.getByRole('navigation', { name: 'Pages about us' });
   for (const [link, title] of [
     ['Sustainability', 'Another winter out of what we already own'],
-    ['Founder’s letter', 'My promise to you'],
-    ['Investors', 'When the last bin is empty'],
   ] as const) {
     await pages.getByRole('link', { name: link }).click();
     await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
@@ -52,14 +50,17 @@ test('visitors can read who is behind it, what we commit to, and the investor pa
       'true',
     );
   }
-  await expect(page.getByText(/not an offer to sell securities/)).toBeVisible();
-  // The footer leads to all four, from any page.
+  await expect(pages.getByRole('link')).toHaveText(['Our mission', 'Sustainability', 'Contact us']);
+  // An old link to a page we took down still leads somewhere.
+  for (const gone of ['/founder-letter', '/investors']) {
+    await page.goto(gone);
+    await expect(page).toHaveURL(/\/about$/);
+  }
+  // The footer leads to both, from any page.
   const footer = page.getByRole('contentinfo').getByRole('list', { name: 'About' });
   for (const [link, path] of [
     ['About us', '/about'],
     ['Sustainability', '/sustainability'],
-    ['Founder’s letter', '/founder-letter'],
-    ['Investors', '/investors'],
   ] as const)
     await expect(footer.getByRole('link', { name: link })).toHaveAttribute('href', path);
 });

@@ -16,6 +16,7 @@ import {
 } from '@storage/api';
 import { conditionInfo, formatCents, sizeText } from '@storage/core';
 import { env } from '@/lib/env';
+import { mineAmong } from '@/lib/mine';
 import { photoBase, publicClient } from '@/lib/supabase/public';
 import { ItemGrid } from '../../item-grid';
 import { ListingPhoto } from '../../photo';
@@ -59,11 +60,12 @@ export default async function ItemPage({ params }: Props) {
   }
   // Its owner sends it, and it never comes to us.
   const shipping = item.shipping_cents ?? null;
-  const [returns, questions, similar, days] = await Promise.all([
+  const [returns, questions, similar, days, mine] = await Promise.all([
     returnPeriod(),
     listShopQuestions(db, item.id),
     listSimilar(db, item),
     shipping === null ? null : getSendingDays(db),
+    mineAmong([item.id]),
   ]);
   const price = formatCents(item.price);
   const total = formatCents(item.price + (shipping ?? 0));
@@ -101,14 +103,25 @@ export default async function ItemPage({ params }: Props) {
             {condition.label} condition
             {item.color && <span className="font-normal text-muted"> · {item.color}</span>}
           </p>
-          <BuyButton itemId={item.id} price={total} />
-          <p className="mt-2 text-sm text-muted">
-            There is only one. By buying it you agree to our{' '}
-            <Link href="/buyer-terms" className="underline">
-              buyer terms
-            </Link>
-            .
-          </p>
+          {mine.has(item.id) ? (
+            <p className="mt-6 rounded-xl bg-green-tint px-4 py-3 font-semibold">
+              This is yours, so you cannot buy it. Other people see a button to buy it here.{' '}
+              <Link href={`/stuff/${item.id}`} className="underline">
+                Open it in My stuff
+              </Link>
+            </p>
+          ) : (
+            <>
+              <BuyButton itemId={item.id} price={total} />
+              <p className="mt-2 text-sm text-muted">
+                There is only one. By buying it you agree to our{' '}
+                <Link href="/buyer-terms" className="underline">
+                  buyer terms
+                </Link>
+                .
+              </p>
+            </>
+          )}
           <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white px-4">
             <Fact name={`Condition: ${condition.label.toLowerCase()}`}>
               {condition.meaning}

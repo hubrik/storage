@@ -67,7 +67,7 @@ export type ShopResults = z.infer<typeof shopResultsSchema>;
 export async function searchShop(
   db: StorageClient,
   filters: Partial<ShopFilters> = {},
-  options: { pageSize?: number; hideMine?: boolean } = {},
+  options: { pageSize?: number } = {},
 ): Promise<ShopResults> {
   const { data, error } = await db.rpc('search_shop', {
     p_query: filters.q,
@@ -80,7 +80,6 @@ export async function searchShop(
     p_sort: filters.sort,
     p_page: filters.page,
     p_page_size: options.pageSize,
-    p_hide_mine: options.hideMine,
   });
   if (error) throw error;
   return shopResultsSchema.parse(data);
@@ -110,6 +109,18 @@ export async function getStorefrontItem(
   const { data, error } = await db.from('storefront_items').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
   return data ? storefrontItemSchema.parse(data) : null;
+}
+
+/** Which of these things belong to this customer. The shop itself never says whose a thing is. */
+export async function whichAreMine(
+  db: StorageClient,
+  userId: string,
+  ids: string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { data, error } = await db.from('items').select('id').eq('owner_id', userId).in('id', ids);
+  if (error) throw error;
+  return new Set(data.map((i) => i.id));
 }
 
 export const soldItemSchema = z.object({

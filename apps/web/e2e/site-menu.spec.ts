@@ -29,7 +29,7 @@ async function expectMenu(page: Page, names: string[]) {
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(names);
 }
 
-const VISITOR = ['Shop', 'How it works', 'About us', 'Contact'];
+const VISITOR = ['Shop', 'How it works', 'About us', 'Contact us'];
 const CUSTOMER = ['My places', 'My stuff', 'Transfer', 'Money', 'Shop'];
 
 test('a visitor gets one menu everywhere, and the home page leads to the app', async ({ page }) => {

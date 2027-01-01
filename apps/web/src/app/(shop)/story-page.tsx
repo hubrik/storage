@@ -4,8 +4,7 @@ import { NavLinks } from '@/components/nav-links';
 const PAGES = [
   { href: '/about', label: 'Our mission' },
   { href: '/sustainability', label: 'Sustainability' },
-  { href: '/founder-letter', label: 'Founder’s letter' },
-  { href: '/investors', label: 'Investors' },
+  { href: '/contact', label: 'Contact us' },
 ];
 
 /** A page about STOR.IST itself: a title beside a photo, then a column to read. */
@@ -66,7 +65,11 @@ export function Heading({ children }: { children: React.ReactNode }) {
 }
 
 /** A short list of named points, each with a line above it. */
-export function Points({ points }: { points: readonly (readonly [name: string, text: string])[] }) {
+export function Points({
+  points,
+}: {
+  points: readonly (readonly [name: string, text: React.ReactNode])[];
+}) {
   return (
     <dl className="border-b border-line-strong">
       {points.map(([name, text]) => (

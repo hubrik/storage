@@ -17,6 +17,14 @@ const nextConfig: NextConfig = {
       { source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];
   },
+  // Pages taken down in December 2026. Not permanent, so that a browser does not remember it.
+  async redirects() {
+    return ['/founder-letter', '/investors'].map((source) => ({
+      source,
+      destination: '/about',
+      permanent: false,
+    }));
+  },
   transpilePackages: ['@storage/api', '@storage/core', '@storage/ui'],
   turbopack: {
     rules: {

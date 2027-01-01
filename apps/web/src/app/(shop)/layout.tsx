@@ -15,14 +15,12 @@ const FOOTER = [
     links: [
       { href: '/about', label: 'About us' },
       { href: '/sustainability', label: 'Sustainability' },
-      { href: '/founder-letter', label: 'Founder’s letter' },
-      { href: '/investors', label: 'Investors' },
     ],
   },
   {
     title: 'Help',
     links: [
-      { href: '/contact', label: 'Contact' },
+      { href: '/contact', label: 'Contact us' },
       { href: '/returns', label: 'Returns' },
       { href: '/delete-account', label: 'Delete your account' },
     ],
