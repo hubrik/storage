@@ -176,15 +176,18 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Add item without a photo').click();
   await page.getByLabel('Name', { exact: true }).last().fill('Ladder');
   await button(page, 'Put it in Back room').click();
-  await expect(heading(page, 'To do')).toBeVisible();
-  const ladder = page.getByRole('checkbox', { name: 'Ladder' }).filter({ visible: true });
-  await ladder.click();
-  expect(await axe(page)).toEqual([]);
-  await button(page, 'It stays there: give it a label').click();
+  await expect(heading(page, 'Back room')).toHaveCount(1);
+  await button(page, /^Ladder/).click();
+  await expect(heading(page, 'Ladder')).toBeVisible();
+  await button(page, 'Label it').click();
+  await button(page, 'Put a label on it').click();
   await useLabel(page, codes[1]!);
-  await expect(heading(page, 'To do')).toBeVisible();
+  await expect(button(page, 'Give it another label')).toBeVisible();
+  // The bin without a label is still to do. The ladder is not.
+  await page.goto('/places/to-do');
   await expect(button(page, /^Bin 2/)).toBeVisible();
-  await expect(ladder).toHaveCount(0);
+  await expect(page.getByText('Ladder').filter({ visible: true })).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
 
   // Scanning finds the ladder. Then it moves into the bin.
   await page.goto('/places/scan');

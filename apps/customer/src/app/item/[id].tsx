@@ -57,7 +57,7 @@ import {
   type ThingTag,
 } from '@storage/core';
 import { radii, touch } from '@storage/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
@@ -229,6 +229,15 @@ export default function ItemScreen() {
         setCanSuggest(parsed.data.photo_suggestions);
       });
   }, [id, show, startDetails, loadTimes]);
+
+  // Back from another screen, such as the one that puts a label on it.
+  useFocusEffect(
+    useCallback(() => {
+      getMyItem(supabase, id)
+        .then(show)
+        .catch(() => undefined);
+    }, [id, show]),
+  );
 
   // The back button of an Android phone goes back to the buttons first.
   useEffect(() => {

@@ -7,15 +7,7 @@ import {
   listPickupPhoto,
   type NewThing,
 } from '@storage/api';
-import {
-  count,
-  listPhotoSize,
-  nameThing,
-  ONE_THING_EDGE,
-  thingsLeft,
-  type HomePlan,
-  type ListedThing,
-} from '@storage/core';
+import { listPhotoSize, nameThing, ONE_THING_EDGE, type NewRow } from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useEffect, useRef, useState } from 'react';
@@ -24,35 +16,12 @@ import { supabase } from './supabase';
 
 export type Shot = { uri: string; width: number; height: number };
 type Picture = Shot & { base64: string };
-export type Row = ListedThing & {
-  picture?: Picture;
-  /** Its photo was not read, so a person types the name. */
-  nameless?: boolean;
-  /** On the list already: only its photo still has to be sent. */
-  added?: boolean;
-};
+export type Row = NewRow & { picture?: Picture };
 
 /** How many photos are read at the same time. */
 const NAMING_AT_ONCE = 3;
 /** Between reading a photo and the row that waits for its name. */
 const WAITING = { size: 'medium', taking: true } as const;
-
-/** Why the list cannot be saved yet. */
-export function notReady(rows: readonly Row[], pending: number): string | undefined {
-  if (pending > 0 || rows.some((r) => r.naming && !r.title.trim()))
-    return 'Some names are still being found. Wait a moment, or type them.';
-  if (rows.some((r) => !r.title.trim())) return 'Give each thing a name, or take it off the list.';
-}
-
-/** Why the list does not fit in places of their own. */
-export function tooMany(rows: readonly Row[], plan: HomePlan | undefined): string | undefined {
-  const left = plan ? thingsLeft(plan) : null;
-  const adding = rows.filter((r) => !r.added).length;
-  if (!plan || left === null || adding <= left) return;
-  return left === 0
-    ? `The free plan has ${count(plan.free_things, 'thing')}, and they are all used.`
-    : `Only ${left} more ${left === 1 ? 'fits' : 'fit'} on the free plan. Take ${adding - left} off this list.`;
-}
 
 async function shrink(shot: Shot): Promise<Picture> {
   const context = ImageManipulator.manipulate(shot.uri);

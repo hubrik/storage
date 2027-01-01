@@ -1,5 +1,5 @@
 // Add things to a place of their own: a photo of each, one after another, and the names fill in.
-import { count as counted, isRoom, thingsLeft } from '@storage/core';
+import { count as counted, notReady, thingsLeft, tooMany } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { BackScreen, goBack } from '@/components/back-screen';
@@ -9,7 +9,7 @@ import { SnapList } from '@/components/snap-list';
 import { TeamsOrMine } from '@/components/teams-or-mine';
 import { useOwnPlaces } from '@/lib/own-places';
 import { useSession } from '@/lib/session';
-import { notReady, tooMany, useSnaps } from '@/lib/snaps';
+import { useSnaps } from '@/lib/snaps';
 
 export default function AddThingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,11 +31,11 @@ export default function AddThingsScreen() {
     const wrong = notReady(rows, pending) ?? tooMany(rows, own.plan);
     if (wrong) return snaps.setProblem(wrong);
     setSaving(true);
-    const loose = isRoom(place.kind);
     const ok = await save(place.id, place.kind === 'bin', place.shared && theirs);
     setSaving(false);
     if (!ok) return;
-    if (loose) router.replace('/places/to-do');
+    // Only "at home" so far: they can say where in it.
+    if (place.kind === 'site') router.replace('/places/to-do');
     else goBack();
   }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { count, thingsLeft, type HomePlan } from './home-plan';
 import type { SizeCategory } from './intake-session';
 
 /** Where a thing is in a photo, in pixels from the top left. */
@@ -164,4 +165,29 @@ export function splitForBin<T extends ListedThing>(list: readonly T[]) {
     bin: taking.filter((t) => t.size !== 'oversized'),
     own: taking.filter((t) => t.size === 'oversized'),
   };
+}
+
+/** A thing to add at home, before it is saved. */
+export type NewRow = ListedThing & {
+  /** Its photo was not read, so a person types the name. */
+  nameless?: boolean;
+  /** On the list already: only its photo still has to be sent. */
+  added?: boolean;
+};
+
+/** Why the list cannot be saved yet. `pending`: photos that are still being shrunk. */
+export function notReady(rows: readonly NewRow[], pending: number): string | undefined {
+  if (pending > 0 || rows.some((r) => r.naming && !r.title.trim()))
+    return 'Some names are still being found. Wait a moment, or type them.';
+  if (rows.some((r) => !r.title.trim())) return 'Give each thing a name, or take it off the list.';
+}
+
+/** Why the list does not fit in places of their own. */
+export function tooMany(rows: readonly NewRow[], plan: HomePlan | undefined): string | undefined {
+  const left = plan ? thingsLeft(plan) : null;
+  const adding = rows.filter((r) => !r.added).length;
+  if (!plan || left === null || adding <= left) return;
+  return left === 0
+    ? `The free plan has ${count(plan.free_things, 'thing')}, and they are all used.`
+    : `Only ${left} more ${left === 1 ? 'fits' : 'fit'} on the free plan. Take ${adding - left} off this list.`;
 }

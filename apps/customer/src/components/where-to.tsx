@@ -5,6 +5,8 @@ import {
   count,
   firstName,
   MAX_PICKUP_THINGS,
+  notReady,
+  tooMany,
   type OwnPlace,
 } from '@storage/core';
 import { router } from 'expo-router';
@@ -19,7 +21,7 @@ import { Body, Button, Outcome } from '@/components/primitives';
 import { Scanner } from '@/components/scanner';
 import { TeamsOrMine } from '@/components/teams-or-mine';
 import { labelError, useOwnPlaces } from '@/lib/own-places';
-import { notReady, tooMany, type Snaps } from '@/lib/snaps';
+import type { Snaps } from '@/lib/snaps';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
