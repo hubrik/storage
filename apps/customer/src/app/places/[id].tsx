@@ -95,7 +95,10 @@ export default function PlaceScreen() {
 
 function Place() {
   const styles = useStyles();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, saved } = useLocalSearchParams<{
+    id: string;
+    /** What was put in it just now. */ saved?: string;
+  }>();
   const own = useOwnPlaces();
   const userId = useSession().session?.user.id ?? '';
   const { places, things, canThings, plan } = own;
@@ -104,7 +107,9 @@ function Place() {
   const [open, setOpen] = useState<Open>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean }>();
+  const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean } | undefined>(
+    saved ? { text: saved, ok: true } : undefined,
+  );
 
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
   // What happened is said at the top, and the button may be far down.
@@ -168,7 +173,6 @@ function Place() {
   );
   const listed = sendable.filter((t) => t.to_storage_at).length;
   const leaving = own.leaving.filter((t) => t.home_location_id && all.has(t.home_location_id));
-  const needsLabel = placeNeedsLabel(place);
   const above = placeLine(places, place.parent_id);
   const spot = onMap(places, place.id);
   const level = levelOf(places, place);
@@ -567,32 +571,20 @@ function Place() {
         <>
           <PlaceDetails place={place} photo={own.placePhoto(place)} />
 
-          {placeCanUseLabel(place) && (canPlaces || needsLabel) && (
-            <View style={styles.noLabel}>
-              <Text style={styles.noLabelTitle}>This {word} has no label yet</Text>
-              <Body>
-                {needsLabel
-                  ? 'Everything in it is found by that label, so put one on before you add things.'
-                  : 'Put one on it, and a scan shows what is in here.'}
-              </Body>
-              {canPlaces && (
-                <Button
-                  label="Add a label"
-                  icon="scan"
-                  // Where things can go in without one, adding those stays the main button.
-                  variant={needsLabel ? 'primary' : 'secondary'}
-                  onPress={scanLabel}
-                />
-              )}
-            </View>
-          )}
-          {canThings && !needsLabel && open?.what !== 'add' && (
+          {canThings && open?.what !== 'add' && (
             <Button
               label="Add things"
               onPress={() =>
                 router.push({ pathname: '/places/add-things', params: { id: place.id } })
               }
             />
+          )}
+          {placeCanUseLabel(place) && canPlaces && (
+            <View style={styles.noLabel}>
+              <Text style={styles.noLabelTitle}>This {word} has no label yet</Text>
+              <Body>Put one on it, and a scan shows what is in here.</Body>
+              <Button label="Add a label" icon="scan" variant="secondary" onPress={scanLabel} />
+            </View>
           )}
           {place.shared && !binOwner && own.owner && teamsName && (
             <Body muted>Belongs to {teamsName}.</Body>
@@ -625,7 +617,7 @@ function Place() {
               ]
                 .filter(Boolean)
                 .join(' · ')}
-              mark={placeNeedsLabel(p) ? 'Needs a label' : undefined}
+              mark={placeNeedsLabel(p) ? 'No label yet' : undefined}
               onPress={() => openPlace(p.id)}
             />
           ))}
@@ -687,7 +679,7 @@ function Place() {
               {`${count(leaving.length, 'thing')} from here ${leaving.length === 1 ? 'is' : 'are'} booked for a pickup, or on the way to our storage.`}
             </Body>
           )}
-          {inside.length + here.length + leaving.length === 0 && !needsLabel && (
+          {inside.length + here.length + leaving.length === 0 && (
             <Body muted>Nothing in it yet.</Body>
           )}
         </>

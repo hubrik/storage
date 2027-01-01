@@ -11,6 +11,7 @@ import {
   choicesForPlace,
   choicesForPuttingAway,
   choicesForThing,
+  newPlacesForPuttingAway,
   nextName,
   onMap,
   kindsFor,
@@ -193,12 +194,13 @@ describe('own places', () => {
       'Bin 2',
     );
   });
-  it('offers new things every place but a bin without a label', () => {
+  it('offers new things every place, also a bin without a label', () => {
     expect(names(choicesForAdding(places))).toEqual([
       'Cabin',
       'Home',
       'Crawlspace',
       'Left shelf',
+      'Bin 2',
       'Bin 10',
       'Den',
     ]);
@@ -296,22 +298,40 @@ describe('own places', () => {
         location: kind ? { kind } : null,
         ...more,
       });
-    expect(['site', 'floor', 'locker'].map((k) => thing(k))).toEqual([true, true, true]);
-    expect(['shelf', 'bin', 'spot'].map((k) => thing(k))).toEqual([false, false, false]);
+    expect(thing('site')).toBe(true);
+    // An area or a floor says where it is.
+    expect(['floor', 'locker', 'shelf', 'bin', 'spot'].map((k) => thing(k))).not.toContain(true);
     // Its own label says that it stands there. In no place at all, that does not help.
-    expect(thing('locker', { label_id: 'x' })).toBe(false);
+    expect(thing('site', { label_id: 'x' })).toBe(false);
     expect(thing(null, { label_id: 'x' })).toBe(true);
-    expect(thing('locker', { to_storage_at: '2027-01-01' })).toBe(false);
+    expect(thing('site', { to_storage_at: '2027-01-01' })).toBe(false);
   });
-  it('offers shelves and bins with a label to put things away', () => {
+  it('offers everything inside a place to put things away, with or without a label', () => {
     const picks = (oversized: boolean) =>
       choicesForPuttingAway(places, { oversized })
         .filter((c) => c.allowed)
         .map((c) => c.place);
     expect(picks(false).some((p) => p.kind === 'shelf')).toBe(true);
     expect(picks(false).some((p) => p.kind === 'bin')).toBe(true);
-    expect(picks(false).some((p) => p.id === 'bin2')).toBe(false);
+    expect(picks(false).some((p) => p.id === 'bin2')).toBe(true);
+    expect(picks(false).some((p) => p.kind === 'locker')).toBe(true);
+    expect(picks(false).map((p) => p.kind)).not.toContain('site');
     expect(picks(true).map((p) => p.kind)).not.toContain('bin');
+  });
+  it('offers new places on the way, as far as the plan and the size allow', () => {
+    const home = place('h', 'site', null, 'Home');
+    const made = (all: OwnPlace[], can: { oversized: boolean; area: boolean }) =>
+      newPlacesForPuttingAway(all, home, can).map((n) => `${n.kind} in ${n.parent.name}`);
+    expect(made([home], { oversized: false, area: true })).toEqual([
+      'locker in Home',
+      'bin in Home',
+      'floor in Home',
+    ]);
+    const garage = place('g', 'locker', 'h', 'Garage');
+    expect(made([home, garage], { oversized: true, area: false })).toEqual([
+      'floor in Home',
+      'shelf in Garage',
+    ]);
   });
   it('counts on from the highest number', () => {
     expect(nextName(places, 'bin')).toBe('Bin 11');

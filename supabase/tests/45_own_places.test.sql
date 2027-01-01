@@ -69,9 +69,11 @@ select throws_ok(format($$ insert into public.locations (parent_id, kind, name) 
 select throws_ok(format($$ update public.locations set owner_id = %L $$, :maya), '42501', null, 'or takes ours');
 
 -- Things and labels ------------------------------------------------------------------------------
-select throws_ok(format($$ select public.add_own_things(%L, '[{"id":"a2000000-0000-4000-a000-000000000001","title":"Lamp"}]') $$, :bin2),
-  'P0001', 'Put a label on Bin 2 first', 'nothing goes in a bin without a label');
-select lives_ok(format($$ select public.label_own('PKHME223', 'bin', %L) $$, :bin2), 'so it gets one');
+select lives_ok(format($$ select public.add_own_things(%L, '[{"id":"a2000000-0000-4000-a000-000000000009","title":"Rope"}]') $$, :bin2),
+  'a bin without a label holds things');
+select is((select location_id from public.items where id = 'a2000000-0000-4000-a000-000000000009'), :bin2::uuid, 'and they are in it');
+select lives_ok($$ select public.remove_own_thing('a2000000-0000-4000-a000-000000000009') $$, 'it goes again');
+select lives_ok(format($$ select public.label_own('PKHME223', 'bin', %L) $$, :bin2), 'the bin can get a label later');
 select throws_ok(format($$ select public.label_own('PKHME222', 'bin', %L) $$, :bin2), '23505', null, 'one that is in use is refused');
 select lives_ok(format($$ select public.add_own_things(%L, '[{"id":"a2000000-0000-4000-a000-000000000001","title":"Lamp","size":"small","brand":"Ikea"}]') $$, :bin), 'a lamp goes in');
 select lives_ok(format($$ select public.add_own_things(%L, '[{"id":"a2000000-0000-4000-a000-000000000001","title":"Lamp"}]') $$, :bin), 'once');

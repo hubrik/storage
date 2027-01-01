@@ -50,8 +50,8 @@ select is(pg_temp.shows(:diary), 'Home > - / -', 'what was loose in an area was 
 select public.move_own_thing(:diary, :office);
 
 select public.add_own_place('a1000000-0000-4000-a000-000000000009', 'bin', 'Bin 1', :office);
-select is((select string_agg(x->>'name', ', ') from jsonb_array_elements(public.watch_home()->'places') x
-  where not (x->>'can_put')::boolean), 'Bin 1', 'nothing goes in a bin without a label');
+select is((select count(*)::int from jsonb_array_elements(public.watch_home()->'places') x
+  where not (x->>'can_put')::boolean), 0, 'things can go anywhere at home, also in a bin without a label');
 
 -- What we store ----------------------------------------------------------------------------------
 select ok(exists (select 1 from jsonb_array_elements(public.watch_home()->'things') t

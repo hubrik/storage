@@ -126,7 +126,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   await button(other, /^Home/).click();
   await seen(other, 'Belongs to The Millers.');
   await button(other, 'Add a bin').click();
-  await button(other, 'Add it, and label it later').click();
+  await button(other, 'Add the bin').click();
   await seen(other, 'Bin 1 is added.');
   await button(other, /^Settings of/).click();
   await expect(button(other, 'Rename it')).toBeVisible();

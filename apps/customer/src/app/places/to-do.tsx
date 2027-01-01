@@ -2,7 +2,7 @@
 import { itemName, type MyItem } from '@storage/api';
 import { placeLine } from '@storage/core';
 import { touch } from '@storage/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, Text, View, type ScrollView } from 'react-native';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
@@ -23,7 +23,11 @@ export default function ToDoScreen() {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   /** Choosing where the ticked ones go. */
   const [putting, setPutting] = useState(false);
-  const [result, setResult] = useState<{ text: string; ok?: boolean }>();
+  /** What was saved just now, by who comes here from adding things. */
+  const { saved } = useLocalSearchParams<{ saved?: string }>();
+  const [result, setResult] = useState<{ text: string; ok?: boolean } | undefined>(
+    saved ? { text: saved, ok: true } : undefined,
+  );
 
   // What was put away is no longer chosen.
   const chosen = toDo.things.filter((t) => ticked.has(t.id));
@@ -119,7 +123,10 @@ export default function ToDoScreen() {
       {toDo.labels.length > 0 && (
         <>
           <SectionTitle>{`Add labels to places (${toDo.labels.length})`}</SectionTitle>
-          <Body muted>Stick a blank label on it, tap it here, and scan the label.</Body>
+          <Body muted>
+            They work without one. To find things with a scan, stick a blank label on it, tap it
+            here, and scan the label.
+          </Body>
           {toDo.labels.map((p) => {
             return (
               <LinkRow
@@ -142,7 +149,7 @@ export default function ToDoScreen() {
         <>
           <SectionTitle>{`Put things in places (${toDo.things.length})`}</SectionTitle>
           <Body muted>
-            These are not in a bin or locker yet.
+            You have not said where these are yet.
             {canThings && ' Tap the ones that go together, then choose where.'}
           </Body>
           {rooms.map((room) => {

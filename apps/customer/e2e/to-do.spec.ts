@@ -77,8 +77,8 @@ test('places get their labels, and loose things are put away together', async ({
 
   await signInWithCode(page, email);
   await page.getByRole('tab', { name: 'Places' }).click();
-  // One label to add, and five things to put in a place.
-  await expect(button(page, /^To do ?6$/)).toContainText('6');
+  // One label to add, and two things that are only "at home". What is in an area has its place.
+  await expect(button(page, /^To do ?3$/)).toContainText('3');
   await expect(button(page, 'Scan a label')).toHaveCount(0);
   await expect(button(page, 'Labels')).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -86,39 +86,31 @@ test('places get their labels, and loose things are put away together', async ({
   await button(page, 'Scan').click();
   await expect(heading(page, 'Scan a label')).toBeVisible();
   await button(page, 'Back').click();
-  await button(page, /^To do ?6$/).click();
+  await button(page, /^To do ?3$/).click();
   await expect(heading(page, 'Add labels to places (1)')).toBeVisible();
-  await expect(heading(page, 'Put things in places (5)')).toBeVisible();
-  await expect(page.getByRole('checkbox').filter({ visible: true })).toHaveCount(5);
+  await expect(heading(page, 'Put things in places (2)')).toBeVisible();
+  await expect(page.getByRole('checkbox').filter({ visible: true })).toHaveCount(2);
   await expect(thing(page, 'Lamp')).toHaveCount(0);
   await expect(thing(page, 'Kettle')).toHaveCount(0);
 
-  // The three in the closet go in a bin together. The one without a label is not offered.
-  await button(page, 'Choose all 3, Closet, Home').click();
-  expect(await axe(page)).toEqual([]);
-  expect(await smallTargets(page)).toEqual([]);
-  await button(page, 'Choose where these 3 go').click();
-  await expect(heading(page, 'Where do these 3 go?')).toBeVisible();
-  await expect(button(page, /^Bin 2/)).toHaveCount(0);
-  expect(await axe(page)).toEqual([]);
-  expect(await smallTargets(page)).toEqual([]);
-  await button(page, /^Bin 1/).click();
-  await expect(page.getByText('3 things are in Bin 1 now.')).toBeVisible();
-  await expect(heading(page, 'Put things in places (2)')).toBeVisible();
-
-  // A new bin for the next one, made on the way.
+  // A bin does not need a label to put something in it.
+  await expect(thing(page, 'Binder')).toHaveCount(0);
   await thing(page, 'Phone case').click();
   await button(page, 'Choose where it goes').click();
+  await expect(button(page, /^Bin 2/)).toBeVisible();
+  await expect(button(page, /^Home/)).toHaveCount(0);
+  await expect(button(page, 'A new locker in Closet')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  // A new bin, made on the way: it goes straight in.
   await button(page, 'A new bin in Home').click();
-  await button(page, 'Scan its label').click();
+  await button(page, 'Add it with a label').click();
   await button(page, 'Type the code instead').click();
   await page.getByLabel('Code on the label').fill(codes[1]!);
   await button(page, 'Use this code').click();
-  await expect(page.getByText('Bin 3 is added. Tap it to put it in.')).toBeVisible();
-  await button(page, /^Bin 3/).click();
   await expect(page.getByText('Phone case is in Bin 3 now.')).toBeVisible();
 
-  // Too big for a bin: only the shelf. It stays where it is, with a label of its own.
+  // Too big for a bin: an area or the shelf. It stays where it is, with a label of its own.
   await thing(page, 'Ski bag').click();
   await button(page, 'Choose where it goes').click();
   await expect(button(page, /^Shelf 1/)).toBeVisible();
@@ -141,6 +133,28 @@ test('places get their labels, and loose things are put away together', async ({
   await expect(button(page, 'Add a place')).toBeVisible();
   // Without a number when there is nothing to do.
   await expect(button(page, 'To do')).toBeVisible();
+});
+
+test('someone new puts their first things in an area they make on the way', async ({ page }) => {
+  const { email, db } = await make('Nia');
+  const home = randomUUID();
+  await addOwnPlace(db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await addOwnThings(
+    db,
+    home,
+    ['Tent', 'Camp stove'].map((title) => ({ id: randomUUID(), title, size: 'small' as const })),
+  );
+  await signInWithCode(page, email);
+  await page.goto('/places/to-do');
+  await button(page, 'Choose all 2, Home').click();
+  await button(page, 'Choose where these 2 go').click();
+  await expect(page.getByText(/^Say where in Home/)).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await button(page, 'A new area in Home').click();
+  await page.getByLabel('Name of the area').fill('Garage');
+  await button(page, 'Add the area').click();
+  await expect(page.getByText('2 things are in Garage now.')).toBeVisible();
+  await expect(page.getByText(/^Nothing to do\./)).toBeVisible();
 });
 
 test('after a move, the page of a thing shows that it has moved', async ({ page }) => {

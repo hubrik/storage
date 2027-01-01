@@ -299,7 +299,7 @@ export function choicesForPlace<P extends OwnPlace>(places: readonly P[], moving
   );
 }
 
-/** What is in these shares their label, so nothing goes in one that has none. */
+/** What is in these shares their label. They work without one: it is for finding things by a scan. */
 export const sharesLabel = (kind: MapKind) => kind === 'bin' || kind === 'spot';
 
 export const placeNeedsLabel = (p: OwnPlace) => sharesLabel(p.kind) && p.label === null;
@@ -323,27 +323,42 @@ export const thingCanUseLabel = (thing: ThingAtHome) =>
   thing.location.kind !== 'spot';
 
 /**
- * Whether it still has to be put away: it is in no place, or loose in a room. Not with a label of its
- * own, as on skis that just stand there, and not when it is about to go to our storage.
+ * Whether it still has to be put away: it is in no place, or only "at home" without saying where. Not
+ * with a label of its own, as on skis that just stand there, and not when it is about to go to our storage.
  */
 export const thingNeedsPlace = (thing: ThingAtHome & { to_storage_at: string | null }) =>
   thing.in_own_place &&
   thing.to_storage_at === null &&
-  (thing.location === null || (thing.label_id === null && isRoom(thing.location.kind)));
+  (thing.location === null || (thing.label_id === null && thing.location.kind === 'site'));
 
-/** Where loose things can be put away: on a shelf, or in a bin with a label to find them by. */
+/** Where loose things can be put away: anywhere inside a whole place. */
 export const choicesForPuttingAway = <P extends OwnPlace>(
   places: readonly P[],
   things: { oversized: boolean },
-) =>
-  choices(
-    places,
-    (p) => !isRoom(p.kind) && !placeNeedsLabel(p) && !(p.kind === 'bin' && things.oversized),
-  );
+) => choices(places, (p) => p.kind !== 'site' && !(p.kind === 'bin' && things.oversized));
 
-/** Where new things can go: not in a bin that has no label to find them by. */
+/**
+ * What can be made on the way for loose things, and in what: first where they are, then a locker in an
+ * area there. Not an area when the plan has no room for one, and no bin for what is too big.
+ */
+export function newPlacesForPuttingAway<P extends OwnPlace>(
+  places: readonly P[],
+  at: P,
+  can: { oversized: boolean; area: boolean },
+): { kind: MapKind; parent: P }[] {
+  const here = CAN_ADD[at.kind]
+    .filter((kind) => (kind !== 'locker' || can.area) && (kind !== 'bin' || !can.oversized))
+    .map((kind) => ({ kind, parent: at }));
+  const areas = ownPlacesIn(places, at.id).filter((p) => p.kind === 'locker');
+  // With many areas the list would only get long: a locker can be added on the page of each.
+  return areas.length > 3
+    ? here
+    : [...here, ...areas.map((parent) => ({ kind: 'shelf' as const, parent }))];
+}
+
+/** Where new things can go: anywhere. */
 export const choicesForAdding = <P extends OwnPlace>(places: readonly P[]) =>
-  choices(places, (p) => !placeNeedsLabel(p));
+  choices(places, () => true);
 
 /** Where a new floor, area, shelf or bin can be added. */
 export const choicesForNew = <P extends OwnPlace>(places: readonly P[], kind: MapKind) =>

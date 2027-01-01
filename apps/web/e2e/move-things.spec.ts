@@ -97,7 +97,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
 
   // Each place under what it is in. The garage is where they are, so it is only a heading.
   await to.click();
-  await expect(options).toHaveText(['Home', 'Attic', 'Garage', 'Bin 1']);
+  await expect(options).toHaveText(['Home', 'Attic', 'Garage', 'Bin 1', 'Bin 2']);
   await expect(options.filter({ hasText: 'Garage' })).toBeDisabled();
   await expectAccessible(page, 'Garage');
   const search = page.getByRole('combobox', { name: 'Find a place' });
@@ -105,7 +105,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   await search.fill('nowhere');
   await expect(page.getByText('No place found.')).toBeVisible();
   await search.fill('garage bin');
-  await expect(options).toHaveText(['Home', 'Garage', 'Bin 1']);
+  await expect(options).toHaveText(['Home', 'Garage', 'Bin 1', 'Bin 2']);
   await expect(page.getByRole('option', { name: 'Bin 1, Garage, Home' })).toHaveAttribute(
     'data-active',
     'true',
@@ -123,7 +123,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   await expect(change.getByRole('button', { name: /^Take all 3 things off/ })).toBeVisible();
   await expect(inside.getByText('On the pickup list', { exact: true })).toBeVisible();
   // Only the bin is marked, not the kayak that stands in the garage.
-  await expect(inside.getByText('Needs a label')).toHaveCount(1);
+  await expect(inside.getByText(/No label yet/)).toHaveCount(1);
 
   // One thing, on its own page: off the list, on it again, and to another place.
   await inside.getByRole('link', { name: 'Kayak' }).click();

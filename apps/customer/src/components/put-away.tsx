@@ -1,6 +1,14 @@
-// Where loose things go: scan the label of a bin, pick a bin or shelf, or start a new bin.
+// Where loose things go: scan a label, pick a place, or make a new one and put them straight in it.
 import { itemName, lookupLabel, moveOwnThings, type MyItem } from '@storage/api';
-import { CAN_ADD, choicesForPuttingAway, count, isRoom, type OwnPlace } from '@storage/core';
+import {
+  canAddRoom,
+  choicesForPuttingAway,
+  count,
+  newPlacesForPuttingAway,
+  PLACE_KIND,
+  type MapKind,
+  type OwnPlace,
+} from '@storage/core';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { AddPlace } from '@/components/add-place';
@@ -26,21 +34,26 @@ export function PutAway({
   onDone: (outcome: { text: string; ok: boolean }) => Promise<void>;
 }) {
   const colors = useColors();
-  const [open, setOpen] = useState<'scan' | 'bin'>();
+  const [open, setOpen] = useState<'scan' | { kind: MapKind; parent: OwnPlace }>();
   /** On their way there. */
   const [goal, setGoal] = useState<string>();
-  /** A bin that was made just now. */
-  const [added, setAdded] = useState<{ id: string; name: string }>();
   const [problem, setProblem] = useState<string>();
 
   const oversized = things.some((t) => t.size_category === 'oversized');
   const choices = choicesForPuttingAway(own.listed, { oversized });
   const them = things.length === 1 ? 'it' : 'them';
-  // Where the first of them is, a new bin can stand too.
-  const at = own.listed.find((p) => things.some((t) => t.location?.id === p.id));
-  const room =
-    at && !oversized && own.canChange(at) && CAN_ADD[at.kind].includes('bin') ? at : undefined;
-  const waits = added && own.toDo.labels.some((p) => p.id === added.id);
+  // Where the first of them is, or else the only place there is, something new can be added too.
+  const homes = own.listed.filter((p) => p.kind === 'site');
+  const at =
+    own.listed.find((p) => things.some((t) => t.location?.id === p.id)) ??
+    (homes.length === 1 ? homes[0] : undefined);
+  const fresh =
+    at && own.canPlaces && own.canChange(at)
+      ? newPlacesForPuttingAway(own.listed, at, {
+          oversized,
+          area: !!own.plan && canAddRoom(own.plan),
+        })
+      : [];
 
   async function put(place: Pick<OwnPlace, 'id' | 'name'>) {
     setProblem(undefined);
@@ -69,8 +82,7 @@ export function PutAway({
     try {
       const found = await lookupLabel(supabase, code);
       const place = own.listed.find((p) => p.id === found.target_id);
-      if (!place || isRoom(place.kind))
-        return setProblem('That is not the label of one of these bins or lockers.');
+      if (!place) return setProblem('That is not the label of one of these places.');
       if (place.kind === 'bin' && oversized)
         return setProblem('One of these is marked as too big for a bin.');
       await put(place);
@@ -104,51 +116,49 @@ export function PutAway({
         />
       </>
     );
-  if (open === 'bin' && room)
+  if (open)
     return (
       <AddPlace
-        kind="bin"
-        parent={room}
+        key={open.kind}
+        kind={open.kind}
+        parent={open.parent}
         places={own.places}
         onCancel={() => setOpen(undefined)}
-        onAdded={(id, name) => {
-          setAdded({ id, name });
-          setOpen(undefined);
-          void own.reload();
-        }}
+        // It was made for these, so they go straight in.
+        onAdded={(id, name) => void put({ id, name })}
       />
     );
   return (
     <>
       {outcome}
-      {added &&
-        (waits ? (
-          <Outcome
-            text={`${added.name} has no label yet, so nothing can go in. It is on your list.`}
-          />
-        ) : (
-          <Outcome ok text={`${added.name} is added. Tap it to put ${them} in.`} />
-        ))}
       {choices.some((c) => c.allowed) ? (
         <>
-          <LinkRow
-            icon="scan"
-            label="Scan the label on a bin or locker"
-            onPress={() => setOpen('scan')}
-          />
+          <LinkRow icon="scan" label="Scan a label" onPress={() => setOpen('scan')} />
           <PlaceChoices choices={choices} onPick={(p) => void put(p)} />
         </>
       ) : (
         <Body>
-          {oversized
-            ? 'There is no locker for something this big yet. It can stay where it is, with a label of its own.'
-            : 'There is no locker, and no bin with a label, yet.'}
+          {fresh.length > 0
+            ? `Say where in ${at!.name}, such as an area or a bin. Or leave ${them} as ${things.length === 1 ? 'it is' : 'they are'}.`
+            : 'There is no other place yet. Add one under My places.'}
         </Body>
       )}
-      {room && (
+      {fresh.length > 0 && (
         <>
-          <SectionTitle>Not in the list?</SectionTitle>
-          <LinkRow icon="plus" label={`A new bin in ${room.name}`} onPress={() => setOpen('bin')} />
+          <SectionTitle>
+            {choices.some((c) => c.allowed) ? 'Not in the list?' : 'Add one'}
+          </SectionTitle>
+          {fresh.map(({ kind, parent }) => (
+            <LinkRow
+              key={`${kind}-${parent.id}`}
+              icon="plus"
+              label={`A new ${PLACE_KIND[kind].toLowerCase()} in ${parent.name}`}
+              onPress={() => {
+                setProblem(undefined);
+                setOpen({ kind, parent });
+              }}
+            />
+          ))}
         </>
       )}
       <Button label="Cancel" variant="secondary" onPress={onCancel} />

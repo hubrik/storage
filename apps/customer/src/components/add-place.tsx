@@ -1,4 +1,4 @@
-// Add a place, floor, area, shelf or bin. A bin gets its label in the same go.
+// Add a place, floor, area, shelf or bin. A bin can get its label in the same go.
 import { addOwnPlace, labelOwn } from '@storage/api';
 import {
   isRoom,
@@ -53,8 +53,8 @@ export function AddPlace({
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  /** Everything in a bin is found by its label, so it is asked for. */
-  const asks = kind === 'bin' && !newLabel;
+  /** A scan of its label shows what is in a bin, so it is offered. */
+  const offers = kind === 'bin' && !newLabel;
   const word = PLACE_KIND[kind].toLowerCase();
 
   async function add(scanned?: string) {
@@ -118,22 +118,29 @@ export function AddPlace({
           />
         </View>
       )}
-      {asks && scanning && (
+      {offers && scanning && (
         <Scanner prompt="Scan the new label" busy={busy} onScan={(code) => void add(code)} />
-      )}
-      {asks && !scanning && (
-        <>
-          <Body muted>Stick a blank label on the bin, then scan it.</Body>
-          <Button label="Scan its label" onPress={() => setScanning(true)} />
-        </>
       )}
       {error && <Outcome text={error} />}
       <Button
-        label={asks ? 'Add it, and label it later' : `Add the ${word}`}
-        variant={asks ? 'secondary' : 'primary'}
+        label={scanning ? 'Add it without a label' : `Add the ${word}`}
+        variant={scanning ? 'secondary' : 'primary'}
         busy={busy}
         onPress={() => void add()}
       />
+      {offers && !scanning && (
+        <>
+          <Button
+            label="Add it with a label"
+            icon="scan"
+            variant="secondary"
+            onPress={() => setScanning(true)}
+          />
+          <Body muted>
+            A label is extra: scan it later to see what is in the bin. You can add one any time.
+          </Body>
+        </>
+      )}
       <Button label="Cancel" variant="secondary" onPress={onCancel} />
     </View>
   );
