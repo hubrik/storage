@@ -7,7 +7,14 @@ import {
   HOST_PHOTOS_MAX,
   type FoundHost,
 } from '@storage/api';
-import { hostRules, hoursLines, bringLine, quoteLine, searchHosts } from '@storage/core';
+import {
+  bringLine,
+  HOST_PAY_WORDS,
+  hostRules,
+  hoursLines,
+  quoteLine,
+  searchHosts,
+} from '@storage/core';
 import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
@@ -16,6 +23,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { CheckRow } from '@/components/check-row';
+import { StripeButton } from '@/components/host-money';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { SearchField } from '@/components/search-field';
@@ -33,7 +41,7 @@ export default function FindHostScreen() {
   const colors = useColors();
   const { host: wanted } = useLocalSearchParams<{ host?: string }>();
   const me = useSession().session?.user.id;
-  const { storage } = useHostStorage();
+  const { storage, reload } = useHostStorage();
   const [binsText, setBins] = useState('1');
   const [largeText, setLarge] = useState('0');
   const [words, setWords] = useState('');
@@ -185,7 +193,14 @@ export default function FindHostScreen() {
             </>
           )}
           <Body>{`${bringLine(bins, large)}: ${quoteLine(host, bins, large)}`}</Body>
-          <Body muted>You do not pay anything yet. We tell you before that starts.</Body>
+          <Body muted>{HOST_PAY_WORDS}</Body>
+          {storage && !storage.card && (
+            <>
+              <SectionTitle>First, a card</SectionTitle>
+              <Body>You need one to ask a host.</Body>
+              <StripeButton what="card" onBack={reload} />
+            </>
+          )}
           <SectionTitle>What do you bring?</SectionTitle>
           <Field
             label="In a few words"
@@ -246,7 +261,7 @@ export default function FindHostScreen() {
           <Button
             label={`Ask ${host.host}`}
             busy={busy === 'ask'}
-            disabled={!storage}
+            disabled={!storage?.card}
             onPress={() => void ask()}
           />
         </>

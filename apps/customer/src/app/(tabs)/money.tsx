@@ -4,8 +4,10 @@ import {
   cardLine,
   describePlanPayment,
   describeStatement,
+  getHostStorage,
   getMyBill,
   getMyCard,
+  getMyHostMoney,
   getPayoutSummary,
   listMyStatements,
   listPlanPayments,
@@ -17,6 +19,8 @@ import {
   statementMonth,
   type BillPreview,
   type Card,
+  type HostMoney,
+  type HostPayment,
   type PayoutSummary,
   type PlanPayment,
   type Statement,
@@ -29,6 +33,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BillCard } from '@/components/bill-card';
+import { HostEarnings, HostPayments } from '@/components/host-money';
 import { Body, Button, ErrorText, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
@@ -50,6 +55,8 @@ export default function Money() {
   const [payouts, setPayouts] = useState<PayoutSummary | null>(null);
   const [bills, setBills] = useState<Statement[]>([]);
   const [plan, setPlan] = useState<PlanPayment[]>([]);
+  const [toHosts, setToHosts] = useState<HostPayment[]>([]);
+  const [earned, setEarned] = useState<HostMoney['payments']>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<'card' | 'payout' | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -59,18 +66,22 @@ export default function Money() {
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      const [now, c, p, b, paid] = await Promise.all([
+      const [now, c, p, b, paid, stored, hosting] = await Promise.all([
         getMyBill(supabase),
         getMyCard(supabase, userId),
         getPayoutSummary(supabase),
         listMyStatements(supabase, userId),
         listPlanPayments(supabase, userId),
+        getHostStorage(supabase),
+        getMyHostMoney(supabase),
       ]);
       setBill(now);
       setCard(c);
       setPayouts(p);
       setBills(b);
       setPlan(paid);
+      setToHosts(stored.payments);
+      setEarned(hosting.payments);
       setLoadError(null);
     } catch {
       setLoadError('Could not load your bill. Pull down to try again.');
@@ -251,6 +262,25 @@ export default function Money() {
               </View>
             ))}
           </View>
+
+          {toHosts.length > 0 && (
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Storage with a host
+              </Text>
+              <HostPayments payments={toHosts} />
+            </View>
+          )}
+
+          {earned.length > 0 && (
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                What you earn as a host
+              </Text>
+              <Body muted>Stripe sends this to your bank account by itself.</Body>
+              <HostEarnings payments={earned} />
+            </View>
+          )}
 
           {plan.length > 0 && (
             <View style={styles.section}>

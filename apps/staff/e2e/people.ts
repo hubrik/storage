@@ -73,6 +73,20 @@ export async function newCustomer(called: string) {
   return { id: made.user.id, name, email, db: customer };
 }
 
+/** As Stripe tells us about it. It takes a card to ask a host. */
+export async function giveCard(id: string) {
+  const { error } = await admin()
+    .from('profiles')
+    .update({
+      stripe_customer_id: `cus_${id}`,
+      stripe_payment_method_id: 'pm_test',
+      card_brand: 'visa',
+      card_last4: '4242',
+    })
+    .eq('id', id);
+  if (error) throw error;
+}
+
 /** A host that is approved, trained and in the list, with a crawlspace that is open every day. */
 export async function newHost(called: string) {
   const svc = admin();

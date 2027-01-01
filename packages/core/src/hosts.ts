@@ -69,7 +69,7 @@ export const HOST_NEED: Record<HostNeed, { name: string; how: string }> = {
     name: 'Others with a key',
     how: 'The same ID and criminal record check for everyone who has a key.',
   },
-  bank: { name: 'Bank account', how: 'Where we pay you. You add it on the Money page.' },
+  bank: { name: 'Bank account', how: 'Where we pay you. Stripe keeps it, we do not see it.' },
   place: {
     name: 'The space itself',
     how: 'The space you offered was removed or changed. Ask us to change it.',

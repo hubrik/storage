@@ -1,5 +1,5 @@
 // Saving the card that a pickup or a delivery needs first.
-import { needsCard, startCardSetup } from '@storage/api';
+import { getMyCard, startCardSetup } from '@storage/api';
 import { openStripe } from './stripe';
 import { supabase } from './supabase';
 
@@ -7,10 +7,10 @@ import { supabase } from './supabase';
 export async function addCard(ownerId: string): Promise<boolean> {
   await openStripe(await startCardSetup(supabase));
   // Stripe tells us about the card a moment after its page closes.
-  let missing = await needsCard(supabase, ownerId);
+  let missing = !(await getMyCard(supabase, ownerId));
   for (let i = 0; missing && i < 4; i++) {
     await new Promise((r) => setTimeout(r, 1500));
-    missing = await needsCard(supabase, ownerId);
+    missing = !(await getMyCard(supabase, ownerId));
   }
   return missing;
 }

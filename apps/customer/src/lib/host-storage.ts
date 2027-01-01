@@ -8,7 +8,9 @@ import { supabase } from '@/lib/supabase';
 const LOOK_AGAIN = 5000;
 const SOON = 3 * 60 * 60 * 1000;
 
-const atTheDoor = (all: HostStorage) =>
+/** They stand at the door, or a card is being charged. */
+const changing = (all: HostStorage) =>
+  all.payments.some((p) => p.status === 'due' || p.status === 'processing') ||
   all.stays.some(
     ({ visit: v }) =>
       v?.status === 'open' ||
@@ -35,7 +37,7 @@ export function useHostStorage() {
       let gone = false;
       const look = async () => {
         const all = await reload();
-        if (!gone && all && atTheDoor(all)) timer = setTimeout(() => void look(), LOOK_AGAIN);
+        if (!gone && all && changing(all)) timer = setTimeout(() => void look(), LOOK_AGAIN);
       };
       void look();
       return () => {

@@ -664,6 +664,7 @@ Rik, Dec 26 2026: an about page, a sustainability commitment, a founder's letter
 
 - **"How it works" moved to `/how-it-works`.** `/about` is about us. The four pages share one frame, `story-page.tsx`, and link to each other.
 - **How it works starts with Organizing** (Rik, Dec 26 2026): do it yourself, or have someone come and do it, booked like a pickup. Nobody can book that visit yet and it has no price, so the page says it is coming soon.
+- **How it works says who does what** (Rik, Dec 31 2026): people store most things themselves, sometimes for others; we help plan pickups and drop-offs; things sell in our shop and on other sites. The page says hosting is by invitation, and that people post on other sites themselves. Change those lines when hosting opens (`hosts_open`, `host_booking_open`) or eBay can be connected.
 - **About us gives the mission, vision and values** (Rik, Dec 27 2026). The mission and vision are Rik's own, written as aims, not results. The page ends with a short part in Rik's own words. The letter is Rik's promise to customers and investors. Rik signs it, so a promise is added only with Rik.
 - **No amount, date or terms of an investment on the website,** and a line says it is not an offer. In BC most private sales of shares are to people one already knows or to accredited investors, so a lawyer should look before the site names a raise.
 - **The letter does not mention AI credits,** because we do not sell them.
@@ -1239,3 +1240,20 @@ Rik, Dec 31 2026: most people keep their things at home and sell and send them f
 - **For the lawyer:** BC's rules for sales at a distance (changed Aug 1 2026) ask a business for its legal name and return policy before the sale, and a copy of the contract within 15 days. Are we a supplier under them when the seller is a private person? The order does not keep which version of the terms applied, and the order email has no copy.
 - **For the accountant:** a marketplace may have to collect GST and PST on sales by people who are not registered. We add no tax now.
 - **The brackets** for the business name and address stay until Rik has them.
+
+## Paying a host (December 2026)
+
+Step 4 of 6: the one who stores pays by card, and the host gets their part. Stripe test mode only. Rik decided our share, 20% of the rent, and that the host keeps all of what they ask for taking things in. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A card first.** Nobody can ask a host without one. Asking and the host's yes cost nothing.
+- **The card is charged when both confirm what came in,** for what really came: the first month and the intake fees. The plan said at the host's yes, but then we would have to pay back for everything that stays at home. They see the amount before their yes.
+- **Then each month on the same day, ahead,** for what is there at that moment, at the price of the visit it came with. A host's new prices count only for things that come later. What comes during a month pays for the days that are left of it.
+- **A month that has begun is not paid back.** With a last day, the last payment is only for the days up to it.
+- **Stripe splits the payment** (a destination charge): the host's part goes to the host's own account at once and never waits with us. Stripe's fee comes out of our share. Stripe pays it out to their bank on its own schedule.
+- **A card that fails** is tried again after 3, 5 and 7 days (`payment_retry_days`), and at once when they change the card. Until it is paid they can collect, but not bring more. The host reads that it is not paid yet and that we are asking, never why.
+- **Trouble with the host's account** is not the renter's: the payment waits a day and is tried again, and an admin sees it.
+- **An admin** can pay back all or a part (the host's part comes back in proportion), try again, or let a payment go. When the bank gives a disputed payment back, the host's part comes back too.
+- **Under 50 cents** is not charged, because Stripe cannot.
+- **Our share is a setting** (Hosts, in Settings), kept with each payment, so a change counts from then on.
+- **No tax on the rent yet:** the accountant has to say who charges it. This has to be answered before it opens for real.
+- **An account cannot be deleted** while a payment to a host is open.

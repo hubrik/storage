@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
-import { admin, newCode, newCustomer, newHost, signIn, status } from './people';
+import { admin, giveCard, newCode, newCustomer, newHost, signIn, status } from './people';
 
 async function typeCode(page: Page, code: string) {
   await page.getByRole('button', { name: 'Type the code instead' }).click();
@@ -166,6 +166,7 @@ test('a host answers, takes things in with a code and seals, and hands them back
   const host = await newHost('Hana');
   const renter = await newCustomer('Robin');
   await svc.from('profiles').update({ host_renter_invited: true }).eq('id', renter.id);
+  await giveCard(renter.id);
   const label = newCode();
   must(await svc.from('labels').insert({ code: label }));
   const times = must(
@@ -181,7 +182,7 @@ test('a host answers, takes things in with a code and seals, and hands them back
       p_large: 0,
       p_starts_at: times[0]!,
       p_photos: [],
-      p_rules_version: 1,
+      p_rules_version: 2,
     }),
   );
   /** They come now, with the code on their phone. */
