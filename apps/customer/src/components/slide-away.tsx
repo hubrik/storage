@@ -183,6 +183,7 @@ export function SlidingScreen({
 /** A screen over the tabs, which scrolls under a top part that slides away. */
 export function SlidingPage({
   header,
+  over = false,
   footer,
   color,
   padding = 20,
@@ -196,6 +197,8 @@ export function SlidingPage({
   'style' | 'contentContainerStyle' | 'onScroll' | 'onLayout' | 'refreshControl'
 > & {
   header: ReactNode;
+  /** The top part has no ground of its own, and lies over the first thing on the page: a photo. */
+  over?: boolean;
   /** Stays at the bottom, under what scrolls. */
   footer?: ReactNode;
   color?: ColorValue;
@@ -213,6 +216,7 @@ export function SlidingPage({
     <Sliding
       away={useSharedValue(0)}
       open
+      over={over}
       header={header}
       footer={footer}
       headerStyle={{ paddingTop: above, paddingHorizontal: padding, paddingBottom: 12 }}
@@ -243,6 +247,7 @@ function Sliding({
   away,
   open,
   hold = false,
+  over = false,
   header,
   footer,
   headerStyle,
@@ -254,6 +259,7 @@ function Sliding({
   away: SharedValue<number>;
   open: boolean;
   hold?: boolean;
+  over?: boolean;
   header: ReactNode;
   footer?: ReactNode;
   headerStyle: ViewStyle;
@@ -271,16 +277,19 @@ function Sliding({
       <View style={{ flex: 1, overflow: 'hidden' }}>
         {/* First, so that it is read out first. */}
         <Animated.View
+          // What shows past it can be touched.
+          pointerEvents={over ? 'box-none' : 'auto'}
           onLayout={(e) => setTop(e.nativeEvent.layout.height)}
           style={[
-            { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, backgroundColor: color },
+            { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
+            !over && { backgroundColor: color },
             headerStyle,
             slide,
           ]}
         >
           {header}
         </Animated.View>
-        {children({ top, bottom, scroll })}
+        {children({ top: over ? 0 : top, bottom, scroll })}
       </View>
       {footer}
     </SafeAreaView>

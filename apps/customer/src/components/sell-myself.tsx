@@ -26,6 +26,15 @@ import { Group, Pill } from '@/components/shop-filters';
 import { type } from '@/lib/fonts';
 import { themedStyles, useColors } from '@/lib/theme';
 
+/** Its sale in our shop, while that is still going on. */
+function goingSale(item: MyItem) {
+  const sale = homeSaleOf(item);
+  return sale && ['to_send', 'sent', 'problem'].includes(homeSaleState(sale)) ? sale : null;
+}
+
+/** They sold it themselves: then that is the news on its page, and not a line at the end. */
+export const soldMyself = (item: MyItem) => !!item.own_sale || !!goingSale(item);
+
 export function SellMyself({
   item,
   beforeLeaving,
@@ -48,9 +57,7 @@ export function SellMyself({
     }, []),
   );
   const on = postedOn(item);
-  const sale = homeSaleOf(item);
-  // Its sale in our shop is still going on.
-  const going = sale && ['to_send', 'sent', 'problem'].includes(homeSaleState(sale)) ? sale : null;
+  const going = goingSale(item);
   const listing = item.home_listing;
   if (!canSellMyself(item) && !item.own_sale && !on && !going) return null;
 
@@ -69,12 +76,14 @@ export function SellMyself({
     listing && !listing.blocked_reason
       ? `In our shop for ${formatCents(listing.price_cents)}, ${shippingText(listing.shipping_cents)}`
       : null;
-  const sold = !!item.own_sale || !!going;
+  const sold = soldMyself(item);
   const words = going && homeSaleWords(going);
   return (
     <View style={{ gap: 10 }}>
-      <PartHeading icon="money" title={sold ? 'You sold it' : 'Sell it yourself'} />
+      {sold && <PartHeading icon="money" title="You sold it" />}
       <LinkRow
+        flat={!sold}
+        icon={sold ? undefined : 'money'}
         label={
           words?.title ??
           (item.own_sale
@@ -91,7 +100,7 @@ export function SellMyself({
                 : 'Change it, or post it on other sites too.'
               : on
                 ? 'Sell it in our shop too, post it on more sites, or say that it sold.'
-                : 'In the STOR.IST shop, or on Facebook, Kijiji, eBay, Poshmark, Depop or anywhere else.')
+                : 'In the STOR.IST shop or on other sites')
         }
         mark={sold && on ? `Still on ${on}. Take it down there.` : undefined}
         onPress={() => void open()}

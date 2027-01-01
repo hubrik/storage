@@ -14,6 +14,7 @@ export function LinkRow({
   detail,
   mark,
   indent = 0,
+  flat,
   onPress,
   ...access
 }: {
@@ -26,6 +27,8 @@ export function LinkRow({
   mark?: string;
   /** How deep it is in a list of places in places. */
   indent?: number;
+  /** A line in a list, and not a box of its own. */
+  flat?: boolean;
   onPress: () => void;
 } & Pick<ViewProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const colors = useColors();
@@ -37,6 +40,7 @@ export function LinkRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        flat && styles.flat,
         { marginLeft: indent * 18 },
         pressed && { opacity: 0.85 },
       ]}
@@ -69,6 +73,13 @@ const useStyles = themedStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.white,
+  },
+  flat: {
+    paddingHorizontal: 0,
+    borderWidth: 0,
+    borderBottomWidth: 1,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
   },
   photo: {
     width: 48,

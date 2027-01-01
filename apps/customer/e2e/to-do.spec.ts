@@ -175,16 +175,16 @@ test('after a move, the page of a thing shows that it has moved', async ({ page 
   await signInWithCode(page, email);
   await page.goto(`/item/${id}`);
   // Moving comes first. A label is for something large.
-  await expect(page.getByText('Is this a large item?')).toBeVisible();
-  const [move, ask, label] = await Promise.all(
+  await expect(button(page, /^Put a label on it/)).toBeVisible();
+  const [move, about, label] = await Promise.all(
     [
       button(page, 'Move it'),
-      page.getByText('Is this a large item?'),
-      button(page, 'Put a label on it'),
+      page.getByText('About it', { exact: true }),
+      button(page, /^Put a label on it/),
     ].map(async (l) => (await l.boundingBox())!.y),
   );
-  expect(move).toBeLessThan(ask!);
-  expect(ask).toBeLessThan(label!);
+  expect(move).toBeLessThan(about!);
+  expect(about).toBeLessThan(label!);
   await button(page, 'Move it').click();
   // The last one is far down.
   await button(page, /^Bin 14/).click();

@@ -179,9 +179,9 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(heading(page, 'Back room')).toHaveCount(1);
   await button(page, /^Ladder/).click();
   await expect(heading(page, 'Ladder')).toBeVisible();
-  await button(page, 'Put a label on it').click();
+  await button(page, /^Put a label on it/).click();
   await useLabel(page, codes[1]!);
-  await expect(button(page, 'Give it another label')).toBeVisible();
+  await expect(button(page, /^Give it another label/)).toBeVisible();
   // The bin without a label is still to do. The ladder is not.
   await page.goto('/places/to-do');
   await expect(button(page, /^Bin 2/)).toBeVisible();
@@ -192,8 +192,8 @@ test('someone lists what is in their garage, and everything gets a label', async
   await page.goto('/places/scan');
   await useLabel(page, codes[1]!);
   await expect(heading(page, 'Ladder')).toBeVisible();
-  await expect(page.getByText('What should happen to it?')).toHaveCount(0);
-  await expect(page.getByLabel('Asking price', { exact: true })).toBeVisible();
+  await expect(button(page, 'Bring it home')).toHaveCount(0);
+  await expect(button(page, /^Ask for it/)).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Move it').click();

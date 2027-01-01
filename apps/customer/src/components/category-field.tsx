@@ -12,6 +12,65 @@ import { themedStyles, useColors } from '@/lib/theme';
 
 const HINT = 'Choose one, to find it faster';
 
+type Chosen = { category: string | null; kind: string | null };
+
+/** All of them. Pressing the chosen one takes it off. */
+export function CategoryChoices({
+  categories,
+  value,
+  onChange,
+}: {
+  categories: Category[];
+  value: string | null;
+  onChange: (next: Chosen) => void;
+}) {
+  const styles = useStyles();
+  return (
+    <View role="group" aria-label="Category" style={styles.choices}>
+      {categories.map((c) => (
+        <Pill
+          key={c.slug}
+          label={c.name}
+          on={c.slug === value}
+          onPress={() => {
+            tapped();
+            onChange({ category: c.slug === value ? null : c.slug, kind: null });
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** The kinds within its category, if that has any. */
+export function KindChoices({
+  category,
+  kind,
+  onChange,
+}: {
+  category?: Category;
+  kind: string | null;
+  onChange: (next: Chosen) => void;
+}) {
+  const styles = useStyles();
+  if (!category?.kinds.length) return null;
+  return (
+    <View role="group" aria-label="Kind" style={styles.choices}>
+      {category.kinds.map((k) => (
+        <Pill
+          key={k.slug}
+          label={k.name}
+          on={k.slug === kind}
+          onPress={() => {
+            tapped();
+            onChange({ category: category.slug, kind: k.slug === kind ? null : k.slug });
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
 export function CategoryField({
   categories,
   value,
@@ -21,7 +80,7 @@ export function CategoryField({
   categories: Category[];
   value: string | null;
   kind: string | null;
-  onChange: (next: { category: string | null; kind: string | null }) => void;
+  onChange: (next: Chosen) => void;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -43,36 +102,16 @@ export function CategoryField({
         <LineIcon name="down" size={18} />
       </Pressable>
       {open && (
-        <View role="group" aria-label="Category" style={styles.choices}>
-          {categories.map((c) => (
-            <Pill
-              key={c.slug}
-              label={c.name}
-              on={c.slug === value}
-              onPress={() => {
-                tapped();
-                onChange({ category: c.slug === value ? null : c.slug, kind: null });
-                setOpen(false);
-              }}
-            />
-          ))}
-        </View>
+        <CategoryChoices
+          categories={categories}
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setOpen(false);
+          }}
+        />
       )}
-      {!open && chosen && chosen.kinds.length > 0 && (
-        <View role="group" aria-label="Kind" style={styles.choices}>
-          {chosen.kinds.map((k) => (
-            <Pill
-              key={k.slug}
-              label={k.name}
-              on={k.slug === kind}
-              onPress={() => {
-                tapped();
-                onChange({ category: chosen.slug, kind: k.slug === kind ? null : k.slug });
-              }}
-            />
-          ))}
-        </View>
-      )}
+      {!open && <KindChoices category={chosen} kind={kind} onChange={onChange} />}
     </View>
   );
 }

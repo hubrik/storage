@@ -1264,6 +1264,17 @@ Step 4 of 6: the one who stores pays by card, and the host gets their part. Stri
 
 Rik, Dec 31 2026: in the app, one plus for adding a photo, which asks for the camera or the phone's photos, and no "Photos" heading. Under the photos came nine buttons that each opened a part of the page. Rik, Jan 1 2027: everything on one screen again, not as buttons. So the parts are back as they were before the buttons, in the same order, with the plus.
 
+## A thing's page as a list (January 2027)
+
+Rik, Jan 1 2027, from three mockups: "Photo, place, then a simple list". Everything stays on one page. App only; the website's page is as it was. The rest here is how it was built, not yet confirmed by Rik.
+
+- **First the photo, the name and the place.** The photos are small over the large one, with the plus under them. The box with the place has what can be done about it: Move, Choose a place, or for what we store Bring it home and Sell it. Those replace "What should happen to it?".
+- **What it is, line by line.** An empty line says "Add". Tapping a line opens it right there, one at a time, and it saves by itself. Brand and model share a line.
+- **Three prices in a row:** Buy it new, Ask for it, Lowest. Our own guess is grey until they type theirs.
+- **Taking something off sale asks first,** now that it is one tap.
+- **What was found when we checked it for the shop** can be read on the page, but not changed.
+- **"Suggest from the photo"** is called "Fill this in from the photo".
+
 ## Trust between hosts and renters (January 2027)
 
 Step 5 of 6: surprise checks, telling us what went wrong, reviews, reports, blocking, and getting everything out at once. The steps for the team are in `docs/host-trouble.md`. **Decided by Rik:** claims are only recorded for now. Claims and evidence are kept and an admin closes them, but no money moves in the app until the insurer answers. The rest here is how it was built, not yet confirmed by Rik.

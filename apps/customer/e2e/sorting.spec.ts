@@ -146,7 +146,7 @@ test('what the AI sorted is grouped, checked with one tap, and taken back', asyn
     await route.continue();
   });
   await button(page, /Red climbing rope/).click();
-  const category = button(page, /^Category: /);
+  const category = button(page, /^Category/);
   await category.waitFor();
   const before = await category.boundingBox();
   const arrived = page.waitForResponse('**/rpc/places_for_thing');

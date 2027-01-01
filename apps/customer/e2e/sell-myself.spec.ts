@@ -78,8 +78,8 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   await button(page, 'Copy the price').click();
   await expect(button(page, 'Copied the price')).toBeVisible();
   expect(await copied(page)).toBe('45');
-  // The lowest price is nobody's business.
-  await expect(page.getByText('$30')).toHaveCount(0);
+  // The lowest price is nobody's business. The thing's own page, under this one, does have it.
+  await expect(page.getByText('$30').filter({ visible: true })).toHaveCount(0);
   await fine(page);
   await button(page, 'I posted it').click();
   await expect(button(page, 'I took it off Kijiji')).toBeVisible();
