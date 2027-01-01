@@ -1,6 +1,13 @@
 // Places of their own: home, garage, cabin. What is in them is private.
 import { whoseTitle } from '@storage/api';
-import { canAddPlace, HOST_STATE, mainPlaces, PLACE_KIND, usedLine, withMap } from '@storage/core';
+import {
+  canAddPlace,
+  HOST_STATE,
+  mainPlaces,
+  PLACE_KIND,
+  usedLine,
+  type OwnPlace,
+} from '@storage/core';
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
@@ -11,14 +18,12 @@ import { LinkRow } from '@/components/link-row';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
 import { SlidingScreen } from '@/components/slide-away';
-import { PlacesMap } from '@/components/places-map';
-import { PlaceTree } from '@/components/place-tree';
-import { PlacesShortcuts, printLabels } from '@/components/places-shortcuts';
-import { Pill } from '@/components/shop-filters';
+import { PlaceBox } from '@/components/place-box';
+import { PlaceTile } from '@/components/place-picture';
+import { PlacesShortcuts } from '@/components/places-shortcuts';
 import { WhoseThings } from '@/components/whose-things';
 import { useHosting } from '@/lib/hosting';
 import { placeDetail, useOwnPlaces } from '@/lib/own-places';
-import { usePlacesView } from '@/lib/places-view';
 import { SELLS_PLAN } from '@/lib/plan-store';
 import { useTeams } from '@/lib/teams';
 import { useColors } from '@/lib/theme';
@@ -30,11 +35,14 @@ export default function PlacesScreen() {
   const { mine } = useTeams();
   const { hosting } = useHosting();
   const [adding, setAdding] = useState(false);
-  const [view, setView] = usePlacesView();
-  const main = mainPlaces(places);
-  const nested = places.length > main.length;
-  const mapped = withMap(places, own.places);
-  const shown = !nested || (view === 'map' && mapped.length === 0) ? 'overview' : view;
+  // Each whole place, with the floors and areas that are in it.
+  const whole = mainPlaces(places).reduce<
+    { top: OwnPlace; inside: { place: OwnPlace; depth: number }[] }[]
+  >((all, { place, depth }) => {
+    if (depth === 0) all.push({ top: place, inside: [] });
+    else all.at(-1)?.inside.push({ place, depth });
+    return all;
+  }, []);
   // The plan counts all of the account, not only what is in this list.
   const canAdd =
     canPlaces && !!plan && canAddPlace(plan, own.places.filter((p) => p.kind === 'site').length);
@@ -76,32 +84,34 @@ export default function PlacesScreen() {
           }}
         />
       )}
-      {nested && (
-        <View role="group" aria-label="View" style={{ flexDirection: 'row', gap: 8 }}>
-          <Pill label="Overview" on={shown === 'overview'} onPress={() => setView('overview')} />
-          <Pill label="Full list" on={shown === 'list'} onPress={() => setView('list')} />
-          {mapped.length > 0 && (
-            <Pill label="Map" on={shown === 'map'} onPress={() => setView('map')} />
-          )}
-        </View>
-      )}
-      {shown === 'list' ? (
-        <PlaceTree places={places} onOpen={open} />
-      ) : shown === 'map' ? (
-        <PlacesMap choices={mapped} places={own.places} onOpen={open} />
-      ) : (
-        main.map(({ place: p, depth }) => (
-          <LinkRow
-            key={p.id}
-            icon={depth > 0 || own.placePhoto(p) ? undefined : 'home'}
-            photo={own.placePhoto(p)}
-            label={p.name}
-            detail={placeDetail(places, p, depth > 0 ? PLACE_KIND[p.kind] : undefined)}
-            indent={depth}
-            onPress={() => open(p.id)}
+      {whole.map(({ top, inside }) => (
+        <View key={top.id}>
+          <PlaceBox
+            photo={own.placePhoto(top)}
+            label={top.name}
+            detail={placeDetail(
+              places,
+              top,
+              top.kind === 'site' ? undefined : PLACE_KIND[top.kind],
+              true,
+            )}
+            onPress={() => open(top.id)}
           />
-        ))
-      )}
+          {inside.map(({ place: p, depth }) => (
+            <LinkRow
+              key={p.id}
+              flat
+              indent={depth}
+              picture={
+                <PlaceTile kind={p.kind} photo={own.placePhoto(p)} things={own.photosIn(p, 4)} />
+              }
+              label={p.name}
+              detail={placeDetail(places, p, PLACE_KIND[p.kind])}
+              onPress={() => open(p.id)}
+            />
+          ))}
+        </View>
+      ))}
       {places.length === 0 && !owner && !canPlaces && (
         <Body>Adding places is not switched on for you yet.</Body>
       )}
@@ -136,18 +146,9 @@ export default function PlacesScreen() {
           onPress={() => router.push('/places/host')}
         />
       )}
-      {canPlaces && plan && !adding && (
+      {/* After that, it is the plus at the top. */}
+      {places.length === 0 && canPlaces && plan && !adding && (
         <Button label="Add a place" disabled={!canAdd} onPress={add} />
-      )}
-      {canPlaces && !owner && !adding && (
-        <>
-          <Button label="Print labels" variant="secondary" onPress={printLabels} />
-          <Body muted>
-            Labels are extra. Stick one on a bin or a big thing, and a scan shows what it is. Print
-            a sheet of them on the website, with the same email. You can draw a map of each place
-            there too.
-          </Body>
-        </>
       )}
       {plan && !plan.unlimited && !adding && (
         <GetUnlimited owner={owner} variant={canAdd ? 'secondary' : 'primary'} />
@@ -191,22 +192,12 @@ export default function PlacesScreen() {
             />
           }
           contentContainerStyle={{
-            gap: 12,
+            gap: 16,
             paddingTop: top + 4,
             paddingHorizontal: 20,
             paddingBottom: bottom + 40,
           }}
         >
-          {team !== null ? (
-            <Body muted>These belong to the team. Everyone on it sees them.</Body>
-          ) : (
-            !owner && (
-              <Body muted>
-                Keep a list of what is in your garage, basement or anywhere else. Only you see it,
-                and the people you share it with.
-              </Body>
-            )
-          )}
           {content}
         </Animated.ScrollView>
       )}

@@ -10,7 +10,7 @@ import {
   createStorageClient,
   getLegalDocument,
 } from '@storage/api';
-import { axe, openFromMenu, signInWithCode, smallTargets } from './helpers';
+import { axe, openFromMenu, openPart, part, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -73,21 +73,21 @@ test('a home is shared with the team, and one area in it stays private', async (
   // Home is given to it, with what is in it.
   await button(page, /^Shared spaces/).click();
   await button(page, /^Home/).click();
-  await button(page, /^Settings of/).click();
-  await button(page, 'Make it a shared space').click();
+  await openPart(page, 'Who sees it');
+  await button(page, 'The Millers').click();
   await seen(page, /It belongs to The Millers then/);
   expect(await axe(page)).toEqual([]);
   await button(page, 'Yes, share it').click();
   await seen(page, 'Home belongs to The Millers now, with everything of yours in it.');
-  await expect(button(page, 'Shared')).toBeVisible();
+  await expect(part(page, 'Who sees it', 'The Millers')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
   // The garage stays Robin's.
   await button(page, /^Garage/).click();
   await expect(heading(page, 'Garage')).toHaveCount(1);
-  await button(page, /^Settings of/).click();
-  await button(page, 'Make it only mine').click();
+  await openPart(page, 'Who sees it');
+  await button(page, 'Only me').click();
   await button(page, 'Yes, only mine').click();
   await seen(page, 'Garage is only yours now, with everything in it.');
 
@@ -124,21 +124,22 @@ test('a home is shared with the team, and one area in it stays private', async (
   await expect(heading(other, 'Our places')).toBeVisible();
   await expect(button(other, /^Garage/)).toHaveCount(0);
   await button(other, /^Home/).click();
-  await seen(other, 'Belongs to The Millers.');
-  await button(other, 'Add a bin').click();
+  // Who sees it can be read there, and not changed.
+  await seen(other, 'Who sees it');
+  await expect(button(other, /^Who sees it/)).toHaveCount(0);
+  await button(other, /^Add .*a bin/).click();
+  const bin = button(other, 'Bin');
+  if (await bin.count()) await bin.click();
   await button(other, 'Add the bin').click();
   await seen(other, 'Bin 1 is added.');
-  await button(other, /^Settings of/).click();
-  await expect(button(other, 'Rename it')).toBeVisible();
-  await expect(button(other, 'Make it only mine')).toHaveCount(0);
+  await expect(button(other, 'Change the name')).toBeVisible();
 
   // Robin sees what is new there, and has the garage apart from it.
   await page.goto('/places');
   await button(page, 'The Millers').click();
   await expect(heading(page, 'Our places')).toBeVisible();
   await expect(button(page, /^Garage/)).toHaveCount(0);
-  await button(page, 'Full list').click();
-  await expect(button(page, /Bin 1/)).toBeVisible();
+  await expect(button(page, /^Home/)).toContainText('1 bin · 1 thing');
   await button(page, 'Mine').click();
   await expect(heading(page, 'My places')).toBeVisible();
   await expect(button(page, /Garage/)).toBeVisible();

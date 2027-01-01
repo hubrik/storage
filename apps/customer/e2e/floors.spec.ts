@@ -13,7 +13,7 @@ import {
   saveShelf,
 } from '@storage/api';
 import type { MapKind } from '@storage/core';
-import { axe, signInWithCode, smallTargets } from './helpers';
+import { axe, openPart, part, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -92,23 +92,15 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
 
   // The basement was added last, so it is on top. It goes down.
   await page.goto(`/places/${basement}`);
-  await button(page, /^Settings of/).click();
+  await expect(part(page, 'Which floor', 'The top one')).toBeVisible();
+  await openPart(page, 'Which floor');
   await expect(button(page, 'Move it up a floor')).toHaveCount(0);
   await button(page, 'Move it down a floor').click();
   await expect(page.getByText('Basement is one floor lower now.')).toBeVisible();
 
+  await expect(part(page, 'Which floor', 'The lowest one')).toBeVisible();
   await page.goto('/places');
-  await button(page, 'Full list').click();
-  await expect(button(page, /^(Floor|Bin)/)).toHaveText([
-    /^FloorMain floor/,
-    /^FloorBasement/,
-    /^Bin · level 3Bin 5/,
-    /^Bin · level 2Bin 3/,
-    /^Bin · level 2Bin 4/,
-    /^Bin · level 1Bin 1/,
-    /^Bin · level 1Bin 2/,
-  ]);
-  expect(await axe(page)).toEqual([]);
+  await expect(button(page, /^(Main floor|Basement)/)).toHaveText([/^Main floor/, /^Basement/]);
 
   // The shelf from the front: bin 5 is above bin 3, which is above bin 1.
   await page.goto(`/places/${shelf}`);
@@ -139,7 +131,7 @@ test('floors go from the top down, and a shelf shows its levels', async ({ page 
   expect(await left('Bin 2')).toBeLessThan(await left('Bin 1'));
   await button(page, /^Bin 5, level 3/).click();
   await expect(heading(page, 'Bin 5')).toBeVisible();
-  await expect(page.getByText(/Level 3 · Empty/)).toBeVisible();
+  await expect(button(page, /^Shelf A, level\s3/)).toBeVisible();
 
   // The map of the house has both floors, and what is on neither.
   await page.goto(`/places/map?id=${home}`);
@@ -158,7 +150,6 @@ test('a bin moves to another level, and to a level of another shelf', async ({ p
 
   // Bin 1 from the bottom level to the one free place at the top.
   await page.goto(`/places/${bins[0]}`);
-  await button(page, /^Settings of/).click();
   await button(page, 'Move it').click();
   await expect(button(page, /^Here: free place/)).toHaveCount(1);
   expect(await axe(page)).toEqual([]);
@@ -166,11 +157,10 @@ test('a bin moves to another level, and to a level of another shelf', async ({ p
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/same-shelf.png` });
   await button(page, 'Here: free place on level 3, number 2 from the left').click();
   await expect(page.getByText('Bin 1 is on level 3 of Shelf A now.')).toBeVisible();
-  await expect(page.getByText(/Level 3 · Empty/)).toBeVisible();
+  await expect(button(page, /^Shelf A, level\s3/)).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/moved.png` });
 
   // And on to another shelf, which asks for the level.
-  await button(page, /^Settings of/).click();
   await button(page, 'Move it').click();
   await button(page, /^Shelf B/).click();
   await expect(heading(page, 'Where in Shelf B does Bin 1 go?')).toBeVisible();
@@ -186,11 +176,11 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await signInWithCode(page, email);
 
   await page.goto(`/places/${crawlspace}`);
-  await button(page, /^Settings of/).click();
-  await button(page, 'Change it to a floor').click();
+  await openPart(page, 'What it is');
+  await button(page, 'Floor').click();
   await expect(page.getByText(/^Crawlspace is a floor now, with everything in it/)).toBeVisible();
   await expect(button(page, /^Shelf A/)).toBeVisible();
-  await expect(button(page, 'Add a locker')).toBeVisible();
+  await expect(button(page, 'Add an area, a locker or a bin')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
@@ -198,8 +188,8 @@ test('an area becomes a floor with everything in it, and back', async ({ page })
   await expect(page.getByLabel('Map of Crawlspace')).toBeVisible();
 
   await page.goto(`/places/${crawlspace}`);
-  await button(page, /^Settings of/).click();
-  await button(page, 'Change it to an area').click();
+  await openPart(page, 'What it is');
+  await button(page, 'Area').click();
   await expect(page.getByText('Crawlspace is an area now, with everything in it.')).toBeVisible();
   await expect(button(page, /^Shelf A/)).toBeVisible();
 });
@@ -217,7 +207,7 @@ test('a room in 3D, with one bin lit up', async ({ page }) => {
   await signInWithCode(page, email);
 
   await page.goto(`/places/${bins[4]}`);
-  await button(page, /In Shelf A, Crawlspace/).click();
+  await button(page, 'Map').click();
   await expect(page.getByText('Bin 5 is highlighted, in Shelf A.')).toBeVisible();
   await expect(page.getByLabel('3D map of Crawlspace')).toBeVisible();
   await expect(button(page, 'Bin 5')).toBeVisible();
@@ -260,19 +250,22 @@ test('a room in 3D, with one bin lit up', async ({ page }) => {
   await expect(heading(page, 'Bin 5')).toBeVisible();
 });
 
-test('the map is right on the Places tab', async ({ page }) => {
-  const { db, email } = await house('Mapper');
+test('the map of a whole house opens from its page', async ({ page }) => {
+  const { db, email, home } = await house('Mapper');
   const cabin = randomUUID();
   await addOwnPlace(db, { id: cabin, kind: 'site', name: 'Cabin', parentId: null });
   await signInWithCode(page, email);
-  await page.goto('/places');
 
-  // The cabin is empty, so there is only one map and nothing to choose.
+  // Nothing is in the cabin, so there is no map of it.
+  await page.goto(`/places/${cabin}`);
+  await expect(heading(page, 'Cabin')).toBeVisible();
+  await expect(button(page, 'Map')).toHaveCount(0);
+
+  await page.goto(`/places/${home}`);
   await button(page, 'Map').click();
   await expect(page.getByLabel('3D map of Main floor')).toBeVisible();
   await expect(page.getByLabel('3D map of Basement')).toBeVisible();
   await expect(heading(page, 'Not on a floor')).toBeVisible();
-  await expect(button(page, 'Cabin')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
 
   // A tap opens the place, and back is the map again.
@@ -280,18 +273,4 @@ test('the map is right on the Places tab', async ({ page }) => {
   await expect(heading(page, 'Crawlspace')).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel('3D map of Basement')).toBeVisible();
-
-  // The choice is kept, and with something in the cabin there are two maps.
-  await addOwnPlace(db, { id: randomUUID(), kind: 'locker', name: 'Loft', parentId: cabin });
-  await page.reload();
-  await button(page, 'Cabin').click();
-  await expect(page.getByLabel('3D map of Cabin')).toBeVisible();
-  await expect(button(page, 'Loft')).toBeVisible();
-  await expect(page.getByLabel('3D map of Basement')).toHaveCount(0);
-  await page.getByRole('radio', { name: 'From above' }).click();
-  await expect(page.getByLabel('Map of Cabin', { exact: true })).toBeVisible();
-  expect(await axe(page)).toEqual([]);
-
-  await button(page, 'Full list').click();
-  await expect(button(page, /^Area Loft/)).toBeVisible();
 });

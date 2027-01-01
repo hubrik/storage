@@ -9,7 +9,7 @@ import { type } from '@/lib/fonts';
 import { SITE_URL } from '@/lib/own-places';
 import { themedStyles, useColors } from '@/lib/theme';
 
-export const printLabels = () => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/labels`);
+const printLabels = () => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/labels`);
 
 export function PlacesShortcuts({
   toDo,

@@ -20,8 +20,6 @@ export function DeleteThing({
   line?: boolean;
   onDeleted: () => void;
 }) {
-  const colors = useColors();
-  const styles = useStyles();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -52,14 +50,7 @@ export function DeleteThing({
           onNo={() => setAsking(false)}
         />
       ) : line ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setAsking(true)}
-          style={({ pressed }) => [styles.line, pressed && { opacity: 0.85 }]}
-        >
-          <LineIcon name="trash" color={colors.danger} />
-          <Text style={styles.text}>Delete it</Text>
-        </Pressable>
+        <DangerLine label="Delete it" onPress={() => setAsking(true)} />
       ) : (
         <Button
           label="Delete it"
@@ -69,6 +60,22 @@ export function DeleteThing({
         />
       )}
     </View>
+  );
+}
+
+/** The last line of a page: what takes the thing or the place itself away. */
+export function DangerLine({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.line, pressed && { opacity: 0.85 }]}
+    >
+      <LineIcon name="trash" color={colors.danger} />
+      <Text style={styles.text}>{label}</Text>
+    </Pressable>
   );
 }
 

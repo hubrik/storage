@@ -11,11 +11,16 @@ import { type } from '@/lib/fonts';
 import { themedStyles } from '@/lib/theme';
 
 export function AddPhotoSheet({
+  title = 'Add a photo',
   onPick,
+  onRemove,
   onClose,
 }: {
+  title?: string;
   /** It closes first. */
   onPick: (source: 'camera' | 'library') => void;
+  /** Where there is one photo, and it can go. */
+  onRemove?: () => void;
   onClose: () => void;
 }) {
   const styles = useStyles();
@@ -39,7 +44,7 @@ export function AddPhotoSheet({
     <Animated.View
       role="dialog"
       aria-modal
-      aria-label="Add a photo"
+      aria-label={title}
       accessibilityViewIsModal
       onAccessibilityEscape={onClose}
       entering={FadeIn.duration(150)}
@@ -55,12 +60,22 @@ export function AddPhotoSheet({
       <SafeAreaView edges={['bottom']} style={styles.sheet}>
         <View style={styles.top}>
           <Text accessibilityRole="header" style={styles.title}>
-            Add a photo
+            {title}
           </Text>
           <CloseButton onPress={onClose} />
         </View>
         <LinkRow icon="camera" label="Take a photo" onPress={() => pick('camera')} />
         <LinkRow icon="photos" label="Choose from your photos" onPress={() => pick('library')} />
+        {onRemove && (
+          <LinkRow
+            icon="trash"
+            label="Remove the photo"
+            onPress={() => {
+              onClose();
+              onRemove();
+            }}
+          />
+        )}
       </SafeAreaView>
     </Animated.View>
   );

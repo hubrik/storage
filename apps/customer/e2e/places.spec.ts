@@ -8,7 +8,7 @@ import {
   listLabels,
   makeOwnLabels,
 } from '@storage/api';
-import { axe, signInWithCode, smallTargets } from './helpers';
+import { axe, openPart, part, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -89,24 +89,26 @@ test('someone lists what is in their garage, and everything gets a label', async
   await expect(heading(page, 'Garage')).toBeVisible();
 
   // The free plan is full, so another place cannot be added.
-  await button(page, 'Back').click();
-  await expect(button(page, 'Add a place')).toBeDisabled();
+  await button(page, 'Close').click();
+  await expect(button(page, 'Add a place')).toHaveCount(0);
   await expect(button(page, 'Add')).toBeDisabled();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Garage/, 'Garage');
 
-  await button(page, 'Add an area').click();
+  await button(page, 'Add an area, a bin or a floor').click();
+  await expect(button(page, 'Area')).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Name of the area').fill('Back room');
   await button(page, 'Add the area').click();
   await expect(page.getByText('Back room is added.')).toBeVisible();
   await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
-  await expect(button(page, 'Add an area')).toHaveCount(0);
+  await expect(button(page, 'Add a bin or a floor')).toBeVisible();
   await goTo(page, /^Back room/, 'Back room');
   await expect(heading(page, 'Back room')).toBeVisible();
-  await button(page, 'Add a locker').click();
+  await button(page, 'Add a locker or a bin').click();
   await button(page, 'Add the locker').click();
   await expect(page.getByText('Locker 1 is added.')).toBeVisible();
-  await button(page, 'Add a bin').click();
+  await button(page, 'Add a locker or a bin').click();
+  await button(page, 'Bin').click();
   await button(page, 'Add it with a label').click();
   expect(await axe(page)).toEqual([]);
   await useLabel(page, codes[0]!);
@@ -115,24 +117,23 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await smallTargets(page)).toEqual([]);
 
   // The same label cannot go on a second bin. Without one, things can still be put in it.
-  await button(page, 'Add a bin').click();
+  await button(page, 'Add a locker or a bin').click();
+  await button(page, 'Bin').click();
   await button(page, 'Add it with a label').click();
   await useLabel(page, codes[0]!);
   await expect(page.getByText(/already on something else/)).toBeVisible();
   await button(page, 'Add it without a label').click();
   await expect(page.getByText('Bin 2 is added.')).toBeVisible();
   await goTo(page, /^Bin 2/, 'Bin 2');
-  await expect(page.getByText(/This bin has no label yet/)).toBeVisible();
-  await expect(button(page, 'Add a label')).toBeVisible();
+  await expect(part(page, 'Label', 'Add')).toBeVisible();
   await expect(button(page, 'Add things')).toBeVisible();
-  await button(page, 'Back').click();
+  await button(page, 'Close').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
 
   // What the bin looks like, and how big it is.
   await goTo(page, /^Bin 1/, 'Bin 1');
-  await expect(button(page, 'Add the size')).toHaveCount(0);
-  await button(page, /^Settings of/).click();
-  await button(page, 'Add the size').click();
+  await expect(part(page, 'Label', 'On it')).toBeVisible();
+  await openPart(page, 'Size');
   await page.getByLabel('Width').fill('24');
   await button(page, 'Save the size').click();
   await expect(page.getByText('Type both the width and the depth.')).toBeVisible();
@@ -141,20 +142,17 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Save the size').click();
-  await expect(page.getByText('24 × 18 × 12 in')).toBeVisible();
-  await button(page, /^Settings of/).click();
+  await expect(part(page, 'Size', '24 × 18 × 12 in')).toBeVisible();
   await button(page, 'Add a photo').click();
   const picking = page.waitForEvent('filechooser');
-  await button(page, 'Choose a photo').click();
+  await button(page, 'Choose from your photos').click();
   await (
     await picking
   ).setFiles({ name: 'bin.png', mimeType: 'image/png', buffer: await picture(page) });
   await expect(button(page, 'Photo of Bin 1')).toBeVisible({ timeout: 20_000 });
-  await button(page, /^Settings of/).click();
-  await expect(button(page, 'Change photo')).toBeVisible();
+  await expect(button(page, 'Change the photo')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await button(page, 'Close the settings').click();
   await button(page, 'Photo of Bin 1').click();
   await button(page, 'Close the photos').click();
 
@@ -167,10 +165,10 @@ test('someone lists what is in their garage, and everything gets a label', async
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Put all 2 in Bin 1').click();
-  await expect(page.getByText('In it (2)')).toBeVisible();
+  await expect(button(page, /^(Extension cord|Paint rollers)/)).toHaveCount(2);
 
   // One that is loose in a room can stay there, with a label of its own.
-  await button(page, 'Back').click();
+  await button(page, 'Close').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
   await button(page, 'Add things').click();
   await button(page, 'Add item without a photo').click();
@@ -218,45 +216,32 @@ test('someone lists what is in their garage, and everything gets a label', async
   await page.getByLabel('Search my stuff').fill('ladder');
   await expect(button(page, /Ladder/)).toBeVisible();
 
-  // Everything at once, each under what it is in. The choice is kept.
+  // Each place with its areas. What is in those is a tap away.
   await page.goto('/places');
-  await button(page, 'Full list').click();
-  await expect(button(page, /^(Place|Area|Locker|Bin) .*(Empty|things)$/)).toHaveText([
-    /^PlaceGarage3 things$/,
-    /^AreaBack room3 things$/,
-    /^LockerLocker 1Empty$/,
-    /^BinBin 3Empty$/,
-    /^Bin · 24 × 18 × 12 inBin 13 things$/,
-    /^BinBin 2No label yetEmpty$/,
-  ]);
+  await expect(button(page, /^Garage/)).toContainText('1 area · 3 things');
+  await expect(button(page, /^Back room/)).toContainText('Area · 3 things');
+  await expect(button(page, /Bin 3/)).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await page.reload();
-  await button(page, /Bin 3/).click();
-  await expect(heading(page, 'Bin 3')).toBeVisible();
-  await page.goto('/places');
-  await button(page, 'Overview').click();
-  await expect(button(page, /Bin 3/)).toHaveCount(0);
-  await expect(button(page, /^Back room/)).toContainText('Area · 3 things');
 
   // The map shows the room, and a full bin cannot be removed.
   await page.goto('/places');
   await goTo(page, /^Garage/, 'Garage');
   await expect(page.getByText('The free plan has 1 area.')).toBeVisible();
-  await expect(button(page, 'Add an area')).toHaveCount(0);
   await goTo(page, /^Back room/, 'Back room');
-  await button(page, 'Show map').click();
+  await button(page, 'Map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
   // From the map to the page of what it is a map of: the one they came from, not a second one.
   await button(page, 'Open Back room').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
-  await button(page, 'Show map').click();
+  await button(page, 'Map').click();
   await expect(page.getByLabel('Map of Back room')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await goTo(page, /^Locker 1/, 'Locker 1');
 
   // Where a shelf is opens the map with it pointed out, and a tap on it goes back to its page.
-  await button(page, /^In Back room, Garage/).click();
+  await expect(button(page, /^Back room\s*Garage$/)).toBeVisible();
+  await button(page, 'Map').click();
   await expect(page.getByText(/^Locker 1 is highlighted\./)).toBeVisible();
   const lit = button(page, /^Locker 1/);
   const orange = 'rgb(154, 74, 18)';
@@ -268,7 +253,8 @@ test('someone lists what is in their garage, and everything gets a label', async
   await goTo(page, /^Bin 3/, 'Bin 3');
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await button(page, /^In Locker 1, Back room, Garage/).click();
+  await expect(button(page, /^Locker 1\s*Back room, Garage$/)).toBeVisible();
+  await button(page, 'Map').click();
   await expect(page.getByText(/^Bin 3 is highlighted, in Locker 1\./)).toBeVisible();
   await expect(button(page, 'Bin 3')).toHaveCSS('background-color', orange);
   await page.getByRole('radio', { name: 'From above' }).click();
