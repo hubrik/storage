@@ -1,13 +1,27 @@
 // Deletes one thing, after asking. Only for what is at home or not picked up yet (`canDelete`).
 import { askToDelete, deleteThings, type MyItem } from '@storage/api';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Confirm } from '@/components/confirm';
+import { LineIcon } from '@/components/line-icon';
 import { Button, Outcome } from '@/components/primitives';
+import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
+import { themedStyles, useColors } from '@/lib/theme';
 
-export function DeleteThing({ item, onDeleted }: { item: MyItem; onDeleted: () => void }) {
+export function DeleteThing({
+  item,
+  line,
+  onDeleted,
+}: {
+  item: MyItem;
+  /** The last line of a list, and not a button of its own. */
+  line?: boolean;
+  onDeleted: () => void;
+}) {
+  const colors = useColors();
+  const styles = useStyles();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -37,6 +51,15 @@ export function DeleteThing({ item, onDeleted }: { item: MyItem; onDeleted: () =
           onYes={() => void remove()}
           onNo={() => setAsking(false)}
         />
+      ) : line ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setAsking(true)}
+          style={({ pressed }) => [styles.line, pressed && { opacity: 0.85 }]}
+        >
+          <LineIcon name="trash" color={colors.danger} />
+          <Text style={styles.text}>Delete it</Text>
+        </Pressable>
       ) : (
         <Button
           label="Delete it"
@@ -48,3 +71,8 @@ export function DeleteThing({ item, onDeleted }: { item: MyItem; onDeleted: () =
     </View>
   );
 }
+
+const useStyles = themedStyles((colors) => ({
+  line: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  text: { fontFamily: type.semibold, fontSize: 16, lineHeight: 22, color: colors.danger },
+}));

@@ -10,14 +10,17 @@ import { themedStyles } from '@/lib/theme';
 export function ConditionField({
   value,
   onChange,
+  bare,
 }: {
   value: ItemCondition | null;
   onChange: (condition: ItemCondition | null) => void;
+  /** Without its name: it is on the line above. */
+  bare?: boolean;
 }) {
   const styles = useStyles();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.label}>Condition</Text>
+      {!bare && <Text style={styles.label}>Condition</Text>}
       <View role="group" aria-label="Condition" style={styles.choices}>
         {ITEM_CONDITIONS.map((c) => (
           <Pill

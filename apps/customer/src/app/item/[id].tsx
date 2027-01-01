@@ -1,7 +1,6 @@
-// One item: photos, name and notes, and what should happen to it.
+// One item: its photo, name and place, then what it is, line by line. Tapping a line changes it there.
 import {
   binTitle,
-  categoryName,
   bookCollection,
   bringHome,
   canDelete,
@@ -22,7 +21,6 @@ import {
   moveCollection,
   photoUrls,
   placeName,
-  pricesFromEstimate,
   sellerShare,
   sellItem,
   setMyMainPhoto,
@@ -51,35 +49,31 @@ import {
   makeText,
   OFFICE_TZ,
   settingsSchema,
-  tagText,
   THING_TAGS,
   windowLabel,
   type ThingTag,
 } from '@storage/core';
-import { radii, touch, type Colors } from '@storage/ui';
+import { touch } from '@storage/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View, type ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { AddPhotoSheet } from '@/components/add-photo-sheet';
 import { AiQuestion } from '@/components/ai-help';
 import { goBack } from '@/components/back-screen';
-import { CategoryField } from '@/components/category-field';
-import { ConditionField } from '@/components/condition-field';
 import { Confirm } from '@/components/confirm';
 import { DeleteThing } from '@/components/delete-thing';
+import { DoneLine } from '@/components/fact-line';
+import { ItemPhotos } from '@/components/item-photos';
 import { LineIcon } from '@/components/line-icon';
-import { OwnThing } from '@/components/own-thing';
-import { PartHeading } from '@/components/part-heading';
+import { LabelLine, OwnThing } from '@/components/own-thing';
 import { PhotoViewer } from '@/components/photo-viewer';
-import { Body } from '@/components/primitives';
-import { SellMyself } from '@/components/sell-myself';
+import { CardButton, CardButtons, PlaceCard } from '@/components/place-card';
+import { SellMyself, soldMyself } from '@/components/sell-myself';
 import { PriceField } from '@/components/price-field';
 import { TimeChoices } from '@/components/time-choices';
 import { WhoseThingSection } from '@/components/whose-thing';
-import { ThingTags } from '@/components/thing-tags';
-import { ThingPhoto } from '@/components/thing-photo';
+import { ThingFacts, ThingFactsToRead, ThingWorth, type Part } from '@/components/thing-facts';
 import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { useItemDetails } from '@/lib/item-details';
@@ -92,7 +86,8 @@ import { linksTo } from '@/lib/stuff';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
 
-type Choice = 'stored' | 'for_sale' | 'home';
+/** What they are doing with what we have: taking it off sale, selling it, or bringing it home. */
+type Doing = 'stored' | 'for_sale' | 'home';
 /** A message shows next to the thing it is about, never off screen at the top. */
 type Message = {
   where: 'photos' | 'tags' | 'suggest' | 'home' | 'action';
@@ -100,36 +95,8 @@ type Message = {
   ok?: boolean;
 };
 
-const CHOICES: {
-  key: Choice;
-  label: string;
-  icon: string;
-  color: keyof Colors;
-  tint: keyof Colors;
-}[] = [
-  {
-    key: 'stored',
-    label: 'Keep it stored',
-    icon: 'M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10',
-    color: 'storedBlue',
-    tint: 'storedTint',
-  },
-  {
-    key: 'for_sale',
-    label: 'Sell it',
-    icon: 'M3 12l9-9h8v8l-9 9z M15.5 7.5h.01',
-    color: 'saleOrange',
-    tint: 'saleTint',
-  },
-  {
-    key: 'home',
-    label: 'Bring it home',
-    icon: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-5h4v5',
-    color: 'green',
-    tint: 'greenTint',
-  },
-];
-
+/** How high the close button reaches over the page. */
+const TOP = 76;
 const NO_TIMES = 'No collection times are open yet. We will let you know.';
 
 export default function ItemScreen() {
@@ -153,7 +120,9 @@ export default function ItemScreen() {
 
   const details = useItemDetails(id);
   const { start: startDetails, flush } = details;
-  const [choice, setChoice] = useState<Choice>('stored');
+  const [doing, setDoing] = useState<Doing>();
+  /** What is open to be changed. One at a time. */
+  const [open, setOpen] = useState<Part>();
   const [minPrice, setMinPrice] = useState(100);
   const [categories, setCategories] = useState<Category[]>([]);
   /** Which photo they are looking at. */
@@ -213,7 +182,6 @@ export default function ItemScreen() {
         setBelongs(whose);
         show(next);
         startDetails(next);
-        setChoice(next.status === 'for_sale' ? 'for_sale' : 'stored');
         const start = startingPrices(next);
         setAskedPrice(start.price);
         setAskedFloor(start.floor);
@@ -302,7 +270,6 @@ export default function ItemScreen() {
 
   const p = present(item, colors);
   const pictures = galleryPhotos(item);
-  const main = pictures[0];
   const small = pictures.map((ph) => {
     const [path, url] = [smallest(ph), urls[smallest(ph)]];
     return { key: ph.storage_path, small: url ? { url, path } : undefined };
@@ -324,11 +291,6 @@ export default function ItemScreen() {
   const own = item.in_own_place;
   // The least we sell for says nothing about a thing at home.
   const least = own ? 100 : minPrice;
-  const estimated = pricesFromEstimate(item.estimated_value, least);
-  const lowest =
-    details.lowestPrice != null && details.askingPrice != null
-      ? Math.min(details.lowestPrice, details.askingPrice)
-      : details.lowestPrice;
   const changeable = canManage && !own && ['stored', 'for_sale'].includes(item.status);
   const delivery = deliveryOf(item);
   const theirs = !['sold', 'handed_over', 'returned'].includes(item.status);
@@ -339,30 +301,20 @@ export default function ItemScreen() {
   const otherSlots = booking
     ? slots.filter((sl) => Date.parse(sl.starts_at) !== Date.parse(booking.window.starts_at))
     : slots;
-  // While selling is not open for them, only what is already for sale shows it.
-  const choices = CHOICES.filter(
-    (c) => c.key !== 'for_sale' || openings.selling || item.status === 'for_sale',
-  );
-  const priceMissing = choice === 'for_sale' && (price == null || floor == null);
+  const priceMissing = price == null || floor == null;
+  // Selling a thing at home: a line, until it is sold. Then that is the news about it.
+  const sells =
+    canManage && (openings.selling || !!item.own_sale || !!homeSaleOf(item) || !!postedOn(item));
+  const sold = soldMyself(item);
 
   const book = (windowId: string) =>
     bookCollection(supabase, { bookingId: Crypto.randomUUID(), windowId, itemIds: [id] });
 
-  function confirm() {
-    if (!item) return;
-    if (choice === 'for_sale') {
-      if (price == null || floor == null) return;
-      void run('action', () =>
-        sellItem(supabase, item.id, { listPrice: price, floorPrice: Math.min(floor, price) }),
-      );
-    } else if (choice === 'home') {
-      setMessage(undefined);
-      setAsking(true);
-    } else {
-      void run('action', async () => {
-        if (item.status === 'for_sale') await withdrawItem(supabase, item.id);
-      });
-    }
+  /** Opens it under the place, or closes it. */
+  function choose(next?: Doing) {
+    setDoing(next);
+    setAsking(false);
+    setMessage(undefined);
   }
 
   /** Shows at once. Saved one after the other, so that two quick taps end as they were tapped. */
@@ -460,58 +412,53 @@ export default function ItemScreen() {
       </Text>
     );
 
-  let confirmLabel = 'Done';
-  if (choice === 'for_sale')
-    confirmLabel =
-      price == null
-        ? 'Type a price first'
-        : item.status === 'for_sale'
-          ? `Update price to ${formatCents(price)}`
-          : `Sell it for ${formatCents(price)}`;
-  if (choice === 'home') confirmLabel = slot ? 'Book this time' : 'Bring it home';
-  if (choice === 'stored')
-    confirmLabel = item.status === 'for_sale' ? 'Take it off sale' : 'Keep it stored';
+  const save = {
+    open,
+    onOpen: (part?: Part) => {
+      if (open === 'name') details.leaveTitle();
+      setOpen(part);
+    },
+    status: details.error ? (
+      <Text accessibilityRole="alert" style={[styles.error, { marginTop: 0 }]}>
+        {details.error}
+      </Text>
+    ) : (
+      <Text accessibilityLiveRegion="polite" style={styles.hint}>
+        {details.status === 'saving'
+          ? 'Saving…'
+          : details.status === 'saved'
+            ? 'Saved.'
+            : 'It saves by itself.'}
+      </Text>
+    ),
+  };
+
+  const selling = (
+    <SellMyself
+      item={item}
+      beforeLeaving={flush}
+      onBack={() => getMyItem(supabase, id).then(show)}
+    />
+  );
 
   return (
     <>
       <SlidingPage
         ref={page}
         color={colors.white}
+        over
+        above={12}
         keyboardDismissMode="on-drag"
         header={
           <>
-            <View style={styles.header}>
-              <View style={styles.heading}>
-                <Text accessibilityRole="header" style={styles.h2}>
-                  {name}
-                </Text>
-                {theirs && item.estimated_value != null && (
-                  <Text style={styles.small}>
-                    {item.estimated_value === 0
-                      ? 'We estimate it would not sell for much'
-                      : `Estimated value ${formatCents(item.estimated_value)}`}
-                  </Text>
-                )}
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                onPress={() => void close()}
-                style={styles.close}
-              >
-                <Svg
-                  width={18}
-                  height={18}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke={colors.ink}
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                >
-                  <Path d="M6 6l12 12 M18 6L6 18" />
-                </Svg>
-              </Pressable>
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={() => void close()}
+              style={styles.close}
+            >
+              <LineIcon name="close" size={18} />
+            </Pressable>
 
             {/* With the close button, so that it is seen from any place on the screen. */}
             {unsaved && (
@@ -534,6 +481,59 @@ export default function ItemScreen() {
         }
       >
         <View ref={start} collapsable={false} />
+        <View style={styles.photos}>
+          <ItemPhotos
+            name={name}
+            pictures={pictures}
+            urls={urls}
+            color={p.fg}
+            onLook={setLooking}
+            onAdd={editable ? () => setAddingPhoto(true) : undefined}
+            busy={busy}
+          />
+        </View>
+        {messageAt('photos')}
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={styles.h2}>
+            {name}
+          </Text>
+          {editable && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change the name"
+              aria-expanded={open === 'name'}
+              onPress={() => save.onOpen(open === 'name' ? undefined : 'name')}
+              style={({ pressed }) => [styles.pencil, pressed && { opacity: 0.7 }]}
+            >
+              <LineIcon name="pencil" color={colors.muted} />
+            </Pressable>
+          )}
+        </View>
+        {theirs && item.estimated_value != null && (
+          <Text style={styles.worth}>
+            {item.estimated_value === 0
+              ? 'We estimate it would not sell for much'
+              : `Estimated value ${formatCents(item.estimated_value)}`}
+          </Text>
+        )}
+        {editable && open === 'name' && (
+          <View style={{ marginTop: 10, gap: 12 }}>
+            <TextInput
+              accessibilityLabel="Name"
+              autoFocus
+              value={details.title}
+              onChangeText={(title) => details.change({ title })}
+              onBlur={details.leaveTitle}
+              onSubmitEditing={() => save.onOpen()}
+              returnKeyType="done"
+              maxLength={120}
+              placeholder="What is it?"
+              placeholderTextColor={colors.muted}
+              style={styles.input}
+            />
+            <DoneLine status={save.status} onDone={() => save.onOpen()} />
+          </View>
+        )}
         {item.status === 'for_sale' && !item.listed_at && (
           <View style={styles.homeBox}>
             <Text style={styles.homeText}>
@@ -590,7 +590,7 @@ export default function ItemScreen() {
                   none={booking ? 'No other times are open right now.' : NO_TIMES}
                 />
                 {booking && booking.items.length > 1 && (
-                  <Text style={styles.choiceSub}>
+                  <Text style={styles.hint}>
                     This moves all {booking.items.length} things you are collecting then.
                   </Text>
                 )}
@@ -646,7 +646,7 @@ export default function ItemScreen() {
                       await keepStored(supabase, id);
                       setSlot(undefined);
                       setChangingTime(false);
-                      setChoice('stored');
+                      choose();
                     },
                     `${name} stays stored.`,
                   )
@@ -660,149 +660,221 @@ export default function ItemScreen() {
         )}
         {messageAt('home')}
 
-        {(canManage || item.photos.length > 0) && (
-          <>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8 }}
-            >
-              {pictures.map((ph, i) => {
-                const url = urls[smallest(ph)];
-                if (!url) return null;
-                const isMain = ph.id === main?.id;
-                return (
-                  <Pressable
-                    key={ph.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${isMain ? 'Main photo' : 'Photo'} of ${itemName(item)}`}
-                    onPress={() => setLooking(i)}
-                    style={styles.photo}
-                  >
-                    <ThingPhoto photo={{ url, path: smallest(ph) }} icon={40} color={p.fg} />
-                    {isMain && item.photos.length > 1 && (
-                      <View style={styles.mainMark}>
-                        <LineIcon name="check" size={14} color={colors.white} />
-                      </View>
-                    )}
-                  </Pressable>
-                );
-              })}
-              {editable && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Add a photo"
-                  disabled={busy}
-                  onPress={() => setAddingPhoto(true)}
-                  style={styles.addPhoto}
-                >
-                  <LineIcon name="plus" size={32} color={colors.green} />
-                </Pressable>
-              )}
-            </ScrollView>
-          </>
-        )}
-        {editable && item.photos.length > 1 && (
-          <Text style={[styles.choiceSub, { marginTop: 8 }]}>
-            Tap a photo to see it bigger, or to make it the main one in your list.
-          </Text>
-        )}
-        {messageAt('photos')}
-
-        {editable && <ThingTags on={item.tags} onToggle={(tag) => void toggleTag(tag)} />}
-        {messageAt('tags')}
-
+        {sells && sold && selling}
         {own && !item.own_sale && (
-          <OwnThing
-            item={item}
-            name={name}
-            canManage={canManage}
-            canMove={belongs?.can_move ?? false}
-            beforeLeaving={flush}
-            onChanged={() => getMyItem(supabase, id).then(show)}
-            // Just under the top part, which comes back on the way up.
-            onResult={(part) =>
-              start.current?.measureInWindow((_x, from) =>
-                part.measureInWindow((_left, to) =>
-                  page.current?.scrollTo({ y: Math.max(0, to - from), animated: true }),
-                ),
-              )
-            }
-          />
-        )}
-        {!own && !['sold', 'handed_over'].includes(item.status) && (
-          <View style={{ gap: 10 }}>
-            <PartHeading icon="home" title="Where it is" />
-            <Body>{[p.label, placeName(item)].filter(Boolean).join(' · ')}</Body>
+          <View style={styles.part}>
+            <OwnThing
+              item={item}
+              name={name}
+              canManage={canManage}
+              canMove={belongs?.can_move ?? false}
+              beforeLeaving={flush}
+              onChanged={() => getMyItem(supabase, id).then(show)}
+              // Just under the close button, which comes back on the way up.
+              onResult={(part) =>
+                start.current?.measureInWindow((_x, from) =>
+                  part.measureInWindow((_left, to) =>
+                    page.current?.scrollTo({ y: Math.max(0, to - from - TOP), animated: true }),
+                  ),
+                )
+              }
+            />
           </View>
         )}
-        {canManage &&
-          (openings.selling || !!item.own_sale || !!homeSaleOf(item) || !!postedOn(item)) && (
-            <SellMyself
-              item={item}
-              beforeLeaving={flush}
-              onBack={() => getMyItem(supabase, id).then(show)}
-            />
-          )}
-        {/* Who may only look or move it reads whose it is under About it. */}
-        {belongs && (belongs.goes_to.length > 0 || (canManage && belongs.whose)) && (
-          <WhoseThingSection
-            name={name}
-            belongs={belongs}
-            userId={session?.user.id ?? ''}
-            onGive={async (to) => {
-              await flush();
-              await giveThing(supabase, id, to);
-              // The team's list may be new, or gone.
-              await reloadTeams();
-              const whose = await whoseThing(supabase, id);
-              // Someone else's, in no place they share: they no longer see it.
-              if (!whose) return router.back();
-              setBelongs(whose);
-              await getMyItem(supabase, id).then(show);
-            }}
-          />
-        )}
-        {!canManage && (
-          <>
-            <View style={{ marginBottom: 10 }}>
-              <PartHeading icon="info" title="About it" />
-            </View>
-            <View style={{ gap: 6 }}>
-              {[
-                categoryName(categories, item.category, item.kind),
-                makeText({ brand: item.brand ?? undefined, model: item.model ?? undefined }),
-                item.tags.length > 0 ? `Tags: ${tagText(item.tags)}` : null,
-                item.color,
-                item.condition && `${conditionInfo(item.condition).label} condition`,
-                item.condition_note,
-                item.replacement_cost && `${formatCents(item.replacement_cost)} to buy again, new`,
-                item.description,
-              ]
-                .filter(Boolean)
-                .map((line) => (
-                  <Text key={line} style={styles.homeText}>
-                    {line}
+        {!own && !['sold', 'handed_over'].includes(item.status) && (
+          <View style={styles.part}>
+            <PlaceCard
+              title={placeName(item) ?? p.label}
+              detail={
+                placeName(item)
+                  ? `STOR.IST storage${site?.city ? `, ${site.city}` : ''}`
+                  : undefined
+              }
+              more={
+                item.status === 'for_sale'
+                  ? p.meta
+                  : placeName(item) && item.status !== 'stored'
+                    ? p.label
+                    : undefined
+              }
+            >
+              {changeable && !doing && (
+                <CardButtons>
+                  {item.status === 'for_sale' && (
+                    <>
+                      <CardButton wide label="Change price" onPress={() => choose('for_sale')} />
+                      <CardButton wide label="Take it off sale" onPress={() => choose('stored')} />
+                    </>
+                  )}
+                  <CardButton wide label="Bring it home" onPress={() => choose('home')} />
+                  {/* While selling is not open for them, only what is already for sale shows it. */}
+                  {item.status !== 'for_sale' && openings.selling && (
+                    <CardButton wide label="Sell it" onPress={() => choose('for_sale')} />
+                  )}
+                </CardButtons>
+              )}
+            </PlaceCard>
+            {changeable && doing === 'for_sale' && (
+              <View style={styles.sellBox}>
+                <PriceField
+                  label="Your price"
+                  value={price}
+                  min={minPrice}
+                  onChange={setAskedPrice}
+                  big
+                />
+                {price != null && (
+                  <Text style={styles.youGet}>
+                    {owner ? `${firstName(owner)} gets` : 'You get'}{' '}
+                    {formatCents(sellerShare(price, commissionBps))} after the {commissionBps / 100}
+                    % selling fee
                   </Text>
-                ))}
-              <Text style={styles.choiceSub}>
-                {belongs && !belongs.can_move
-                  ? `${owner} lets you look at this. Ask them if something should change.`
-                  : `This belongs to ${owner}. Ask them if something should change.`}
-              </Text>
-            </View>
-          </>
+                )}
+                <PriceField
+                  label="Lowest price you would take"
+                  value={floor != null && price != null ? Math.min(floor, price) : floor}
+                  min={minPrice}
+                  max={price ?? undefined}
+                  onChange={setAskedFloor}
+                />
+                <Text style={styles.hint}>
+                  We never sell for less than this.{' '}
+                  {owner
+                    ? `The money goes to ${owner}: off their bill first, then to them.`
+                    : 'Your share comes off your bill first, then goes to you.'}
+                  {minPrice > 100 &&
+                    ` We sell things for ${formatCents(minPrice)} or more. Put smaller things together and sell them as one lot.`}
+                </Text>
+              </View>
+            )}
+            {changeable && doing === 'home' && (
+              <View style={[styles.sellBox, { backgroundColor: colors.greenWash }]}>
+                <Text style={styles.hint}>
+                  Pick a time to collect it{where}. We have it ready in the collection locker.
+                </Text>
+                <TimeChoices
+                  slots={slots}
+                  timeZone={timeZone}
+                  value={slot}
+                  onChange={setSlot}
+                  none={NO_TIMES}
+                />
+                {bin && (
+                  <>
+                    <Text style={styles.hint}>
+                      Or we bring all of {binTitle(bin)} to {owner ? 'their' : 'your'} door
+                      {bin.price_cents > 0 ? ` for ${formatCents(bin.price_cents)}` : ''}.
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void openDelivery(bin.id)}
+                      style={styles.secondary}
+                    >
+                      <Text style={styles.secondaryText}>Have {binTitle(bin)} delivered</Text>
+                    </Pressable>
+                  </>
+                )}
+              </View>
+            )}
+
+            {messageAt('action')}
+            {changeable && doing === 'stored' && (
+              <Confirm
+                question={`Take ${name} off sale?`}
+                detail={`It stays in ${placeName(item) ?? 'storage'}.`}
+                yes="Yes, take it off sale"
+                no="Keep it for sale"
+                busy={busy}
+                onYes={() => void run('action', () => withdrawItem(supabase, id))}
+                onNo={() => choose()}
+              />
+            )}
+            {changeable && doing === 'home' && asking && (
+              <Confirm
+                question={
+                  chosen
+                    ? `Bring ${name} home and collect it ${windowLabel(chosen, timeZone)}?`
+                    : `Bring ${name} home?`
+                }
+                detail={`${item.status === 'for_sale' ? 'It comes off sale. ' : ''}${
+                  chosen ? '' : 'You can pick a time to collect it later. '
+                }Until we have it ready, you can still keep it stored.`}
+                yes={chosen ? 'Yes, book it' : 'Yes, bring it home'}
+                no="Not yet"
+                busy={busy}
+                onYes={() =>
+                  void run('action', () => (chosen ? book(chosen.id) : bringHome(supabase, id)))
+                }
+                onNo={() => setAsking(false)}
+              />
+            )}
+            {changeable && doing && doing !== 'stored' && !asking && (
+              <View style={{ gap: 10 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    busy,
+                    disabled: busy || (doing === 'for_sale' && priceMissing),
+                  }}
+                  disabled={busy || (doing === 'for_sale' && priceMissing)}
+                  onPress={() => {
+                    if (doing === 'home') {
+                      setMessage(undefined);
+                      setAsking(true);
+                    } else if (price != null && floor != null)
+                      void run('action', () =>
+                        sellItem(supabase, id, {
+                          listPrice: price,
+                          floorPrice: Math.min(floor, price),
+                        }),
+                      );
+                  }}
+                  style={[styles.primary, doing === 'for_sale' && priceMissing && { opacity: 0.6 }]}
+                >
+                  {busy ? (
+                    <ActivityIndicator color={colors.white} />
+                  ) : (
+                    <Text style={styles.primaryText}>
+                      {doing === 'home'
+                        ? slot
+                          ? 'Book this time'
+                          : 'Bring it home'
+                        : price == null
+                          ? 'Type a price first'
+                          : item.status === 'for_sale'
+                            ? `Update price to ${formatCents(price)}`
+                            : `Sell it for ${formatCents(price)}`}
+                    </Text>
+                  )}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: busy }}
+                  disabled={busy}
+                  onPress={() => choose()}
+                  style={styles.secondary}
+                >
+                  <Text style={styles.secondaryText}>Cancel</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
         )}
-        {editable && (
-          <>
-            <View style={{ marginBottom: 10 }}>
-              <PartHeading icon="info" title="About it" />
-            </View>
+
+        {editable ? (
+          <View style={styles.part}>
+            <Text style={styles.title}>About it</Text>
+            {/* What is being changed says so itself. */}
+            {!open && (details.error || details.status !== 'idle') ? (
+              save.status
+            ) : (
+              <Text style={[styles.hint, { marginBottom: 4 }]}>Tap a line to change it.</Text>
+            )}
             {canSuggest && (
               <View style={{ marginBottom: 12, gap: 8 }}>
                 {suggestion ? (
                   <View accessibilityLiveRegion="polite" style={styles.homeBox}>
-                    <Text style={styles.choiceLabel}>{suggestion.title}</Text>
+                    <Text style={styles.label}>{suggestion.title}</Text>
                     <Text style={styles.homeText}>{suggestion.description}</Text>
                     {guess && <Text style={styles.homeText}>{guess}</Text>}
                     {suggestion.marks && (
@@ -827,7 +899,7 @@ export default function ItemScreen() {
                         Costs about {formatCents(suggestion.replacement)} to buy again, new.
                       </Text>
                     )}
-                    <Text style={styles.choiceSub}>
+                    <Text style={styles.hint}>
                       This is a guess from the photo. Check it before you {own ? 'use it' : 'sell'}.
                       {details.description.trim() ? ' Your own notes stay as they are.' : ''}
                     </Text>
@@ -855,200 +927,88 @@ export default function ItemScreen() {
                       accessibilityState={{ busy: suggesting, disabled: suggesting }}
                       disabled={suggesting}
                       onPress={() => void suggest()}
-                      style={styles.secondary}
+                      style={styles.fill}
                     >
-                      <Text style={styles.secondaryText}>
-                        {suggesting ? 'Looking at the photo…' : 'Suggest from the photo'}
+                      <LineIcon name="sparkle" color={colors.green} />
+                      <Text style={styles.fillText}>
+                        {suggesting ? 'Looking at the photo…' : 'Fill this in from the photo'}
                       </Text>
                     </Pressable>
-                    <Text style={styles.choiceSub}>
-                      Fills in the prices, replacement cost, condition and more for you to check.
-                      Sends the photos of this thing to an AI service (Anthropic).
+                    <Text style={styles.hint}>
+                      You check it before it is saved. Sends the photos of this thing to an AI
+                      service (Anthropic).
                     </Text>
                   </>
                 )}
                 {messageAt('suggest')}
               </View>
             )}
-            <Text style={styles.label} nativeID="name-label">
-              Name
-            </Text>
-            <TextInput
-              accessibilityLabelledBy="name-label"
-              accessibilityLabel="Name"
-              value={details.title}
-              onChangeText={(title) => details.change({ title })}
-              onBlur={details.leaveTitle}
-              maxLength={120}
-              placeholder="What is it?"
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+            <ThingFacts
+              {...save}
+              item={item}
+              details={details}
+              categories={categories}
+              own={own}
+              onTag={(tag) => void toggleTag(tag)}
+              tagProblem={messageAt('tags')}
             />
-            {!item.listed_at && (
-              <View style={{ marginTop: 12, gap: 12 }}>
-                <CategoryField
-                  categories={categories}
-                  value={details.category}
-                  kind={details.kind}
-                  onChange={details.change}
-                />
-                <View>
-                  <Text style={styles.label} nativeID="brand-label">
-                    Brand
-                  </Text>
-                  <TextInput
-                    accessibilityLabelledBy="brand-label"
-                    accessibilityLabel="Brand"
-                    value={details.brand}
-                    onChangeText={(brand) => details.change({ brand })}
-                    maxLength={60}
-                    placeholder="If it has one"
-                    placeholderTextColor={colors.muted}
-                    style={styles.input}
-                  />
-                </View>
-                <View>
-                  <Text style={styles.label} nativeID="model-label">
-                    Model
-                  </Text>
-                  <TextInput
-                    accessibilityLabelledBy="model-label"
-                    accessibilityLabel="Model"
-                    value={details.model}
-                    onChangeText={(model) => details.change({ model })}
-                    maxLength={80}
-                    placeholder="If you know it"
-                    placeholderTextColor={colors.muted}
-                    style={styles.input}
-                  />
-                </View>
-                <View>
-                  <Text style={styles.label} nativeID="colour-label">
-                    Colour
-                  </Text>
-                  <TextInput
-                    accessibilityLabelledBy="colour-label"
-                    accessibilityLabel="Colour"
-                    value={details.color}
-                    onChangeText={(color) => details.change({ color })}
-                    maxLength={60}
-                    placeholder="Such as red and grey"
-                    placeholderTextColor={colors.muted}
-                    style={styles.input}
-                  />
-                </View>
-                <ConditionField
-                  value={details.condition}
-                  onChange={(condition) => details.change({ condition })}
-                />
-                <View>
-                  <Text style={styles.label} nativeID="marks-label">
-                    Marks and faults
-                  </Text>
-                  <TextInput
-                    accessibilityLabelledBy="marks-label"
-                    accessibilityLabel="Marks and faults"
-                    value={details.conditionNote}
-                    onChangeText={(conditionNote) => details.change({ conditionNote })}
-                    maxLength={500}
-                    placeholder="Scratches, dents, missing parts"
-                    placeholderTextColor={colors.muted}
-                    multiline
-                    style={[
-                      styles.input,
-                      { minHeight: 76, textAlignVertical: 'top', paddingTop: 12 },
-                    ]}
-                  />
-                </View>
-              </View>
-            )}
-            <View style={{ marginTop: 12, gap: 12 }}>
-              <View style={{ gap: 6 }}>
-                <PriceField
-                  label="Replacement cost"
-                  value={details.replacementCost}
-                  optional
-                  onChange={(replacementCost) => details.change({ replacementCost })}
-                />
-                <Text style={styles.choiceSub}>
-                  What it would cost to buy it again, new. Buyers never see this.
-                </Text>
-              </View>
-              {!item.listed_at && item.status !== 'for_sale' && (
-                <>
-                  <PriceField
-                    label="Asking price"
-                    value={details.askingPrice}
-                    guess={estimated?.listPrice}
-                    min={least}
-                    optional
-                    onChange={(askingPrice) => {
-                      details.change({ askingPrice });
-                      if (askingPrice != null) setAskedPrice(askingPrice);
-                    }}
-                  />
-                  <View style={{ gap: 6 }}>
-                    <PriceField
-                      label="Lowest price"
-                      value={lowest}
-                      guess={
-                        estimated && Math.min(estimated.floorPrice, details.askingPrice ?? Infinity)
-                      }
-                      min={least}
-                      max={details.askingPrice ?? undefined}
-                      optional
-                      onChange={(lowestPrice) => {
-                        details.change({ lowestPrice });
-                        if (lowestPrice != null) setAskedFloor(lowestPrice);
-                      }}
-                    />
-                    <Text style={styles.choiceSub}>
-                      {estimated && (details.askingPrice == null || details.lowestPrice == null)
-                        ? 'Prices in grey are our estimate. Type your own to change them. '
-                        : ''}
-                      {own
-                        ? 'What you would ask for it, and the least you would take.'
-                        : 'What you would ask for it, and the least you would take. It is not for sale until you choose Sell it.'}
-                    </Text>
-                  </View>
-                </>
-              )}
+          </View>
+        ) : (
+          <View style={styles.part}>
+            <Text style={styles.title}>About it</Text>
+            <View>
+              <ThingFactsToRead item={item} categories={categories} />
             </View>
-            <Text style={[styles.label, { marginTop: 12 }]} nativeID="notes-label">
-              {own ? 'Notes' : 'Notes for buyers'}
-            </Text>
-            <TextInput
-              accessibilityLabelledBy="notes-label"
-              accessibilityLabel={own ? 'Notes' : 'Notes for buyers'}
-              value={details.description}
-              onChangeText={(description) => details.change({ description })}
-              maxLength={2000}
-              placeholder={
-                own ? 'Size, age, anything to remember' : 'Size, age, anything a buyer should know'
-              }
-              placeholderTextColor={colors.muted}
-              multiline
-              style={[styles.input, { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }]}
-            />
-            {details.error ? (
-              <Text accessibilityRole="alert" style={[styles.error, { marginTop: 8 }]}>
-                {details.error}
-              </Text>
-            ) : (
-              <Text accessibilityLiveRegion="polite" style={styles.small}>
-                {details.status === 'saving'
-                  ? 'Saving…'
-                  : details.status === 'saved'
-                    ? 'Saved.'
-                    : 'Changes save as you type.'}
+            {!canManage && (
+              <Text style={[styles.hint, { marginTop: 8 }]}>
+                {belongs && !belongs.can_move
+                  ? `${owner} lets you look at this. Ask them if something should change.`
+                  : `This belongs to ${owner}. Ask them if something should change.`}
               </Text>
             )}
-          </>
+          </View>
         )}
-
-        {canManage && canDelete(item) && (
-          <View style={{ marginTop: 28 }}>
+        {editable && (
+          <View style={styles.part}>
+            <Text style={[styles.title, { marginBottom: 4 }]}>What it is worth</Text>
+            <ThingWorth
+              {...save}
+              item={item}
+              details={details}
+              least={least}
+              own={own}
+              onAsking={setAskedPrice}
+              onLowest={setAskedFloor}
+            />
+          </View>
+        )}
+        {/* Who may only look or move it reads whose it is under About it. */}
+        {belongs && (belongs.goes_to.length > 0 || (canManage && belongs.whose)) && (
+          <WhoseThingSection
+            name={name}
+            belongs={belongs}
+            userId={session?.user.id ?? ''}
+            onGive={async (to) => {
+              await flush();
+              await giveThing(supabase, id, to);
+              // The team's list may be new, or gone.
+              await reloadTeams();
+              const whose = await whoseThing(supabase, id);
+              // Someone else's, in no place they share: they no longer see it.
+              if (!whose) return router.back();
+              setBelongs(whose);
+              await getMyItem(supabase, id).then(show);
+            }}
+          />
+        )}
+        <View style={{ marginTop: 20 }}>
+          {sells && !sold && selling}
+          {own && !item.own_sale && canManage && belongs?.can_move && (
+            <LabelLine item={item} name={name} />
+          )}
+          {canManage && canDelete(item) && (
             <DeleteThing
+              line
               key={item.id}
               item={item}
               onDeleted={() => {
@@ -1057,163 +1017,8 @@ export default function ItemScreen() {
                 goBack();
               }}
             />
-          </View>
-        )}
-
-        {changeable && (
-          <>
-            <Text style={styles.section}>What should happen to it?</Text>
-            <View style={{ gap: 8 }} accessibilityRole="radiogroup">
-              {choices.map((c) => {
-                const on = choice === c.key;
-                const sub =
-                  c.key === 'stored'
-                    ? placeName(item)
-                      ? `Stays in ${placeName(item)}`
-                      : 'Stays in storage'
-                    : c.key === 'for_sale'
-                      ? 'We check it, then put it in the shop'
-                      : site?.city
-                        ? `Collect it in ${site.city}`
-                        : 'Collect it when it suits you';
-                return (
-                  <Pressable
-                    key={c.key}
-                    accessibilityRole="radio"
-                    aria-checked={on}
-                    onPress={() => {
-                      setChoice(c.key);
-                      setAsking(false);
-                      setMessage(undefined);
-                    }}
-                    style={[
-                      styles.choice,
-                      {
-                        borderColor: on ? colors[c.color] : colors.border,
-                        backgroundColor: on ? colors[c.tint] : colors.white,
-                      },
-                    ]}
-                  >
-                    <Svg
-                      width={24}
-                      height={24}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke={colors[c.color]}
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <Path d={c.icon} />
-                    </Svg>
-                    <View>
-                      <Text style={styles.choiceLabel}>{c.label}</Text>
-                      <Text style={styles.choiceSub}>{sub}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {choice === 'for_sale' && (
-              <View style={styles.sellBox}>
-                <PriceField
-                  label="Your price"
-                  value={price}
-                  min={minPrice}
-                  onChange={setAskedPrice}
-                  big
-                />
-                {price != null && (
-                  <Text style={styles.youGet}>
-                    {owner ? `${firstName(owner)} gets` : 'You get'}{' '}
-                    {formatCents(sellerShare(price, commissionBps))} after the {commissionBps / 100}
-                    % selling fee
-                  </Text>
-                )}
-                <PriceField
-                  label="Lowest price you would take"
-                  value={floor != null && price != null ? Math.min(floor, price) : floor}
-                  min={minPrice}
-                  max={price ?? undefined}
-                  onChange={setAskedFloor}
-                />
-                <Text style={styles.choiceSub}>
-                  We never sell for less than this.{' '}
-                  {owner
-                    ? `The money goes to ${owner}: off their bill first, then to them.`
-                    : 'Your share comes off your bill first, then goes to you.'}
-                  {minPrice > 100 &&
-                    ` We sell things for ${formatCents(minPrice)} or more. Put smaller things together and sell them as one lot.`}
-                </Text>
-              </View>
-            )}
-            {choice === 'home' && (
-              <View style={[styles.sellBox, { backgroundColor: colors.greenWash }]}>
-                <Text style={styles.choiceSub}>
-                  Pick a time to collect it{where}. We have it ready in the collection locker.
-                </Text>
-                <TimeChoices
-                  slots={slots}
-                  timeZone={timeZone}
-                  value={slot}
-                  onChange={setSlot}
-                  none={NO_TIMES}
-                />
-                {bin && (
-                  <>
-                    <Text style={styles.choiceSub}>
-                      Or we bring all of {binTitle(bin)} to {owner ? 'their' : 'your'} door
-                      {bin.price_cents > 0 ? ` for ${formatCents(bin.price_cents)}` : ''}.
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => void openDelivery(bin.id)}
-                      style={styles.secondary}
-                    >
-                      <Text style={styles.secondaryText}>Have {binTitle(bin)} delivered</Text>
-                    </Pressable>
-                  </>
-                )}
-              </View>
-            )}
-
-            {messageAt('action')}
-            {asking ? (
-              <Confirm
-                question={
-                  chosen
-                    ? `Bring ${name} home and collect it ${windowLabel(chosen, timeZone)}?`
-                    : `Bring ${name} home?`
-                }
-                detail={`${item.status === 'for_sale' ? 'It comes off sale. ' : ''}${
-                  chosen ? '' : 'You can pick a time to collect it later. '
-                }Until we have it ready, you can still keep it stored.`}
-                yes={chosen ? 'Yes, book it' : 'Yes, bring it home'}
-                no="Not yet"
-                busy={busy}
-                onYes={() =>
-                  void run('action', () => (chosen ? book(chosen.id) : bringHome(supabase, id)))
-                }
-                onNo={() => setAsking(false)}
-              />
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ busy, disabled: busy || priceMissing }}
-                disabled={busy || priceMissing}
-                onPress={confirm}
-                style={[styles.primary, priceMissing && { opacity: 0.6 }]}
-              >
-                {busy ? (
-                  <ActivityIndicator color={colors.white} />
-                ) : (
-                  <Text style={styles.primaryText}>{confirmLabel}</Text>
-                )}
-              </Pressable>
-            )}
-          </>
-        )}
+          )}
+        </View>
       </SlidingPage>
       {addingPhoto && <AddPhotoSheet onPick={addPhoto} onClose={() => setAddingPhoto(false)} />}
       {looking !== undefined && (
@@ -1253,12 +1058,9 @@ const useStyles = themedStyles((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.white,
   },
-  header: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
-  // Puts the first line of the name level with the close button.
-  heading: { flex: 1, paddingTop: (touch.min - 26) / 2 },
-  h2: { fontFamily: type.heading, fontSize: 22, lineHeight: 26, color: colors.ink },
-  small: { marginTop: 4, fontFamily: type.body, fontSize: 13, color: colors.muted },
+  // Over the photo, and back on the way up.
   close: {
+    alignSelf: 'flex-end',
     width: touch.min,
     height: touch.min,
     borderRadius: touch.min / 2,
@@ -1266,7 +1068,42 @@ const useStyles = themedStyles((colors) => ({
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.white,
   },
+  photos: { marginHorizontal: -20 },
+  heading: { marginTop: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  h2: {
+    flex: 1,
+    // Level with the pencil.
+    paddingVertical: (touch.min - 30) / 2,
+    fontFamily: type.heading,
+    fontSize: 24,
+    lineHeight: 30,
+    color: colors.ink,
+  },
+  pencil: {
+    width: touch.min,
+    height: touch.min,
+    marginRight: -10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  worth: { fontFamily: type.body, fontSize: 15, lineHeight: 21, color: colors.muted },
+  part: { marginTop: 22 },
+  title: { fontFamily: type.semibold, fontSize: 18, lineHeight: 26, color: colors.ink },
+  hint: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  fill: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.green,
+    backgroundColor: colors.white,
+  },
+  fillText: { fontFamily: type.semibold, fontSize: 16, color: colors.green },
   notice: {
     marginTop: 14,
     padding: 12,
@@ -1302,58 +1139,18 @@ const useStyles = themedStyles((colors) => ({
     gap: 10,
   },
   homeText: { color: colors.greenDark, fontFamily: type.body, fontSize: 14, lineHeight: 20 },
-  section: {
-    marginTop: 22,
-    marginBottom: 8,
-    fontFamily: type.bold,
-    fontSize: 13,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: colors.muted,
-  },
-  photo: { overflow: 'hidden', width: 112, height: 112, borderRadius: radii.md },
-  mainMark: {
-    position: 'absolute',
-    right: 6,
-    bottom: 6,
-    padding: 4,
-    borderRadius: radii.pill,
-    backgroundColor: colors.green,
-  },
-  addPhoto: {
-    width: 112,
-    height: 112,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: { fontFamily: type.semibold, fontSize: 14, color: colors.ink, marginBottom: 6 },
+  label: { fontFamily: type.semibold, fontSize: 15, color: colors.ink },
   input: {
     minHeight: 48,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    borderRadius: radii.md,
+    borderRadius: 12,
     paddingHorizontal: 14,
     fontFamily: type.body,
     fontSize: 16,
     color: colors.ink,
     backgroundColor: colors.white,
   },
-  choice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 60,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 2,
-  },
-  choiceLabel: { fontFamily: type.semibold, fontSize: 15, color: colors.ink },
-  choiceSub: { fontFamily: type.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   sellBox: {
     marginTop: 16,
     padding: 14,

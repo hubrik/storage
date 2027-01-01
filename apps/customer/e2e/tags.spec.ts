@@ -4,7 +4,7 @@ import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { addOwnPlace, addOwnThings, createStorageClient } from '@storage/api';
-import { axe, closeThing, signInWithCode, smallTargets } from './helpers';
+import { axe, closeThing, openPart, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -51,6 +51,7 @@ test('things are tagged, one and several, and found by their tags', async ({ pag
   // One thing, on its own page.
   await signInWithCode(page, email);
   await button(page, /Lamp/).click();
+  await openPart(page, 'Tags');
   await button(page, 'Repair').click();
   await button(page, 'Sell').click();
   await expect(button(page, 'Sell')).toHaveAttribute('aria-pressed', 'true');

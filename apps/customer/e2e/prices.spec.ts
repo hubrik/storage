@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { addOwnPlace, addOwnThings, createStorageClient } from '@storage/api';
-import { axe, signInWithCode, smallTargets } from './helpers';
+import { axe, openPart, part, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -46,25 +46,34 @@ test('the three prices of a thing at home can be seen, changed and emptied', asy
 
   await signInWithCode(page, email);
   await page.getByRole('button', { name: /Camp stove/ }).click();
-  const again = page.getByLabel('Replacement cost', { exact: true });
-  const asking = page.getByLabel('Asking price', { exact: true });
-  const lowest = page.getByLabel('Lowest price', { exact: true });
-  await expect(again).toHaveValue('129');
+  const again = page.getByLabel('What it would cost to buy it again, new', { exact: true });
+  const asking = page.getByLabel('What you would ask for it', { exact: true });
+  const lowest = page.getByLabel('The least you would take', { exact: true });
+  await expect(part(page, 'Buy it new', '\\$129')).toBeVisible();
   // Ours, until they type their own.
+  await expect(part(page, 'Ask for it', '\\$30')).toBeVisible();
+  await openPart(page, 'Ask for it');
   await expect(asking).toHaveValue('');
   await expect(asking).toHaveAttribute('placeholder', '30');
+  await openPart(page, 'Lowest');
   await expect(lowest).toHaveAttribute('placeholder', '24');
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
+  await openPart(page, 'Buy it new');
   await again.fill('140');
+  await openPart(page, 'Ask for it');
   await asking.fill('35');
+  await openPart(page, 'Lowest');
   await lowest.fill('20');
   await expect
     .poll(saved)
     .toEqual({ list_price: 3500, floor_price: 2000, replacement_cost: 14000 });
 
-  await again.fill('');
   await lowest.fill('');
+  await openPart(page, 'Buy it new');
+  await again.fill('');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(part(page, 'Buy it new', 'Add')).toBeVisible();
   await expect.poll(saved).toEqual({ list_price: 3500, floor_price: null, replacement_cost: null });
 });

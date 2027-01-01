@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axe, openApp, smallTargets } from './helpers';
+import { axe, openApp, openPart, smallTargets } from './helpers';
 
 // The estimates are made up here, so this leaves the test data alone.
 const ESTIMATES: Record<string, number> = { 'Stand mixer': 14000, 'Sea kayak': 95000 };
@@ -40,9 +40,10 @@ test('what everything is worth shows at the top, and selling starts from the est
   await page.getByRole('button', { name: /Stand mixer/ }).click();
   await expect(page.getByText('Estimated value $140')).toBeVisible();
   // Not theirs until they say so.
-  await expect(page.getByLabel('Asking price', { exact: true })).toHaveValue('');
+  await openPart(page, 'Ask for it');
+  await expect(page.getByLabel('What you would ask for it', { exact: true })).toHaveValue('');
   expect(await axe(page)).toEqual([]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/item.png` });
-  await page.getByRole('radio', { name: /Sell it/ }).click();
+  await page.getByRole('button', { name: 'Sell it', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sell it for $140' })).toBeVisible();
 });

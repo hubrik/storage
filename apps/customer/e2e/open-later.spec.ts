@@ -41,8 +41,6 @@ test('a thing cannot be put up for sale before selling is open', async ({ page }
     .getByRole('button', { name: /KitchenAid|mixer/i })
     .first()
     .click();
-  await expect(page.getByText('What should happen to it?')).toBeVisible();
-  await expect(page.getByRole('radio', { name: /^Keep it stored/ })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /^Bring it home/ })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /^Sell it/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Bring it home' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Sell it|Put it up for sale)/ })).toHaveCount(0);
 });

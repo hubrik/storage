@@ -44,6 +44,8 @@ const PATHS = {
   move: 'M5 12h14 M13 6l6 6-6 6',
   leave: 'M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9',
   tag: 'M3 12l9-9h8v8l-9 9z M15.5 7.5h.01',
+  pencil: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
+  sparkle: 'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z',
   trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5',
   map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14 M15 6v14',
 } as const;

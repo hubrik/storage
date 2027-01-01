@@ -1,4 +1,4 @@
-// Where a thing is in their own places, with moving it and its label.
+// Where a thing is in their own places, with moving it. Its label is a line further down the page.
 import {
   listOwnPlaces,
   listPlacesForThing,
@@ -7,13 +7,13 @@ import {
   type MyItem,
   type PlaceForThing,
 } from '@storage/api';
-import { placeLine, thingCanUseLabel, type OwnPlace } from '@storage/core';
+import { placeLine, type OwnPlace } from '@storage/core';
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
-import { PartHeading } from '@/components/part-heading';
+import { CardButton, PlaceCard } from '@/components/place-card';
 import { PlacesForThing } from '@/components/place-choices';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Outcome } from '@/components/primitives';
@@ -84,7 +84,6 @@ export function OwnThing({
   // Until they are here, as if it is one of them: the page must not move under a finger.
   const isAt = places?.find((p) => p.id === at?.id);
   const opens = !places || !!isAt;
-  const inBin = at?.kind === 'bin' || at?.kind === 'spot';
 
   async function run(action: () => Promise<void>, done: string) {
     setBusy(true);
@@ -104,44 +103,30 @@ export function OwnThing({
 
   return (
     <View ref={part} style={{ gap: 10 }}>
-      <PartHeading icon="home" title="Where it is" />
-      {!at && <Body muted>In no place yet.</Body>}
-      {/* The team's, in a private place of someone: its name says where, and there is no more to see. */}
-      {at && !opens && <Body>{at.name}</Body>}
-      {at && opens && (
-        <LinkRow
-          label={at.name}
-          detail={placeLine(places ?? [], isAt?.parent_id ?? null)}
-          onPress={() => router.push({ pathname: '/places/[id]', params: { id: at.id } })}
-        />
-      )}
+      <PlaceCard
+        title={at?.name ?? 'Not put away yet'}
+        detail={at && opens ? placeLine(places ?? [], isAt?.parent_id ?? null) : undefined}
+        // The team's, in a private place of someone: its name says where, and there is no more to see.
+        onPress={
+          at && opens
+            ? () => router.push({ pathname: '/places/[id]', params: { id: at.id } })
+            : undefined
+        }
+        side={
+          at && canMove && !open ? (
+            <CardButton label="Move" says="Move it" onPress={() => setOpen('move')} />
+          ) : undefined
+        }
+      >
+        {!at && canMove && !open && (
+          <CardButton label="Choose a place" primary onPress={() => setOpen('move')} />
+        )}
+      </PlaceCard>
       {result && <Outcome text={result.text} ok={result.ok} />}
       {item.to_storage_at && !open && (
         <>
           {!result && <Body muted>It is on your pickup list, to go to our storage.</Body>}
           <BookPickup />
-        </>
-      )}
-      {canMove && !open && (
-        <>
-          <Button
-            label={at ? 'Move it' : 'Put it in a place'}
-            variant={at ? 'secondary' : 'primary'}
-            onPress={() => setOpen('move')}
-          />
-          {canManage && thingCanUseLabel(item) && <Body>Is this a large item?</Body>}
-          {canManage && !inBin && at && (
-            <Button
-              label={item.label_id ? 'Give it another label' : 'Put a label on it'}
-              variant="secondary"
-              onPress={() =>
-                router.push({
-                  pathname: '/places/scan',
-                  params: { kind: 'item', target: item.id, name },
-                })
-              }
-            />
-          )}
         </>
       )}
       {open === 'move' && (
@@ -172,6 +157,26 @@ export function OwnThing({
         </>
       )}
     </View>
+  );
+}
+
+/** Its own label, for what is in no bin: a page of its own puts it on. */
+export function LabelLine({ item, name }: { item: MyItem; name: string }) {
+  const at = item.location;
+  if (!at || at.kind === 'bin' || at.kind === 'spot') return null;
+  return (
+    <LinkRow
+      flat
+      icon="qr"
+      label={item.label_id ? 'Give it another label' : 'Put a label on it'}
+      detail={item.label_id ? 'In place of the one it has' : 'For large things'}
+      onPress={() =>
+        router.push({
+          pathname: '/places/scan',
+          params: { kind: 'item', target: item.id, name },
+        })
+      }
+    />
   );
 }
 

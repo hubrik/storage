@@ -18,6 +18,7 @@ export function PriceField({
   big,
   optional,
   guess,
+  autoFocus,
 }: {
   label: string;
   value: number | null;
@@ -30,6 +31,8 @@ export function PriceField({
   optional?: boolean;
   /** Shown in grey while it is empty: what we think it is. */
   guess?: number | null;
+  /** It was opened to be typed in. */
+  autoFocus?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -54,6 +57,7 @@ export function PriceField({
           <TextInput
             accessibilityLabel={label}
             inputMode="decimal"
+            autoFocus={autoFocus}
             maxLength={7}
             selectTextOnFocus
             placeholder={guess != null ? priceText(guess) : undefined}

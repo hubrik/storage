@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axe, openApp, smallTargets } from './helpers';
+import { axe, openApp, openPart, part, smallTargets } from './helpers';
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 
@@ -91,10 +91,11 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   await openApp(page);
   await page.getByRole('button', { name: /Sea kayak/ }).click();
   const name = page.getByLabel('Name', { exact: true });
+  await page.getByRole('button', { name: 'Change the name' }).click();
   await expect(name).toHaveValue(/Sea kayak/);
   const before = await name.inputValue();
 
-  await page.getByRole('button', { name: 'Suggest from the photo' }).click();
+  await page.getByRole('button', { name: 'Fill this in from the photo' }).click();
   await expect(page.getByText('Might sell for $400 to $600.')).toBeVisible();
   await expect(
     page.getByText('Camping, water and sports · Necky · Yellow · Good condition'),
@@ -104,19 +105,16 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   await expect(page.getByText('Marks: Scuffs along the hull.')).toBeVisible();
   await expect(page.getByText('Costs about $1,800 to buy again, new.')).toBeVisible();
   // Until then the estimate shows in grey, and is not saved.
-  const asking = page.getByLabel('Asking price', { exact: true });
-  const lowest = page.getByLabel('Lowest price', { exact: true });
-  await expect(asking).toHaveValue('');
-  await expect(asking).toHaveAttribute('placeholder', '500');
-  await expect(lowest).toHaveAttribute('placeholder', '400');
-  await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('');
+  await expect(part(page, 'Ask for it', '\\$500')).toBeVisible();
+  await expect(part(page, 'Lowest', '\\$400')).toBeVisible();
+  await expect(part(page, 'Buy it new', 'Add')).toBeVisible();
   expect(sale).toBeUndefined();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Use this' }).click();
   await expect(name).toHaveValue('Yellow sea kayak');
-  await expect(page.getByLabel('Notes for buyers')).toHaveValue('Yellow, with two hatches.');
+  await expect(part(page, 'Notes', 'Yellow, with two hatches.')).toBeVisible();
   await expect
     .poll(() => sale)
     .toMatchObject({
@@ -126,12 +124,13 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
       p_asking_price: 60000,
       p_lowest_price: 40000,
     });
-  await expect(asking).toHaveValue('600');
-  await expect(lowest).toHaveValue('400');
-  await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('1800');
+  await expect(part(page, 'Ask for it', '\\$600')).toBeVisible();
+  await expect(part(page, 'Lowest', '\\$400')).toBeVisible();
+  await expect(part(page, 'Buy it new', '\\$1,800')).toBeVisible();
   await expect.poll(() => again).toMatchObject({ p_cents: 180000 });
-  await expect(page.getByLabel('Colour', { exact: true })).toHaveValue('Yellow');
-  await expect(page.getByLabel('Marks and faults')).toHaveValue('Scuffs along the hull.');
+  await expect(part(page, 'Colour', 'Yellow')).toBeVisible();
+  await expect(part(page, 'Marks and faults', 'Scuffs along the hull.')).toBeVisible();
+  await openPart(page, 'Condition');
   await expect(page.getByRole('button', { name: 'Good', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -141,9 +140,10 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   await expect
     .poll(() => kind)
     .toMatchObject({ p_category: 'outdoors', p_brand: 'Necky', p_model: '' });
+  await openPart(page, 'Brand and model');
   await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('Necky');
   await expect(page.getByLabel('Model', { exact: true })).toHaveValue('');
-  await page.getByRole('radio', { name: /Sell it/ }).click();
+  await page.getByRole('button', { name: 'Sell it', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sell it for $600' })).toBeVisible();
 });
 
@@ -224,14 +224,14 @@ for (const { photos, says } of [
 
     await openApp(page);
     await page.getByRole('button', { name: /Sea kayak/ }).click();
-    await page.getByRole('button', { name: 'Suggest from the photo' }).click();
+    await page.getByRole('button', { name: 'Fill this in from the photo' }).click();
     await expect(page.getByText(says)).toBeVisible();
     expect(await axe(page)).toEqual([]);
     if (!photos) return;
     // What we sell for at least says nothing about a thing at home.
     await expect(page.getByText(/We sell things for/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Use this' }).click();
-    await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('Wild Country');
+    await expect(part(page, 'Brand and model', 'Wild Country')).toBeVisible();
     await expect
       .poll(() => sale)
       .toMatchObject({
@@ -240,5 +240,5 @@ for (const { photos, says } of [
         p_asking_price: 3000,
         p_lowest_price: 2000,
       });
-    await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('90');
+    await expect(part(page, 'Buy it new', '\\$90')).toBeVisible();
   });

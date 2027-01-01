@@ -52,6 +52,17 @@ export async function closeThing(page: Page) {
   }).toPass({ timeout: 20_000 });
 }
 
+/** Opens a line or a price on a thing's page, to change it there: "Notes", "Ask for it". */
+export const openPart = (page: Page, name: string) =>
+  page
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .filter({ visible: true })
+    .click();
+
+/** The same line, with what it says. */
+export const part = (page: Page, name: string, value: string) =>
+  page.getByRole('button', { name: new RegExp(`^${name}\\s*${value}$`) }).filter({ visible: true });
+
 /** Opens something from the menu that slides in from the right. */
 export async function openFromMenu(page: Page, name: string) {
   await onTop(page.getByRole('button', { name: 'Menu', exact: true }));

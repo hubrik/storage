@@ -2,7 +2,15 @@
 import { execSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { acceptAgreement, createStorageClient, getLegalDocument } from '@storage/api';
-import { axe, closeThing, openApp, openFromMenu, signInWithCode, smallTargets } from './helpers';
+import {
+  axe,
+  closeThing,
+  openApp,
+  openFromMenu,
+  openPart,
+  signInWithCode,
+  smallTargets,
+} from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -78,9 +86,10 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   // Sam changes the notes of one.
   await sam.getByRole('button', { name: /Box of books/ }).click();
   await expect(sam.getByText('It belongs to Maya Customer.')).toBeVisible();
+  await openPart(sam, 'Notes');
   await sam.getByLabel('Notes for buyers').fill(`Mostly novels ${Date.now()}`);
   await expect(sam.getByText('Saved.')).toBeVisible();
-  await sam.getByRole('radio', { name: /^Bring it home/ }).click();
+  await sam.getByRole('button', { name: 'Bring it home' }).click();
   await sam.getByRole('button', { name: 'Bring it home', exact: true }).click();
   await sam.getByRole('button', { name: 'Yes, bring it home' }).click();
   await expect(sam.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
@@ -108,7 +117,8 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await sam.getByRole('button', { name: /4-person tent/ }).click();
   await expect(sam.getByText(/lets you look at this/)).toBeVisible();
   await expect(sam.getByLabel('Notes for buyers')).toHaveCount(0);
-  await expect(sam.getByText('What should happen to it?')).toHaveCount(0);
+  await expect(sam.getByRole('button', { name: /^(Notes|Bring it home|Sell it)/ })).toHaveCount(0);
+  await expect(sam.getByRole('button', { name: 'Change the name' })).toHaveCount(0);
   await expect(sam.getByRole('button', { name: 'Add a photo' })).toHaveCount(0);
   expect(await axe(sam)).toEqual([]);
   await closeThing(sam);
