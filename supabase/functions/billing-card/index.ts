@@ -17,6 +17,7 @@ serve('billing-card', async (req) => {
   const caller = await getCaller(req, admin);
   if (!caller) return errorResponse('Sign in first', 401);
   if (caller.role !== 'customer') return errorResponse('Only customers add a card', 403);
+  if (caller.viaAi) return errorResponse('Add your card yourself, at stor.ist/money', 403);
 
   const from = await cameFrom(req);
   try {

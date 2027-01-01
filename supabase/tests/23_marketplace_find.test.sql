@@ -115,17 +115,17 @@ reset role;
 select is(pg_temp.total('zebra'), 0, 'taken off sale, it cannot be found');
 
 -- Small photos -------------------------------------------------------------------------------------
-insert into public.item_photos (item_id, storage_path, kind) select id, 'x/1.jpg', 'intake' from made where n = 1;
+insert into public.item_photos (item_id, storage_path, kind) select id, id || '/1.jpg', 'intake' from made where n = 1;
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 create function pg_temp.todo() returns text language sql as $$
-  select max(action) from public.listing_photo_work(1000) where storage_path = 'x/1.jpg' $$;
+  select max(action) from public.listing_photo_work(1000) where storage_path = (select id || '/1.jpg' from made where n = 1) $$;
 create function pg_temp.small() returns text[] language sql as $$
   select small_photos from public.storefront_items where id = (select id from made where n = 1) $$;
 select is(pg_temp.todo(), 'publish', 'a new photo is published first');
-select public.mark_listing_photo((select id from public.item_photos where storage_path = 'x/1.jpg'), true);
-select is(array[pg_temp.todo()] || pg_temp.small(), array['shrink', 'x/1.jpg'], 'then made small; until then lists show the full one');
-select public.mark_small_photo((select id from public.item_photos where storage_path = 'x/1.jpg'), 'x/1.jpg.small.jpg');
-select is(array[pg_temp.todo()] || pg_temp.small(), array[null, 'x/1.jpg.small.jpg'], 'then lists show the small one');
+select public.mark_listing_photo((select id from public.item_photos where storage_path = (select id || '/1.jpg' from made where n = 1)), true);
+select is(array[pg_temp.todo()] || pg_temp.small(), array['shrink', (select id || '/1.jpg' from made where n = 1)], 'then made small; until then lists show the full one');
+select public.mark_small_photo((select id from public.item_photos where storage_path = (select id || '/1.jpg' from made where n = 1)), (select id || '/1.jpg.small.jpg' from made where n = 1));
+select is(array[pg_temp.todo()] || pg_temp.small(), array[null, (select id || '/1.jpg.small.jpg' from made where n = 1)], 'then lists show the small one');
 
 select * from finish();
 rollback;
