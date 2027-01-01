@@ -12,6 +12,8 @@ export function CheckRow({
   detail,
   more,
   on,
+  flat,
+  disabled,
   onPress,
 }: {
   /** Of a thing: its photo, or a box when it has none. */
@@ -20,6 +22,10 @@ export function CheckRow({
   detail?: string;
   more?: string;
   on: boolean;
+  /** A line in a list, and not a box of its own. */
+  flat?: boolean;
+  /** This one cannot be picked. */
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -29,14 +35,16 @@ export function CheckRow({
       accessibilityRole="checkbox"
       accessibilityLabel={detail ? `${label}: ${detail}` : label}
       aria-checked={on}
+      aria-disabled={disabled}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.row, on && styles.rowOn]}
+      style={[styles.row, on && styles.rowOn, flat && styles.flat, disabled && { opacity: 0.45 }]}
     >
       <View style={[styles.box, on && styles.boxOn]}>
         {on && <LineIcon name="check" size={18} color={colors.white} />}
       </View>
       {photo !== undefined && (
-        <View style={styles.photo}>
+        <View style={[styles.photo, flat && styles.larger]}>
           <ThingPhoto photo={photo ?? undefined} icon={24} color={colors.storedBlue} />
         </View>
       )}
@@ -62,6 +70,17 @@ const useStyles = themedStyles((colors) => ({
     backgroundColor: colors.white,
   },
   rowOn: { borderColor: colors.green, backgroundColor: colors.greenTint },
+  // As tall and as wide as a flat LinkRow, so that nothing jumps when choosing starts.
+  flat: {
+    paddingHorizontal: 0,
+    paddingVertical: 10,
+    borderWidth: 0,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+  },
+  larger: { width: 52, height: 52, borderRadius: 12 },
   box: {
     width: 26,
     height: 26,

@@ -1324,3 +1324,12 @@ Rik: "People should be able to add things on the website." Until now only the ap
 - **Bills show with either**, and always to who has one.
 - **What is at home is not storage with us.** It counts as "Stored" in the groups on My stuff, so that group is left out until storage is open.
 - **The public website is unchanged**: the home page, prices and the shop still tell about all of it.
+
+## Several things out of a place at once (January 2027)
+
+Rik, Jan 1 2027, about the page of a bin: "I would like to be able to multi select items and move them as a group from this screen". App only. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Select** is next to "What is in it", on every place with two or more things straight in it. Cancel, how many, Select all and Move stay at the bottom while scrolling.
+- **Move opens the same sheet as on My stuff:** scan a label, pick a place, or put them on the pickup list. All of them move, or none.
+- **Only things are chosen.** Places inside are left out of the list meanwhile: each has a Move of its own.
+- **Delete, Tag and Change ownership** for several at once stay on My stuff.
