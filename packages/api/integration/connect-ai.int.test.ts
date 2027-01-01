@@ -101,4 +101,21 @@ describe('a customer’s own AI', () => {
     ];
     expect(refused.map((r) => r.status)).toEqual([403, 403, 403, 403, 403, 403]);
   });
+
+  it('leaves to the person what lets someone in or moves money', async () => {
+    const { token } = await withAi('Hands');
+    const refused = [
+      await call('/functions/v1/payout-onboarding', token, 'POST', {}),
+      await call('/functions/v1/billing-card', token, 'POST', {}),
+      await call('/functions/v1/home-plan', token, 'POST', { action: 'start' }),
+      await call('/rest/v1/rpc/invite_to_team', token, 'POST', {
+        p_email: 'friend@storage.test',
+        p_role: 'manage',
+      }),
+      await call('/rest/v1/rpc/request_email_code', token, 'POST', {
+        p_email: 'extra@storage.test',
+      }),
+    ];
+    expect(refused.map((r) => r.status)).toEqual([403, 403, 403, 403, 403]);
+  });
 });

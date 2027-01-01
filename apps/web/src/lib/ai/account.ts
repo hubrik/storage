@@ -3,10 +3,7 @@ import {
   accessLine,
   answerTeamInvitation,
   changeLine,
-  changeTeamMember,
-  confirmEmailCode,
   getMyTeamSpace,
-  inviteToTeam,
   listExtraEmails,
   listMySpaces,
   listMyTeam,
@@ -16,10 +13,7 @@ import {
   nameTeam,
   removeEmail,
   removeTeamMember,
-  requestEmailCode,
   sendFeedback,
-  shareBack,
-  shareBackWords,
   spaceName,
   teamName,
   teamNameSchema,
@@ -29,37 +23,6 @@ import { sharedSpaces } from '@storage/core';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { addTool, page, type Asker } from './tool';
-
-const ACCESS = {
-  may: z.enum(['view', 'manage']).describe('view: only look. manage: also change, sell and book.'),
-  only_place_ids: z
-    .array(z.uuid())
-    .optional()
-    .describe(
-      'Shared spaces are for everyone on the team. This is what they can see besides those: places of the person’s own, from places in get_team. Empty: only the shared spaces. Leave out for everything.',
-    ),
-};
-type Access = { may: 'view' | 'manage'; only_place_ids?: string[] };
-const access = (a: Access) => ({ role: a.may, spaceIds: a.only_place_ids ?? null });
-
-/** "Can manage Bin B-14" */
-async function accessWords(me: Asker, a: Access): Promise<string> {
-  const spaces = await listMySpaces(me.db);
-  const unknown = a.only_place_ids?.find((id) => !spaces.some((s) => s.id === id));
-  if (unknown) throw new Error(`There is no place ${unknown}. See get_team.`);
-  return accessLine(
-    {
-      id: '',
-      email: '',
-      name: null,
-      joined: false,
-      role: a.may,
-      everything: !a.only_place_ids,
-      space_ids: a.only_place_ids ?? [],
-    },
-    spaces,
-  );
-}
 
 async function member(me: Asker, id: string) {
   const found = (await listMyTeam(me.db)).find((m) => m.id === id);
@@ -99,6 +62,11 @@ export function accountTools(server: McpServer, me: Asker) {
         only_the_person_can: {
           'add or change the card': page('/money'),
           'add the bank account for payouts': page('/money'),
+          'ask for a payout': page('/money'),
+          'add an extra email': page('/account'),
+          'let someone onto their team, change what they can do, or join a team':
+            page('/account/team'),
+          'add a helper to their hosting': page('/places/host'),
           'accept the storage agreement': page('/pickups'),
           'pay for something in the shop': page('/shop'),
           'add photos': page('/stuff'),
@@ -131,21 +99,6 @@ export function accountTools(server: McpServer, me: Asker) {
     },
   });
 
-  addTool(server, me, 'add_email', {
-    title: 'Add an extra email',
-    description:
-      'Emails go to the extra address too. First without a code: we send one to that address. Then again with the code the person reads there.',
-    kind: 'change',
-    input: { email: z.email(), code: z.string().optional().describe('The 6 digits') },
-    ask: async (_, a) =>
-      `${a.code ? 'Add' : 'Send a code to'} ${a.email}, so that emails about their things and bills go there too.`,
-    run: async (_, a) => {
-      if (a.code) await confirmEmailCode(me.db, a.email, a.code);
-      else await requestEmailCode(me.db, a.email);
-      return a.code ? 'Added.' : 'The code is on its way to that address.';
-    },
-  });
-
   addTool(server, me, 'remove_email', {
     title: 'Remove an extra email',
     description: 'Not the main one.',
@@ -161,7 +114,7 @@ export function accountTools(server: McpServer, me: Asker) {
   addTool(server, me, 'get_team', {
     title: 'Look at their team',
     description:
-      'The name of their team, the spaces that belong to it, who is on it, what each of them did lately, and the places of their own that access can be given to.',
+      'The name of their team, the spaces that belong to it, who is on it, what each of them did lately, and the places of their own.',
     kind: 'look',
     input: {},
     run: async () => {
@@ -200,34 +153,6 @@ export function accountTools(server: McpServer, me: Asker) {
     },
   });
 
-  addTool(server, me, 'invite_to_team', {
-    title: 'Invite someone to their team',
-    description:
-      'Lets someone else see or manage their things. They get an email and have to say yes. They never see bills or payouts.',
-    kind: 'change',
-    input: { email: z.email(), ...ACCESS },
-    ask: async (_, a) => `Invite ${a.email} to their team. ${await accessWords(me, a)}.`,
-    run: async (_, a) => {
-      await inviteToTeam(me.db, a.email, access(a));
-      return 'Invited.';
-    },
-  });
-
-  addTool(server, me, 'change_team_member', {
-    title: 'Change what someone on their team can do',
-    description: 'Replaces what they could see or manage.',
-    kind: 'change',
-    input: { member_id: z.uuid().describe('From get_team'), ...ACCESS },
-    ask: async (_, a) => {
-      const m = await member(me, a.member_id);
-      return `Change what ${m.name ?? m.email} can do. ${await accessWords(me, a)}.`;
-    },
-    run: async (_, a) => {
-      await changeTeamMember(me.db, a.member_id, access(a));
-      return 'Changed.';
-    },
-  });
-
   addTool(server, me, 'remove_team_member', {
     title: 'Take someone off their team',
     description: 'They can no longer see the person’s things.',
@@ -243,43 +168,22 @@ export function accountTools(server: McpServer, me: Asker) {
     },
   });
 
-  addTool(server, me, 'answer_team_invitation', {
-    title: 'Answer an invitation, or leave a team',
-    description: 'For the teams of others, from get_account.',
-    kind: 'change',
-    input: { team_id: z.uuid(), answer: z.enum(['accept', 'decline', 'leave']) },
+  addTool(server, me, 'leave_team', {
+    title: 'Say no to an invitation, or leave a team',
+    description:
+      'For the teams of others, from get_account. Only the person can say yes to an invitation.',
+    kind: 'remove',
+    input: { team_id: z.uuid() },
     ask: async (_, a) => {
       const team = (await listTeamsIAmOn(me.db)).find((t) => t.id === a.team_id);
       if (!team) throw new Error('There is no such team. See get_account.');
-      if (team.joined !== (a.answer === 'leave'))
-        throw new Error(
-          team.joined ? 'They are already on that team.' : 'They have not joined yet.',
-        );
-      const words = { accept: 'Join', decline: 'Say no to', leave: 'Leave' }[a.answer];
-      return `${words} the team of ${team.owner_name}${team.team_name ? `, ${team.team_name}` : ''}.`;
+      return `${team.joined ? 'Leave' : 'Say no to'} the team of ${team.owner_name}${team.team_name ? `, ${team.team_name}` : ''}.`;
     },
     run: async (_, a) => {
-      if (a.answer === 'leave') await removeTeamMember(me.db, a.team_id);
-      else await answerTeamInvitation(me.db, a.team_id, a.answer === 'accept');
+      const team = (await listTeamsIAmOn(me.db)).find((t) => t.id === a.team_id);
+      if (team?.joined) await removeTeamMember(me.db, a.team_id);
+      else await answerTeamInvitation(me.db, a.team_id, false);
       return 'Done.';
-    },
-  });
-
-  addTool(server, me, 'share_with_team_owner', {
-    title: 'Share their own things with whoever started a team',
-    description:
-      'A team works one way: whoever started it does not see what its members own. This lets them see everything of the person’s own too. For the teams of others, from get_account. To stop it, use remove_team_member.',
-    kind: 'change',
-    input: { team_id: z.uuid(), may: ACCESS.may },
-    ask: async (_, a) => {
-      const team = (await listTeamsIAmOn(me.db)).find((t) => t.id === a.team_id && t.joined);
-      if (!team) throw new Error('They are not on that team. See get_account.');
-      const words = shareBackWords(team);
-      return `${words.question} ${words.detail} ${a.may === 'manage' ? words.manage : words.look}.`;
-    },
-    run: async (_, a) => {
-      await shareBack(me.db, a.team_id, a.may);
-      return 'Shared.';
     },
   });
 

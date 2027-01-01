@@ -13,7 +13,6 @@ import {
   listPlanPayments,
   moneyDay,
   paymentDay,
-  requestPayout,
   statementMonth,
 } from '@storage/api';
 import { APPLE_SUBSCRIPTIONS_URL, formatCents, formatPrice } from '@storage/core';
@@ -79,28 +78,6 @@ export function moneyTools(server: McpServer, me: Asker) {
         },
       };
     },
-  });
-
-  addTool(server, me, 'request_payout', {
-    title: 'Ask for a payout',
-    description: 'Asks for all the money from sales that can be paid out, to their bank account.',
-    kind: 'change',
-    input: {},
-    ask: async () => {
-      const p = await getPayoutSummary(me.db);
-      if (p.open_request) throw new Error('They already asked for a payout. It is on its way.');
-      if (!p.bank_ready)
-        throw new Error(`They have to add their bank account first, at ${page('/money')}.`);
-      if (p.payable < p.minimum || p.payable <= 0)
-        throw new Error(
-          `There is ${formatCents(p.payable)} to pay out now, and the smallest payout is ${formatCents(p.minimum)}.`,
-        );
-      return `Pay out ${formatCents(p.payable)} to their bank account. It then no longer pays for their storage.`;
-    },
-    run: async (_, a) => ({
-      done: true,
-      amount: formatCents((await requestPayout(me.db, a.newId)).amount),
-    }),
   });
 
   addTool(server, me, 'change_plan', {

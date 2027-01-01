@@ -209,12 +209,9 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   await ai.call('set_host_times', {
     days: [{ day: 'Saturday', opens: '09:00', closes: '12:00' }],
   });
-  const helper = { name: 'Hal', email: 'hal@storage.test' };
-  const add = await ai.call('add_host_helper', helper);
-  await ai.call('add_host_helper', { ...helper, confirm_code: add.data.confirm_code });
   expect((await ai.call('get_hosting')).data.application).toMatchObject({
     opening_times: ['Saturday 9 am to 12 pm'],
-    helpers: [{ name: 'Hal', how: 'We still have to check them.' }],
+    helpers: [],
   });
   const stop = await ai.call('stop_hosting');
   await ai.call('stop_hosting', { confirm_code: stop.data.confirm_code });

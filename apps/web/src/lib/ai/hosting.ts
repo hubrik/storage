@@ -1,6 +1,5 @@
 import 'server-only';
 import {
-  addHostHelper,
   answerHostVisit,
   askSecondLook,
   getHostWork,
@@ -244,20 +243,6 @@ export function hostingTools(server: McpServer, me: Asker) {
     run: async (_me, g) => {
       await answerHostVisit(me.db, g.visit_id, g.yes, g.words);
       return g.yes ? 'They can come. They got the address.' : 'We told them.';
-    },
-  });
-
-  addTool(server, me, 'add_host_helper', {
-    title: 'Add a helper to their hosting',
-    description:
-      'Someone who takes things in with them. STOR.IST checks their ID and criminal record before they can start.',
-    kind: 'change',
-    input: { name: z.string(), email: z.string() },
-    ask: async (_me, { name, email }) =>
-      `Add ${name} (${email}) as a helper? We contact them to check their ID and criminal record.`,
-    run: async (_me, helper) => {
-      await addHostHelper(me.db, helper);
-      return 'Added. We check them first.';
     },
   });
 

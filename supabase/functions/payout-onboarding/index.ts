@@ -21,6 +21,7 @@ serve('payout-onboarding', async (req) => {
   const caller = await getCaller(req, db);
   if (!caller) return errorResponse('Sign in first', 401);
   if (caller.role !== 'customer') return errorResponse('Only customers are paid out', 403);
+  if (caller.viaAi) return errorResponse('Add your bank account yourself, at stor.ist/money', 403);
 
   const { data: profile } = await db
     .from('profiles')
