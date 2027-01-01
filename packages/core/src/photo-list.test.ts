@@ -5,6 +5,7 @@ import {
   cropFor,
   listPhotoSize,
   nameThing,
+  notReady,
   ONE_THING_EDGE,
   splitForBin,
   type ListedThing,
@@ -168,5 +169,15 @@ describe('changeThing', () => {
     expect(changeThing(rope, { taking: false }).replacement).toBe(9900);
     expect(changeThing(rope, { size: 'large' }).estimate).toBe(4000);
     expect(changeThing(rope, { title: 'Rope ' }).estimate).toBe(4000);
+  });
+});
+
+describe('notReady', () => {
+  const row = { id: 'a', title: 'Kettle', size: 'medium', taking: true } as const;
+  it('waits for photos and names, and says which', () => {
+    expect(notReady([row], 1)).toMatch(/photos are still being added/);
+    expect(notReady([{ ...row, title: '', naming: true }], 0)).toMatch(/names are still/);
+    expect(notReady([{ ...row, title: '' }], 0)).toMatch(/Give each thing a name/);
+    expect(notReady([row], 0)).toBeUndefined();
   });
 });

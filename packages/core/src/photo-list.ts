@@ -175,9 +175,10 @@ export type NewRow = ListedThing & {
   added?: boolean;
 };
 
-/** Why the list cannot be saved yet. `pending`: photos that are still being shrunk. */
+/** Why the list cannot be saved yet. `pending`: photos that are not on it yet. */
 export function notReady(rows: readonly NewRow[], pending: number): string | undefined {
-  if (pending > 0 || rows.some((r) => r.naming && !r.title.trim()))
+  if (pending > 0) return 'Some photos are still being added. Wait a moment.';
+  if (rows.some((r) => r.naming && !r.title.trim()))
     return 'Some names are still being found. Wait a moment, or type them.';
   if (rows.some((r) => !r.title.trim())) return 'Give each thing a name, or take it off the list.';
 }

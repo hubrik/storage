@@ -12,6 +12,7 @@ import {
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { AddingNow } from '@/components/adding-now';
 import { AddPlace } from '@/components/add-place';
 import { SectionTitle } from '@/components/back-screen';
 import { GetUnlimited } from '@/components/get-unlimited';
@@ -47,7 +48,7 @@ export function WhereTo({
 }) {
   const colors = useColors();
   const own = useOwnPlaces();
-  const { rows, pending, problem, setProblem, save, leavePhotos } = snaps;
+  const { rows, pending, fetching, problem, setProblem, save, leavePhotos } = snaps;
   const [goal, setGoal] = useState<Goal>();
   const [chosen, setTheirs] = useState<boolean>();
   // Into a bin of their own go things of their own, unless they say otherwise.
@@ -62,7 +63,7 @@ export function WhereTo({
 
   /** False when a name is missing. Back on the list they can type it. */
   function ready() {
-    const wrong = notReady(rows, pending);
+    const wrong = notReady(rows, pending + (fetching ? 1 : 0));
     if (!wrong) return true;
     setProblem(wrong);
     if (rows.some((r) => !r.naming && !r.title.trim())) onBack();
@@ -115,7 +116,7 @@ export function WhereTo({
         <Body>
           Putting {them} in {goal?.name}…
         </Body>
-        <ActivityIndicator color={colors.green} />
+        {snaps.sending ? <AddingNow snaps={snaps} /> : <ActivityIndicator color={colors.green} />}
       </>
     );
   // Saved, but for some of the photos. They cannot go anywhere else from here now.
@@ -236,6 +237,7 @@ export function WhereTo({
   return (
     <>
       {outcome}
+      <AddingNow snaps={snaps} />
       {storage && (
         <LinkRow icon="truck" label="In STOR.IST storage" detail={storage} onPress={toStorage} />
       )}

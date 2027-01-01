@@ -10,6 +10,7 @@ import {
 import { listPhotoSize, nameThing, ONE_THING_EDGE, type NewRow } from '@storage/core';
 import * as Crypto from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { plainError } from './plain-error';
 import { supabase } from './supabase';
@@ -20,6 +21,8 @@ export type Row = NewRow & { picture?: Picture };
 
 /** How many photos are read at the same time. */
 const NAMING_AT_ONCE = 3;
+/** So many of so many. */
+export type Progress = { done: number; total: number };
 /** Between reading a photo and the row that waits for its name. */
 const WAITING = { size: 'medium', taking: true } as const;
 
@@ -43,7 +46,13 @@ export function useSnaps(mayRead: boolean) {
   const [problem, setProblem] = useState<string>();
   /** Shrunk one at a time, so the phone never holds many big photos. */
   const shrinking = useRef<Promise<void>>(Promise.resolve());
-  const [pending, setPending] = useState(0);
+  /** The phone is still handing over photos. With many, or some in iCloud, that can take minutes. */
+  const [fetching, setFetching] = useState(0);
+  /** Photos that become a line on the list, since there were none left to do. */
+  const [adding, setAdding] = useState<Progress>({ done: 0, total: 0 });
+  const pending = adding.total - adding.done;
+  /** Photos on their way to us, while the list is saved. */
+  const [sending, setSending] = useState<Progress>();
   const waiting = useRef<{ id: string; picture: Picture }[]>([]);
   const naming = useRef(0);
   const gone = useRef(false);
@@ -102,7 +111,9 @@ export function useSnaps(mayRead: boolean) {
   /** One photo of one thing. Returns at once, so the next can be taken. */
   function snap(shot: Shot) {
     setProblem(undefined);
-    setPending((n) => n + 1);
+    setAdding(({ done, total }) =>
+      done === total ? { done: 0, total: 1 } : { done, total: total + 1 },
+    );
     shrinking.current = shrinking.current.then(async () => {
       try {
         const picture = await shrink(shot);
@@ -118,9 +129,33 @@ export function useSnaps(mayRead: boolean) {
       } catch {
         setProblem('One photo did not save. Take it again.');
       } finally {
-        setPending((n) => n - 1);
+        setAdding(({ done, total }) => ({ done: done + 1, total }));
       }
     });
+  }
+
+  /** Photos from the phone. The picker closes at once, and only hands them over when it has them all. */
+  async function choose(onShot: (shot: Shot) => void = snap) {
+    setProblem(undefined);
+    setFetching((n) => n + 1);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        orderedSelection: true,
+        // As they are on the phone: converting each one first is slow.
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
+      });
+      if (!picked.canceled) picked.assets.forEach(onShot);
+    } catch {
+      // One that cannot be had, such as from iCloud without a signal, and none of them come.
+      setProblem(
+        'Those photos did not come through, so none were added. Check your connection, or choose fewer at a time.',
+      );
+    } finally {
+      setFetching((n) => n - 1);
+    }
   }
 
   /** One without a photo. */
@@ -171,7 +206,10 @@ export function useSnaps(mayRead: boolean) {
   /** Each comes off the list here once its photo is sent. Returns how many were not. */
   async function sendPhotos(all: readonly Row[]): Promise<number> {
     let left = 0;
+    let done = 0;
+    const total = all.filter((r) => r.picture).length;
     for (const r of all) {
+      if (r.picture) setSending({ done: done++, total });
       try {
         if (r.picture)
           await addMyPhoto(
@@ -185,6 +223,7 @@ export function useSnaps(mayRead: boolean) {
         left += 1;
       }
     }
+    setSending(undefined);
     return left;
   }
 
@@ -204,10 +243,14 @@ export function useSnaps(mayRead: boolean) {
 
   return {
     rows,
+    fetching: fetching > 0,
+    adding,
     pending,
+    sending,
     problem,
     setProblem,
     snap,
+    choose,
     nameLate,
     addTyped,
     change,

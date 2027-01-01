@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useIsFocused } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { AddingNow } from '@/components/adding-now';
 import { AiQuestion } from '@/components/ai-help';
 import { SectionTitle } from '@/components/back-screen';
 import { LineIcon } from '@/components/line-icon';
@@ -45,22 +46,13 @@ export function SnapList({
 }) {
   const styles = useStyles();
   const colors = useColors();
-  const { rows, pending, snap, nameLate, addTyped, change, remove, problem } = snaps;
+  const { rows, pending, snap, choose, nameLate, addTyped, change, remove, problem } = snaps;
   const count = rows.length + pending;
   // A tab stays there under the next one. Its camera does not.
   const open = useIsFocused();
   // Most of the screen, until there is a list to see.
   const tall = Math.max(CAMERA, Math.round(useWindowDimensions().height * 0.5));
   const height = count === 0 ? tall : CAMERA;
-
-  async function choose() {
-    const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      orderedSelection: true,
-    });
-    if (!picked.canceled) picked.assets.forEach(snap);
-  }
 
   async function take() {
     snaps.setProblem(undefined);
@@ -91,6 +83,7 @@ export function SnapList({
       ))}
       {problem && <Outcome text={problem} />}
       {count > 0 && children}
+      <AddingNow snaps={snaps} />
       {(count > 0 || !labels) && (
         <SectionTitle>{count > 0 ? 'Add more things' : 'Add things'}</SectionTitle>
       )}
@@ -98,7 +91,7 @@ export function SnapList({
         <>
           <Pressable
             accessibilityRole="button"
-            onPress={() => void choose()}
+            onPress={() => void choose(snap)}
             style={({ pressed }) => [styles.choose, pressed && { opacity: 0.6 }]}
           >
             <LineIcon name="picture" size={18} color={colors.green} />
@@ -117,7 +110,7 @@ export function SnapList({
             label="Choose photos from phone"
             icon="picture"
             variant="secondary"
-            onPress={() => void choose()}
+            onPress={() => void choose(snap)}
           />
           <Button label="Open camera" icon="camera" onPress={() => void take()} />
           <Button label="Add item without a photo" variant="secondary" onPress={addTyped} />

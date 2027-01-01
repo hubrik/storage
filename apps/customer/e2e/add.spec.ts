@@ -178,6 +178,55 @@ test('a list for our storage goes on the pickup, with its photo', async ({ page 
   await expect(button(page, /Show the driver these at the door/)).toBeVisible();
 });
 
+test('many photos show that they are on their way, until each has its name', async ({ page }) => {
+  const email = await newCustomer('Mina Many', true);
+  await client(status.SECRET_KEY)
+    .from('profiles')
+    .update({ ai_answered_at: new Date().toISOString(), ai_allowed: true })
+    .eq('email', email);
+  const db = client(status.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password: 'password123' });
+  const [home, bin] = [randomUUID(), randomUUID()];
+  await addOwnPlace(db, { id: home, kind: 'site', name: 'Home', parentId: null });
+  await addOwnPlace(db, { id: bin, kind: 'bin', name: 'Box', parentId: home });
+  // The names wait until the test has looked.
+  let name = () => {};
+  const looked = new Promise<void>((done) => (name = done));
+  await page.route('**/functions/v1/list-pickup-photo', async (route) => {
+    await looked;
+    await route.fulfill({ json: { things: [], message: 'x' } });
+  });
+  await signInWithCode(page, email);
+  await expect(heading(page, 'My stuff')).toBeVisible();
+  await page.goto(`/places/${bin}`);
+  await button(page, 'Add things').click();
+  await expect(heading(page, 'Add to Box')).toBeVisible();
+
+  // From the moment the phone is asked, also while nothing came yet.
+  const choosing = page.waitForEvent('filechooser');
+  await button(page, 'Choose photos from phone').click();
+  const files = await choosing;
+  await expect(page.getByText('Getting your photos…')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  const buffer = await page.screenshot();
+  await files.setFiles(
+    [1, 2, 3, 4, 5].map((n) => ({ name: `${n}.png`, mimeType: 'image/png', buffer })),
+  );
+  await expect(page.getByText(/^Adding photo \d of 5…$/)).toBeVisible();
+  await expect(page.getByText('Finding the names of 5 things…')).toBeVisible();
+  await expect(heading(page, 'On the list (5)')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  name();
+  await expect(page.getByText(/^Finding the name/)).toHaveCount(0);
+
+  // And while the photos are sent.
+  for (const [i, field] of (await page.getByLabel('Name', { exact: true }).all()).entries())
+    await field.fill(`Cable ${i + 1}`);
+  await button(page, 'Put all 5 in Box').click();
+  await expect(page.getByText(/^Saving photo \d of 5…$/)).toBeVisible();
+  await expect(heading(page, 'Box')).toBeVisible();
+});
+
 test('without places of their own, the camera leads to a pickup', async ({ page }) => {
   await signInWithCode(page, await newCustomer('Kim Condo', false));
   await page.getByRole('tab', { name: 'Camera' }).click();
