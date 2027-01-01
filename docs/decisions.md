@@ -1282,7 +1282,7 @@ Rik, Jan 1 2027, from three mockups: version A, "Like the new item page", for My
 
 - **One page for each place:** its photo, its name, where it is, what is in it, and then what it is, line by line. The settings icon and its page of buttons are gone. Size, label, area or floor, which floor, who sees it and whose it is are lines that open right there. Remove it is the last line, and still asks first.
 - **Without a photo of its own** a place shows up to three of the things in it, and up to four in a list. A locker has an icon in a list.
-- **Map and Move** are in the box that says where it is. A place with something in it opens its own map. Anything else is pointed out on the map of what it is in.
+- **Map and Move** are in the box that says where it is, next to each other below the words (Rik, Jan 1 2027; they were at the right, where a long name had no room). A place with something in it opens its own map. Anything else is pointed out on the map of what it is in.
 - **My places** lists each whole place with its floors and areas. Overview, Full list and Map are gone, and so are the text about labels and the two buttons under the list: Add and Labels at the top do that. Add a place still shows when there is none yet.
 - **No message about a missing label** on a place's page: the line says "Add". Bins without one are still marked in lists and on To do.
 

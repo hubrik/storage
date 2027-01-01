@@ -69,7 +69,7 @@ import { GetUnlimited } from '@/components/get-unlimited';
 import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
 import { PhotoLayer, useShowPhotos } from '@/components/photo-viewer';
-import { CardButton, PlaceCard } from '@/components/place-card';
+import { CardButton, CardButtons, PlaceCard } from '@/components/place-card';
 import { PlaceChoices } from '@/components/place-choices';
 import { PlaceFacts, type PlaceFact } from '@/components/place-facts';
 import { PlacePicture, PlaceTile } from '@/components/place-picture';
@@ -382,6 +382,7 @@ function Place() {
   const pictured = photo !== undefined || things3.length > 0;
   const photoWords = place.photo_path ? 'Change the photo' : 'Add a photo';
   const moving = open?.what === 'move' || open?.what === 'spot';
+  const showMove = canPlaces && place.kind !== 'site' && !moving;
   const nothing = inside.length + here.length + leaving.length === 0;
   const fact =
     open?.what === 'share'
@@ -539,24 +540,27 @@ function Place() {
                 parent ? placeLine(places, parent.parent_id) || PLACE_KIND[place.kind] : undefined
               }
               onPress={parent ? () => openPlace(parent.id) : undefined}
-              side={
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+            >
+              {(map || showMove) && (
+                <CardButtons>
                   {map && (
                     <CardButton
+                      wide
                       label="Map"
                       onPress={() => router.push({ pathname: '/places/map', params: map })}
                     />
                   )}
-                  {canPlaces && place.kind !== 'site' && !moving && (
+                  {showMove && (
                     <CardButton
+                      wide
                       label="Move"
                       says="Move it"
                       onPress={() => start({ what: 'move' })}
                     />
                   )}
-                </View>
-              }
-            />
+                </CardButtons>
+              )}
+            </PlaceCard>
           )}
           {open?.what === 'move' && (
             <>
