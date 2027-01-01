@@ -80,7 +80,8 @@ export function SnapEach({
 }
 
 const useStyles = themedStyles((colors) => ({
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // As tall as the photo from the start, so the buttons stay put under a finger when it appears.
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
   last: { width: 64, height: 64, borderRadius: radii.sm },
   count: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink },
 }));

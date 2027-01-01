@@ -61,7 +61,8 @@ export default async function ConnectPage({
         </p>
         <p>
           We ask it to check with you before anything that costs money or cannot be undone. Your
-          card, your bank account and deleting your account stay with you, here.
+          card, your payouts, your emails, who is on your team and deleting your account stay with
+          you, here.
         </p>
         <p>
           What it reads goes to the company that makes it. It calls itself {name}, and you go back

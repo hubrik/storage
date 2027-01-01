@@ -20,9 +20,9 @@ create function pg_temp.main(p text) returns uuid[] language sql security define
   select array_agg(id) from public.item_photos where item_id = pg_temp.id(p) and is_main $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 insert into public.item_photos (id, item_id, storage_path, kind, created_at) values
-  (pg_temp.id('p1'), pg_temp.id('tent'), 't/1.jpg', 'door_verification', now() + interval '1 day'),
-  (pg_temp.id('p2'), pg_temp.id('tent'), 't/2.jpg', 'intake', now() + interval '2 days'),
-  (pg_temp.id('theirs'), pg_temp.id('stove'), 's/1.jpg', 'intake', now() + interval '3 days');
+  (pg_temp.id('p1'), pg_temp.id('tent'), pg_temp.id('tent') || '/1.jpg', 'door_verification', now() + interval '1 day'),
+  (pg_temp.id('p2'), pg_temp.id('tent'), pg_temp.id('tent') || '/2.jpg', 'intake', now() + interval '2 days'),
+  (pg_temp.id('theirs'), pg_temp.id('stove'), pg_temp.id('stove') || '/1.jpg', 'intake', now() + interval '3 days');
 
 -- Kind and brand ---------------------------------------------------------------------------------
 select tests.act_as(:maya);
@@ -59,12 +59,12 @@ reset role;
 
 -- Small copies -----------------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
-select is((select array_agg(storage_path) from public.photo_thumb_work(2)), array['s/1.jpg', 't/2.jpg'], 'the newest photos first');
-select public.mark_photo_thumb(pg_temp.id('theirs'), 's/1.jpg.small.jpg');
-select is((select storage_path from public.photo_thumb_work(1)), 't/2.jpg', 'a finished one is done');
-select ok(exists (select 1 from public.photo_thumb_work(1000) where storage_path = 't/1.jpg'), 'photos at the door too');
+select is((select array_agg(storage_path) from public.photo_thumb_work(2)), array[pg_temp.id('stove') || '/1.jpg', pg_temp.id('tent') || '/2.jpg'], 'the newest photos first');
+select public.mark_photo_thumb(pg_temp.id('theirs'), pg_temp.id('stove') || '/1.jpg.small.jpg');
+select is((select storage_path from public.photo_thumb_work(1)), pg_temp.id('tent') || '/2.jpg', 'a finished one is done');
+select ok(exists (select 1 from public.photo_thumb_work(1000) where storage_path = pg_temp.id('tent') || '/1.jpg'), 'photos at the door too');
 select tests.act_as(:jordan);
-select is((select thumb_path from public.item_photos where id = pg_temp.id('theirs')), 's/1.jpg.small.jpg', 'the owner sees where it is');
+select is((select thumb_path from public.item_photos where id = pg_temp.id('theirs')), pg_temp.id('stove') || '/1.jpg.small.jpg', 'the owner sees where it is');
 select tests.act_as(:maya);
 select is_empty($$ select 1 from public.item_photos where id = pg_temp.id('theirs') $$, 'nobody else does');
 reset role;

@@ -111,7 +111,7 @@ select is((select marketplace from public.own_sales where item_id = :rope), 'kij
 select tests.act_as(:maya);
 select public.add_own_things(:home, '[{"id":"a2000000-0000-4000-a000-000000000004","title":"Tent"}]');
 reset role;
-insert into public.item_photos (item_id, storage_path, kind) values ('a2000000-0000-4000-a000-000000000004', 'tent.jpg', 'customer_pre');
+insert into public.item_photos (item_id, storage_path, kind) values ('a2000000-0000-4000-a000-000000000004', 'a2000000-0000-4000-a000-000000000004/tent.jpg', 'customer_pre');
 select tests.act_as(:maya);
 select public.list_own_thing('a2000000-0000-4000-a000-000000000004', 'Tent', null, 'outdoors', 'good', 4500, 0);
 reset role;

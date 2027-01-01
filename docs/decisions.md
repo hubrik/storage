@@ -862,7 +862,7 @@ Rik, Dec 26 2026: each paying subscription customer can connect their AI to thei
 - **Every request is checked** (`private.check_request`, which the API runs first, a policy on files, and `getCaller` in the edge functions): is it still connected, and is there a plan. So disconnecting works at once, although a token is good for an hour.
 - **The team cannot connect an AI.** It would go around their second sign-in step.
 - **A yes in the chat is a code.** The tool first answers with what would happen and its price, and a code that fits only that. The AI sends it back after the customer says yes. This stops mistakes and changed prices. It cannot stop an AI that skips the question, which is why the page where they say yes tells them so in plain words.
-- **What stays with the person:** entering a card or a bank account, starting the plan, paying in the shop, accepting the storage agreement, adding photos, changing the main email and deleting the account. The AI gives the link. The last two are refused in the functions themselves, so that an AI that was misled cannot lock someone out. Supabase Auth refuses it changes to the sign-in as well.
+- **What stays with the person:** entering a card or a bank account, starting the plan, asking for a payout, paying in the shop, accepting the storage agreement, adding photos, adding an extra email, changing the main email, inviting someone to the team or changing what they can do, joining or sharing with a team, adding a host's helper, and deleting the account. The AI gives the link. The database (`private.only_the_person`) and the edge functions refuse these themselves, except paying and photos, which are only left out of the tools. Supabase Auth refuses it changes to the sign-in as well. It can still take someone off a team, say no to an invitation and stop the plan.
 - **A new thing a customer can do needs a tool too,** in `apps/web/src/lib/ai`.
 - **Not in the phone apps yet.** Connecting is done on the website; the AI itself then works anywhere.
 
@@ -871,6 +871,7 @@ Rik, Dec 26 2026: each paying subscription customer can connect their AI to thei
 Rik, Dec 26 2026: a demo account, `review@stor.ist`, with a fixed code instead of an emailed one. The rest here is how it was built, not yet confirmed by Rik.
 
 - **The fixed code is the password of that one account.** The apps ask for a password only for this email. Customers and the team have none, so a fixed code opens nobody else's account, and turning it off is deleting the user in Supabase.
+- **A password typed while signing up is forgotten** once the email is confirmed (`private.forget_sign_up_password`), because everyone else signs in with a code. Accounts we make ourselves, already confirmed, keep theirs.
 - **The email is in the code, the digits are not.** They are only in Supabase and in App Store Connect.
 - **It is an ordinary customer on the free plan,** with one area and sample things at home. So reviewers can buy Unlimited, and see nobody else's things.
 - **Nothing of it is in our storage.** Bringing home and selling only show once something is stored, which the review notes explain.

@@ -136,6 +136,9 @@ serve('home-plan', async (req) => {
   try {
     const stripe = stripeClient();
     const { action } = body.data;
+    // Stopping or keeping a plan it may do, starting to pay for one is for the person.
+    if (action === 'start' && caller.viaAi)
+      return errorResponse('Start the plan yourself, at stor.ist/places/plan', 403);
     return action === 'start'
       ? await start(stripe, db, caller.id)
       : await change(stripe, db, caller.id, action === 'cancel');

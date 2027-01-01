@@ -2,17 +2,12 @@
 import { emailSchema, otpSchema } from '@storage/api';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { pathHere } from '@/lib/path-here';
 
 export type SignInState = { step: 'email' | 'code'; email: string; error?: string; next: string };
 
-function safeNext(next: FormDataEntryValue | null): string {
-  const value = typeof next === 'string' ? next : '/admin';
-  // Only same-site paths, never protocol-relative URLs.
-  return value.startsWith('/') && !value.startsWith('//') ? value : '/admin';
-}
-
 export async function signInAction(prev: SignInState, form: FormData): Promise<SignInState> {
-  const next = safeNext(form.get('next'));
+  const next = pathHere(form.get('next')) ?? '/admin';
   const supabase = await createClient();
 
   if (prev.step === 'email') {
