@@ -51,7 +51,6 @@ test('things are tagged, one and several, and found by their tags', async ({ pag
   // One thing, on its own page.
   await signInWithCode(page, email);
   await button(page, /Lamp/).click();
-  await button(page, 'Tag it').click();
   await button(page, 'Repair').click();
   await button(page, 'Sell').click();
   await expect(button(page, 'Sell')).toHaveAttribute('aria-pressed', 'true');

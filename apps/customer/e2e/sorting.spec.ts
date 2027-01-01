@@ -137,10 +137,23 @@ test('what the AI sorted is grouped, checked with one tap, and taken back', asyn
   await button(page, 'Back').click();
   await expect(page.getByRole('heading', { name: 'No category yet 7' })).toBeVisible();
 
-  // The item page has the kind too.
+  // The item page has the kind too. It stays where it is while the places come in: when it moved, a
+  // tap on a category could miss.
+  let arrive = () => {};
+  const held = new Promise<void>((done) => (arrive = done));
+  await page.route('**/rpc/places_for_thing', async (route) => {
+    await held;
+    await route.continue();
+  });
   await button(page, /Red climbing rope/).click();
-  await button(page, 'About it').click();
   const category = button(page, /^Category: /);
+  await category.waitFor();
+  const before = await category.boundingBox();
+  const arrived = page.waitForResponse('**/rpc/places_for_thing');
+  arrive();
+  await (await arrived).finished();
+  await page.waitForTimeout(300);
+  expect((await category.boundingBox())?.y).toBe(before?.y);
   await category.click();
   await button(page, 'Camping, water and sports').click();
   await button(page, 'Climbing').click();

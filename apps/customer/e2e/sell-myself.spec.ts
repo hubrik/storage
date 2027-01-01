@@ -60,7 +60,6 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
 
   await signInWithCode(page, email);
   await button(page, /Skis/).click();
-  await button(page, 'Sell it').click();
   await button(page, /^Put it up for sale/).click();
   await seen(page, 'On other sites');
   await fine(page);
@@ -112,13 +111,11 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   // On its page and in the list. Nothing about a selling fee: it was not our sale.
   await seen(page, /Still on Ski swap/);
   await expect(page.getByText(/selling fee/)).toHaveCount(0);
-  await button(page, 'Back').click();
   await expect(button(page, 'Move it')).toHaveCount(0);
   await fine(page);
   await closeThing(page);
   await seen(page, 'Sold for $40 on Kijiji · still on Ski swap');
   await button(page, /Skis/).click();
-  await button(page, 'Sell it').click();
   await button(page, /^Sold for \$40/).click();
   await button(page, 'I took it off Ski swap').click();
   await seen(page, 'It is off Ski swap.');
@@ -126,8 +123,6 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   // The buyer never came.
   await button(page, 'It did not sell after all').click();
   await seen(page, 'It is back on your list, where it was.');
-  await button(page, 'Back').click();
-  await expect(button(page, /^Put it up for sale/)).toBeVisible();
   await button(page, 'Back').click();
   await expect(button(page, 'Move it')).toBeVisible();
   const { data } = await db.from('items').select('status, location_id').eq('id', skis).single();
@@ -157,7 +152,6 @@ test('a thing at home goes in our shop, sells, and is on its way to the buyer', 
 
   await signInWithCode(page, email);
   await button(page, /^(?!Look).*Skis/).click();
-  await button(page, 'Sell it').click();
   await button(page, /^Put it up for sale/).click();
   // Our shop is the first choice, above the other sites.
   const first = await button(page, /^Sell it in our shop/).boundingBox();
@@ -204,7 +198,6 @@ test('a thing at home goes in our shop, sells, and is on its way to the buyer', 
   expect(error).toBeNull();
   await closeThing(page);
   await button(page, /^(?!Look).*Skis/).click();
-  await button(page, 'Sell it').click();
   await button(page, /^Sold\. Send it to the buyer/).click();
   await seen(page, /Nelson BC V1L 4E1/);
   await button(page, 'Copy the address').click();

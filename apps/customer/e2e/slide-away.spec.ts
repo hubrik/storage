@@ -95,12 +95,9 @@ test('the close button of a thing comes back on the way up', async ({ page }) =>
   await page.getByRole('button', { name: /kayak/i }).first().click();
   const close = page.getByRole('button', { name: 'Close', exact: true });
   await expect(close).toBeVisible();
-  // The page is short, so it only scrolls on a small screen.
-  await expect(page.getByRole('button', { name: 'Delete it', exact: true })).toBeVisible();
-  await page.setViewportSize({ width: SCREEN.width, height: 420 });
   const before = await top(close);
-  await page.mouse.move(SCREEN.width / 2, 250);
-  await scroll(page, 400);
+  await page.mouse.move(SCREEN.width / 2, 600);
+  await scroll(page, 600);
   await expect.poll(() => bottom(close)).toBeLessThanOrEqual(0);
   await scroll(page, -200);
   await expect.poll(() => top(close)).toBeCloseTo(before, 0);

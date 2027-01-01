@@ -19,6 +19,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { LinkRow } from '@/components/link-row';
+import { PartHeading } from '@/components/part-heading';
 import { PriceField } from '@/components/price-field';
 import { Body, Button } from '@/components/primitives';
 import { Group, Pill } from '@/components/shop-filters';
@@ -72,6 +73,7 @@ export function SellMyself({
   const words = going && homeSaleWords(going);
   return (
     <View style={{ gap: 10 }}>
+      <PartHeading icon="money" title={sold ? 'You sold it' : 'Sell it yourself'} />
       <LinkRow
         label={
           words?.title ??

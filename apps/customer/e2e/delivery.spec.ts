@@ -65,7 +65,7 @@ test('from one thing to its whole bin, and from Transfer', async ({ page }) => {
     .getByRole('button', { name: /4-person tent/ })
     .last()
     .click();
-  await page.getByRole('button', { name: 'Move it', exact: true }).click();
+  await page.getByRole('radio', { name: /Bring it home/ }).click();
   const have = page.getByRole('button', { name: /^Have Bin .* delivered$/ });
   const name = /Bin \S+/.exec((await have.textContent())!)![0];
   await have.click();
