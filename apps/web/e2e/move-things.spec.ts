@@ -123,7 +123,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   await expect(change.getByRole('button', { name: /^Take all 3 things off/ })).toBeVisible();
   await expect(inside.getByText('On the pickup list', { exact: true })).toBeVisible();
   // Only the bin is marked, not the kayak that stands in the garage.
-  await expect(inside.getByText('Needs a label')).toHaveCount(1);
+  await expect(inside.getByText(/No label yet/)).toHaveCount(1);
 
   // One thing, on its own page: off the list, on it again, and to another place.
   await inside.getByRole('link', { name: 'Kayak' }).click();

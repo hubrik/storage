@@ -179,8 +179,8 @@ export default async function PlacePage({ params, searchParams }: Props) {
       </div>
       {placeNeedsLabel(place) && (
         <p className="mt-4 rounded-xl bg-sale-tint p-3 text-sm">
-          This {word} has no label yet. Stick a blank one on it and scan it in the app, then you can
-          put things in it.
+          This {word} has no label yet. It works without one. To see what is in it with a scan,
+          stick a blank label on it and scan that in the app.
         </p>
       )}
 
@@ -233,7 +233,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
                     </Link>
                   </span>
                   <span className="text-sm text-muted">
-                    {placeNeedsLabel(p) ? 'Needs a label · ' : ''}
+                    {placeNeedsLabel(p) ? 'No label yet · ' : ''}
                     {levelOf(places, p) ? `Level ${levelOf(places, p)} · ` : ''}
                     {n === 0 ? 'Empty' : `${n} ${n === 1 ? 'thing' : 'things'}`}
                     {binOwners[p.id] && ` · ${placeMark(binOwners[p.id])}`}

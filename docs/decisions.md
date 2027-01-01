@@ -1281,3 +1281,12 @@ Step 5 of 6: surprise checks, telling us what went wrong, reviews, reports, bloc
 - **A move-out** gives people 7 days unless an admin picks another day. What they cannot collect, we do, and storing it with us costs nothing for now.
 - **Claims and their photos stay** after an account is deleted. For the lawyer: how long may and must we keep them?
 - **The rules are version 3** with two new lines, on surprise checks and on telling us in time. Those and the new training line are drafts.
+
+## First things at home (January 2027)
+
+From the UX review of Jan 1 2027: someone new added their things and "Home", and then had nowhere to put them. Rik said yes to fixing it. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A label is optional at home.** This replaces the rule that a bin takes nothing until it has one. A bin or spot without a label still shows on To do, as a reminder. In our own storage nothing changes: a bin there needs its label.
+- **An area or a floor counts as a place.** To do lists only what is in no place, or straight in a whole place such as "Home". Before, it also listed what was loose in an area.
+- **Where things go** also offers areas and floors, and making a new area, locker, bin or floor on the way. What is made there gets the things at once.
+- **After adding,** the app says what was saved and where.

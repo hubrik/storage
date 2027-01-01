@@ -22,9 +22,9 @@ export default async function OwnLabelsPage() {
     <>
       <h1 className="font-display text-3xl font-bold">Print labels</h1>
       <p className="mt-2 max-w-prose">
-        Each bin needs a label. A large thing that is not in a bin can have one of its own. Print
-        them on sticker paper, or on plain paper and use clear tape. Then stick one on and scan it
-        in the app.
+        Labels are extra: scan one in the app to see what is in a bin, or what a large thing is.
+        Print them on sticker paper, or on plain paper and use clear tape. Then stick one on and
+        scan it in the app.
       </p>
       {on ? (
         <section

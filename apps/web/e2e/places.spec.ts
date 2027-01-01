@@ -92,7 +92,7 @@ test('an admin can switch it off and on, and the customer adds a garage, prints 
   await add.getByLabel('What').selectOption('Bin');
   await add.getByRole('button', { name: 'Add the bin' }).click();
   await expect(add.getByText('Bin 1 is added.')).toBeVisible();
-  await expect(page.getByText('Needs a label')).toBeVisible();
+  await expect(page.getByText('No label yet')).toBeVisible();
 
   // Everything at once, each under what it is in.
   await page.goto('/places');

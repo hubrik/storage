@@ -1,7 +1,7 @@
 // The camera in the tab bar. A label opens what it is on, or goes on something when it is new. A photo of
 // anything else is a new thing. First the things, then where they go: a place of their own, or our storage. The list stays here until it is saved or booked, also while they look at another tab.
 import { getMyOpenPickup } from '@storage/api';
-import { dayName, isRoom } from '@storage/core';
+import { dayName } from '@storage/core';
 import { touch } from '@storage/ui';
 
 import { router, useFocusEffect, useNavigation } from 'expo-router';
@@ -190,11 +190,16 @@ export default function AddTab() {
             }
             onBack={() => setChoosing(false)}
             onStorage={toStorage}
-            onPlaced={(place) => {
+            onPlaced={(place, things) => {
               setChoosing(false);
-              // Loose in a room, they can go in a bin or on a shelf there.
-              if (isRoom(place.kind)) router.push('/places/to-do');
-              else router.push({ pathname: '/places/[id]', params: { id: place.id } });
+              const saved = `Saved. ${things} in ${place.name} now.`;
+              // Only "at home" so far: they can say where in it.
+              if (place.kind === 'site')
+                router.push({
+                  pathname: '/places/to-do',
+                  params: { saved: `${saved} Say where in it below, or leave that for later.` },
+                });
+              else router.push({ pathname: '/places/[id]', params: { id: place.id, saved } });
             }}
           />
         </>

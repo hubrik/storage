@@ -51,7 +51,7 @@ export function PlaceTree({
                   {p.label.slice(0, 4)} {p.label.slice(4)}
                 </span>
               )}
-              {placeNeedsLabel(p) && <span className="text-xs text-sale">Needs a label</span>}
+              {placeNeedsLabel(p) && <span className="text-xs text-muted">No label yet</span>}
             </div>
             <PlaceTree places={places} parentId={p.id} />
           </li>

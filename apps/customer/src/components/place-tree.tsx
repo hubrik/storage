@@ -37,7 +37,7 @@ export function PlaceTree({
           <View style={styles.words}>
             <Text style={styles.kind}>{whatItIs(places, place)}</Text>
             <Text style={styles.name}>{place.name}</Text>
-            {placeNeedsLabel(place) && <Text style={styles.mark}>Needs a label</Text>}
+            {placeNeedsLabel(place) && <Text style={styles.mark}>No label yet</Text>}
           </View>
           <Text style={styles.count}>{placeDetail(places, place)}</Text>
         </Pressable>

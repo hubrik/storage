@@ -65,7 +65,7 @@ const shown = (p: OwnPlace, owner?: BinOwner) => ({
   belongs_to: owner && (owner.whose ?? 'this person'),
   things: p.things,
   label: p.label ?? undefined,
-  needs_a_label: placeNeedsLabel(p) || undefined,
+  no_label_yet: placeNeedsLabel(p) || undefined,
   inches: p.width || p.height ? { width: p.width, depth: p.depth, height: p.height } : undefined,
   shelf: p.levels ? { levels: p.levels, side_by_side: p.slots } : undefined,
   level: p.level ?? undefined,
@@ -95,7 +95,7 @@ export function placeTools(server: McpServer, me: Asker) {
   addTool(server, me, 'add_place', {
     title: 'Add a place at home',
     description:
-      'Adds a place. A whole place such as "Home" goes in nothing. In a place go floors, areas and bins; in a floor, areas, lockers and bins; in an area (a room), lockers and bins; in a locker, bins. A bin needs a label before things go in it.',
+      'Adds a place. A whole place such as "Home" goes in nothing. In a place go floors, areas and bins; in a floor, areas, lockers and bins; in an area (a room), lockers and bins; in a locker, bins. A label on a bin is optional: it is for finding things with a scan.',
     kind: 'change',
     input: {
       kind: z.enum(['place', 'floor', 'area', 'shelf', 'bin']).describe(SHELF),

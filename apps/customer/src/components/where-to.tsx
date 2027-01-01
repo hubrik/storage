@@ -25,6 +25,8 @@ import { useColors } from '@/lib/theme';
 
 type Goal = Pick<OwnPlace, 'id' | 'name' | 'kind' | 'shared'>;
 
+const areIn = (things: number) => `${count(things, 'thing')} ${things === 1 ? 'is' : 'are'}`;
+
 export function WhereTo({
   snaps,
   storage,
@@ -38,7 +40,8 @@ export function WhereTo({
   /** To the list. */
   onBack: () => void;
   onStorage: () => void;
-  onPlaced: (place: Goal) => void;
+  /** With what was put there: "2 things are". */
+  onPlaced: (place: Goal, things: string) => void;
 }) {
   const colors = useColors();
   const own = useOwnPlaces();
@@ -49,8 +52,9 @@ export function WhereTo({
   const theirs = chosen ?? (!!goal && own.binOwners[goal.id]?.whose === null);
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
-  const { listed: places, canPlaces, canThings, toDo } = own;
-  const bins = toDo.labels.length;
+  /** How many there were when they were saved: each leaves the list once its photo is sent. */
+  const [many, setMany] = useState(0);
+  const { listed: places, canPlaces, canThings } = own;
   const them = rows.length === 1 ? 'it' : 'them';
   const full = tooMany(rows, own.plan);
 
@@ -67,9 +71,10 @@ export function WhereTo({
     setGoal(place);
     if (!ready()) return setGoal(undefined);
     setSaving(true);
+    setMany(rows.length);
     const ok = await save(place.id, place.kind === 'bin', place.shared && theirs);
     setSaving(false);
-    if (ok) onPlaced(place);
+    if (ok) onPlaced(place, areIn(rows.length));
   }
 
   /** In a shared space there is one more question first. */
@@ -122,7 +127,7 @@ export function WhereTo({
           variant="secondary"
           onPress={() => {
             leavePhotos();
-            onPlaced(goal);
+            onPlaced(goal, areIn(many));
           }}
         />
       </>
@@ -214,14 +219,6 @@ export function WhereTo({
         {canPlaces && (
           <>
             <SectionTitle>Not in the list?</SectionTitle>
-            {bins > 0 && (
-              <LinkRow
-                icon="list"
-                label="Label a bin"
-                mark={`${bins} ${bins === 1 ? 'has' : 'have'} no label yet, so nothing can go in`}
-                onPress={() => router.push('/places/to-do')}
-              />
-            )}
             <LinkRow
               icon="plus"
               label="Add an area, locker or bin"

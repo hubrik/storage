@@ -107,24 +107,24 @@ test('someone lists what is in their garage, and everything gets a label', async
   await button(page, 'Add the locker').click();
   await expect(page.getByText('Locker 1 is added.')).toBeVisible();
   await button(page, 'Add a bin').click();
-  await button(page, 'Scan its label').click();
+  await button(page, 'Add it with a label').click();
   expect(await axe(page)).toEqual([]);
   await useLabel(page, codes[0]!);
   await expect(page.getByText('Bin 1 is added.')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
-  // The same label cannot go on a second bin. Without one, nothing can be put in it.
+  // The same label cannot go on a second bin. Without one, things can still be put in it.
   await button(page, 'Add a bin').click();
-  await button(page, 'Scan its label').click();
+  await button(page, 'Add it with a label').click();
   await useLabel(page, codes[0]!);
   await expect(page.getByText(/already on something else/)).toBeVisible();
-  await button(page, 'Add it, and label it later').click();
+  await button(page, 'Add it without a label').click();
   await expect(page.getByText('Bin 2 is added.')).toBeVisible();
   await goTo(page, /^Bin 2/, 'Bin 2');
   await expect(page.getByText(/This bin has no label yet/)).toBeVisible();
   await expect(button(page, 'Add a label')).toBeVisible();
-  await expect(button(page, 'Add things')).toHaveCount(0);
+  await expect(button(page, 'Add things')).toBeVisible();
   await button(page, 'Back').click();
   await expect(heading(page, 'Back room')).toHaveCount(1);
 
@@ -226,7 +226,7 @@ test('someone lists what is in their garage, and everything gets a label', async
     /^LockerLocker 1Empty$/,
     /^BinBin 3Empty$/,
     /^Bin · 24 × 18 × 12 inBin 13 things$/,
-    /^BinBin 2Needs a labelEmpty$/,
+    /^BinBin 2No label yetEmpty$/,
   ]);
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);

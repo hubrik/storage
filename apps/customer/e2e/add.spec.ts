@@ -90,6 +90,7 @@ test('the camera tab guides someone from their first place to a thing in it', as
   await button(page, 'Home').click();
   await button(page, 'Add the place').click();
   await expect(heading(page, 'To do')).toBeVisible();
+  await expect(page.getByText(/^Saved\. 1 thing is in Home now\./)).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Floor lamp' })).toBeVisible();
 
   // The next time the list is empty, and there is a place to pick.

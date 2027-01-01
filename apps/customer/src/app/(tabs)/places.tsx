@@ -143,8 +143,8 @@ export default function PlacesScreen() {
         <>
           <Button label="Print labels" variant="secondary" onPress={printLabels} />
           <Body muted>
-            Every bin needs a label. A big thing that is not in a bin can have one too. Print a
-            sheet of them on the website, with the same email. You can draw a map of each place
+            Labels are extra. Stick one on a bin or a big thing, and a scan shows what it is. Print
+            a sheet of them on the website, with the same email. You can draw a map of each place
             there too.
           </Body>
         </>

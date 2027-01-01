@@ -1,18 +1,12 @@
 import type { PlaceForThing } from '@storage/api';
-import {
-  choicesForThing,
-  placeNeedsLabel,
-  placeRows,
-  type OwnPlace,
-  type PlaceRow,
-} from '@storage/core';
+import { choicesForThing, placeRows, type OwnPlace, type PlaceRow } from '@storage/core';
 
-/** Where things that are in one place can go. Not in a bin without a label to find them by. */
+/** Where things that are in one place can go. */
 export const placesForThings = (places: OwnPlace[], from: string | null): PlaceRow[] =>
   placeRows(
     places,
     choicesForThing(places, { location_id: from, oversized: false })
-      .filter((c) => c.allowed && !placeNeedsLabel(c.place))
+      .filter((c) => c.allowed)
       .map((c) => c.place),
   );
 
