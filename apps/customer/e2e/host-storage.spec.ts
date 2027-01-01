@@ -3,7 +3,7 @@
 // own test does it on a screen.
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { admin, newCode, newCustomer, newHost } from '../../staff/e2e/people';
+import { admin, giveCard, newCode, newCustomer, newHost } from '../../staff/e2e/people';
 import { axe, openFromMenu, signInWithCode, smallTargets } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -44,6 +44,16 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await shot(page, 'find');
+  await theirs.click();
+  // Nobody is asked without a card.
+  await expect(button(page, 'Add a card')).toBeVisible();
+  await expect(button(page, 'Ask Holly')).toBeDisabled();
+  await shot(page, 'card');
+  await giveCard(renter.id);
+  await button(page, 'Back').click();
+  await button(page, 'Back').click();
+  await button(page, 'Find a host').click();
+  await page.getByLabel('How many bins?').fill('2');
   await theirs.click();
   await button(page, 'Ask Holly').click();
   await expect(page.getByText('Say what you want to bring.')).toBeVisible();
@@ -135,6 +145,8 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   await expect(page.getByText('Check it before you leave')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/closed with seal B200/)).toBeVisible();
   await expect(button(page, /^Boots/)).toBeVisible();
+  await expect(page.getByText('With your yes we charge $20 to your card.')).toBeVisible();
+  await expect(page.getByText('1 bin at $15 a month')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await shot(page, 'check');
   await button(page, 'Something is not right').click();
@@ -147,7 +159,29 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   await button(page, 'Yes, all of it is right').click();
   await expect(page.getByText('Your things are with Holly.')).toBeVisible();
   await expect(page.getByText('Bin 1, seal B201').first()).toBeVisible();
+  await expect(page.getByText(/^Next payment: \$15 on /)).toBeVisible();
+  await expect(page.getByText(/^Holly, .* to .*, 20/)).toBeVisible();
   await shot(page, 'stored');
+
+  // A card that does not work, and what the host sees of it.
+  must(await svc.from('host_charges').update({ status: 'failed' }).eq('renter_id', renter.id));
+  await page.reload();
+  await expect(page.getByText('A payment did not go through')).toBeVisible();
+  await expect(button(page, 'Change card')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await shot(page, 'unpaid');
+  must(
+    await svc
+      .from('host_charges')
+      .update({
+        status: 'paid',
+        paid_at: new Date().toISOString(),
+        payment_intent_id: `pi_${renter.id}`,
+      })
+      .eq('renter_id', renter.id),
+  );
+  await page.reload();
+  await expect(page.getByText('Paid', { exact: true })).toBeVisible();
 
   // Notice, and taking it back.
   await button(page, 'End the storage').click();
@@ -170,4 +204,17 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   await button(page, 'Yes, call it off').click();
   await expect(page.getByText('You called it off')).toBeVisible();
   await expect(button(page, 'Collect things')).toBeVisible();
+
+  // The host sees what it brought, after our share.
+  const earns = await (
+    await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  ).newPage();
+  await signInWithCode(earns, host.email);
+  await earns.getByRole('tab', { name: 'Places' }).click();
+  await button(earns, /^Hosting/).click();
+  await expect(earns.getByText(/^STOR.IST keeps 20% of the rent\./)).toBeVisible();
+  await expect(earns.getByText('$17', { exact: true })).toBeVisible();
+  await expect(earns.getByText('Paid to you')).toBeVisible();
+  expect(await axe(earns)).toEqual([]);
+  await shot(earns, 'earned');
 });

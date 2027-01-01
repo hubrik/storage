@@ -13,9 +13,15 @@ import {
 import {
   bringLine,
   count,
+  formatCents,
+  HOST_PAY_WORDS,
+  hostBillWords,
+  hostPaymentStatus,
+  hostPeriod,
   hostRules,
   hoursLines,
   isLive,
+  nextRentLine,
   noticeLine,
   quoteLine,
   renterVisitWords,
@@ -43,6 +49,7 @@ const told = (s: HostStorageStay) => ({
   address: s.address,
   opening_times: hoursLines(s.opening),
   notice: s.notice_by && s.ends_on ? noticeLine(s.notice_by, s.ends_on, 'renter', s.host) : null,
+  next_payment: s.rent && nextRentLine(s.rent, s.ends_on),
   things: s.things.map((t) => ({
     id: t.id,
     name: t.title,
@@ -80,16 +87,24 @@ export function hostStorageTools(server: McpServer, me: Asker) {
   addTool(server, me, 'get_host_storage', {
     title: 'Look at what they store with a host',
     description:
-      'A host is another customer with a dry, locked space who stores people’s things for a fee. What this person stores with one, and the visit that is planned. To check a handover they use the page themselves.',
+      'A host is another customer with a dry, locked space who stores people’s things for a fee. What this person stores with one, the visit that is planned, and what they paid. To check a handover they use the page themselves.',
     kind: 'look',
     input: {},
     run: async () => {
-      const { can_find, notice_days, stays } = await getHostStorage(me.db);
+      const { can_find, card, notice_days, payments, stays } = await getHostStorage(me.db);
       return {
         can_find_a_host: can_find,
         page: page(HERE),
         rules: hostRules(notice_days),
         storage: stays.map(told),
+        has_a_card: card,
+        payments: payments.map((p) => ({
+          host: p.host,
+          amount: formatCents(p.amount_cents),
+          rent_for: p.from && p.to ? hostPeriod(p.from, p.to) : null,
+          for: p.lines.map(hostBillWords),
+          how: hostPaymentStatus(p),
+        })),
       };
     },
   });
@@ -130,7 +145,7 @@ export function hostStorageTools(server: McpServer, me: Asker) {
   addTool(server, me, 'ask_host', {
     title: 'Ask a host to store things',
     description:
-      'Asks one host to store things, with the time they come. The host answers within 3 days. Nothing is paid yet.',
+      'Asks one host to store things, with the time they come. The host answers within 3 days. It takes a card, which is charged when both confirm what came in.',
     kind: 'change',
     input: {
       host_id: z.uuid(),
@@ -148,7 +163,7 @@ export function hostStorageTools(server: McpServer, me: Asker) {
       return [
         `Ask ${h.host} in ${h.area} to store ${bringLine(g.bins, g.large_things)}, and come ${stop(visitWhen(g.starts_at, h.timezone))}`,
         `They read: "${g.what}"`,
-        `Price: ${quoteLine(h, g.bins, g.large_things)} You do not pay anything yet.`,
+        `Price: ${quoteLine(h, g.bins, g.large_things)} ${HOST_PAY_WORDS}`,
         'With a yes you agree to these rules:',
         ...hostRules(notice_days).map((r) => `- ${r}`),
       ].join('\n');

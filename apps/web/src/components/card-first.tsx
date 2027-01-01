@@ -6,14 +6,17 @@ import { RefreshSoon } from './refresh-soon';
 export function CardFirst({
   from,
   saved,
+  children = 'Nothing is charged now. On the first of each month we charge what your sales do not cover.',
 }: {
   from: StripeReturn;
   /** Back from Stripe, which has yet to tell us about the card. */
   saved: boolean;
+  /** When it is charged, when that is not the monthly bill. */
+  children?: string;
 }) {
   return (
     <section className="mt-6 rounded-xl border border-line bg-white p-5">
-      <h2 className="font-display text-xl font-bold">First, a card for your bill</h2>
+      <h2 className="font-display text-xl font-bold">First, a card</h2>
       {saved ? (
         <>
           <RefreshSoon />
@@ -23,9 +26,7 @@ export function CardFirst({
           </p>
         </>
       ) : (
-        <p className="mt-2">
-          Nothing is charged now. On the first of each month we charge what your sales do not cover.
-        </p>
+        <p className="mt-2">{children}</p>
       )}
       <CardButton from={from} change={saved} />
     </section>

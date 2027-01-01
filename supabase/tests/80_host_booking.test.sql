@@ -19,7 +19,7 @@ select no_plan();
 \set v5     '''bb000000-0000-4000-a000-000000000035'''
 
 update public.profiles set full_name = 'Maya Hostname', own_places = true, home_unlimited = true, payouts_ready = true, host_invited = true where id = :maya;
-update public.profiles set full_name = 'Jordan Secretname' where id = :jordan;
+update public.profiles set full_name = 'Jordan Secretname', stripe_customer_id = 'cus_jordan', stripe_payment_method_id = 'pm_1' where id = :jordan;
 insert into public.labels (code) values ('HSVAAAA2'), ('HSVAAAA3'), ('HSVAAAA4');
 
 create function pg_temp.app() returns uuid language sql security definer as $$

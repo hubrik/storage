@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
+import { HostPaymentList } from '../payments';
 import {
   AddStayForm,
   ApproveForm,
@@ -247,6 +248,15 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
               <AddStayForm key={h.stays.length} id={h.id} />
             </>
           )}
+        </section>
+      )}
+
+      {h.payments.length > 0 && (
+        <section aria-labelledby="payments" className={box}>
+          <h2 id="payments" className={title}>
+            Payments
+          </h2>
+          <HostPaymentList payments={h.payments} />
         </section>
       )}
 

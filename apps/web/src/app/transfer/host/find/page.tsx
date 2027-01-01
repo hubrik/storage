@@ -1,11 +1,12 @@
 import { findHosts, getHostStorage, getHostTimes } from '@storage/api';
-import { bringLine, hostRules, hoursLines, quoteLine } from '@storage/core';
+import { bringLine, HOST_PAY_WORDS, hostRules, hoursLines, quoteLine } from '@storage/core';
 import type { Metadata } from 'next';
 import Form from 'next/form';
 import Link from 'next/link';
 import { z } from 'zod';
 import { Field } from '@/components/action-form';
 import { plain } from '@/components/button-styles';
+import { CardFirst } from '@/components/card-first';
 import { requireSignedIn } from '@/lib/auth';
 import { AskForm } from '../forms';
 import { HostList } from './host-list';
@@ -86,19 +87,23 @@ export default async function FindHostPage({
                 <p className="font-semibold">
                   {bringLine(bins, large)}: {quoteLine(host, bins, large)}
                 </p>
-                <p className="text-sm text-muted">
-                  You do not pay anything yet. We tell you before that starts.
-                </p>
+                <p className="text-sm text-muted">{HOST_PAY_WORDS}</p>
               </div>
-              <AskForm
-                key={host.id}
-                me={profile.id}
-                host={{ id: host.id, name: host.host, timeZone: host.timezone }}
-                bins={bins}
-                large={large}
-                slots={slots}
-                rules={hostRules(storage.notice_days)}
-              />
+              {storage.card ? (
+                <AskForm
+                  key={host.id}
+                  me={profile.id}
+                  host={{ id: host.id, name: host.host, timeZone: host.timezone }}
+                  bins={bins}
+                  large={large}
+                  slots={slots}
+                  rules={hostRules(storage.notice_days)}
+                />
+              ) : (
+                <CardFirst from="transfer/host" saved={false}>
+                  You need one to ask a host. After that you come back to Store with a host.
+                </CardFirst>
+              )}
             </>
           ) : bins + large === 0 ? (
             <p>Say how much you want to store.</p>

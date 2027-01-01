@@ -15,6 +15,7 @@ import {
   HOST_PRICE,
   HOST_PRICES,
   HOST_STATE,
+  hostShareLine,
   placeLine,
   choicesToOffer,
   placesToOffer,
@@ -30,6 +31,7 @@ import { Text, View, type ScrollView } from 'react-native';
 import { BackScreen, SectionTitle } from '@/components/back-screen';
 import { Choice } from '@/components/choice';
 import { Confirm } from '@/components/confirm';
+import { HostEarnings, StripeButton } from '@/components/host-money';
 import { HostRequests } from '@/components/host-requests';
 import { HostWork } from '@/components/host-work';
 import { LineIcon } from '@/components/line-icon';
@@ -47,7 +49,7 @@ import { themedStyles, useColors } from '@/lib/theme';
 export default function HostScreen() {
   const { place } = useLocalSearchParams<{ place?: string }>();
   const me = useSession().session?.user.id;
-  const { hosting, problem, reload } = useHosting();
+  const { hosting, money, problem, reload } = useHosting();
   const [places, setPlaces] = useState<OwnPlace[]>();
   const [unread, setUnread] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -141,7 +143,20 @@ export default function HostScreen() {
           {a.asked > 0 && <HostRequests a={a} busy={busy} onRun={run} />}
           <State a={a} busy={busy} onRun={run} />
           <SectionTitle>What we check</SectionTitle>
-          <Needs a={a} />
+          <Needs a={a} onBank={reload} />
+          {a.state !== 'refused' && money && (
+            <>
+              <SectionTitle>What you earn</SectionTitle>
+              <Body>{`${hostShareLine(money.share_bps)} Stripe sends it to your bank account.`}</Body>
+              {money.payments.length > 0 ? (
+                <HostEarnings payments={money.payments} />
+              ) : (
+                <Body muted>
+                  Nothing yet. The first payment comes when you both confirm what came in.
+                </Body>
+              )}
+            </>
+          )}
           {a.state !== 'refused' && <HostWork a={a} busy={busy} onRun={run} onProblem={say} />}
           <SectionTitle>{a.place_name}</SectionTitle>
           {form}
@@ -177,6 +192,11 @@ export default function HostScreen() {
             Offer one area or locker at home that locks, at your own prices. You take in people’s
             things, label them and put them away.
           </Body>
+          {money && (
+            <Body>
+              {`${hostShareLine(money.share_bps)} We charge people’s cards and send you your part.`}
+            </Body>
+          )}
           <Body>
             Before you start we check who you are, your criminal record, and that you may use the
             space for this. We also visit you. We keep the result of each check and its date, never
@@ -256,7 +276,7 @@ function State({
   );
 }
 
-function Needs({ a }: { a: HostApplication }) {
+function Needs({ a, onBank }: { a: HostApplication; onBank: () => Promise<void> }) {
   const colors = useColors();
   const styles = useStyles();
   return (
@@ -281,13 +301,7 @@ function Needs({ a }: { a: HostApplication }) {
           </View>
         </View>
       ))}
-      {a.missing.includes('bank') && (
-        <Button
-          label="Add your bank account"
-          variant="secondary"
-          onPress={() => router.navigate('/money')}
-        />
-      )}
+      {a.missing.includes('bank') && <StripeButton what="bank" onBack={onBank} />}
     </View>
   );
 }

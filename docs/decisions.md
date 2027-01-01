@@ -1227,3 +1227,20 @@ Step 3 of 6: people find a host, ask, bring their things, and collect them. No m
 - **Photos of what someone wants to bring** are in the private bucket `host-photos`, and are removed with the account.
 - **An admin no longer adds someone "for real".** People book for themselves; an admin only adds a practice.
 - **A customer's own AI** can find a host, ask, move or call off a visit, book a collection and give notice, and answer for a host. It never sees the code for the door, and cannot check a handover.
+
+## Paying a host (December 2026)
+
+Step 4 of 6: the one who stores pays by card, and the host gets their part. Stripe test mode only. Rik decided our share, 20% of the rent, and that the host keeps all of what they ask for taking things in. The rest here is how it was built, not yet confirmed by Rik.
+
+- **A card first.** Nobody can ask a host without one. Asking and the host's yes cost nothing.
+- **The card is charged when both confirm what came in,** for what really came: the first month and the intake fees. The plan said at the host's yes, but then we would have to pay back for everything that stays at home. They see the amount before their yes.
+- **Then each month on the same day, ahead,** for what is there at that moment, at the price of the visit it came with. A host's new prices count only for things that come later. What comes during a month pays for the days that are left of it.
+- **A month that has begun is not paid back.** With a last day, the last payment is only for the days up to it.
+- **Stripe splits the payment** (a destination charge): the host's part goes to the host's own account at once and never waits with us. Stripe's fee comes out of our share. Stripe pays it out to their bank on its own schedule.
+- **A card that fails** is tried again after 3, 5 and 7 days (`payment_retry_days`), and at once when they change the card. Until it is paid they can collect, but not bring more. The host reads that it is not paid yet and that we are asking, never why.
+- **Trouble with the host's account** is not the renter's: the payment waits a day and is tried again, and an admin sees it.
+- **An admin** can pay back all or a part (the host's part comes back in proportion), try again, or let a payment go. When the bank gives a disputed payment back, the host's part comes back too.
+- **Under 50 cents** is not charged, because Stripe cannot.
+- **Our share is a setting** (Hosts, in Settings), kept with each payment, so a change counts from then on.
+- **No tax on the rent yet:** the accountant has to say who charges it. This has to be answered before it opens for real.
+- **An account cannot be deleted** while a payment to a host is open.

@@ -8,6 +8,7 @@ import {
 } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
+import { hostBill, renterPayment } from './host-money';
 import { visitSeal } from './hosts';
 import { ActionError } from './pickups';
 
@@ -55,6 +56,8 @@ const visit = z.object({
   problem: z.string().nullable(),
   /** Only once it is booked. They give it to the host at the door. */
   code: z.string().nullable(),
+  /** While they check what came in: what their yes costs. */
+  bill: hostBill.nullable(),
   bin_price_cents: cents.nullable(),
   large_price_cents: cents.nullable(),
   bin_intake_cents: cents.nullable(),
@@ -76,6 +79,8 @@ const storedWith = z.object({
   ended: z.boolean(),
   notice_by: z.enum(['renter', 'host']).nullable(),
   ends_on: z.string().nullable(),
+  /** Paid up to that day, and what a month costs now. */
+  rent: z.object({ paid_to: z.string(), month_cents: cents }).nullable(),
   bins: z.array(z.object({ id: z.uuid(), name: z.string(), seal: z.string().nullable() })),
   things: z.array(
     z.object({
@@ -92,6 +97,9 @@ export type HostStorageStay = z.infer<typeof storedWith>;
 const hostStorage = z.object({
   can_find: z.boolean(),
   notice_days: z.object({ you: z.number().int(), host: z.number().int() }),
+  /** They have one, which it takes to ask a host. */
+  card: z.boolean(),
+  payments: z.array(renterPayment),
   stays: z.array(storedWith),
 });
 export type HostStorage = z.infer<typeof hostStorage>;
@@ -166,7 +174,7 @@ export const askHostSchema = z
     message: 'Say how many bins or large things you bring.',
   });
 
-/** Safe to send twice: the phone makes the id. Nothing is paid yet. */
+/** Safe to send twice: the phone makes the id. It takes a card (hint no_card), but nothing is paid yet. */
 export async function askHost(
   db: StorageClient,
   input: Omit<z.input<typeof askHostSchema>, 'rules'> & { rules: boolean },

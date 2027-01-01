@@ -60,6 +60,8 @@ export class StripeStandIn {
   lastSetupIntent = '';
   /** The PaymentIntent made for each statement. */
   readonly paymentIntentFor = new Map<string, string>();
+  /** The next payment is made, but we do not hear about it. */
+  loseNextAnswer = false;
   private readonly paymentIntents = new Map<string, Record<string, unknown>>();
   private readonly transfers: Record<string, unknown>[] = [];
   private readonly setupCards = new Map<string, Card>();
@@ -204,6 +206,11 @@ export class StripeStandIn {
     const cacheKey = idempotencyKey && `${call.method} ${call.path} ${idempotencyKey}`;
     if (cacheKey && this.byKey.has(cacheKey)) return this.byKey.get(cacheKey)!;
     const result = this.route(call);
+    if (this.loseNextAnswer && call.path === '/v1/payment_intents' && call.method === 'POST') {
+      this.loseNextAnswer = false;
+      // Not kept: Stripe forgets a key after a day.
+      return { status: 400, body: { error: { type: 'idempotency_error', message: 'Lost' } } };
+    }
     if (cacheKey) this.byKey.set(cacheKey, result);
     return result;
   }
@@ -343,7 +350,12 @@ export class StripeStandIn {
         object: 'refund',
         status: 'succeeded',
         payment_intent: body.payment_intent,
+        amount: Number(body.amount),
+        metadata: metadataOf(body),
+        transfer_reversal: body.reverse_transfer === 'true' ? this.id('trr') : null,
       });
+    if (method === 'POST' && (m = path.match(/^\/v1\/transfers\/([^/]+)\/reversals$/)))
+      return ok({ id: this.id('trr'), object: 'transfer_reversal', transfer: m[1] });
 
     if (method === 'POST' && path === '/v1/checkout/sessions') {
       const id = this.id('cs');
@@ -394,6 +406,7 @@ export class StripeStandIn {
           },
         };
       }
+      const destination = body['transfer_data[destination]'];
       const pi = {
         id,
         object: 'payment_intent',
@@ -403,10 +416,28 @@ export class StripeStandIn {
         currency: 'cad',
         customer: body.customer,
         metadata,
+        ...(destination && {
+          latest_charge: {
+            id: this.id('ch'),
+            object: 'charge',
+            amount_refunded: 0,
+            transfer: {
+              id: this.id('tr'),
+              object: 'transfer',
+              destination,
+              amount: Number(body['transfer_data[amount]']),
+              amount_reversed: 0,
+            },
+          },
+        }),
       };
       this.paymentIntents.set(id, pi);
       return ok(pi);
     }
+    if (method === 'GET' && path === '/v1/payment_intents')
+      return ok(
+        list([...this.paymentIntents.values()].filter((pi) => pi.customer === body.customer)),
+      );
     if (method === 'GET' && (m = path.match(/^\/v1\/payment_intents\/([^/]+)$/))) {
       const pi = this.paymentIntents.get(m[1]!);
       if (pi) return ok(pi);

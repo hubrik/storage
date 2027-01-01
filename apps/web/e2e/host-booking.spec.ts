@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { admin, newCode, newCustomer, newHost } from '../../staff/e2e/people';
+import { admin, giveCard, newCode, newCustomer, newHost } from '../../staff/e2e/people';
 import { signIn } from './auth';
 
 const must = <T extends { error: unknown }>(answer: T): T => {
@@ -56,6 +56,13 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   await accessible(page);
   await shot(page, 'find');
   await page.goto(`/transfer/host/find?bins=2&large=0&host=${host.applicationId}`);
+
+  // Nobody is asked without a card.
+  await expect(page.getByRole('button', { name: 'Add a card' })).toBeVisible();
+  await expect(page.getByLabel('In a few words')).toHaveCount(0);
+  await accessible(page);
+  await giveCard(renter.id);
+  await page.reload();
 
   await page.getByLabel('In a few words').fill('Winter clothes in two bins');
   await page.getByLabel(/^Photos/).setInputFiles('src/app/apple-icon.png');
@@ -149,6 +156,7 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   // It shows by itself. First something is wrong, then it is right.
   await expect(page.getByText('Check it before you leave')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(`closed with seal C${once}`)).toBeVisible();
+  await expect(page.getByText('With your yes we charge $20 to your card.')).toBeVisible();
   await accessible(page);
   await shot(page, 'check');
   await page.getByRole('button', { name: 'Something is not right' }).click();
@@ -160,6 +168,45 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   await expect(page.getByText(`closed with seal D${once}`)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Yes, all of it is right' }).click();
   await expect(page.getByText(`Bin 1, seal D${once}`).first()).toBeVisible();
+  await expect(page.getByText(/^Next payment: \$15 on /)).toBeVisible();
+
+  // A card that does not work: the renter changes it, and the office sees it. Then it is paid.
+  const charge = (set: {
+    status: string;
+    paid_at?: string;
+    payment_intent_id?: string;
+    last_error?: string;
+  }) => svc.from('host_charges').update(set).eq('renter_id', renter.id);
+  must(await charge({ status: 'failed', last_error: 'card_declined' }));
+  await page.reload();
+  await expect(page.getByText('A payment did not go through')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change card' })).toBeVisible();
+  await accessible(page);
+  await shot(page, 'unpaid');
+  await office.goto('/admin/hosts');
+  await expect(
+    office.getByRole('region', { name: 'Payments to look at' }).getByText(/^Remy/).first(),
+  ).toBeVisible();
+  await accessible(office);
+  must(
+    await charge({
+      status: 'paid',
+      paid_at: new Date().toISOString(),
+      payment_intent_id: `pi_${renter.id}`,
+    }),
+  );
+  await page.goto('/money');
+  await expect(
+    page.getByRole('region', { name: 'Storage with a host' }).getByText('Paid', { exact: true }),
+  ).toBeVisible();
+  await accessible(page);
+  await theirPage.goto('/places/host');
+  const earned = theirPage.getByRole('region', { name: 'What you earn' });
+  await expect(earned.getByText('$17', { exact: true })).toBeVisible();
+  await expect(earned.getByText('Paid to you')).toBeVisible();
+  await accessible(theirPage);
+  await shot(theirPage, 'earned');
+  await page.goto('/transfer/host');
 
   // Notice, and taking it back.
   await page.getByRole('button', { name: 'End the storage' }).click();
@@ -191,6 +238,8 @@ test('stores with a host, from asking to collecting', async ({ page, browser }) 
   must(await host.db.rpc('check_host_seal', { p_visit_id: outId, p_bin_id: bin, p_whole: false }));
   await office.goto(`/admin/hosts/${host.applicationId}`);
   await expect(office.getByText('1 seal was broken or different.')).toBeVisible();
+  await office.getByRole('button', { name: 'Pay back' }).click();
+  await expect(office.getByLabel('How much ($)')).toHaveValue('20.00');
   await expect(office.getByText('Uphill, Nelson')).toBeVisible();
   await accessible(office);
   await shot(office, 'office');

@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
 import { TestAi } from './ai-client';
 import { signIn } from './auth';
-import { newHost } from '../../staff/e2e/people';
+import { giveCard, newHost } from '../../staff/e2e/people';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -239,6 +239,7 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
     starts_at: times[1]!.times[0]!.starts_at,
   };
   const wants = await ai.call('ask_host', request);
+  await giveCard(id);
   expect(wants.data.ask_the_person).toContain('Your storage contract is with the host');
   const askedFor = await ai.call('ask_host', {
     ...request,
