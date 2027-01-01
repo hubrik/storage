@@ -276,6 +276,7 @@ test('shop: things for sale, with your own marked and not for you to buy', async
     await expect(card).not.toContainText('Yours');
     await hers.click();
     await expect(page.getByText(/^This is yours, so you cannot buy it/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Buyer terms' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Buy for/ })).toHaveCount(0);
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
@@ -313,6 +314,12 @@ test('shop: things for sale, with your own marked and not for you to buy', async
     await expect(page.getByText(/Collect it from us in Nelson/)).toBeVisible();
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Buyer terms' }).click();
+    await expect(page.getByRole('heading', { name: 'Buyer terms' })).toBeVisible();
+    await expect(page.getByText(/You buy from the person who owns the thing/)).toBeVisible();
+    // The thing underneath has a Close of its own.
+    await page.getByRole('button', { name: 'Close' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Buyer terms' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();
   } finally {

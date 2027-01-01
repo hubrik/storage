@@ -1229,6 +1229,19 @@ Step 3 of 6: people find a host, ask, bring their things, and collect them. No m
 - **An admin no longer adds someone "for real".** People book for themselves; an admin only adds a practice.
 - **A customer's own AI** can find a host, ask, move or call off a visit, book a collection and give notice, and answer for a host. It never sees the code for the door, and cannot check a handover.
 
+## Buyer terms between people (December 2026)
+
+Rik, Dec 31 2026: most people keep their things at home and sell and send them from there, and most storage outside the home is with a host, who may handle things that are sold for the people they store for. The buyer terms said that we store and check everything. The new version is a draft for the lawyer.
+
+- **The contract is between the buyer and the seller.** We run the shop, take the payment for the seller, hold it, and send refunds. A host is neither the seller nor our employee.
+- **Three ways to get a thing:** its owner sends it, a host has it, or we store it. The page of the thing says which.
+- **Nothing at a host can be sold yet.** `private.items_at_host` refuses it. The terms say that it is only offered where the page of a thing says so, so they are true before and after that is built.
+- **Dates and amounts are not in the text.** It points to the order page, because they are settings.
+- **Decided by Rik (Dec 31 2026), not yet checked by a lawyer:** the seller carries the risk until the thing reaches the buyer; the buyer does not pay to send back a thing that is not as described; buyers are 19 or older; we may give the seller's name to a buyer who needs it for a claim, when the law allows or requires it; no warranty beyond the description and photos, as far as the law allows; and if a host loses or damages a thing before the buyer has it, the buyer is refunded and the seller and the host settle it between them.
+- **For the lawyer:** BC's rules for sales at a distance (changed Aug 1 2026) ask a business for its legal name and return policy before the sale, and a copy of the contract within 15 days. Are we a supplier under them when the seller is a private person? The order does not keep which version of the terms applied, and the order email has no copy.
+- **For the accountant:** a marketplace may have to collect GST and PST on sales by people who are not registered. We add no tax now.
+- **The brackets** for the business name and address stay until Rik has them.
+
 ## Paying a host (December 2026)
 
 Step 4 of 6: the one who stores pays by card, and the host gets their part. Stripe test mode only. Rik decided our share, 20% of the rent, and that the host keeps all of what they ask for taking things in. The rest here is how it was built, not yet confirmed by Rik.

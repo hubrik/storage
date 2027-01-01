@@ -17,6 +17,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Image } from 'expo-image';
 import { BoxIcon } from '@/components/item-icon';
+import { LegalButton } from '@/components/legal-button';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { Body, Button, ErrorText } from '@/components/primitives';
 import { SlidingPage } from '@/components/slide-away';
@@ -205,6 +206,12 @@ export default function ShopItem() {
           </>
         )}
         {error && <ErrorText>{error}</ErrorText>}
+        {item && !gone && !mine && (
+          <>
+            <Body muted>By buying it you agree to our buyer terms.</Body>
+            <LegalButton kind="buyer_terms" label="Buyer terms" />
+          </>
+        )}
         {item && shipping !== null && (
           <Body muted>
             Sold by its owner, who sends it to you anywhere in Canada

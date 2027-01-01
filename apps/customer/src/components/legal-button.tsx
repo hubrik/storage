@@ -16,8 +16,14 @@ import { plainError } from '@/lib/plain-error';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
+const TITLES: Record<LegalKind, string> = {
+  agreement: 'Storage agreement',
+  privacy: 'Privacy policy',
+  buyer_terms: 'Buyer terms',
+};
+
 /**
- * Opens the storage agreement or the privacy policy over the screen it is on. Not a route: it has
+ * Opens the storage agreement, the privacy policy or the buyer terms over the screen it is on. Not a route: it has
  * to work signed out too, and the router opens the app on any route that is always allowed.
  */
 export function LegalButton({
@@ -140,7 +146,7 @@ function Legal({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
-        <Heading>{kind === 'agreement' ? 'Storage agreement' : 'Privacy policy'}</Heading>
+        <Heading>{TITLES[kind]}</Heading>
         {booking && <Body muted>Please read this before we store anything for you.</Body>}
         {document ? (
           <LegalText document={document} />

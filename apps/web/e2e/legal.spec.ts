@@ -75,6 +75,8 @@ test('visitors can read the agreement and privacy policy, and see how to delete 
 
   await page.getByRole('link', { name: 'Buyer terms' }).click();
   await expect(page.getByRole('heading', { name: 'Buyer terms', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'If its owner sends it' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'If a host has it' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Privacy policy' }).click();
   await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();

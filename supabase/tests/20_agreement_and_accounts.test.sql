@@ -1,6 +1,6 @@
 -- The storage agreement, the privacy policy, and deleting an account.
 begin;
-select plan(38);
+select plan(39);
 
 \set admin  '''00000000-0000-4000-a000-000000000001'''
 \set staff  '''00000000-0000-4000-a000-000000000002'''
@@ -22,7 +22,10 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- Reading ---------------------------------------------------------------------------------------
 select tests.act_as_anon();
-select is((select count(*)::int from public.legal_documents where draft), 10, 'visitors can read every version of all three documents, and all are drafts');
+select is((select count(*)::int from public.legal_documents where draft), 11, 'visitors can read every version of all three documents, and all are drafts');
+select ok((select body like '%Sent by its owner.%' and body like '%Kept with a host.%' and body like '%Stored by us.%' and body not like '%**%'
+  from public.legal_documents where kind = 'buyer_terms' order by version desc limit 1),
+  'the buyer terms cover all three ways to get a thing, without marks that the pages would show');
 select throws_ok($$ insert into public.legal_documents (kind, version, title, body) values ('privacy', 9, 'Mine', repeat('x', 30)) $$,
   '42501', null, 'visitors cannot write one');
 select throws_ok($$ select public.accept_agreement(1) $$, '42501', null, 'visitors cannot accept');
