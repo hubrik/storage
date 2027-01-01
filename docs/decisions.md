@@ -1290,3 +1290,12 @@ From the UX review of Jan 1 2027: someone new added their things and "Home", and
 - **An area or a floor counts as a place.** To do lists only what is in no place, or straight in a whole place such as "Home". Before, it also listed what was loose in an area.
 - **Where things go** also offers areas and floors, and making a new area, locker, bin or floor on the way. What is made there gets the things at once.
 - **After adding,** the app says what was saved and where.
+
+## Adding things on the website (January 2027)
+
+Rik: "People should be able to add things on the website." Until now only the app could. How it was built, not yet confirmed by Rik:
+
+- **The same steps as in the app:** a photo of each thing or only its name, then where they go. Names fill in from the photos once they said yes to AI.
+- **Someone without a place** makes "Home" in the same step. Others pick a place, or make a new one there and then.
+- **All on one list go to one place.** After saving, that place stays chosen for the next ones.
+- **No label scanning on the website:** things go in a bin by its name.

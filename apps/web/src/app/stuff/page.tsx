@@ -85,7 +85,17 @@ export default async function StuffPage({
 
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">{whoseTitle(current, 'stuff')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold">{whoseTitle(current, 'stuff')}</h1>
+        {canManage && (things.length > 0 || team || current.team !== null) && (
+          <Link
+            href={withOf('/stuff/add', of)}
+            className="flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
+          >
+            Add things
+          </Link>
+        )}
+      </div>
       <WhoseThings href="/stuff" whose={whose} />
       {invitations.map((i) => (
         <p key={i.id} className="mt-4 rounded-xl bg-green-tint p-4">

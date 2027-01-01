@@ -8,13 +8,27 @@ const MAX_EDGE = 1600;
  * Shrink a picture the way the staff app does (1600 px, JPEG 70%). Drawing it again also drops
  * what the camera wrote into the file, such as where it was taken: a shop photo becomes public.
  */
-async function toJpeg(file: File): Promise<Blob> {
+const toJpeg = async (file: File): Promise<Blob> => (await shrink(file)).jpeg;
+
+const fits = (width: number, height: number) => {
+  const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+};
+
+/** With its size afterwards, which the AI that reads it has to know. */
+export async function shrink(
+  file: File,
+  size: typeof fits = fits,
+): Promise<{ jpeg: Blob; width: number; height: number }> {
   const picture = await createImageBitmap(file).catch(() => null);
   if (!picture) throw new Error(`Could not read ${file.name}. Use a JPEG or PNG picture.`);
-  const scale = Math.min(1, MAX_EDGE / Math.max(picture.width, picture.height));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(picture.width * scale));
-  canvas.height = Math.max(1, Math.round(picture.height * scale));
+  const { width, height } = size(picture.width, picture.height);
+  canvas.width = width;
+  canvas.height = height;
   const draw = canvas.getContext('2d');
   if (!draw) throw new Error('This browser cannot prepare the picture.');
   // JPEG has no see-through: without this, clear parts of a PNG turn black.
@@ -24,7 +38,7 @@ async function toJpeg(file: File): Promise<Blob> {
   picture.close();
   const jpeg = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.7));
   if (!jpeg) throw new Error('This browser cannot prepare the picture.');
-  return jpeg;
+  return { jpeg, width, height };
 }
 
 /** Straight from the browser to storage, so a big picture never passes through the web server. */
@@ -38,7 +52,11 @@ export async function uploadShopPhoto(itemId: string, file: File) {
 
 /** The same, for a customer's own photo of their thing. */
 export async function uploadMyPhoto(itemId: string, file: File) {
-  const jpeg = await toJpeg(file);
+  await sendMyPhoto(itemId, await toJpeg(file));
+}
+
+/** One that is shrunk already. */
+export async function sendMyPhoto(itemId: string, jpeg: Blob) {
   await addMyPhoto(createClient(), itemId, crypto.randomUUID(), await jpeg.arrayBuffer());
 }
 
