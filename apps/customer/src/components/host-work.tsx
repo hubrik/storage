@@ -1,6 +1,7 @@
 // A host's own settings: when people can come, and who helps. The work itself is in the staff app.
 import {
   addHostHelper,
+  askHostStop,
   helperLine,
   hostHelperSchema,
   hostListingSchema,
@@ -11,6 +12,7 @@ import {
 } from '@storage/api';
 import { clockTime, clockWords, HOST_WEEK, type HostHours } from '@storage/core';
 import { radii } from '@storage/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { SectionTitle } from '@/components/back-screen';
@@ -45,6 +47,44 @@ export function HostWork(props: Props) {
       <Listing {...props} />
       <SectionTitle>Helpers</SectionTitle>
       <Helpers key={a.helpers.length} {...props} />
+      <SectionTitle>When something goes wrong</SectionTitle>
+      <Button
+        label="Problems and reviews"
+        variant="secondary"
+        onPress={() => router.push('/host-storage/problems')}
+      />
+      {a.bins_used + a.large_used > 0 && <StopNow {...props} />}
+    </>
+  );
+}
+
+/** Something happened, and everything has to leave. */
+function StopNow({ busy, onRun }: Props) {
+  const [open, setOpen] = useState(false);
+  const [words, setWords] = useState('');
+  if (!open)
+    return (
+      <Button label="I have to stop at once" variant="secondary" onPress={() => setOpen(true)} />
+    );
+  return (
+    <>
+      <Body>
+        For an emergency, such as a flood or illness. We call you, tell the people who store with
+        you, and collect what they cannot. In danger, call 911 first.
+      </Body>
+      <Field label="What happened?" value={words} onChangeText={setWords} maxLength={1000} />
+      <Button
+        label="Tell STOR.IST"
+        busy={busy}
+        disabled={words.trim().length < 3}
+        onPress={() =>
+          void onRun(async () => {
+            await askHostStop(supabase, words);
+            setOpen(false);
+          }, 'We know now. We contact you as soon as we can.')
+        }
+      />
+      <Button label="Never mind" variant="secondary" onPress={() => setOpen(false)} />
     </>
   );
 }

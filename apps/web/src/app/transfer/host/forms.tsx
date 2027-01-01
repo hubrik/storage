@@ -1,12 +1,10 @@
 'use client';
-import { HOST_PHOTOS_MAX } from '@storage/api';
 import { visitDays } from '@storage/core';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ActionForm, control, danger, plain, primary } from '@/components/action-form';
-import { FormMessage, type ActionResult } from '@/components/form-message';
-import { errorMessage } from '@/lib/errors';
-import { uploadHostPhoto } from '@/lib/photos';
-import { ask, callOff, collect, confirm, move, notice, notRight } from './actions';
+import { HostPhotos } from '@/components/host-photos';
+import { useOnce } from '@/components/use-once';
+import { ask, askUs, callOff, collect, confirm, move, notice, notRight } from './actions';
 
 const pill =
   'flex min-h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-3 has-checked:border-green has-checked:bg-green-tint has-focus-visible:outline-2';
@@ -56,18 +54,8 @@ function VisitTimes({ slots, timeZone }: { slots: string[]; timeZone: string }) 
   );
 }
 
-/** Adds one id for this form, so that a second try after a lost answer does not book twice. */
-function useOnce(action: (prev: ActionResult, form: FormData) => Promise<ActionResult>) {
-  const id = useRef<string>(undefined);
-  return (prev: ActionResult, form: FormData) => {
-    id.current ??= crypto.randomUUID();
-    form.set('visit', id.current);
-    return action(prev, form);
-  };
-}
-
 /** A button that opens what it is about, with a way back. */
-function Opens({
+export function Opens({
   label,
   back,
   children,
@@ -105,25 +93,7 @@ export function AskForm({
   slots: string[];
   rules: string[];
 }) {
-  const [photos, setPhotos] = useState<{ path: string; url: string }[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string>();
   const send = useOnce(ask);
-
-  async function add(files: File[]) {
-    setBusy(true);
-    setProblem(undefined);
-    try {
-      for (const file of files.slice(0, HOST_PHOTOS_MAX - photos.length)) {
-        const path = await uploadHostPhoto(me, file);
-        setPhotos((was) => [...was, { path, url: URL.createObjectURL(file) }]);
-      }
-    } catch (e) {
-      setProblem(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <ActionForm action={send} submit={`Ask ${host.name}`}>
@@ -141,41 +111,11 @@ export function AskForm({
           className={`${control} py-2`}
         />
       </label>
-      {photos.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {photos.map((p, i) => (
-            <li key={p.path}>
-              <input type="hidden" name="photo" value={p.path} />
-              {/* eslint-disable-next-line @next/next/no-img-element -- it is on this computer */}
-              <img
-                src={p.url}
-                alt={`Photo ${i + 1} of what you bring`}
-                className="size-24 rounded-lg object-cover"
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {photos.length < HOST_PHOTOS_MAX && (
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          Photos
-          <span className="font-normal text-muted">
-            {busy ? 'Adding…' : `A photo or two helps ${host.name} to say yes.`}
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={busy}
-            onChange={(e) => {
-              void add([...(e.target.files ?? [])]);
-              e.target.value = '';
-            }}
-            className={`${control} py-2`}
-          />
-        </label>
-      )}
-      {problem && <FormMessage state={{ ok: false, message: problem }} />}
+      <HostPhotos
+        me={me}
+        hint={`A photo or two helps ${host.name} to say yes.`}
+        alt="of what you bring"
+      />
       <h2 className="mt-2 font-display text-xl font-bold">When do you come?</h2>
       <VisitTimes slots={slots} timeZone={host.timeZone} />
       <h2 className="mt-2 font-display text-xl font-bold">The rules</h2>
@@ -317,5 +257,14 @@ export function NoticeForm({
         </ActionForm>
       )}
     </Opens>
+  );
+}
+
+/** Everything has to leave, and they cannot come. */
+export function AskUsForm({ stay }: { stay: string }) {
+  return (
+    <ActionForm action={askUs} submit="I cannot come, please collect it for me" buttonClass={plain}>
+      <input type="hidden" name="stay" value={stay} />
+    </ActionForm>
   );
 }

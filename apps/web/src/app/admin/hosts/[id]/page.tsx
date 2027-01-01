@@ -1,4 +1,4 @@
-import { getHost, helperLine, hostNeeds, type HostEvent } from '@storage/api';
+import { getHost, getHostTrust, helperLine, hostNeeds, type HostEvent } from '@storage/api';
 import {
   HOST_CHECKS,
   HOST_NEED,
@@ -15,6 +15,8 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
 import { HostPaymentList } from '../payments';
+import { HostTrustList } from '../trust';
+import { AskCheckForm, StartMoveOutForm } from '../trust-forms';
 import {
   AddStayForm,
   ApproveForm,
@@ -58,6 +60,17 @@ const EVENT: Record<HostEvent, string> = {
   stay_added: 'Added someone who stores there',
   stay_ended: 'Ended storing for someone',
   taken_back: 'Took a mistake off the list',
+  spot_check_asked: 'Asked for a surprise check',
+  spot_check_missed: 'Missed a surprise check',
+  spot_check_right: 'A surprise check was right',
+  spot_check_wrong: 'A surprise check was not right',
+  claim_opened: 'Told us that something went wrong',
+  claim_closed: 'Closed what went wrong',
+  stop_asked: 'Has to stop at once',
+  move_out_started: 'Started moving everything out',
+  move_out_ended: 'Everything is out',
+  move_out_called_off: 'Called off moving everything out',
+  review_hidden: 'Hid a review',
 };
 
 const VISIT: Record<VisitStatus, string> = {
@@ -86,6 +99,13 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
   const id = z.uuid().safeParse((await params).id);
   const h = id.success ? await getHost(supabase, id.data) : null;
   if (!h) notFound();
+  const trust = await getHostTrust(supabase, h.id);
+  const kinds = [false, true].filter((practice) =>
+    h.stays.some((s) => !s.ended_at && s.practice === practice && s.things > 0),
+  );
+  const week = new Date(new Date().getTime() + 7 * 86_400_000).toLocaleDateString('en-CA', {
+    timeZone: OFFICE_TZ,
+  });
   const host = !['waiting', 'refused', 'withdrawn'].includes(h.state);
   const open = h.state !== 'withdrawn';
   const today = new Date().toLocaleDateString('en-CA', { timeZone: OFFICE_TZ });
@@ -248,6 +268,29 @@ export default async function HostPage({ params }: { params: Promise<{ id: strin
               <AddStayForm key={h.stays.length} id={h.id} />
             </>
           )}
+        </section>
+      )}
+
+      <HostTrustList db={supabase} trust={trust} />
+
+      {kinds.length > 0 && (
+        <section aria-labelledby="trust" className={`${box} gap-4`}>
+          <h2 id="trust" className={title}>
+            Check, or move everything out
+          </h2>
+          <p className="text-sm text-muted">
+            A surprise check comes by itself now and then. You can also ask for one now.
+          </p>
+          {kinds.map((practice) => (
+            <div key={String(practice)} className="flex flex-col gap-3">
+              {!trust.checks.some((c) => c.practice === practice && c.status === 'open') && (
+                <AskCheckForm id={h.id} practice={practice} />
+              )}
+              {!trust.move_outs.some((m) => m.practice === practice && !m.ended_at) && (
+                <StartMoveOutForm id={h.id} practice={practice} by={week} />
+              )}
+            </div>
+          ))}
         </section>
       )}
 

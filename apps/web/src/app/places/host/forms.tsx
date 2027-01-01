@@ -23,6 +23,7 @@ import {
   saveListing,
   saveTimes,
   secondLook,
+  stopNow,
   withdraw,
 } from './actions';
 
@@ -338,6 +339,35 @@ export function AnswerForm({ visit, renter }: { visit: string; renter: string })
     >
       <input type="hidden" name="visit" value={visit} />
       <input type="hidden" name="yes" value="yes" />
+    </ActionForm>
+  );
+}
+
+/** Something happened, and everything has to leave. */
+export function StopForm() {
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={`self-start ${plain}`}>
+        I have to stop at once
+      </button>
+    );
+  return (
+    <ActionForm
+      action={stopNow}
+      submit="Tell STOR.IST"
+      buttonClass={danger}
+      extra={
+        <button type="button" onClick={() => setOpen(false)} className={plain}>
+          Never mind
+        </button>
+      }
+    >
+      <p>
+        For an emergency, such as a flood or illness. We call you, tell the people who store with
+        you, and collect what they cannot. In danger, call 911 first.
+      </p>
+      <Words label="What happened?" name="words" required maxLength={1000} />
     </ActionForm>
   );
 }

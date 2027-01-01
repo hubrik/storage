@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createStorageClient } from '@storage/api';
 import { TestAi } from './ai-client';
 import { signIn } from './auth';
-import { giveCard, newHost } from '../../staff/e2e/people';
+import { giveCard, newHost, newStay } from '../../staff/e2e/people';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -263,6 +263,41 @@ test('an AI is connected, works at home, and is disconnected', async ({ page }) 
   const callOff = await ai.call('cancel_host_visit', { visit_id });
   await ai.call('cancel_host_visit', { visit_id, confirm_code: callOff.data.confirm_code });
   expect((await ai.call('get_host_storage')).words).toContain('You called it off');
+
+  // Something they store there is damaged: it tells us after a yes, and takes it back.
+  const { data: me } = await svc.from('profiles').select('email').eq('id', id).single();
+  await svc.from('host_stays').delete().eq('renter_id', id);
+  const stay = await newStay(
+    host,
+    { id, email: me!.email } as Parameters<typeof newStay>[1],
+    false,
+  );
+  const trouble = {
+    storage_id: stay.stayId,
+    kind: 'damaged',
+    thing_ids: [stay.coat],
+    what_happened: 'The coat is wet.',
+    asks_dollars: 80,
+  };
+  const tell = await ai.call('report_host_problem', trouble);
+  expect(tell.data.ask_the_person).toContain('Something is damaged (Coat), with Hedda');
+  expect(tell.data.ask_the_person).toContain('nobody is paid or charged');
+  await ai.call('report_host_problem', { ...trouble, confirm_code: tell.data.confirm_code });
+  const told = (await ai.call('get_host_problems')).data as unknown as {
+    problems: { problem_id: string; how: string; about: string[] }[];
+  };
+  expect(told.problems).toMatchObject([{ how: 'We are looking at it', about: ['Coat'] }]);
+  const problem_id = told.problems[0]!.problem_id;
+  const takeBack = await ai.call('withdraw_host_problem', { problem_id });
+  await ai.call('withdraw_host_problem', {
+    problem_id,
+    confirm_code: takeBack.data.confirm_code,
+  });
+  expect((await ai.call('get_host_problems')).words).toContain('Taken back');
+  const review = { storage_id: stay.stayId, stars: 5, words: 'Kind.' };
+  const stars = await ai.call('review_host_stay', review);
+  await ai.call('review_host_stay', { ...review, confirm_code: stars.data.confirm_code });
+  expect((await ai.call('get_host_problems')).words).toContain('Kind.');
 
   // Without the plan it is told so. With the plan again it goes on.
   await setPlan(id, false);

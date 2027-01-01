@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
-import { admin, giveCard, newCode, newCustomer, newHost, signIn, status } from './people';
+import { admin, giveCard, newCode, newCustomer, newHost, newStay, signIn, status } from './people';
 
 async function typeCode(page: Page, code: string) {
   await page.getByRole('button', { name: 'Type the code instead' }).click();
@@ -289,4 +289,45 @@ test('a host answers, takes things in with a code and seals, and hands them back
     await renter.db.from('items').select('status').eq('title', 'Tent').single(),
   );
   expect(tent!.status).toBe('returned');
+});
+
+test('a host does a surprise check', async ({ page }) => {
+  const svc = admin();
+  const host = await newHost('Hugo');
+  const stay = await newStay(host, await newCustomer('Rory'));
+  must(
+    await stay.office.rpc('ask_host_check', {
+      p_application_id: host.applicationId,
+      p_practice: true,
+    }),
+  );
+  await signIn(page, host.email);
+  const button = (name: string | RegExp) =>
+    page.getByRole('button', { name }).filter({ visible: true });
+  await button(/^Crawlspace/).click();
+  await button(/^Surprise check/).click();
+  await expect(page.getByText(/^Write \w+ on a piece of paper/)).toBeVisible();
+  await shot(page, 'check');
+  await button(/^Bin 1/).click();
+  await button('Take the photo').click();
+  await expect(page.getByLabel('The photo you took')).toBeVisible();
+  await button('Send it').click();
+  await expect(page.getByText('Type the number that is on the seal.')).toBeVisible();
+  await page.getByLabel('The number on the seal').fill('p100');
+  await shot(page, 'check-bin');
+  await button('Send it').click();
+  await expect(
+    page.getByText('Everything is done. We look at your photos and tell you.'),
+  ).toBeVisible();
+  const { data: check } = must(
+    await svc
+      .from('host_spot_checks')
+      .select('status, host_spot_check_bins(seal_read, photo)')
+      .eq('application_id', host.applicationId)
+      .single(),
+  );
+  expect(check).toMatchObject({
+    status: 'answered',
+    host_spot_check_bins: [{ seal_read: 'P100', photo: expect.stringContaining(host.id) }],
+  });
 });

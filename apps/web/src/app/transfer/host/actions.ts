@@ -2,6 +2,7 @@
 import {
   askHost,
   askHostSchema,
+  askUsToCollect,
   bookHostCollection,
   cancelHostVisit,
   confirmHostVisit,
@@ -105,5 +106,12 @@ export async function notice(_prev: ActionResult, form: FormData): Promise<Actio
   return change(
     (db) => giveHostNotice(db, z.uuid().parse(form.get('stay')), on),
     on ? 'We told the host.' : 'The storage goes on.',
+  );
+}
+
+export async function askUs(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(
+    (db) => askUsToCollect(db, z.uuid().parse(form.get('stay'))),
+    'We collect it for you, and tell you when we have it.',
   );
 }

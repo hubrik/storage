@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { accountTools } from './account';
 import { clientFor } from './access';
 import { hostStorageTools } from './host-storage';
+import { hostTrustTools } from './host-trust';
 import { hostingTools } from './hosting';
 import { moneyTools } from './money';
 import { placeTools } from './places';
@@ -43,6 +44,7 @@ export function makeServer({ authInfo }: McpRequestContext): McpServer {
     placeTools,
     hostingTools,
     hostStorageTools,
+    hostTrustTools,
     tripTools,
     moneyTools,
     shopTools,

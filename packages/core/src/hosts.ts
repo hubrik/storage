@@ -234,6 +234,7 @@ export const HOST_TRAINING: readonly { title: string; points: readonly string[] 
       'Keep bins off the floor and away from heat and water.',
       'Do not open, use, lend or move out what people store with you.',
       'Only you, and helpers we have checked, go in.',
+      'Now and then we ask for a photo of a few closed bins with their seals. You have a day for it.',
     ],
   },
   {

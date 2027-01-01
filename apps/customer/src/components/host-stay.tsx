@@ -1,5 +1,6 @@
 // One host someone stores with: how the visit stands, what is there, and what they can do.
 import {
+  askUsToCollect,
   bookHostCollection,
   cancelHostVisit,
   confirmHostVisit,
@@ -14,6 +15,7 @@ import {
   hostPeriod,
   hoursLines,
   isLive,
+  leavingLine,
   nextRentLine,
   noticeLine,
   renterVisitWords,
@@ -96,7 +98,28 @@ export function HostStay(props: Props) {
         </View>
       )}
       {!!s.address && <Body>{`Address: ${s.address}`}</Body>}
-      {s.notice_by && s.ends_on && (
+      {s.leaving && s.ends_on && (
+        <View style={styles.box}>
+          <Text style={styles.title}>{`${s.host} has to stop storing`}</Text>
+          <Body>{`${leavingLine(s.ends_on)} Why: ${s.leaving.reason}`}</Body>
+          {s.leaving.asked_us ? (
+            <Body>You asked us to collect it for you. We tell you when we have it.</Body>
+          ) : (
+            <Button
+              label="I cannot come, please collect it"
+              variant="secondary"
+              busy={busy}
+              onPress={() =>
+                void run(
+                  () => askUsToCollect(supabase, s.id),
+                  'We collect it for you, and tell you when we have it.',
+                )
+              }
+            />
+          )}
+        </View>
+      )}
+      {!s.leaving && s.notice_by && s.ends_on && (
         <Body>
           {`${noticeLine(s.notice_by, s.ends_on, 'renter', s.host)} Collect everything before then.`}
         </Body>
@@ -215,7 +238,7 @@ export function HostStay(props: Props) {
               )}
             </>
           )}
-          {s.notice_by === 'renter' ? (
+          {s.leaving ? null : s.notice_by === 'renter' ? (
             <Button
               label="Take the notice back"
               variant="secondary"
@@ -290,6 +313,11 @@ function Stored({ stay: s, urls }: Props) {
   return (
     <>
       {hours.length > 0 && <Body muted>{`Open ${hours.join(', ')}.`}</Body>}
+      {!!s.checked_at && (
+        <Body muted>
+          {`We asked for a photo of your closed bin on ${new Date(s.checked_at).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: s.timezone })}. It was right.`}
+        </Body>
+      )}
       {s.things.map((t) => {
         const bin = s.bins.find((b) => b.id === t.bin_id);
         return (

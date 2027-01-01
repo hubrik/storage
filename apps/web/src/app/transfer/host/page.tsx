@@ -11,6 +11,7 @@ import {
   hostPeriod,
   hoursLines,
   isLive,
+  leavingLine,
   nextRentLine,
   noticeLine,
   renterVisitWords,
@@ -23,9 +24,13 @@ import { HostPayments } from '@/components/host-money';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { ToTransfer } from '@/components/to-transfer';
 import { requireSignedIn } from '@/lib/auth';
-import { CallOffForm, CollectForm, ConfirmForm, MoveForm, NoticeForm } from './forms';
+import { AskUsForm, CallOffForm, CollectForm, ConfirmForm, MoveForm, NoticeForm } from './forms';
 
 export const metadata: Metadata = { title: 'Store with a host' };
+
+/** "January 5" */
+const checkedOn = (at: string, timeZone: string) =>
+  new Date(at).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone });
 
 const SOON = 3 * 60 * 60 * 1000;
 
@@ -115,6 +120,9 @@ export default async function HostStoragePage({
         ) : (
           !can_find && stays.length === 0 && <p className="text-muted">It is not open yet.</p>
         )}
+        <Link href="/transfer/host/problems" className={`flex items-center self-start ${plain}`}>
+          Problems and reviews
+        </Link>
         {payments.length > 0 && (
           <section
             aria-labelledby="payments"
@@ -188,7 +196,20 @@ function Stay({
         </div>
       )}
       {s.address && <p>Address: {s.address}</p>}
-      {s.notice_by && s.ends_on && (
+      {s.leaving && s.ends_on && (
+        <div className="flex flex-col gap-2 rounded-lg bg-sale-tint p-4">
+          <p className="font-semibold">{s.host} has to stop storing</p>
+          <p>
+            {leavingLine(s.ends_on)} Why: {s.leaving.reason}
+          </p>
+          {s.leaving.asked_us ? (
+            <p>You asked us to collect it for you. We tell you when we have it.</p>
+          ) : (
+            <AskUsForm stay={s.id} />
+          )}
+        </div>
+      )}
+      {!s.leaving && s.notice_by && s.ends_on && (
         <p>
           {noticeLine(s.notice_by, s.ends_on, 'renter', s.host)} Collect everything before then.
         </p>
@@ -198,6 +219,12 @@ function Stay({
         <>
           {!checking && hours.length > 0 && (
             <p className="text-sm text-muted">Open {hours.join(', ')}.</p>
+          )}
+          {!checking && s.checked_at && (
+            <p className="text-sm text-muted">
+              We asked for a photo of your closed bin on {checkedOn(s.checked_at, s.timezone)}. It
+              was right.
+            </p>
           )}
           <ul className="divide-y divide-line">
             {things.map((t) => {
@@ -281,7 +308,7 @@ function Stay({
           )}
         </>
       )}
-      {s.things.length > 0 && !checking && s.notice_by !== 'host' && (
+      {s.things.length > 0 && !checking && s.notice_by !== 'host' && !s.leaving && (
         <NoticeForm
           key={String(s.notice_by)}
           stay={s.id}

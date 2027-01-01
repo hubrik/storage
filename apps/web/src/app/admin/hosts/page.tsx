@@ -1,8 +1,9 @@
-import { listHostPaymentTrouble, listHosts, type ListedHost } from '@storage/api';
+import { getHostTrust, listHostPaymentTrouble, listHosts, type ListedHost } from '@storage/api';
 import { HOST_NEED, HOST_STATE_SHORT, OFFICE_TZ } from '@storage/core';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { HostPaymentList } from './payments';
+import { HostTrustList } from './trust';
 
 export const metadata = { title: 'Hosts' };
 
@@ -16,9 +17,10 @@ const day = (iso: string) =>
 
 export default async function HostsPage() {
   const { supabase } = await requireAdmin();
-  const [all, payments] = await Promise.all([
+  const [all, payments, trust] = await Promise.all([
     listHosts(supabase),
     listHostPaymentTrouble(supabase),
+    getHostTrust(supabase),
   ]);
   const waiting = all.filter((h) => h.state === 'waiting');
   const refused = all.filter((h) => h.state === 'refused');
@@ -32,6 +34,7 @@ export default async function HostsPage() {
           page under Customers, or open it to everyone in Settings.
         </p>
       </div>
+      <HostTrustList db={supabase} trust={trust} link />
       {payments.length > 0 && (
         <section aria-labelledby="payments">
           <h2 id="payments" className="font-display text-xl font-bold">

@@ -5,15 +5,17 @@ import type { HostPrices } from './hosts';
 import { dayName, timeIn } from './time';
 
 /** One more each time the rules change, so that we know what someone said yes to. */
-export const HOST_RULES_VERSION = 2;
+export const HOST_RULES_VERSION = 3;
 /** The days of notice come from the settings. */
-export const hostRules = (days: { you: number; host: number }): string[] => [
+export const hostRules = (days: { you: number; host: number; claim: number }): string[] => [
   'Your storage contract is with the host, not with STOR.IST.',
   'Never bring food, plants or animals, fuel, gas, paint or other chemicals, weapons, drugs, cash or jewellery.',
   'Nothing worth more than $500.',
   'Everything is clean and dry, and one or two people can carry it.',
   'It all belongs to you. Your host may look at each thing with you, and may say no.',
   'You pay with your card: when you both confirm what came in, for a month and for taking it in, and then each month ahead on the same day. A month that has begun is not paid back.',
+  `When something is damaged or missing, tell us in the app within ${days.claim} days after you collected it.`,
+  'When a host has to stop at once, you collect your things earlier, or we collect them for you.',
   `Storage goes from month to month. You give ${days.you} days’ notice, and your host gives ${days.host}.`,
 ];
 

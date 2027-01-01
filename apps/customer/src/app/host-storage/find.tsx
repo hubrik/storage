@@ -1,37 +1,29 @@
 // Find a host with room, and ask to bring things. The address comes only after a yes.
-import {
-  addHostPhoto,
-  askHost,
-  askHostSchema,
-  findHosts,
-  HOST_PHOTOS_MAX,
-  type FoundHost,
-} from '@storage/api';
+import { askHost, askHostSchema, findHosts, type FoundHost } from '@storage/api';
 import {
   bringLine,
   HOST_PAY_WORDS,
   hostRules,
   hoursLines,
   quoteLine,
+  ratingLine,
   searchHosts,
+  starWords,
 } from '@storage/core';
-import { radii } from '@storage/ui';
 import * as Crypto from 'expo-crypto';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { CheckRow } from '@/components/check-row';
 import { StripeButton } from '@/components/host-money';
+import { HostPhotos, type HostPhoto } from '@/components/host-photos';
 import { LinkRow } from '@/components/link-row';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
 import { SearchField } from '@/components/search-field';
 import { VisitTimes } from '@/components/visit-times';
 import { useHostStorage } from '@/lib/host-storage';
-import { pickPhoto } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
-import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
@@ -40,7 +32,6 @@ const whole = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : text
 export default function FindHostScreen() {
   const colors = useColors();
   const { host: wanted } = useLocalSearchParams<{ host?: string }>();
-  const me = useSession().session?.user.id;
   const { storage, reload } = useHostStorage();
   const [binsText, setBins] = useState('1');
   const [largeText, setLarge] = useState('0');
@@ -48,10 +39,10 @@ export default function FindHostScreen() {
   const [found, setFound] = useState<{ for: string; hosts: FoundHost[] }>();
   const [chosen, setChosen] = useState<string | undefined>(wanted);
   const [what, setWhat] = useState('');
-  const [photos, setPhotos] = useState<{ path: string; uri: string }[]>([]);
+  const [photos, setPhotos] = useState<HostPhoto[]>([]);
   const [time, setTime] = useState<string>();
   const [rules, setRules] = useState(false);
-  const [busy, setBusy] = useState<'photo' | 'ask'>();
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   // The same for every try, so that a second one after a lost answer does not ask twice.
   const [visitId] = useState(() => Crypto.randomUUID());
@@ -75,23 +66,6 @@ export default function FindHostScreen() {
   const host = hosts?.find((h) => h.id === chosen);
   const shown = searchHosts(hosts ?? [], words);
 
-  async function addPhoto(source: 'camera' | 'library') {
-    if (!me) return;
-    setBusy('photo');
-    setProblem(undefined);
-    try {
-      const jpeg = await pickPhoto(source);
-      if (!jpeg) return;
-      const path = await addHostPhoto(supabase, { userId: me, id: Crypto.randomUUID(), jpeg });
-      const { data } = await supabase.storage.from('host-photos').createSignedUrl(path, 3600);
-      setPhotos((was) => [...was, { path, uri: data?.signedUrl ?? '' }]);
-    } catch (e) {
-      setProblem(plainError(e));
-    } finally {
-      setBusy(undefined);
-    }
-  }
-
   async function ask() {
     const asked = askHostSchema.safeParse({
       visitId,
@@ -105,7 +79,7 @@ export default function FindHostScreen() {
     });
     if (!asked.success)
       return setProblem(asked.error.issues[0]?.message ?? 'Check what you filled in.');
-    setBusy('ask');
+    setBusy(true);
     setProblem(undefined);
     try {
       await askHost(supabase, asked.data);
@@ -113,7 +87,7 @@ export default function FindHostScreen() {
     } catch (e) {
       setProblem(plainError(e));
     } finally {
-      setBusy(undefined);
+      setBusy(false);
     }
   }
 
@@ -158,7 +132,9 @@ export default function FindHostScreen() {
                   key={h.id}
                   icon="home"
                   label={`${h.host}, ${h.area}`}
-                  detail={`${quoteLine(h, bins, large)} ${h.intro}`}
+                  detail={[quoteLine(h, bins, large), ratingLine(h.rating), h.intro]
+                    .filter(Boolean)
+                    .join('\n')}
                   onPress={() => {
                     setTime(undefined);
                     setProblem(undefined);
@@ -174,6 +150,13 @@ export default function FindHostScreen() {
         <>
           <Body>{host.intro}</Body>
           <Body muted>{`${host.area}. Open ${hoursLines(host.opening).join(', ')}.`}</Body>
+          {ratingLine(host.rating) && <Body>{ratingLine(host.rating)}</Body>}
+          {host.said.map((r) => (
+            <Body
+              key={`${r.by} ${r.at}`}
+              muted
+            >{`${r.by}, ${starWords(r.stars)}: ${r.words}`}</Body>
+          ))}
           {wanted && (
             <>
               <Field
@@ -211,35 +194,12 @@ export default function FindHostScreen() {
             maxLength={1000}
             style={{ minHeight: 90, paddingVertical: 12, textAlignVertical: 'top' }}
           />
-          {photos.length > 0 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {photos.map((p, i) => (
-                <Image
-                  key={p.path}
-                  source={{ uri: p.uri }}
-                  accessibilityLabel={`Photo ${i + 1} of what you bring`}
-                  style={{ width: 96, height: 96, borderRadius: radii.sm }}
-                />
-              ))}
-            </View>
-          )}
-          {photos.length < HOST_PHOTOS_MAX && (
-            <>
-              <Body muted>{`A photo or two helps ${host.host} to say yes.`}</Body>
-              <Button
-                label="Take a photo"
-                variant="secondary"
-                busy={busy === 'photo'}
-                onPress={() => void addPhoto('camera')}
-              />
-              <Button
-                label="Choose a photo"
-                variant="secondary"
-                busy={busy === 'photo'}
-                onPress={() => void addPhoto('library')}
-              />
-            </>
-          )}
+          <HostPhotos
+            photos={photos}
+            onAdd={(p) => setPhotos((was) => [...was, p])}
+            hint={`A photo or two helps ${host.host} to say yes.`}
+            alt="of what you bring"
+          />
           <SectionTitle>When do you come?</SectionTitle>
           <VisitTimes
             applicationId={host.id}
@@ -260,7 +220,7 @@ export default function FindHostScreen() {
           {problem && <Outcome text={problem} />}
           <Button
             label={`Ask ${host.host}`}
-            busy={busy === 'ask'}
+            busy={busy}
             disabled={!storage?.card}
             onPress={() => void ask()}
           />

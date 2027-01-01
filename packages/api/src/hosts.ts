@@ -308,6 +308,17 @@ const HOST_EVENTS = [
   'stay_added',
   'stay_ended',
   'taken_back',
+  'spot_check_asked',
+  'spot_check_missed',
+  'spot_check_right',
+  'spot_check_wrong',
+  'claim_opened',
+  'claim_closed',
+  'stop_asked',
+  'move_out_started',
+  'move_out_ended',
+  'move_out_called_off',
+  'review_hidden',
 ] as const;
 export type HostEvent = (typeof HOST_EVENTS)[number];
 
@@ -499,6 +510,9 @@ const hostStay = z.object({
 });
 export type HostStay = z.infer<typeof hostStay>;
 
+/** What others gave: no stars yet when nobody did. */
+export const hostRating = z.object({ stars: z.number().nullable(), count: z.number().int() });
+
 export const visitSeal = z.object({
   bin_id: z.uuid(),
   name: z.string(),
@@ -520,6 +534,8 @@ const hostVisit = z.object({
   bins: z.number().int(),
   large: z.number().int(),
   photos: z.array(z.string()),
+  /** What other hosts said about them, before a yes. */
+  rating: hostRating.nullable(),
   /** What they said is not right. */
   problem: z.string().nullable(),
   /** What still has to happen before the host is done. */
@@ -542,6 +558,21 @@ const hostWork = z.object({
   timezone: z.string(),
   listed: z.boolean(),
   notice_days: z.number().int(),
+  /** Surprise checks they still have to do. */
+  checks: z.array(
+    z.object({
+      id: z.uuid(),
+      practice: z.boolean(),
+      code: z.string(),
+      due_at: z.string(),
+      missed: z.boolean(),
+      bins: z.array(z.object({ id: z.uuid(), name: z.string(), done: z.boolean() })),
+    }),
+  ),
+  /** Everything has to leave. */
+  move_outs: z.array(
+    z.object({ practice: z.boolean(), reason: z.string(), collect_by: z.string() }),
+  ),
   visits: z.array(hostVisit),
   stays: z.array(hostStay),
 });
