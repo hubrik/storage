@@ -1,12 +1,13 @@
-// Where a thing is, in one box near the top of its page, with what can be done about that.
+// Where a thing or a place is, in one box near the top of its page, with what can be done about that.
 import { touch } from '@storage/ui';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { LineIcon } from '@/components/line-icon';
+import { LineIcon, type LineIconName } from '@/components/line-icon';
 import { type } from '@/lib/fonts';
 import { themedStyles, useColors } from '@/lib/theme';
 
 export function PlaceCard({
+  icon = 'home',
   title,
   detail,
   more,
@@ -14,6 +15,7 @@ export function PlaceCard({
   onPress,
   children,
 }: {
+  icon?: LineIconName;
   title: string;
   /** What that place is in. */
   detail?: string;
@@ -30,7 +32,7 @@ export function PlaceCard({
   const styles = useStyles();
   const words = (
     <>
-      <LineIcon name="home" size={22} color={colors.green} />
+      <LineIcon name={icon} size={22} color={colors.green} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.title}>{title}</Text>
         {!!detail && <Text style={styles.detail}>{detail}</Text>}

@@ -17,7 +17,7 @@ import {
   nameTeam,
   shareOwnPlace,
 } from '@storage/api';
-import { axe, openFromMenu, signInWithCode, smallTargets } from './helpers';
+import { axe, openFromMenu, openPart, part, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -257,7 +257,7 @@ test('one bin in a shared space goes to one person, and back to the team', async
 
   await signInWithCode(page, robin.email);
   await page.goto(`/places/${bin}`);
-  await button(page, 'Shared').click();
+  await openPart(page, 'Whose it is');
   await seen(page, 'It belongs to The Millers.');
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
@@ -265,13 +265,11 @@ test('one bin in a shared space goes to one person, and back to the team', async
   await seen(page, /^Only the bin changes hands/);
   await button(page, 'Yes, give it').click();
   await seen(page, 'Bin 1 belongs to Sam Miller now.');
-  await expect(button(page, 'Sam’s')).toBeVisible();
+  await expect(part(page, 'Whose it is', 'Sam Miller')).toBeVisible();
   // What is in it stays the team's, and says so.
   await expect(button(page, /Tent.*Belongs to The Millers/)).toBeVisible();
   expect(await axe(page)).toEqual([]);
-  // The same from the settings.
-  await button(page, 'Settings of Bin 1').click();
-  await button(page, 'Change the owner').click();
+  await openPart(page, 'Whose it is');
   await seen(page, 'It belongs to Sam Miller.');
 
   const context = await browser.newContext({
@@ -283,18 +281,17 @@ test('one bin in a shared space goes to one person, and back to the team', async
   await other.goto(`/places/${home}`);
   await button(other, /^Bin 1.*Mine/).click();
   // The home has an "Add things" too: wait until the bin's page is the one in front.
-  await expect(button(other, 'Mine')).toBeVisible();
+  await expect(part(other, 'Whose it is', 'Mine')).toBeVisible();
   await expect(button(other, 'Add things')).toHaveCount(1);
   // What Sam adds to it is Sam's to begin with.
   await button(other, 'Add things').click();
   await expect(other.getByRole('radio', { name: /^Mine/ })).toBeChecked();
   await other.goto(`/places/${bin}`);
-  await button(other, 'Mine').click();
+  await openPart(other, 'Whose it is');
   await button(other, 'Give it to The Millers').click();
   await button(other, 'Yes, give it').click();
   await seen(other, 'Bin 1 belongs to The Millers now.');
-  await expect(button(other, 'Shared')).toBeVisible();
-  await button(other, 'Settings of Bin 1').click();
-  await expect(button(other, 'Change the owner')).toHaveCount(0);
+  await seen(other, 'Whose it is');
+  await expect(button(other, /^Whose it is/)).toHaveCount(0);
   await context.close();
 });

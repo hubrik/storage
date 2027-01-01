@@ -137,7 +137,12 @@ test('scanning a bin puts the list in it', async ({ page }) => {
   await page.getByLabel('Code on the label').fill(code);
   await button(page, 'Use this code').click();
   await expect(heading(page, 'Bin 1')).toBeVisible();
-  await expect(page.getByText('In it (1)')).toBeVisible();
+  await expect(
+    page
+      .getByText(/^1 thing/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
 });
 
 test('a list for our storage goes on the pickup, with its photo', async ({ page }) => {

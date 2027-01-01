@@ -1,7 +1,6 @@
-// One place of their own: what is in it, and adding to it.
+// One place of their own: what it looks like, where it is, what is in it, and what it is, on one page.
 import {
   changeOwnPlaceKind,
-  GIVE_BIN_DETAIL,
   giveBin,
   inventoryOf,
   itemName,
@@ -9,11 +8,13 @@ import {
   moveOwnPlace,
   ownerMark,
   pickupOwnPlace,
-  placeOwnBin,
   placeMark,
   placeNameSchema,
+  placeOwnBin,
   removeOwnPlace,
+  removePlacePhoto,
   renameOwnPlace,
+  setPlacePhoto,
   shareOwnPlace,
   teamKey,
   whoseBin,
@@ -33,10 +34,8 @@ import {
   ownPlacesIn,
   ownShelfGrid,
   PLACE_KIND,
-  placeCanUseLabel,
   placeLine,
   placeNeedsLabel,
-  placeSizeText,
   placesToOffer,
   withInside,
   type MapKind,
@@ -44,45 +43,71 @@ import {
   type ShelfGrid,
   type ShelfPlace,
 } from '@storage/core';
-import { radii } from '@storage/ui';
+import { touch } from '@storage/ui';
+import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Text, View, type ScrollView } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+  type ScrollView,
+} from 'react-native';
+import { AddPhotoSheet } from '@/components/add-photo-sheet';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
+import { DangerLine } from '@/components/delete-thing';
 import { GetUnlimited } from '@/components/get-unlimited';
+import { LineIcon } from '@/components/line-icon';
 import { LinkRow } from '@/components/link-row';
-import { PhotoLayer } from '@/components/photo-viewer';
+import { PhotoLayer, useShowPhotos } from '@/components/photo-viewer';
+import { CardButton, PlaceCard } from '@/components/place-card';
 import { PlaceChoices } from '@/components/place-choices';
-import { ChangePlacePhoto, ChangePlaceSize, PlaceDetails } from '@/components/place-details';
+import { PlaceFacts, type PlaceFact } from '@/components/place-facts';
+import { PlacePicture, PlaceTile } from '@/components/place-picture';
 import { BookPickup, ToStorage } from '@/components/to-storage';
 import { Body, Button, Field, Outcome } from '@/components/primitives';
-import { WhoseThingSection } from '@/components/whose-thing';
 import { ShelfFront } from '@/components/shelf-front';
 import { ShelfSpots } from '@/components/shelf-spots';
+import { Pill } from '@/components/shop-filters';
+import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { useHosting } from '@/lib/hosting';
 import { labelKind, placeDetail, SITE_URL, useOwnPlaces } from '@/lib/own-places';
 import { useOneOnRight } from '@/lib/one-on-right';
-import { useSession } from '@/lib/session';
+import { pickPhoto } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
+import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useTeams } from '@/lib/teams';
-import { themedStyles } from '@/lib/theme';
+import { themedStyles, useColors } from '@/lib/theme';
 
+/** What is open to be changed. One at a time. */
 type Open =
   | { what: 'add'; kind: MapKind }
   /** On which level of a shelf a bin goes. */
   | { what: 'spot'; shelf: OwnPlace }
-  | { what: 'owner'; belongs: WhoseBin }
-  | { what: 'settings' | 'rename' | 'photo' | 'size' | 'move' | 'remove' | 'share' };
+  | { what: 'whose'; belongs: WhoseBin }
+  | { what: 'name' | 'move' | 'share' | 'remove' | Exclude<PlaceFact, 'whose'> };
+
+/** What came of it shows next to what it is about. At the top also what was asked for further down. */
+type Where = 'top' | 'inside' | 'about' | 'end';
+type Result = { where: Where; text: string; ok?: boolean; book?: boolean };
 
 /** "Bin, level 2" */
 const kindAndLevel = (places: OwnPlace[], place: OwnPlace) => {
   const level = levelOf(places, place);
   return level ? `${PLACE_KIND[place.kind]}, level ${level}` : PLACE_KIND[place.kind];
+};
+
+/** "a locker or a bin", "an area, a bin or a floor" */
+const anyOf = (kinds: MapKind[]) => {
+  const all = kinds.map(aPlace);
+  return all.length > 1 ? `${all.slice(0, -1).join(', ')} or ${all.at(-1)}` : (all[0] ?? '');
 };
 
 export default function PlaceScreen() {
@@ -94,7 +119,9 @@ export default function PlaceScreen() {
 }
 
 function Place() {
+  const colors = useColors();
   const styles = useStyles();
+  const showPhotos = useShowPhotos();
   const { id, saved } = useLocalSearchParams<{
     id: string;
     /** What was put in it just now. */ saved?: string;
@@ -107,14 +134,16 @@ function Place() {
   const [open, setOpen] = useState<Open>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ text: string; ok?: boolean; book?: boolean } | undefined>(
-    saved ? { text: saved, ok: true } : undefined,
+  /** Whether they are choosing where a new photo comes from. */
+  const [addingPhoto, setAddingPhoto] = useState(false);
+  const [result, setResult] = useState<Result | undefined>(
+    saved ? { where: 'top', text: saved, ok: true } : undefined,
   );
 
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
-  // What happened is said at the top, and the button may be far down.
+  // The button may be far down.
   useEffect(() => {
-    if (result) page.current?.scrollTo({ y: 0, animated: true });
+    if (result?.where === 'top') page.current?.scrollTo({ y: 0, animated: true });
   }, [result]);
 
   const place = places.find((p) => p.id === id);
@@ -145,6 +174,7 @@ function Place() {
     if (label !== undefined && place.label) {
       setOpen(undefined);
       setResult({
+        where: 'top',
         text: label
           ? `${place.name} has a new label now. The old one stopped working.`
           : `${place.name} has a label now. Scan it to see what is in here.`,
@@ -162,7 +192,6 @@ function Place() {
       />
     );
 
-  const word = PLACE_KIND[place.kind].toLowerCase();
   const inside = ownPlacesIn(places, place.id);
   const here = things.filter((t) => t.location?.id === place.id);
   const all = new Set(withInside(places, place.id).map((p) => p.id));
@@ -173,10 +202,16 @@ function Place() {
   );
   const listed = sendable.filter((t) => t.to_storage_at).length;
   const leaving = own.leaving.filter((t) => t.home_location_id && all.has(t.home_location_id));
-  const above = placeLine(places, place.parent_id);
-  const spot = onMap(places, place.id);
+  const parent = places.find((p) => p.id === place.parent_id);
   const level = levelOf(places, place);
-  const holds = [level && `Level ${level}`, placeDetail(places, place)].filter(Boolean).join(' · ');
+  /** Of a room with something in it, its own map. Of the rest, where it is on the map around it. */
+  const spot = onMap(places, place.id);
+  const map =
+    isRoom(place.kind) && inside.length > 0
+      ? { id: place.id }
+      : spot
+        ? { id: spot.room.id, place: place.id }
+        : undefined;
   const grid = place.kind === 'shelf' ? ownShelfGrid(places, place) : null;
   // From the top down.
   const floors =
@@ -196,16 +231,19 @@ function Place() {
 
   const becomes = otherKind(places, place, !!plan && canAddRoom(plan));
 
-  const inSettings = !!open && open.what !== 'add';
+  const kinds = canPlaces ? CAN_ADD[place.kind].filter((k) => k !== 'locker' || !noRoom) : [];
 
   function start(next: Open | undefined) {
     setResult(undefined);
     setOpen(next);
-    // The settings are at the top, and the icon also shows halfway down.
-    if (next && next.what !== 'add') page.current?.scrollTo({ y: 0, animated: true });
   }
 
-  async function run(action: () => Promise<unknown>, done: string | (() => void), book?: boolean) {
+  async function run(
+    where: Where,
+    action: () => Promise<unknown>,
+    done: string | (() => void),
+    book?: boolean,
+  ) {
     setBusy(true);
     setResult(undefined);
     try {
@@ -213,9 +251,9 @@ function Place() {
       setOpen(undefined);
       if (typeof done === 'function') return done();
       await own.reload();
-      setResult({ text: done, ok: true, book });
+      setResult({ where, text: done, ok: true, book });
     } catch (e) {
-      setResult({ text: plainError(e) });
+      setResult({ where, text: plainError(e) });
     } finally {
       setBusy(false);
     }
@@ -224,6 +262,7 @@ function Place() {
   /** All that is in it, on the list for a pickup or off it. */
   const toStorage = (on: boolean) =>
     void run(
+      'top',
       () => pickupOwnPlace(supabase, place.id, on),
       on
         ? `${count(sendable.length, 'thing')} from ${place.name} ${sendable.length === 1 ? 'is' : 'are'} on your pickup list.`
@@ -231,10 +270,11 @@ function Place() {
       on,
     );
 
-  const teamsName = own.owner === null ? (mine.name ?? 'your team') : current.team;
+  const teamsName = mine.name ?? 'your team';
   /** Given to the team, or taken back. */
   const share = (shared: boolean) =>
     void run(
+      'about',
       async () => {
         await shareOwnPlace(supabase, place.id, shared);
         await reloadTeams();
@@ -249,6 +289,7 @@ function Place() {
   /** Onto a level of a shelf: another one, or the one it is on. */
   const putOn = (shelf: OwnPlace) => (grid: ShelfGrid, to: ShelfPlace) =>
     void run(
+      'top',
       () => placeOwnBin(supabase, place.id, shelf.id, grid, to),
       `${place.name} is on level ${to.level} of ${shelf.name} now.`,
     );
@@ -267,10 +308,25 @@ function Place() {
     setResult(undefined);
     try {
       const belongs = await whoseBin(supabase, id);
-      if (belongs) start({ what: 'owner', belongs });
+      if (belongs) setOpen({ what: 'whose', belongs });
       else await own.reload();
     } catch (e) {
-      setResult({ text: plainError(e) });
+      setResult({ where: 'about', text: plainError(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addPhoto(source: 'camera' | 'library') {
+    setBusy(true);
+    setResult(undefined);
+    try {
+      const jpeg = await pickPhoto(source);
+      if (!jpeg) return;
+      await setPlacePhoto(supabase, id, Crypto.randomUUID(), jpeg);
+      await own.reload();
+    } catch (e) {
+      setResult({ where: 'top', text: plainError(e) });
     } finally {
       setBusy(false);
     }
@@ -288,308 +344,248 @@ function Place() {
     });
   };
 
+  const resultAt = (where: Where) =>
+    result?.where === where && (
+      <>
+        <Outcome text={result.text} ok={result.ok} />
+        {result.book && <BookPickup />}
+      </>
+    );
+
+  const photo = own.placePhoto(place) ?? (place.photo_path ? null : undefined);
+  const things3 = own.photosIn(place, 3);
+  const pictured = photo !== undefined || things3.length > 0;
+  const photoWords = place.photo_path ? 'Change the photo' : 'Add a photo';
+  const moving = open?.what === 'move' || open?.what === 'spot';
+  const nothing = inside.length + here.length + leaving.length === 0;
+  const fact =
+    open?.what === 'share'
+      ? 'sees'
+      : open && !['add', 'spot', 'name', 'move', 'remove'].includes(open.what)
+        ? (open.what as PlaceFact)
+        : undefined;
+
   return (
-    <BackScreen
-      ref={page}
-      title={place.name}
-      link={
-        place.shared
-          ? {
-              icon: binOwner ? 'person' : 'people',
-              label: placeMark(binOwner),
-              onPress: () => (canGive ? void openOwner() : router.push('/team')),
-            }
-          : undefined
-      }
-      settings={
-        canPlaces
-          ? {
-              label: inSettings ? 'Close the settings' : `Settings of ${place.name}`,
-              open: inSettings,
-              onPress: () => start(inSettings ? undefined : { what: 'settings' }),
-            }
-          : undefined
-      }
-      where={
-        spot
-          ? {
-              text: `In ${above}`,
-              onPress: () =>
-                router.push({
-                  pathname: '/places/map',
-                  params: { id: spot.room.id, place: place.id },
-                }),
-            }
-          : undefined
-      }
-      detail={spot || !above ? holds : `In ${above} · ${holds}`}
-      detailLink={
-        isRoom(place.kind) && inside.length > 0
-          ? {
-              icon: 'map',
-              label: 'Show map',
-              onPress: () => router.push({ pathname: '/places/map', params: { id: place.id } }),
-            }
-          : undefined
-      }
-      onReload={own.reload}
-    >
-      {result && <Outcome text={result.text} ok={result.ok} />}
-      {result?.book && <BookPickup />}
-      {open?.what === 'share' && (
-        <Confirm
-          question={
-            place.shared ? `Make ${place.name} only yours?` : `Share ${place.name} with your team?`
-          }
-          detail={
-            place.shared
-              ? 'Your team stops seeing it and everything in it, except people you let see everything. What belongs to someone else stays on their own list.'
-              : `It belongs to ${teamsName} then, with everything of yours in it. Everyone on the team sees it, and those who manage can change it. Your account still pays for the plan, and money from sales comes to you.`
-          }
-          yes={place.shared ? 'Yes, only mine' : 'Yes, share it'}
-          no="Keep it as it is"
-          busy={busy}
-          onYes={() => share(!place.shared)}
-          onNo={() => start(undefined)}
-        />
-      )}
-      {open?.what === 'owner' && (
-        <>
-          <WhoseThingSection
+    <>
+      <SlidingPage
+        ref={page}
+        color={colors.white}
+        over
+        above={12}
+        keyboardDismissMode="on-drag"
+        refreshControl={(top) => (
+          <RefreshControl
+            refreshing={false}
+            progressViewOffset={top}
+            onRefresh={() => void own.reload()}
+            tintColor={colors.green}
+          />
+        )}
+        header={
+          <View pointerEvents="box-none" style={styles.over}>
+            {canPlaces && pictured && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={photoWords}
+                disabled={busy}
+                onPress={() => setAddingPhoto(true)}
+                style={styles.round}
+              >
+                {busy ? (
+                  <ActivityIndicator color={colors.green} />
+                ) : (
+                  <LineIcon name="camera" size={20} />
+                )}
+              </Pressable>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={goBack}
+              style={[styles.round, { marginLeft: 'auto' }]}
+            >
+              <LineIcon name="close" size={18} />
+            </Pressable>
+          </View>
+        }
+      >
+        <View style={{ marginHorizontal: -20 }}>
+          <PlacePicture
             name={place.name}
-            belongs={open.belongs}
-            userId={userId}
-            detail={GIVE_BIN_DETAIL}
-            onGive={async (to) => {
-              await giveBin(supabase, place.id, to);
-              await own.reload();
-              setOpen(undefined);
-              setResult({
-                text:
-                  to.whose === null
-                    ? `${place.name} is yours now.`
-                    : `${place.name} belongs to ${to.whose} now.`,
-                ok: true,
-              });
-            }}
+            photo={photo}
+            things={things3}
+            onLook={() =>
+              photo &&
+              showPhotos({
+                title: place.name,
+                photos: [{ key: photo.path ?? photo.url, url: photo.url }],
+              })
+            }
+            onAdd={canPlaces ? () => setAddingPhoto(true) : undefined}
+            busy={busy}
           />
-          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
-        </>
-      )}
-      {open?.what === 'settings' && (
-        <>
-          <SectionTitle>Settings</SectionTitle>
-          <Button
-            label="Rename it"
-            variant="secondary"
-            onPress={() => {
-              setName(place.name);
-              start({ what: 'rename' });
-            }}
-          />
-          <Button
-            label={place.photo_path ? 'Change photo' : 'Add a photo'}
-            variant="secondary"
-            onPress={() => start({ what: 'photo' })}
-          />
-          <Button
-            label={placeSizeText(place.kind, place) ? 'Change size' : 'Add the size'}
-            variant="secondary"
-            onPress={() => start({ what: 'size' })}
-          />
-          <Button
-            label={place.label ? 'Change the label' : 'Add a label'}
-            variant="secondary"
-            onPress={scanLabel}
-          />
-          {place.kind !== 'site' && (
-            <Button label="Move it" variant="secondary" onPress={() => start({ what: 'move' })} />
+        </View>
+
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={styles.h2}>
+            {place.name}
+          </Text>
+          {canPlaces && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change the name"
+              aria-expanded={open?.what === 'name'}
+              onPress={() => {
+                setName(place.name);
+                start(open?.what === 'name' ? undefined : { what: 'name' });
+              }}
+              style={({ pressed }) => [styles.pencil, pressed && { opacity: 0.7 }]}
+            >
+              <LineIcon name="pencil" color={colors.muted} />
+            </Pressable>
           )}
-          {floors.length > 1 &&
-            [true, false]
-              .filter((up) => place.id !== floors.at(up ? 0 : -1)?.id)
-              .map((up) => (
-                <Button
-                  key={String(up)}
-                  label={up ? 'Move it up a floor' : 'Move it down a floor'}
-                  variant="secondary"
-                  busy={busy}
-                  onPress={() =>
-                    void run(
-                      () => moveOwnFloor(supabase, place.id, up),
-                      `${place.name} is one floor ${up ? 'higher' : 'lower'} now.`,
-                    )
-                  }
-                />
-              ))}
-          {becomes && (
-            <Button
-              label={`Change it to ${aPlace(becomes)}`}
-              variant="secondary"
-              busy={busy}
-              onPress={() =>
-                void run(
-                  () => changeOwnPlaceKind(supabase, place.id, becomes),
-                  becomes === 'floor'
-                    ? `${place.name} is a floor now, with everything in it. It is on top: move it down if it is lower.`
-                    : `${place.name} is an area now, with everything in it.`,
-                )
+        </View>
+        <Text style={styles.holds}>
+          {[placeDetail(places, place), place.shared && placeMark(binOwner)]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+
+        <View style={styles.part}>
+          {open?.what === 'name' && (
+            <>
+              <Field
+                label="New name"
+                value={name}
+                onChangeText={setName}
+                maxLength={60}
+                autoFocus
+              />
+              <Button
+                label="Save the name"
+                busy={busy}
+                onPress={() => {
+                  const next = placeNameSchema.safeParse(name);
+                  if (!next.success)
+                    return setResult({ where: 'top', text: next.error.issues[0]!.message });
+                  void run(
+                    'top',
+                    () => renameOwnPlace(supabase, place.id, next.data),
+                    `It is called ${next.data} now.`,
+                  );
+                }}
+              />
+              <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
+            </>
+          )}
+          {resultAt('top')}
+          {(parent || map) && (
+            <PlaceCard
+              icon={parent ? 'home' : 'map'}
+              title={
+                parent
+                  ? `${parent.name}${level ? `, level\u00a0${level}` : ''}`
+                  : 'Where everything is'
+              }
+              detail={
+                parent ? placeLine(places, parent.parent_id) || PLACE_KIND[place.kind] : undefined
+              }
+              onPress={parent ? () => openPlace(parent.id) : undefined}
+              side={
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {map && (
+                    <CardButton
+                      label="Map"
+                      onPress={() => router.push({ pathname: '/places/map', params: map })}
+                    />
+                  )}
+                  {canPlaces && place.kind !== 'site' && !moving && (
+                    <CardButton
+                      label="Move"
+                      says="Move it"
+                      onPress={() => start({ what: 'move' })}
+                    />
+                  )}
+                </View>
               }
             />
           )}
-          {canGive && (
-            <Button
-              label="Change the owner"
-              variant="secondary"
-              busy={busy}
-              onPress={() => void openOwner()}
-            />
-          )}
-          {!own.owner && isRoom(place.kind) && (
-            <Button
-              label={place.shared ? 'Make it only mine' : 'Make it a shared space'}
-              variant="secondary"
-              onPress={() => start({ what: 'share' })}
-            />
-          )}
-          {offers && (
-            <Button
-              label={hosting?.application ? 'Hosting' : 'Offer it as a host'}
-              variant="secondary"
-              onPress={() => router.push({ pathname: '/places/host', params: { place: place.id } })}
-            />
-          )}
-          <Button label="Remove it" variant="secondary" onPress={() => start({ what: 'remove' })} />
-        </>
-      )}
-      {open?.what === 'photo' && (
-        <ChangePlacePhoto
-          place={place}
-          onChanged={() => run(async () => undefined, 'The photo is changed.')}
-          onCancel={() => start(undefined)}
-        />
-      )}
-      {open?.what === 'size' && (
-        <ChangePlaceSize
-          place={place}
-          onChanged={() => run(async () => undefined, 'The size is saved.')}
-          onCancel={() => start(undefined)}
-        />
-      )}
-      {open?.what === 'rename' && (
-        <>
-          <Field label="New name" value={name} onChangeText={setName} maxLength={60} autoFocus />
-          <Button
-            label="Save the name"
-            busy={busy}
-            onPress={() => {
-              const next = placeNameSchema.safeParse(name);
-              if (!next.success) return setResult({ text: next.error.issues[0]!.message });
-              void run(
-                () => renameOwnPlace(supabase, place.id, next.data),
-                `It is called ${next.data} now.`,
-              );
-            }}
-          />
-          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
-        </>
-      )}
-      {open?.what === 'move' && (
-        <>
-          <SectionTitle>{`Where does ${place.name} go?`}</SectionTitle>
-          {sendable.length > 0 && (
-            <ToStorage
-              detail={`Puts ${sendable.length === 1 ? 'the thing' : `the ${sendable.length} things`} in it on your pickup list. ${place.name} itself stays here.`}
-              on={listed === sendable.length}
-              busy={busy}
-              onChange={toStorage}
-            />
-          )}
-          {itsShelf && (
+          {open?.what === 'move' && (
             <>
-              <SectionTitle>{`In ${itsShelf.name}, where it is now`}</SectionTitle>
-              <ShelfSpots
-                places={places}
-                shelf={itsShelf}
-                bin={place}
-                busy={busy}
-                onPick={putOn(itsShelf)}
+              <SectionTitle>{`Where does ${place.name} go?`}</SectionTitle>
+              {sendable.length > 0 && (
+                <ToStorage
+                  detail={`Puts ${sendable.length === 1 ? 'the thing' : `the ${sendable.length} things`} in it on your pickup list. ${place.name} itself stays here.`}
+                  on={listed === sendable.length}
+                  busy={busy}
+                  onChange={toStorage}
+                />
+              )}
+              {itsShelf && (
+                <>
+                  <SectionTitle>{`In ${itsShelf.name}, where it is now`}</SectionTitle>
+                  <ShelfSpots
+                    places={places}
+                    shelf={itsShelf}
+                    bin={place}
+                    busy={busy}
+                    onPick={putOn(itsShelf)}
+                  />
+                  <SectionTitle>Somewhere else</SectionTitle>
+                </>
+              )}
+              <PlaceChoices
+                choices={choicesForPlace(places, place)}
+                onPick={(to) =>
+                  place.kind === 'bin' && ownShelfGrid(places, to)
+                    ? start({ what: 'spot', shelf: to })
+                    : void run(
+                        'top',
+                        () => moveOwnPlace(supabase, place.id, to.id),
+                        `${place.name} is in ${to.name} now, with everything in it.`,
+                      )
+                }
               />
-              <SectionTitle>Somewhere else</SectionTitle>
+              <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
             </>
           )}
-          <PlaceChoices
-            choices={choicesForPlace(places, place)}
-            onPick={(to) =>
-              place.kind === 'bin' && ownShelfGrid(places, to)
-                ? start({ what: 'spot', shelf: to })
-                : void run(
-                    () => moveOwnPlace(supabase, place.id, to.id),
-                    `${place.name} is in ${to.name} now, with everything in it.`,
-                  )
-            }
-          />
-          <Button label="Cancel" variant="secondary" onPress={() => start(undefined)} />
-        </>
-      )}
-      {open?.what === 'spot' && (
-        <>
-          <SectionTitle>{`Where in ${open.shelf.name} does ${place.name} go?`}</SectionTitle>
-          <ShelfSpots
-            places={places}
-            shelf={open.shelf}
-            bin={place}
-            busy={busy}
-            onPick={putOn(open.shelf)}
-          />
-          <Button
-            label="Choose another place"
-            variant="secondary"
-            onPress={() => start({ what: 'move' })}
-          />
-        </>
-      )}
-      {open?.what === 'remove' && (
-        <Confirm
-          question={`Remove ${place.name}?`}
-          detail={
-            inside.length > 0
-              ? 'The empty places in it go too, and their labels stop working.'
-              : place.label
-                ? 'Its label stops working.'
-                : undefined
-          }
-          yes="Yes, remove it"
-          no="Keep it"
-          busy={busy}
-          onYes={() => void run(() => removeOwnPlace(supabase, places, place.id), goBack)}
-          onNo={() => start(undefined)}
-        />
-      )}
-      {/* On their own while they are open, so that Remove it is not next to Add things. */}
-      {!inSettings && (
-        <>
-          <PlaceDetails place={place} photo={own.placePhoto(place)} />
-
-          {canThings && open?.what !== 'add' && (
-            <Button
-              label="Add things"
+          {open?.what === 'spot' && (
+            <>
+              <SectionTitle>{`Where in ${open.shelf.name} does ${place.name} go?`}</SectionTitle>
+              <ShelfSpots
+                places={places}
+                shelf={open.shelf}
+                bin={place}
+                busy={busy}
+                onPick={putOn(open.shelf)}
+              />
+              <Button
+                label="Choose another place"
+                variant="secondary"
+                onPress={() => start({ what: 'move' })}
+              />
+            </>
+          )}
+          {canThings && (
+            <Pressable
+              accessibilityRole="button"
               onPress={() =>
                 router.push({ pathname: '/places/add-things', params: { id: place.id } })
               }
-            />
+              style={({ pressed }) => [styles.add, pressed && { opacity: 0.85 }]}
+            >
+              <LineIcon name="plus" color={colors.white} />
+              <Text style={styles.addText}>Add things</Text>
+            </Pressable>
           )}
-          {placeCanUseLabel(place) && canPlaces && (
-            <View style={styles.noLabel}>
-              <Text style={styles.noLabelTitle}>This {word} has no label yet</Text>
-              <Body>Put one on it, and a scan shows what is in here.</Body>
-              <Button label="Add a label" icon="scan" variant="secondary" onPress={scanLabel} />
-            </View>
-          )}
-          {place.shared && !binOwner && own.owner && teamsName && (
-            <Body muted>Belongs to {teamsName}.</Body>
-          )}
+        </View>
 
+        <View style={styles.part}>
+          <Text accessibilityRole="header" style={styles.title}>
+            What is in it
+          </Text>
+          {resultAt('inside')}
+          {nothing && <Body muted>Nothing in it yet.</Body>}
           {grid && inside.length > 0 && oneOnRight !== undefined && (
             <ShelfFront
               shelf={place}
@@ -599,79 +595,85 @@ function Place() {
               onOpen={openPlace}
             />
           )}
-          {place.kind === 'shelf' && inside.length > 0 && canPlaces && !own.owner && (
-            <Button
-              label={grid ? 'Arrange it on the website' : 'Set its levels on the website'}
-              variant="secondary"
-              onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/map/${place.id}`)}
-            />
-          )}
-          {inside.map((p) => (
-            <LinkRow
-              key={p.id}
-              photo={own.placePhoto(p)}
-              label={p.name}
-              detail={[
-                placeDetail(places, p, kindAndLevel(places, p)),
-                own.binOwners[p.id] && placeMark(own.binOwners[p.id]),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              mark={placeNeedsLabel(p) ? 'No label yet' : undefined}
-              onPress={() => openPlace(p.id)}
-            />
-          ))}
-          {canPlaces &&
-            (open?.what === 'add' ? (
+          <View>
+            {inside.map((p) => (
+              <LinkRow
+                key={p.id}
+                flat
+                picture={
+                  <PlaceTile
+                    kind={p.kind}
+                    photo={own.placePhoto(p)}
+                    things={p.kind === 'shelf' ? [] : own.photosIn(p, 4)}
+                  />
+                }
+                label={p.name}
+                detail={[
+                  placeDetail(places, p, kindAndLevel(places, p), true),
+                  own.binOwners[p.id] && placeMark(own.binOwners[p.id]),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                mark={placeNeedsLabel(p) ? 'No label yet' : undefined}
+                onPress={() => openPlace(p.id)}
+              />
+            ))}
+            {here.map((t) => (
+              <LinkRow
+                key={t.id}
+                flat
+                photo={own.photoOf(t)}
+                label={itemName(t)}
+                detail={[
+                  ownerMark(own.owners[t.id], !!binOwner),
+                  t.to_storage_at && 'On your pickup list',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
+              />
+            ))}
+            {kinds.length > 0 && open?.what !== 'add' && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => start({ what: 'add', kind: kinds[0]! })}
+                style={({ pressed }) => [styles.more, pressed && { opacity: 0.85 }]}
+              >
+                <View style={styles.dashed}>
+                  <LineIcon name="plus" color={colors.green} />
+                </View>
+                <Text style={styles.moreText}>Add {anyOf(kinds)}</Text>
+              </Pressable>
+            )}
+          </View>
+          {open?.what === 'add' && (
+            <>
+              {kinds.length > 1 && (
+                <View
+                  role="group"
+                  aria-label="What to add"
+                  style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+                >
+                  {kinds.map((kind) => (
+                    <Pill
+                      key={kind}
+                      label={PLACE_KIND[kind]}
+                      on={open.kind === kind}
+                      onPress={() => start({ what: 'add', kind })}
+                    />
+                  ))}
+                </View>
+              )}
               <AddPlace
                 key={open.kind}
                 kind={open.kind}
                 parent={place}
                 places={places}
                 onCancel={() => start(undefined)}
-                onAdded={(_, added) => void run(async () => undefined, `${added} is added.`)}
+                onAdded={(_, added) =>
+                  void run('inside', async () => undefined, `${added} is added.`)
+                }
               />
-            ) : (
-              CAN_ADD[place.kind]
-                .filter((k) => k !== 'locker' || !noRoom)
-                .map((k) => (
-                  <Button
-                    key={k}
-                    label={`Add ${aPlace(k)}`}
-                    variant="secondary"
-                    onPress={() => start({ what: 'add', kind: k })}
-                  />
-                ))
-            ))}
-
-          {canPlaces && noRoom && plan && (
-            <>
-              <Body muted>The free plan has {count(plan.free_rooms, 'area')}.</Body>
-              <GetUnlimited owner={own.owner} />
-            </>
-          )}
-
-          {here.length > 0 && (
-            <>
-              <SectionTitle>
-                {inside.length > 0 || CAN_ADD[place.kind].length > 0
-                  ? `Things in no bin (${here.length})`
-                  : `In it (${here.length})`}
-              </SectionTitle>
-              {here.map((t) => (
-                <LinkRow
-                  key={t.id}
-                  photo={own.photoOf(t)}
-                  label={itemName(t)}
-                  detail={[
-                    ownerMark(own.owners[t.id], !!binOwner),
-                    t.to_storage_at && 'On your pickup list',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
-                />
-              ))}
             </>
           )}
           {leaving.length > 0 && (
@@ -679,23 +681,200 @@ function Place() {
               {`${count(leaving.length, 'thing')} from here ${leaving.length === 1 ? 'is' : 'are'} booked for a pickup, or on the way to our storage.`}
             </Body>
           )}
-          {inside.length + here.length + leaving.length === 0 && (
-            <Body muted>Nothing in it yet.</Body>
+          {canPlaces && noRoom && plan && (
+            <>
+              <Body muted>The free plan has {count(plan.free_rooms, 'area')}.</Body>
+              <GetUnlimited owner={own.owner} />
+            </>
           )}
-        </>
+        </View>
+
+        <View style={styles.part}>
+          <Text accessibilityRole="header" style={styles.title}>
+            About it
+          </Text>
+          {resultAt('about')}
+          <PlaceFacts
+            place={place}
+            canChange={canPlaces}
+            open={fact}
+            onOpen={(next) => (next === 'whose' ? void openOwner() : start(next && { what: next }))}
+            busy={busy}
+            onSized={() => run('about', async () => undefined, 'The size is saved.')}
+            onScan={scanLabel}
+            becomes={becomes}
+            onBecome={() =>
+              becomes &&
+              void run(
+                'about',
+                () => changeOwnPlaceKind(supabase, place.id, becomes),
+                becomes === 'floor'
+                  ? `${place.name} is a floor now, with everything in it. It is on top: move it down if it is lower.`
+                  : `${place.name} is an area now, with everything in it.`,
+              )
+            }
+            floors={floors}
+            onFloor={(up) =>
+              void run(
+                'about',
+                () => moveOwnFloor(supabase, place.id, up),
+                `${place.name} is one floor ${up ? 'higher' : 'lower'} now.`,
+              )
+            }
+            team={own.owner === null ? mine.name : current.team}
+            isOwner={own.owner === null}
+            askShare={open?.what === 'share'}
+            onAskShare={() => start({ what: 'share' })}
+            onShare={() => share(!place.shared)}
+            binOwner={binOwner}
+            belongs={open?.what === 'whose' ? open.belongs : canGive ? 'may-ask' : undefined}
+            userId={userId}
+            onGive={async (to) => {
+              await giveBin(supabase, place.id, to);
+              await own.reload();
+              setOpen(undefined);
+              setResult({
+                where: 'about',
+                text:
+                  to.whose === null
+                    ? `${place.name} is yours now.`
+                    : `${place.name} belongs to ${to.whose} now.`,
+                ok: true,
+              });
+            }}
+          />
+        </View>
+
+        <View style={{ marginTop: 14 }}>
+          {place.kind === 'shelf' && inside.length > 0 && canPlaces && !own.owner && (
+            <LinkRow
+              flat
+              icon="list"
+              label={grid ? 'Arrange it on the website' : 'Set its levels on the website'}
+              onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/places/map/${place.id}`)}
+            />
+          )}
+          {offers && (
+            <LinkRow
+              flat
+              icon="home"
+              label={hosting?.application ? 'Hosting' : 'Offer it as a host'}
+              detail={hosting?.application ? undefined : 'Be paid to store other people’s things'}
+              onPress={() => router.push({ pathname: '/places/host', params: { place: place.id } })}
+            />
+          )}
+          {resultAt('end')}
+          {canPlaces &&
+            (open?.what === 'remove' ? (
+              <Confirm
+                question={`Remove ${place.name}?`}
+                detail={
+                  inside.length > 0
+                    ? 'The empty places in it go too, and their labels stop working.'
+                    : place.label
+                      ? 'Its label stops working.'
+                      : undefined
+                }
+                yes="Yes, remove it"
+                no="Keep it"
+                busy={busy}
+                onYes={() =>
+                  void run('end', () => removeOwnPlace(supabase, places, place.id), goBack)
+                }
+                onNo={() => start(undefined)}
+              />
+            ) : (
+              <DangerLine label="Remove it" onPress={() => start({ what: 'remove' })} />
+            ))}
+        </View>
+      </SlidingPage>
+      {addingPhoto && (
+        <AddPhotoSheet
+          title={photoWords}
+          onPick={(source) => void addPhoto(source)}
+          onRemove={
+            place.photo_path
+              ? () =>
+                  void run(
+                    'top',
+                    () => removePlacePhoto(supabase, place.id),
+                    'The photo is removed.',
+                  )
+              : undefined
+          }
+          onClose={() => setAddingPhoto(false)}
+        />
       )}
-    </BackScreen>
+    </>
   );
 }
 
 const useStyles = themedStyles((colors) => ({
-  noLabel: {
-    padding: 16,
-    gap: 10,
-    borderRadius: radii.lg,
+  // Over the photo, and back on the way up.
+  over: { flexDirection: 'row' },
+  round: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: touch.min / 2,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.saleTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
   },
-  noLabelTitle: { fontFamily: type.semibold, fontSize: 17, lineHeight: 23, color: colors.ink },
+  heading: { marginTop: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  h2: {
+    flex: 1,
+    // Level with the pencil.
+    paddingVertical: (touch.min - 30) / 2,
+    fontFamily: type.heading,
+    fontSize: 24,
+    lineHeight: 30,
+    color: colors.ink,
+  },
+  pencil: {
+    width: touch.min,
+    height: touch.min,
+    marginRight: -10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  holds: {
+    marginTop: -4,
+    fontFamily: type.body,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.muted,
+  },
+  part: { marginTop: 20, gap: 12 },
+  title: { fontFamily: type.semibold, fontSize: 18, lineHeight: 26, color: colors.ink },
+  add: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 8,
+    borderRadius: 14,
+    backgroundColor: colors.green,
+  },
+  addText: { fontFamily: type.semibold, fontSize: 16, lineHeight: 22, color: colors.white },
+  more: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dashed: {
+    width: 52,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.muted,
+  },
+  moreText: {
+    flex: 1,
+    fontFamily: type.semibold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.green,
+  },
 }));

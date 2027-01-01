@@ -11,7 +11,7 @@ import {
   listLabels,
   makeOwnLabels,
 } from '@storage/api';
-import { axe, signInWithCode, smallTargets } from './helpers';
+import { axe, openPart, part, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -60,28 +60,29 @@ test('an area asks for a label, gets one, and gets another', async ({ page }) =>
   await addOwnPlace(db, { id: shelf, kind: 'shelf', name: 'Shelf 1', parentId: closet });
 
   await signInWithCode(page, email);
-  // A whole place does not ask, but can have one.
+  // A whole place can have one too.
   await page.goto(`/places/${home}`);
   await expect(heading(page, 'Home')).toBeVisible();
-  await expect(text(page, /has no label yet/)).toHaveCount(0);
-  await button(page, 'Settings of Home').click();
-  await expect(button(page, 'Add a label')).toBeVisible();
+  await openPart(page, 'Label');
+  await expect(button(page, 'Scan a label')).toBeVisible();
 
   await page.goto(`/places/${closet}`);
-  await expect(text(page, 'This area has no label yet')).toBeVisible();
+  await expect(part(page, 'Label', 'Add')).toBeVisible();
   await expect(button(page, 'Add things')).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await button(page, 'Add a label').click();
+  await openPart(page, 'Label');
+  await expect(text(page, /^Stick a label on it/)).toBeVisible();
+  await button(page, 'Scan a label').click();
   await expect(heading(page, 'Label for Grace Closet')).toBeVisible();
   await useLabel(page, codes[0]!);
   await expect(
     text(page, 'Grace Closet has a label now. Scan it to see what is in here.'),
   ).toBeVisible();
-  await expect(text(page, /has no label yet/)).toHaveCount(0);
+  await expect(part(page, 'Label', 'On it')).toBeVisible();
 
-  await button(page, 'Settings of Grace Closet').click();
-  await expect(button(page, 'Add a label')).toHaveCount(0);
+  await openPart(page, 'Label');
+  await expect(button(page, 'Scan a label')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await button(page, 'Change the label').click();

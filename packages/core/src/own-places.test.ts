@@ -18,6 +18,7 @@ import {
   otherKind,
   ownPlacesIn,
   placeLine,
+  placesInLine,
   placeCanUseLabel,
   placeNeedsLabel,
   thingCanUseLabel,
@@ -85,6 +86,11 @@ describe('own places', () => {
   it('lists what is in a place, by kind and then by name', () => {
     expect(ownPlacesIn(places, null).map((p) => p.name)).toEqual(['Cabin', 'Home']);
     expect(ownPlacesIn(places, 'shelf').map((p) => p.name)).toEqual(['Bin 2', 'Bin 10']);
+  });
+  it('says which places are straight in a place', () => {
+    expect(placesInLine(places, 'home')).toBe('2 areas');
+    expect(placesInLine(places, 'shelf')).toBe('2 bins');
+    expect(placesInLine(places, 'cabin')).toBe('');
   });
   it('lists every place under what it is in', () => {
     const all = [...places, place('spot', 'spot', 'crawl', 'By the hatch')];

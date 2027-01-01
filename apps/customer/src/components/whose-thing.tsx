@@ -12,6 +12,7 @@ export function WhoseThingSection({
   belongs,
   userId,
   detail,
+  bare,
   onGive,
 }: {
   name: string;
@@ -19,6 +20,8 @@ export function WhoseThingSection({
   userId: string;
   /** What giving it means, when that is not the same as for a thing. */
   detail?: string;
+  /** Without a heading, under a line that says it already. */
+  bare?: boolean;
   /** Gives it, and shows it afresh. */
   onGive: (to: GoesTo) => Promise<void>;
 }) {
@@ -42,7 +45,7 @@ export function WhoseThingSection({
 
   return (
     <View style={{ gap: 10 }}>
-      <PartHeading icon="person" title="Whose it is" />
+      {!bare && <PartHeading icon="person" title="Whose it is" />}
       <Body>{belongs.whose ? `It belongs to ${belongs.whose}.` : 'It is yours.'}</Body>
       {problem && <Outcome text={problem} />}
       {to ? (

@@ -15,9 +15,12 @@ import {
   type WhoseInList,
 } from '@storage/api';
 import {
+  count,
   placeNeedsLabel,
   thingNeedsPlace,
   thingsInside,
+  placesInLine,
+  withInside,
   type HomePlan,
   type MapKind,
   type OwnPlace,
@@ -102,6 +105,11 @@ export function useOwnPlaces() {
     }, [reload]),
   );
 
+  const photoOf = (item: MyItem) => {
+    const path = listPhoto(item);
+    const url = path && photos[path];
+    return url ? { url, path } : null;
+  };
   const mine = loaded?.for === ownerId ? loaded : undefined;
   const places = mine?.places ?? [];
   const things = mine?.things ?? [];
@@ -128,16 +136,21 @@ export function useOwnPlaces() {
     owners: mine?.owners ?? {},
     binOwners: mine?.binOwners ?? {},
     leaving: mine?.leaving ?? [],
-    photoOf: (item: MyItem) => {
-      const path = listPhoto(item);
-      const url = path && photos[path];
-      return url ? { url, path } : null;
-    },
+    photoOf,
     /** Of a room, shelf or bin. Undefined when it has none. */
     placePhoto: (place: OwnPlace) => {
       const path = place.photo_path;
       const url = path && photos[path];
       return url ? { url, path } : undefined;
+    },
+    /** Of the things in it, for a place without a photo of its own. What is straight in it comes first. */
+    photosIn: (place: OwnPlace, most: number) => {
+      const inside = withInside(places, place.id).map((p) => p.id);
+      return things
+        .filter((t) => t.location && inside.includes(t.location.id) && listPhoto(t))
+        .sort((a, b) => Number(b.location?.id === place.id) - Number(a.location?.id === place.id))
+        .slice(0, most)
+        .map(photoOf);
     },
     /** Add, move and take off things. */
     canThings,
@@ -165,11 +178,16 @@ export function useOwnPlaces() {
   };
 }
 
-/** "Room · 12 things" */
-export function placeDetail(places: OwnPlace[], place: OwnPlace, kindWord?: string): string {
+/** "Area · 12 things". With `inside`, also the places in it: "Locker · 4 bins · 11 things". */
+export function placeDetail(
+  places: OwnPlace[],
+  place: OwnPlace,
+  kindWord?: string,
+  inside = false,
+): string {
   const n = thingsInside(places, place.id);
-  const count = n === 0 ? 'Empty' : `${n} ${n === 1 ? 'thing' : 'things'}`;
-  return kindWord ? `${kindWord} · ${count}` : count;
+  const has = inside ? placesInLine(places, place.id) : '';
+  return [kindWord, has, n > 0 ? count(n, 'thing') : !has && 'Empty'].filter(Boolean).join(' · ');
 }
 
 export type LabelTarget = { kind: 'bin' | 'shelf' | 'spot' | 'room' | 'item'; id: string };

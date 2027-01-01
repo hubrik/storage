@@ -71,23 +71,16 @@ async function binAtHome(page: Page) {
 test('what is in a bin at home goes on the pickup list, and is booked', async ({ page }) => {
   await binAtHome(page);
 
-  // Everything about the bin itself is behind the icon at the top right.
-  const settings = button(page, 'Settings of Bin 1');
-  const at = await settings.boundingBox();
-  expect(at?.x ?? 0).toBeGreaterThan(300);
-  expect(at?.y ?? 999).toBeLessThan(60);
-  await expect(settings).toHaveAttribute('aria-expanded', 'false');
-  await settings.click();
-  const close = button(page, 'Close the settings');
-  await expect(close).toHaveAttribute('aria-expanded', 'true');
-  await expect(button(page, 'Remove it')).toBeVisible();
-  await expect(button(page, 'Add things')).toHaveCount(0);
+  // Everything about the bin itself is on its page.
+  await expect(button(page, /^Back room\s*Garage$/)).toBeVisible();
+  for (const name of ['Add things', 'Change the name', 'Remove it'])
+    await expect(button(page, name)).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
-  await close.click();
-  await expect(button(page, 'Remove it')).toHaveCount(0);
+  await button(page, 'Remove it').click();
+  await expect(text(page, 'Remove Bin 1?')).toBeVisible();
+  await button(page, 'Keep it').click();
 
-  await settings.click();
   await button(page, 'Move it').click();
   await expect(button(page, /^To our storage/)).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -125,7 +118,8 @@ test('what is in a bin at home goes on the pickup list, and is booked', async ({
   // The first page lists the areas too, so there is no stop at the garage.
   await button(page, /^Back room/).click();
   await button(page, /^Bin 1/).click();
-  await expect(text(page, 'In it (1)')).toBeVisible();
+  await expect(button(page, /^Camp stove/)).toBeVisible();
+  await expect(button(page, /^Skis/)).toHaveCount(0);
   await expect(text(page, /1 thing from here is booked for a pickup/)).toBeVisible();
   await page.goto('/book-pickup');
   await button(page, 'Cancel this pickup').click();

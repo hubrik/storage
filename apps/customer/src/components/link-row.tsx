@@ -1,6 +1,6 @@
 // A line that opens another screen: an icon or photo, a name, and a few words under it.
 import { radii } from '@storage/ui';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, Text, View, type ViewProps } from 'react-native';
 import { LineIcon } from '@/components/line-icon';
 import { ThingPhoto, type Photo } from '@/components/thing-photo';
@@ -10,6 +10,7 @@ import { themedStyles, useColors } from '@/lib/theme';
 export function LinkRow({
   icon,
   photo,
+  picture,
   label,
   detail,
   mark,
@@ -21,6 +22,8 @@ export function LinkRow({
   icon?: ComponentProps<typeof LineIcon>['name'];
   /** Of a thing: its photo, or a box when it has none. */
   photo?: Photo | null;
+  /** In place of those: what a place looks like (`PlaceTile`). */
+  picture?: ReactNode;
   label: string;
   detail?: string;
   /** Something to do about it, in orange. */
@@ -47,10 +50,11 @@ export function LinkRow({
     >
       {icon && <LineIcon name={icon} color={colors.green} />}
       {photo !== undefined && (
-        <View style={styles.photo}>
+        <View style={[styles.photo, flat && styles.larger]}>
           <ThingPhoto photo={photo ?? undefined} icon={24} color={colors.storedBlue} />
         </View>
       )}
+      {picture}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.label}>{label}</Text>
         {!!detail && <Text style={styles.detail}>{detail}</Text>}
@@ -90,6 +94,7 @@ const useStyles = themedStyles((colors) => ({
     borderRadius: radii.sm,
     backgroundColor: colors.storedTint,
   },
+  larger: { width: 52, height: 52, borderRadius: 12 },
   label: { fontFamily: type.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
   detail: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   mark: { fontFamily: type.semibold, fontSize: 14, lineHeight: 20, color: colors.saleOrange },

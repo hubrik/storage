@@ -1,4 +1,5 @@
 // A customer's own places: a house with its floors, areas, shelves and bins. The words are for customers.
+import { count } from './home-plan';
 import { isRoom, type PlaceSize } from './place-size';
 import { shelfGrid, type MapKind, type ShelfGrid } from './site-map';
 
@@ -201,6 +202,18 @@ export function wayTo<P extends OwnPlace>(places: readonly P[], id: string | nul
   const place = places.find((p) => p.id === id);
   return place ? [...wayTo(places, place.parent_id), place] : [];
 }
+
+/** "1 floor · 2 areas": the places straight in it, without what is in those. Empty when there are none. */
+export function placesInLine(places: readonly OwnPlace[], id: string): string {
+  const inside = places.filter((p) => p.parent_id === id);
+  return KINDS_IN_LINE.map((kind) => {
+    const n = inside.filter((p) => p.kind === kind).length;
+    return n > 0 && count(n, PLACE_KIND[kind].toLowerCase());
+  })
+    .filter(Boolean)
+    .join(' · ');
+}
+const KINDS_IN_LINE: MapKind[] = ['floor', 'locker', 'shelf', 'bin', 'spot'];
 
 /** "Bin 3, Left shelf, Crawlspace, Home": nearest first. */
 export const placeLine = (places: readonly OwnPlace[], id: string | null): string =>

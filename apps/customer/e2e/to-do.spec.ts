@@ -130,7 +130,7 @@ test('places get their labels, and loose things are put away together', async ({
   await expect(page.getByText(/^Nothing to do\./)).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await button(page, 'Back to the places').click();
-  await expect(button(page, 'Add a place')).toBeVisible();
+  await expect(button(page, 'Scan')).toBeVisible();
   // Without a number when there is nothing to do.
   await expect(button(page, 'To do')).toBeVisible();
 });
