@@ -38,6 +38,7 @@ import { z } from 'zod';
 import { binStyle, ShelfFront } from '@/app/admin/map/shelf-front';
 import { gridOf, mapHref, onPlan, placesIn } from '@/lib/site-map';
 import { PlaceDetails, PlaceThumb } from '@/components/place-details';
+import { myOpenings } from '@/lib/openings';
 import { withOf } from '@/lib/whose';
 import { GiveThing } from '@/app/stuff/give-thing';
 import { giveBinTo, savePlaceSize } from '../actions';
@@ -72,6 +73,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
     await loadPlace((await params).id);
   /** The one to point out on the map: they came from its page. */
   const show = z.uuid().safeParse((await searchParams).show).data;
+  const open = await myOpenings();
   const way = wayTo(places, place.id);
   const inside = ownPlacesIn(places, place.id);
   const [map, things, going, onAccount, binOwners, bin, photos, hosting] = await Promise.all([
@@ -262,6 +264,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
               }))}
               places={placesForThings(places, place.id)}
               pickupHref={withOf('/pickups', whose.of)}
+              storage={open.storage}
             />
           )}
           {leaving > 0 && (
@@ -377,7 +380,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
                   )}
                 />
               )}
-              {sendable > 0 && (
+              {open.storage && sendable > 0 && (
                 <PickupForm
                   id={place.id}
                   name={place.name}

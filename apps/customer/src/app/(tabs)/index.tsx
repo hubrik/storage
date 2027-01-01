@@ -19,7 +19,7 @@ import {
   sortLine,
   sortNews,
   smallest,
-  STUFF_GROUPS,
+  groupsToShow,
   stuffChoices,
   toggleStuff,
   whoseTitle,
@@ -150,7 +150,8 @@ function StuffOf() {
   const { name: owner, team, canManage } = current;
   const { items, owners, photos, categories, sameWords, sorting, bins, loading, error, reload } =
     useStuff();
-  const userId = useSession().session?.user.id;
+  const { session, open } = useSession();
+  const userId = session?.user.id;
   const { view, sort, change } = useStuffPrefs();
   const [filters, setFilters] = useState(ALL_STUFF);
   const [query, setQuery] = useState('');
@@ -565,11 +566,8 @@ function StuffOf() {
                         style={styles.bleed}
                         contentContainerStyle={styles.bleedInside}
                       >
-                        {STUFF_GROUPS.map((g) => {
+                        {groupsToShow(counts, filters.group, open).map((g) => {
                           const on = filters.group === g.key;
-                          const n = (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0;
-                          // Most of the time nothing is on its way.
-                          if (g.key === 'other' && n === 0 && !on) return null;
                           return (
                             <Pressable
                               key={g.key}
@@ -582,7 +580,7 @@ function StuffOf() {
                               style={[styles.tab, on && styles.on]}
                             >
                               <Text style={[styles.tabText, on && { color: colors.white }]}>
-                                {g.label} · {n}
+                                {g.label} · {g.n}
                               </Text>
                             </Pressable>
                           );
@@ -686,7 +684,7 @@ function StuffOf() {
               ) : nothingYet ? (
                 <NothingStored
                   onAdd={() => router.push('/add')}
-                  onBook={() => router.push('/book-pickup')}
+                  onBook={open.storage ? () => router.push('/book-pickup') : undefined}
                 />
               ) : things.length > 0 ? (
                 <NothingFound

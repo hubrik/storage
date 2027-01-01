@@ -110,6 +110,8 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       home_plan_price_cents: f.home_plan_price,
       free_rooms: f.free_rooms,
       free_things: f.free_things,
+      storage_open: form.get('storage_open') === 'on',
+      selling_open: form.get('selling_open') === 'on',
       hosts_open: form.get('hosts_open') === 'on',
       host_max_bins: f.host_max_bins,
       home_sales_open: form.get('home_sales_open') === 'on',

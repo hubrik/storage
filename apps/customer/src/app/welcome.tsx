@@ -42,12 +42,13 @@ const STEPS = [
 export default function Welcome() {
   const colors = useColors();
   const styles = useStyles();
-  const { refreshProfile } = useSession();
+  const { refreshProfile, open } = useSession();
+  const steps = open.storage ? STEPS : STEPS.slice(0, -1);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const current = STEPS[step]!;
-  const last = step === STEPS.length - 1;
+  const current = steps[step]!;
+  const last = step === steps.length - 1;
 
   async function finish() {
     setBusy(true);
@@ -64,8 +65,8 @@ export default function Welcome() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <ScrollView contentContainerStyle={styles.page}>
-        <Text style={styles.progress} accessibilityLabel={`Step ${step + 1} of ${STEPS.length}`}>
-          {step + 1} of {STEPS.length}
+        <Text style={styles.progress} accessibilityLabel={`Step ${step + 1} of ${steps.length}`}>
+          {step + 1} of {steps.length}
         </Text>
         {step === 0 && <Logo decorative />}
         <Heading>{current.title}</Heading>

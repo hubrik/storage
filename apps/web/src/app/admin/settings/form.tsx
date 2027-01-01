@@ -131,6 +131,28 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
         disabled={!editable}
         className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
       >
+        <legend className="px-1 font-display text-lg font-bold">Open to everyone</legend>
+        {(
+          [
+            ['storage_open', s.storage_open, 'Storage with us: pickups, drop-offs and deliveries'],
+            ['selling_open', s.selling_open, 'Selling, and the shop in a customer’s menu'],
+          ] as const
+        ).map(([name, on, label]) => (
+          <label key={name} className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
+            <input type="checkbox" name={name} defaultChecked={on} className="size-5" />
+            {label}
+          </label>
+        ))}
+        <p className="text-sm text-muted sm:col-span-3">
+          Off: hidden in the app and on a customer’s pages of the website. Customers with early
+          access, and those who use it already, still see it. Bills are there for whoever sees one
+          of the two. Hosting has its own settings below.
+        </p>
+      </fieldset>
+      <fieldset
+        disabled={!editable}
+        className="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-3"
+      >
         <legend className="px-1 font-display text-lg font-bold">Hosts</legend>
         <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
           <input

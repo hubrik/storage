@@ -6,6 +6,7 @@ import { PhotoLayer } from '@/components/photo-viewer';
 import { SideMenu } from '@/components/side-menu';
 import { SlideAway, SlidingTabBar, useTabBarHeight } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
+import { useSession } from '@/lib/session';
 import { themedStyles, useColors } from '@/lib/theme';
 
 const ICON = 30;
@@ -30,6 +31,25 @@ function CameraIcon() {
 export default function TabsLayout() {
   const colors = useColors();
   const height = useTabBarHeight();
+  const { open } = useSession();
+  const places = (
+    <Tabs.Screen
+      key="places"
+      name="places"
+      options={{ title: 'Places', tabBarIcon: icon('home') }}
+    />
+  );
+  // In the middle of three, or of five.
+  const camera = (
+    <Tabs.Screen
+      key="add"
+      name="add"
+      options={{
+        title: 'Camera',
+        tabBarIcon: CameraIcon,
+      }}
+    />
+  );
   return (
     <PhotoLayer>
       <SideMenu>
@@ -51,16 +71,23 @@ export default function TabsLayout() {
             }}
           >
             <Tabs.Screen name="index" options={{ title: 'Stuff', tabBarIcon: icon('photos') }} />
-            <Tabs.Screen name="places" options={{ title: 'Places', tabBarIcon: icon('home') }} />
+            {open.money || open.selling ? [places, camera] : [camera, places]}
             <Tabs.Screen
-              name="add"
+              name="money"
               options={{
-                title: 'Camera',
-                tabBarIcon: CameraIcon,
+                title: 'Money',
+                tabBarIcon: icon('money'),
+                href: open.money ? undefined : null,
               }}
             />
-            <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('money') }} />
-            <Tabs.Screen name="shop" options={{ title: 'Shop', tabBarIcon: icon('shop') }} />
+            <Tabs.Screen
+              name="shop"
+              options={{
+                title: 'Shop',
+                tabBarIcon: icon('shop'),
+                href: open.selling ? undefined : null,
+              }}
+            />
             {/* Opened from the menu, which leaves the camera in the middle. */}
             <Tabs.Screen name="pickup" options={{ title: 'Transfer', href: null }} />
             <Tabs.Screen name="account" options={{ title: 'Account', href: null }} />

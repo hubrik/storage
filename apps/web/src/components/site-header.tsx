@@ -1,3 +1,4 @@
+import type { Openings } from '@storage/api';
 import { firstName, formatCents, isStaffRole } from '@storage/core';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
@@ -10,32 +11,34 @@ import { ThemeSwitch } from '@/components/theme-switch';
 import { TestNotice } from '@/components/test-notice';
 import { currentUser } from '@/lib/auth';
 import { myHomePlan } from '@/lib/home-plan';
+import { myOpenings } from '@/lib/openings';
 
 const PLAN_NOTICE = 'plan-notice';
 
 const SHOP: NavLink = { href: '/shop', label: 'Shop', also: ['/search', '/items'] };
+const TRANSFER: NavLink = {
+  href: '/transfer',
+  label: 'Transfer',
+  also: ['/pickups', '/drop-off', '/deliveries', '/retrieve'],
+};
 const VISITOR: NavLink[] = [
   SHOP,
   { href: '/how-it-works', label: 'How it works' },
   { href: '/about', label: 'About us', also: ['/sustainability'] },
   { href: '/contact', label: 'Contact us' },
 ];
-const CUSTOMER: NavLink[] = [
+const customerLinks = (open: Openings): NavLink[] => [
   { href: '/places', label: 'My places' },
   { href: '/stuff', label: 'My stuff' },
-  {
-    href: '/transfer',
-    label: 'Transfer',
-    also: ['/pickups', '/drop-off', '/deliveries', '/retrieve'],
-  },
-  { href: '/money', label: 'Money' },
-  SHOP,
+  ...(open.storage ? [TRANSFER] : []),
+  ...(open.money ? [{ href: '/money', label: 'Money' }] : []),
+  ...(open.selling ? [SHOP] : []),
 ];
 
 /** The top of every page outside the back office. What it holds depends only on who is signed in. */
 export async function SiteHeader() {
   const user = await currentUser();
-  const links = user?.role === 'customer' ? CUSTOMER : VISITOR;
+  const links = user?.role === 'customer' ? customerLinks(await myOpenings()) : VISITOR;
   const home = await myHomePlan();
   const offer = home?.offer && !(await cookies()).has(PLAN_NOTICE);
   return (

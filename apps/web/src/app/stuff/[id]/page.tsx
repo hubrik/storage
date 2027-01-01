@@ -66,6 +66,7 @@ import { z } from 'zod';
 import { AddPhoto } from '@/components/add-photo';
 import { Part } from '@/components/part';
 import { requireSignedIn } from '@/lib/auth';
+import { myOpenings } from '@/lib/openings';
 import { allOf, whoseIs, withOf } from '@/lib/whose';
 import { MoveThings } from '../../places/move-things';
 import { placesForThing } from '../../places/places-for-things';
@@ -279,9 +280,11 @@ export default async function ThingPage({ params, searchParams }: Props) {
   const canMove = theirs && item.in_own_place && belongs?.can_move && on;
   const goesTo = belongs?.goes_to ?? [];
   const sale = canManage ? await loadSale(supabase, item, rules, owner) : null;
-  const selling = canManage
-    ? await loadSelling(supabase, item, urls, userId, back, categories)
-    : null;
+  const open = await myOpenings();
+  const selling =
+    canManage && open.selling
+      ? await loadSelling(supabase, item, urls, userId, back, categories)
+      : null;
   const at = item.location;
   // Someone else's thing in a space of a team is in the list of that team.
   const list =
@@ -360,6 +363,7 @@ export default async function ThingPage({ params, searchParams }: Props) {
                   canSend: canManage,
                 },
               ]}
+              storage={open.storage}
               places={placesForThing(goesIn, at?.id ?? null)}
               pickupHref={withOf('/pickups', whose.of)}
             />

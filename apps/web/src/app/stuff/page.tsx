@@ -24,6 +24,7 @@ import Link from 'next/link';
 import { AiQuestion } from '@/components/ai-help';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
+import { myOpenings } from '@/lib/openings';
 import { loadWhose, withOf } from '@/lib/whose';
 import { StuffList, type ListedThing } from './stuff-list';
 import { WaysToStart } from './ways-to-start';
@@ -42,13 +43,14 @@ export default async function StuffPage({
   const whose = await loadWhose(supabase, profile.id, (await searchParams).of);
   const { team, ownerId, invitations, current, of, canManage } = whose;
 
-  const [stuff, categories, sameWords, sorting, bins] = await Promise.all([
+  const [stuff, categories, sameWords, sorting, bins, open] = await Promise.all([
     listStuff(supabase, current),
     listCategories(supabase),
     listSameWords(supabase),
     // The list works without it.
     getSorting(supabase, ownerId).catch(() => null),
     getBinsToDeliver(supabase, ownerId).catch(() => []),
+    myOpenings(),
   ]);
   const { items, owners } = stuff;
   // Sorting is about what is on this account, not about what others have in its spaces.
@@ -142,6 +144,7 @@ export default async function StuffPage({
           sameWords={sameWords}
           owners={ownerChoices({ items: kept, owners }, current)}
           of={of}
+          open={open}
           theirs={current.name !== null || current.team !== null}
         />
       ) : team || current.team !== null ? (
@@ -149,7 +152,7 @@ export default async function StuffPage({
           Nothing to show here yet.
         </p>
       ) : (
-        <WaysToStart db={supabase} />
+        <WaysToStart db={supabase} storage={open.storage} />
       )}
     </>
   );

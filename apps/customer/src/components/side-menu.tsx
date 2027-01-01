@@ -62,7 +62,7 @@ export function MenuButton() {
 function Panel({ onClose }: { onClose: () => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const { profile, session } = useSession();
+  const { profile, session, open } = useSession();
   const path = usePathname();
   const ownPlaces = useHasOwnPlaces();
 
@@ -138,9 +138,9 @@ function Panel({ onClose }: { onClose: () => void }) {
             {tab('photos', 'My stuff', '/')}
             {ownPlaces && tab('home', 'My places', '/places')}
             {tab('camera', 'Camera', '/add')}
-            {tab('truck', 'Transfer', '/pickup')}
-            {tab('money', 'Money', '/money')}
-            {tab('shop', 'Shop', '/shop')}
+            {open.storage && tab('truck', 'Transfer', '/pickup')}
+            {open.money && tab('money', 'Money', '/money')}
+            {open.selling && tab('shop', 'Shop', '/shop')}
             <View style={styles.rule} />
             {tab('person', 'Account', '/account')}
             {line('people', 'Your team', () => router.push('/team'))}

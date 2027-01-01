@@ -4076,6 +4076,7 @@ export type Database = {
           card_last4: string | null;
           created_at: string;
           deleted_at: string | null;
+          early_access: boolean;
           email: string | null;
           full_name: string | null;
           home_unlimited: boolean;
@@ -4103,6 +4104,7 @@ export type Database = {
           card_last4?: string | null;
           created_at?: string;
           deleted_at?: string | null;
+          early_access?: boolean;
           email?: string | null;
           full_name?: string | null;
           home_unlimited?: boolean;
@@ -4129,6 +4131,7 @@ export type Database = {
           card_last4?: string | null;
           created_at?: string;
           deleted_at?: string | null;
+          early_access?: boolean;
           email?: string | null;
           full_name?: string | null;
           home_unlimited?: boolean;
@@ -4443,7 +4446,9 @@ export type Database = {
           return_window_days: number;
           sales_tax_rate_bps: number;
           second_step_required: boolean;
+          selling_open: boolean;
           shelf_price_cents: number;
+          storage_open: boolean;
           storage_tax_rate_bps: number;
           updated_at: string;
         };
@@ -4488,7 +4493,9 @@ export type Database = {
           return_window_days?: number;
           sales_tax_rate_bps?: number;
           second_step_required?: boolean;
+          selling_open?: boolean;
           shelf_price_cents?: number;
+          storage_open?: boolean;
           storage_tax_rate_bps?: number;
           updated_at?: string;
         };
@@ -4532,7 +4539,9 @@ export type Database = {
           return_window_days?: number;
           sales_tax_rate_bps?: number;
           second_step_required?: boolean;
+          selling_open?: boolean;
           shelf_price_cents?: number;
+          storage_open?: boolean;
           storage_tax_rate_bps?: number;
           updated_at?: string;
         };
@@ -6721,6 +6730,7 @@ export type Database = {
       my_host_storage: { Args: Record<PropertyKey, never>; Returns: Json };
       my_host_trust: { Args: Record<PropertyKey, never>; Returns: Json };
       my_hosting: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_openings: { Args: Record<PropertyKey, never>; Returns: Json };
       my_second_step: { Args: Record<PropertyKey, never>; Returns: string };
       my_sorting: { Args: { p_owner_id: string }; Returns: Json };
       my_spaces: {
@@ -7759,6 +7769,7 @@ export type Database = {
         Args: { p_channel: Database['public']['Enums']['sales_channel']; p_until: string };
         Returns: undefined;
       };
+      set_early_access: { Args: { p_customer_id: string; p_on: boolean }; Returns: undefined };
       set_floor: { Args: { p_floor_id: string; p_location_id: string }; Returns: undefined };
       set_home_unlimited: { Args: { p_customer_id: string; p_on: boolean }; Returns: undefined };
       set_host_invited: { Args: { p_customer_id: string; p_on: boolean }; Returns: undefined };
@@ -7845,6 +7856,7 @@ export type Database = {
           card_last4: string | null;
           created_at: string;
           deleted_at: string | null;
+          early_access: boolean;
           email: string | null;
           full_name: string | null;
           home_unlimited: boolean;

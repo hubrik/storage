@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { getMyProfile, type Profile } from '@storage/api';
+import { ALL_OPEN, getMyOpenings, getMyProfile, type Openings, type Profile } from '@storage/api';
 import { Image } from 'expo-image';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from './supabase';
@@ -8,6 +8,8 @@ type SessionState = {
   loading: boolean;
   session: Session | null;
   profile: Profile | null;
+  /** What of storage, selling and bills they get to see. */
+  open: Openings;
   refreshProfile: () => Promise<void>;
 };
 
@@ -17,10 +19,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [open, setOpen] = useState(ALL_OPEN);
 
   async function loadProfile() {
     try {
-      setProfile(await getMyProfile(supabase));
+      const [mine, seen] = await Promise.all([getMyProfile(supabase), getMyOpenings(supabase)]);
+      setOpen(seen);
+      setProfile(mine);
     } catch {
       setProfile(null);
     }
@@ -49,7 +54,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SessionContext.Provider value={{ loading, session, profile, refreshProfile: loadProfile }}>
+    <SessionContext.Provider
+      value={{ loading, session, profile, open, refreshProfile: loadProfile }}
+    >
       {children}
     </SessionContext.Provider>
   );

@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const ALONE = /open-later\.spec\.ts/;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -13,6 +15,14 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
       dependencies: ['setup'],
+      testIgnore: ALONE,
+    },
+    // These change settings that the others count on, so they come after them.
+    {
+      name: 'alone',
+      testMatch: ALONE,
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup', 'chromium'],
     },
   ],
   webServer: {

@@ -4,6 +4,7 @@ import {
   getCustomer,
   myDetailsSchema,
   removeCustomerEmail,
+  setEarlyAccess,
   setHomeUnlimited,
   setHostInvited,
   setHostRenterInvited,
@@ -105,6 +106,20 @@ export async function switchHomeUnlimited(
   return change(
     () => setHomeUnlimited(supabase, parsed.data.customer_id, on),
     on ? 'They have no limit now, for free.' : 'The free limit is back.',
+  );
+}
+
+export async function switchEarlyAccess(
+  _prev: ActionResult,
+  form: FormData,
+): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const parsed = customer.extend({ on: z.enum(['yes', 'no']) }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return refused(parsed.error);
+  const on = parsed.data.on === 'yes';
+  return change(
+    () => setEarlyAccess(supabase, parsed.data.customer_id, on),
+    on ? 'They see all of it now.' : 'They see only what is open to everyone.',
   );
 }
 

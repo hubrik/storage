@@ -4,6 +4,7 @@ export * from './second-step';
 export * from './access';
 export * from './ai-use';
 export * from './profiles';
+export * from './openings';
 export * from './account';
 export * from './teams';
 export * from './own-places';
