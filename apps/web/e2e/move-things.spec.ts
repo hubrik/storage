@@ -97,7 +97,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
 
   // Each place under what it is in. The garage is where they are, so it is only a heading.
   await to.click();
-  await expect(options).toHaveText(['Home', 'Attic', 'Garage', 'Bin 1']);
+  await expect(options).toHaveText(['Home', 'Attic', 'Garage', 'Bin 1', 'Bin 2']);
   await expect(options.filter({ hasText: 'Garage' })).toBeDisabled();
   await expectAccessible(page, 'Garage');
   const search = page.getByRole('combobox', { name: 'Find a place' });
@@ -105,7 +105,7 @@ test('things at home move to a bin, and go on the pickup list and into a pickup'
   await search.fill('nowhere');
   await expect(page.getByText('No place found.')).toBeVisible();
   await search.fill('garage bin');
-  await expect(options).toHaveText(['Home', 'Garage', 'Bin 1']);
+  await expect(options).toHaveText(['Home', 'Garage', 'Bin 1', 'Bin 2']);
   await expect(page.getByRole('option', { name: 'Bin 1, Garage, Home' })).toHaveAttribute(
     'data-active',
     'true',
