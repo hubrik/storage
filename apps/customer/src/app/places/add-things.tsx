@@ -17,7 +17,7 @@ export default function AddThingsScreen() {
   const ai = useSession().profile?.ai_allowed === true;
   const place = own.places.find((p) => p.id === id);
   const snaps = useSnaps(ai);
-  const { rows, pending, save } = snaps;
+  const { rows, pending, fetching, save } = snaps;
   const [saving, setSaving] = useState(false);
   /** In a shared space: theirs, not the team's. */
   const [chosen, setTheirs] = useState<boolean>();
@@ -28,7 +28,7 @@ export default function AddThingsScreen() {
 
   async function done() {
     if (!place) return;
-    const wrong = notReady(rows, pending) ?? tooMany(rows, own.plan);
+    const wrong = notReady(rows, pending + (fetching ? 1 : 0)) ?? tooMany(rows, own.plan);
     if (wrong) return snaps.setProblem(wrong);
     setSaving(true);
     const ok = await save(place.id, place.kind === 'bin', place.shared && theirs);
