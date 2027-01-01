@@ -1,8 +1,9 @@
-// Shop: what other customers have for sale. Their own things are under Stuff.
+// Shop: everything for sale. Their own things have a label, and they cannot buy those.
 import {
   listingPhotoUrl,
   searchShop,
   shippingText,
+  whichAreMine,
   type ShopResults,
   type StorefrontItem,
 } from '@storage/api';
@@ -43,6 +44,7 @@ export default function Shop() {
   const [filters, setFilters] = useState(EVERYTHING);
   const [found, setFound] = useState<ShopResults>();
   const [items, setItems] = useState<StorefrontItem[]>([]);
+  const [mine, setMine] = useState<ReadonlySet<string>>(new Set());
   const [more, setMore] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -70,12 +72,14 @@ export default function Shop() {
         ? Math.min(Math.max(shown.current.pages, 1), MOST / PAGE)
         : 1;
     try {
-      const next = await searchShop(
+      const next = await searchShop(supabase, { ...filters, page: 1 }, { pageSize: pages * PAGE });
+      const own = await whichAreMine(
         supabase,
-        { ...filters, page: 1 },
-        { hideMine: true, pageSize: pages * PAGE },
+        userId,
+        next.items.map((i) => i.id),
       );
       if (turn !== latest.current) return;
+      setMine(own);
       shown.current = { filters, pages };
       setFound(next);
       setMore(pages * PAGE < next.total);
@@ -95,17 +99,19 @@ export default function Shop() {
   );
 
   async function loadMore() {
-    if (!more || loading || adding.current || shown.current.filters !== filters) return;
+    if (!userId || !more || loading || adding.current || shown.current.filters !== filters) return;
     adding.current = true;
     const turn = latest.current;
     const page = shown.current.pages + 1;
     try {
-      const next = await searchShop(
+      const next = await searchShop(supabase, { ...filters, page }, { pageSize: PAGE });
+      const own = await whichAreMine(
         supabase,
-        { ...filters, page },
-        { hideMine: true, pageSize: PAGE },
+        userId,
+        next.items.map((i) => i.id),
       );
       if (turn !== latest.current) return;
+      setMine((all) => new Set([...all, ...own]));
       shown.current = { filters, pages: page };
       setFound(next);
       setMore(page * PAGE < next.total);
@@ -136,8 +142,8 @@ export default function Shop() {
   );
 
   const several = (found?.cities.length ?? 0) > 1;
-  const count = filterCount(filters);
-  const narrowed = count > 0 || !!filters.category;
+  const count = filterCount(filters) + (filters.category ? 1 : 0);
+  const narrowed = count > 0;
   return (
     <SlidingScreen header={<ScreenTitle>Shop</ScreenTitle>}>
       {({ top, bottom, scroll }) => (
@@ -169,8 +175,8 @@ export default function Shop() {
             ListHeaderComponent={
               <View style={{ marginBottom: 4, gap: 10 }}>
                 <Text style={styles.lede}>
-                  Things other customers are selling. Pay here, then collect it from us or have its
-                  owner send it.
+                  Things people are selling. Pay here, then collect it from us or have its owner
+                  send it.
                 </Text>
                 <SearchField label="Search the shop" value={query} onChange={setQuery} />
                 {!!found && (found.categories.length > 1 || filters.category) && (
@@ -223,7 +229,7 @@ export default function Shop() {
                       ? 'Nothing fits all of that.'
                       : filters.q
                         ? 'We don’t have that right now. Try fewer or simpler words.'
-                        : 'Nothing from other customers right now. Look again soon.'}
+                        : 'Nothing for sale right now. Look again soon.'}
                   </Text>
                   {narrowed && (
                     <Pill
@@ -244,6 +250,7 @@ export default function Shop() {
               <ThingCard
                 id={item.id}
                 name={item.title}
+                chip={mine.has(item.id) ? 'Yours' : undefined}
                 meta={`${formatCents(item.price)} · ${conditionInfo(item.condition).label}`}
                 note={
                   item.shipping_cents != null

@@ -23,6 +23,7 @@ import {
   sellItem,
   sendQueueOp,
   updateMyItem,
+  whichAreMine,
 } from '../src';
 import { addPhoto, putInShop } from './customers';
 import { anonClient, API_URL, SECRET_KEY, serviceClient, signedIn } from './setup';
@@ -146,6 +147,9 @@ describe('storefront', () => {
     const title = `Canoe ${Date.now().toString(36)}`;
     const { itemId, ownerId, email } = await thingForSale(title);
 
+    const seller = await signedIn(email);
+    expect(await whichAreMine(seller, ownerId, [itemId])).toEqual(new Set([itemId]));
+
     // Visitors see it in the shop, without owner or location.
     const shop = await anonClient().from('storefront_items').select('*').eq('id', itemId).single();
     expect(shop.data).toMatchObject({
@@ -156,6 +160,10 @@ describe('storefront', () => {
       height_cm: 200.5,
     });
     expect(Object.keys(shop.data!)).not.toContain('owner_id');
+
+    // Its owner cannot buy it.
+    const own = await seller.functions.invoke('storefront-checkout', { body: { item_id: itemId } });
+    expect((own.error as { context?: Response } | null)?.context?.status).toBe(403);
 
     // Both open Checkout before either pays.
     const a = await callFunction('storefront-checkout', { item_id: itemId });
