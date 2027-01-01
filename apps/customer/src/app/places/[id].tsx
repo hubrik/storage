@@ -1,5 +1,6 @@
 // One place of their own: what it looks like, where it is, what is in it, and what it is, on one page.
 import {
+  canMove,
   changeOwnPlaceKind,
   giveBin,
   inventoryOf,
@@ -59,6 +60,9 @@ import {
 import { AddPhotoSheet } from '@/components/add-photo-sheet';
 import { AddPlace } from '@/components/add-place';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
+import { CheckRow } from '@/components/check-row';
+import { ChosenCount } from '@/components/chosen-actions';
+import { MoveSheet } from '@/components/chosen-sheets';
 import { Confirm } from '@/components/confirm';
 import { DangerLine } from '@/components/delete-thing';
 import { GetUnlimited } from '@/components/get-unlimited';
@@ -83,6 +87,7 @@ import { pickPhoto } from '@/lib/photos';
 import { plainError } from '@/lib/plain-error';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
 
@@ -134,6 +139,9 @@ function Place() {
   const [open, setOpen] = useState<Open>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  /** The things in it to move together, while they are being chosen. */
+  const [chosen, setChosen] = useState<ReadonlySet<string>>();
+  const [movingThings, setMovingThings] = useState(false);
   /** Whether they are choosing where a new photo comes from. */
   const [addingPhoto, setAddingPhoto] = useState(false);
   const [result, setResult] = useState<Result | undefined>(
@@ -194,6 +202,12 @@ function Place() {
 
   const inside = ownPlacesIn(places, place.id);
   const here = things.filter((t) => t.location?.id === place.id);
+  // Someone else's in a shared place may be theirs to move only.
+  const movable = here.filter((t) => canMove(t) && (own.owners[t.id]?.can_move ?? canThings));
+  const choosing = chosen !== undefined && movable.length > 0;
+  // One that went in the meantime is not in it any more.
+  const picked = movable.filter((t) => chosen?.has(t.id));
+  const allChosen = picked.length === movable.length;
   const all = new Set(withInside(places, place.id).map((p) => p.id));
   const holding = things.filter((t) => t.location && all.has(t.location.id));
   // Someone else's goes on their own pickup, not on this one.
@@ -236,6 +250,17 @@ function Place() {
   function start(next: Open | undefined) {
     setResult(undefined);
     setOpen(next);
+  }
+
+  function tick(ids: string[], on: boolean) {
+    tapped();
+    setChosen((was) => {
+      const next = new Set(was);
+      for (const t of ids)
+        if (on) next.add(t);
+        else next.delete(t);
+      return next;
+    });
   }
 
   async function run(
@@ -373,6 +398,29 @@ function Place() {
         over
         above={12}
         keyboardDismissMode="on-drag"
+        footer={
+          choosing && (
+            <View style={styles.bar}>
+              <ChosenCount
+                count={picked.length}
+                all={movable.length}
+                allChosen={allChosen}
+                onAll={() =>
+                  tick(
+                    movable.map((t) => t.id),
+                    !allChosen,
+                  )
+                }
+                onCancel={() => setChosen(undefined)}
+              />
+              <Button
+                label={picked.length > 0 ? `Move ${count(picked.length, 'thing')}` : 'Move'}
+                disabled={picked.length === 0}
+                onPress={() => setMovingThings(true)}
+              />
+            </View>
+          )
+        }
         refreshControl={(top) => (
           <RefreshControl
             refreshing={false}
@@ -581,12 +629,29 @@ function Place() {
         </View>
 
         <View style={styles.part}>
-          <Text accessibilityRole="header" style={styles.title}>
-            What is in it
-          </Text>
+          <View style={styles.titleLine}>
+            <Text accessibilityRole="header" style={[styles.title, { flex: 1 }]}>
+              What is in it
+            </Text>
+            {movable.length > 1 && !choosing && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Select things"
+                onPress={() => {
+                  tapped();
+                  start(undefined);
+                  setChosen(new Set());
+                }}
+                style={({ pressed }) => [styles.select, pressed && { opacity: 0.7 }]}
+              >
+                <LineIcon name="select" size={18} />
+                <Text style={styles.selectText}>Select</Text>
+              </Pressable>
+            )}
+          </View>
           {resultAt('inside')}
           {nothing && <Body muted>Nothing in it yet.</Body>}
-          {grid && inside.length > 0 && oneOnRight !== undefined && (
+          {!choosing && grid && inside.length > 0 && oneOnRight !== undefined && (
             <ShelfFront
               shelf={place}
               grid={grid}
@@ -596,7 +661,8 @@ function Place() {
             />
           )}
           <View>
-            {inside.map((p) => (
+            {/* Only things are chosen: a place in it has a Move of its own. */}
+            {(choosing ? [] : inside).map((p) => (
               <LinkRow
                 key={p.id}
                 flat
@@ -618,22 +684,35 @@ function Place() {
                 onPress={() => openPlace(p.id)}
               />
             ))}
-            {here.map((t) => (
-              <LinkRow
-                key={t.id}
-                flat
-                photo={own.photoOf(t)}
-                label={itemName(t)}
-                detail={[
+            {here.map((t) => {
+              const row = {
+                flat: true,
+                photo: own.photoOf(t),
+                label: itemName(t),
+                detail: [
                   ownerMark(own.owners[t.id], !!binOwner),
                   t.to_storage_at && 'On your pickup list',
                 ]
                   .filter(Boolean)
-                  .join(' · ')}
-                onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
-              />
-            ))}
-            {kinds.length > 0 && open?.what !== 'add' && (
+                  .join(' · '),
+              };
+              return choosing ? (
+                <CheckRow
+                  key={t.id}
+                  {...row}
+                  on={picked.includes(t)}
+                  disabled={!movable.includes(t)}
+                  onPress={() => tick([t.id], !picked.includes(t))}
+                />
+              ) : (
+                <LinkRow
+                  key={t.id}
+                  {...row}
+                  onPress={() => router.push({ pathname: '/item/[id]', params: { id: t.id } })}
+                />
+              );
+            })}
+            {kinds.length > 0 && open?.what !== 'add' && !choosing && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => start({ what: 'add', kind: kinds[0]! })}
@@ -788,6 +867,18 @@ function Place() {
             ))}
         </View>
       </SlidingPage>
+      {movingThings && picked.length > 0 && (
+        <MoveSheet
+          items={picked}
+          toStore={picked.filter((t) => own.owners[t.id]?.can_change ?? canThings)}
+          onClose={() => setMovingThings(false)}
+          onDone={(text, book) => {
+            setMovingThings(false);
+            setChosen(undefined);
+            void run('top', async () => undefined, text, book);
+          }}
+        />
+      )}
       {addingPhoto && (
         <AddPhotoSheet
           title={photoWords}
@@ -848,6 +939,28 @@ const useStyles = themedStyles((colors) => ({
   },
   part: { marginTop: 20, gap: 12 },
   title: { fontFamily: type.semibold, fontSize: 18, lineHeight: 26, color: colors.ink },
+  titleLine: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  select: {
+    minHeight: touch.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.white,
+  },
+  selectText: { fontFamily: type.semibold, fontSize: 15, lineHeight: 20, color: colors.ink },
+  // Stays in view under the list while things are being chosen.
+  bar: {
+    gap: 4,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
   add: {
     minHeight: 48,
     flexDirection: 'row',
