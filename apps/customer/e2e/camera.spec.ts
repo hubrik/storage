@@ -106,14 +106,14 @@ test('one camera for labels and for new things', async ({ page }) => {
   await holdUp(page, `https://stor.ist/l/${used}`);
   await expect(heading(page, 'Bin 1')).toBeVisible();
   await holdUp(page, null);
-  await button(page, 'Back').click();
+  await button(page, 'Close').click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Kettle');
 
   // One that nobody knows says so, in the picture.
   await holdUp(page, 'https://stor.ist/l/ZZZZZZZZ');
   await expect(page.getByText('We do not know that label.')).toBeVisible();
 
-  // A new one goes on something, and Back leads to the camera.
+  // A new one goes on something, and Close leads to the camera.
   await holdUp(page, `https://stor.ist/l/${blank}`);
   await expect(heading(page, 'A new label')).toBeVisible();
   await holdUp(page, null);
@@ -127,6 +127,6 @@ test('one camera for labels and for new things', async ({ page }) => {
   await button(page, /^Home/).click();
   await button(page, 'Add the bin').click();
   await expect(heading(page, 'Bin 2')).toBeVisible();
-  await button(page, 'Back').click();
+  await button(page, 'Close').click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Kettle');
 });
