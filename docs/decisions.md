@@ -1260,16 +1260,9 @@ Step 4 of 6: the one who stores pays by card, and the host gets their part. Stri
 - **No tax on the rent yet:** the accountant has to say who charges it. This has to be answered before it opens for real.
 - **An account cannot be deleted** while a payment to a host is open.
 
-## Nine buttons on the page of a thing (December 2026)
+## One page for a thing, and one plus for photos (January 2027)
 
-Rik, Dec 31 2026: in the app, one plus for adding a photo, no "Photos" heading, and under the photos a grid of nine buttons: Find it, Move it, Label it, Tag it, About it, Price it, Sell it, Add Notes and Delete it. Each opens its part in place of the photos and the buttons, with a link back. The rest here is how it was built, not yet confirmed by Rik.
-
-- **All nine show for whoever may change the thing.** What cannot be done yet says why, such as deleting something we store. Someone who may only look has Find it and About it, and Move it when they may move it.
-- **"What should happen to it?" is gone.** Bringing it home is under Move it, and selling it or taking it off sale under Sell it. Leaving it alone keeps it stored.
-- **Whose it is** and giving it to someone are under About it. "Suggest from the photo" is under About it and Price it, and fills in both and the notes.
-- **After a move** Find it opens, with where the thing is now.
-- **What is under way** (coming home, a delivery, sold) stays at the top of the page, above the photos and above an open part.
-- **In the app only.** The website's page keeps its long form.
+Rik, Dec 31 2026: in the app, one plus for adding a photo, which asks for the camera or the phone's photos, and no "Photos" heading. Under the photos came nine buttons that each opened a part of the page. Rik, Jan 1 2027: everything on one screen again, not as buttons. So the parts are back as they were before the buttons, in the same order, with the plus.
 
 ## Trust between hosts and renters (January 2027)
 

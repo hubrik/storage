@@ -28,3 +28,21 @@ test('what is not open yet is not in the app', async ({ page }) => {
   await button('Choose where it goes').click();
   await expect(page.getByText('In STOR.IST storage')).toHaveCount(0);
 });
+
+test('a thing cannot be put up for sale before selling is open', async ({ page }) => {
+  await page.route('**/rest/v1/rpc/my_openings', (route) =>
+    route.fulfill({
+      json: { storage: true, selling: false, money: false },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: /KitchenAid|mixer/i })
+    .first()
+    .click();
+  await expect(page.getByText('What should happen to it?')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Keep it stored/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Bring it home/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Sell it/ })).toHaveCount(0);
+});

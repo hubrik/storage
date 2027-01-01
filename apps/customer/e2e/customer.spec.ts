@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { sellItem, withdrawItem } from '@storage/api';
-import { axe, closeThing, openApp as signIn, smallTargets, openFromMenu } from './helpers';
+import { axe, openApp as signIn, smallTargets, openFromMenu } from './helpers';
 import { asJordan, putInShop } from './jordan';
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -44,16 +44,12 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
 
   // What is typed is kept, whichever button closes the screen.
   const notes = `Two poles, ${Date.now().toString(36)}`;
-  await page.getByRole('button', { name: 'Add Notes', exact: true }).click();
   await page.getByLabel('Notes for buyers').fill(notes);
-  await closeThing(page);
+  await page.getByRole('button', { name: 'Keep it stored' }).click();
   await page.getByRole('button', { name: /4-person tent/ }).click();
-  await page.getByRole('button', { name: 'Add Notes', exact: true }).click();
   await expect(page.getByLabel('Notes for buyers')).toHaveValue(notes);
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Sell it', exact: true }).click();
-
+  await page.getByRole('radio', { name: /Sell it/ }).click();
   // A price kept from an earlier sale is offered again; otherwise $50.
   const confirm = page.getByRole('button', { name: /^Sell it for \$/ });
   const start = Number((await confirm.textContent())!.replace(/[^0-9]/g, ''));
@@ -82,7 +78,7 @@ test('sell an item, change its price, take it off sale', async ({ page }) => {
   await expect(tent).toContainText(`$${price} · we are checking it`);
 
   await tent.click();
-  await page.getByRole('button', { name: 'Sell it', exact: true }).click();
+  await page.getByRole('radio', { name: /Keep it stored/ }).click();
   await page.getByRole('button', { name: 'Take it off sale' }).click();
   await expect(page.getByRole('button', { name: /4-person tent/ })).toContainText('Bin B-14');
 });
@@ -147,7 +143,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
     .first();
   const name = (await card.locator('div[dir="auto"]').nth(1).textContent())!;
   await card.click();
-  await page.getByRole('button', { name: 'Move it', exact: true }).click();
+  await page.getByRole('radio', { name: /Bring it home/ }).click();
   const slot = page.getByRole('radio', { name: /spots? left/ }).first();
   await slot.click();
   expect(await axe(page)).toEqual([]);
@@ -167,7 +163,7 @@ test('bring something home at a booked time, change the time, then keep it', asy
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: 'Keep it stored instead' }).click();
   await expect(page.getByText(`${name} stays stored.`)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Move it', exact: true })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Keep it stored/ })).toBeVisible();
 });
 
 test('money: this month, card, money from sales and past bills', async ({ page }) => {

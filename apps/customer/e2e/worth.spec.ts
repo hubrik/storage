@@ -40,11 +40,9 @@ test('what everything is worth shows at the top, and selling starts from the est
   await page.getByRole('button', { name: /Stand mixer/ }).click();
   await expect(page.getByText('Estimated value $140')).toBeVisible();
   // Not theirs until they say so.
-  await page.getByRole('button', { name: 'Price it', exact: true }).click();
   await expect(page.getByLabel('Asking price', { exact: true })).toHaveValue('');
   expect(await axe(page)).toEqual([]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/item.png` });
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByRole('button', { name: 'Sell it', exact: true }).click();
+  await page.getByRole('radio', { name: /Sell it/ }).click();
   await expect(page.getByRole('button', { name: 'Sell it for $140' })).toBeVisible();
 });
