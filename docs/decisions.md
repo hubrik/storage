@@ -1269,3 +1269,15 @@ Rik, Dec 31 2026: in the app, one plus for adding a photo, no "Photos" heading, 
 - **After a move** Find it opens, with where the thing is now.
 - **What is under way** (coming home, a delivery, sold) stays at the top of the page, above the photos and above an open part.
 - **In the app only.** The website's page keeps its long form.
+
+## Trust between hosts and renters (January 2027)
+
+Step 5 of 6: surprise checks, telling us what went wrong, reviews, reports, blocking, and getting everything out at once. The steps for the team are in `docs/host-trouble.md`. **Decided by Rik:** claims are only recorded for now. Claims and evidence are kept and an admin closes them, but no money moves in the app until the insurer answers. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Surprise checks** come about every 30 days per host (the day is drawn, and never shown to the host), between 9 am and 6 pm where they are. Up to 3 bins, 24 hours to answer. A missed or wrong check means nothing new can come in until an admin ends the pause. The numbers are settings.
+- **A claim** can be opened until 14 days after everything was collected, with photos, and both sides read each other. The host never sees the amount asked for, and no value. Only the host handles claims, not helpers.
+- **Reviews** are 1 to 5 stars and a few words. The other one reads it once both wrote one, or after 14 days. Practices have none. An admin can hide one, with the reason kept.
+- **Reports and blocking** are private: the other one is not told. Blocking stops new bookings between the two, and what is stored can still be collected.
+- **A move-out** gives people 7 days unless an admin picks another day. What they cannot collect, we do, and storing it with us costs nothing for now.
+- **Claims and their photos stay** after an account is deleted. For the lawyer: how long may and must we keep them?
+- **The rules are version 3** with two new lines, on surprise checks and on telling us in time. Those and the new training line are drafts.

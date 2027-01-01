@@ -66,15 +66,19 @@ async function removePlacePhotos(db: Db, customerId: string) {
   }
 }
 
-/** The pictures of what they wanted to bring to a host. */
+/** Their pictures for hosts, but not those of something that went wrong: an insurer can still ask for them. */
 async function removeHostPhotos(db: Db, customerId: string) {
+  const kept = await db.rpc('host_photos_to_keep', { p_customer_id: customerId });
+  if (kept.error) throw kept.error;
+  const keep = new Set<string>(kept.data);
   for (;;) {
-    const { data, error } = await db.storage.from('host-photos').list(customerId, { limit: 100 });
-    if (error) throw error;
-    if (data.length === 0) return;
-    const gone = await db.storage
+    const { data, error } = await db.storage
       .from('host-photos')
-      .remove(data.map((f) => `${customerId}/${f.name}`));
+      .list(customerId, { limit: keep.size + 100 });
+    if (error) throw error;
+    const paths = data.map((f) => `${customerId}/${f.name}`).filter((p) => !keep.has(p));
+    if (paths.length === 0) return;
+    const gone = await db.storage.from('host-photos').remove(paths);
     if (gone.error) throw gone.error;
   }
 }

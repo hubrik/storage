@@ -9,7 +9,7 @@ import {
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import { hostBill, renterPayment } from './host-money';
-import { visitSeal } from './hosts';
+import { hostRating, visitSeal } from './hosts';
 import { ActionError } from './pickups';
 
 function check(error: { message: string; code?: string; hint?: string | null } | null) {
@@ -39,6 +39,11 @@ const foundHost = z.object({
   large_price_cents: cents,
   bin_intake_cents: cents,
   thing_intake_cents: cents,
+  rating: hostRating,
+  /** The last few. */
+  said: z.array(
+    z.object({ by: z.string(), stars: z.number().int(), words: z.string(), at: z.string() }),
+  ),
 });
 export type FoundHost = z.infer<typeof foundHost>;
 
@@ -79,6 +84,10 @@ const storedWith = z.object({
   ended: z.boolean(),
   notice_by: z.enum(['renter', 'host']).nullable(),
   ends_on: z.string().nullable(),
+  /** Everything has to leave at once, and whether they asked us to get it. */
+  leaving: z.object({ reason: z.string(), asked_us: z.boolean() }).nullable(),
+  /** The last surprise check of a bin of theirs that was right. */
+  checked_at: z.string().nullable(),
   /** Paid up to that day, and what a month costs now. */
   rent: z.object({ paid_to: z.string(), month_cents: cents }).nullable(),
   bins: z.array(z.object({ id: z.uuid(), name: z.string(), seal: z.string().nullable() })),
@@ -96,7 +105,7 @@ export type HostStorageStay = z.infer<typeof storedWith>;
 
 const hostStorage = z.object({
   can_find: z.boolean(),
-  notice_days: z.object({ you: z.number().int(), host: z.number().int() }),
+  notice_days: z.object({ you: z.number().int(), host: z.number().int(), claim: z.number().int() }),
   /** They have one, which it takes to ask a host. */
   card: z.boolean(),
   payments: z.array(renterPayment),
@@ -212,6 +221,19 @@ export async function hostPhotoUrls(db: StorageClient, paths: string[]): Promise
   const { data, error } = await db.storage.from(HOST_PHOTOS).createSignedUrls(paths, 3600);
   if (error) throw error;
   return data.flatMap((d) => (d.signedUrl ? [d.signedUrl] : []));
+}
+
+/** The same, by path: for photos of several things on one page. */
+export async function hostPhotoLinks(
+  db: StorageClient,
+  paths: string[],
+): Promise<Record<string, string>> {
+  if (paths.length === 0) return {};
+  const { data, error } = await db.storage.from(HOST_PHOTOS).createSignedUrls(paths, 3600);
+  if (error) throw error;
+  return Object.fromEntries(
+    data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : [])),
+  );
 }
 
 export async function moveHostVisit(db: StorageClient, id: string, startsAt: string) {

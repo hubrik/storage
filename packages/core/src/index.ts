@@ -25,5 +25,6 @@ export * from './home-plan';
 export * from './hosts';
 export * from './host-money';
 export * from './host-booking';
+export * from './host-trust';
 export * from './person-name';
 export * from './marketplaces';

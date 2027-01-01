@@ -177,3 +177,79 @@ export async function newHost(called: string) {
   ok(await office.rpc('approve_host', { p_id: applicationId }));
   return { ...host, applicationId };
 }
+
+/**
+ * Someone who stores with a host: a bin with a coat and boots, and a kayak next to it. It starts as a
+ * practice. For a real one the visit that brought them is written down after it.
+ */
+export async function newStay(
+  host: Awaited<ReturnType<typeof newHost>>,
+  renter: Awaited<ReturnType<typeof newCustomer>>,
+  practice = true,
+) {
+  const ok = <T>({ data, error }: { data: T; error: unknown }) => {
+    if (error) throw error;
+    return data;
+  };
+  const office = createClient(status.API_URL, status.PUBLISHABLE_KEY, {
+    auth: { persistSession: false },
+  });
+  await office.auth.signInWithPassword({ email: 'admin@storage.test', password: 'password123' });
+  ok(
+    await office.rpc('add_host_stay', {
+      p_application_id: host.applicationId,
+      p_email: renter.email,
+      p_practice: true,
+    }),
+  );
+  const svc = admin();
+  const stay = ok(
+    await svc.from('host_stays').select('id').eq('renter_id', renter.id).single(),
+  ) as { id: string };
+  const [bin, coat, boots, kayak] = [0, 1, 2, 3].map(() => crypto.randomUUID()) as [
+    string,
+    string,
+    string,
+    string,
+  ];
+  const [binLabel, kayakLabel] = [newCode(), newCode()];
+  ok(await svc.from('labels').insert([{ code: binLabel }, { code: kayakLabel }]));
+  ok(
+    await host.db.rpc('host_add_bin', {
+      p_stay_id: stay.id,
+      p_bin_id: bin,
+      p_label_code: binLabel,
+    }),
+  );
+  for (const thing of [
+    { p_item_id: coat, p_title: 'Coat', p_bin_id: bin },
+    { p_item_id: boots, p_title: 'Boots', p_bin_id: bin },
+    { p_item_id: kayak, p_title: 'Kayak', p_label_code: kayakLabel },
+  ])
+    ok(await host.db.rpc('host_take_in', { p_stay_id: stay.id, ...thing }));
+  if (!practice) {
+    ok(await svc.from('host_stays').update({ practice: false }).eq('id', stay.id));
+    const now = new Date().toISOString();
+    ok(
+      await svc.from('host_visits').insert({
+        id: crypto.randomUUID(),
+        stay_id: stay.id,
+        application_id: host.applicationId,
+        kind: 'in',
+        status: 'done',
+        what: 'A coat, boots and a kayak',
+        bins: 1,
+        large: 1,
+        starts_at: now,
+        ended_at: now,
+        code: '123456',
+        rules_version: 3,
+        bin_price_cents: 1500,
+        large_price_cents: 2000,
+        bin_intake_cents: 500,
+        thing_intake_cents: 300,
+      }),
+    );
+  }
+  return { stayId: stay.id, bin, coat, boots, kayak, office };
+}

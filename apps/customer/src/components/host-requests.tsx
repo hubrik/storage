@@ -1,6 +1,6 @@
 // People who ask to store with this host: what they bring and when, and the answer.
 import { answerHostVisit, getHostWork, hostPhotoUrls, type HostVisit } from '@storage/api';
-import { bringLine, stop, visitWhen } from '@storage/core';
+import { bringLine, ratingLine, stop, visitWhen } from '@storage/core';
 import { radii } from '@storage/ui';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
@@ -61,6 +61,9 @@ export function HostRequests({
           <Text style={styles.name}>{`${v.renter}, ${bringLine(v.bins, v.large)}`}</Text>
           <Body>{stop(`Comes ${visitWhen(v.starts_at, timeZone)}`)}</Body>
           {!!v.what && <Body>{v.what}</Body>}
+          {ratingLine(v.rating) && (
+            <Body muted>{`Other hosts gave them ${ratingLine(v.rating)}.`}</Body>
+          )}
           {photos.map((uri, i) => (
             <Image
               key={v.photos[i]}

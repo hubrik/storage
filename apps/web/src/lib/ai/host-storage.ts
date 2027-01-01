@@ -24,6 +24,7 @@ import {
   nextRentLine,
   noticeLine,
   quoteLine,
+  ratingLine,
   renterVisitWords,
   stop,
   visitDays,
@@ -49,6 +50,11 @@ const told = (s: HostStorageStay) => ({
   address: s.address,
   opening_times: hoursLines(s.opening),
   notice: s.notice_by && s.ends_on ? noticeLine(s.notice_by, s.ends_on, 'renter', s.host) : null,
+  host_has_to_stop: s.leaving && {
+    why: s.leaving.reason,
+    collect_by: s.ends_on,
+    asked_us_to_collect: s.leaving.asked_us,
+  },
   next_payment: s.rent && nextRentLine(s.rent, s.ends_on),
   things: s.things.map((t) => ({
     id: t.id,
@@ -121,6 +127,8 @@ export function hostStorageTools(server: McpServer, me: Asker) {
         part_of_town: h.area,
         about: h.intro,
         price: quoteLine(h, bins, large_things),
+        rating: ratingLine(h.rating),
+        reviews: h.said.map((r) => ({ by: r.by, stars: r.stars, words: r.words })),
         opening_times: hoursLines(h.opening),
       })),
   });

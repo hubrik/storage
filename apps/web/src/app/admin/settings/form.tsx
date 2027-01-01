@@ -180,6 +180,38 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <Field label="A surprise check about every (days)">
+          <input
+            name="host_check_days"
+            defaultValue={s.host_check_days}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <Field label="Time to do a check (hours)">
+          <input
+            name="host_check_hours"
+            defaultValue={s.host_check_hours}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <Field label="Bins in a check, at most">
+          <input
+            name="host_check_bins"
+            defaultValue={s.host_check_bins}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
+        <Field label="Time to say something is wrong, after collecting (days)">
+          <input
+            name="host_claim_days"
+            defaultValue={s.host_claim_days}
+            inputMode="numeric"
+            className={input}
+          />
+        </Field>
         <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
           <input
             type="checkbox"

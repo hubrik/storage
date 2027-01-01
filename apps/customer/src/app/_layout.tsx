@@ -52,6 +52,7 @@ function RootStack() {
         <Stack.Screen name="places/host" />
         <Stack.Screen name="host-storage/index" />
         <Stack.Screen name="host-storage/find" />
+        <Stack.Screen name="host-storage/problems" />
         <Stack.Screen name="edit-account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="book-pickup" />
         <Stack.Screen name="drop-off" />

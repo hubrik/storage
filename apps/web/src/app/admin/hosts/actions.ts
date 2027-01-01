@@ -16,33 +16,11 @@ import {
   refuseHost,
   removeHostHelper,
   tryHostChargeAgain,
-  type StorageClient,
 } from '@storage/api';
 import { parseDollars } from '@storage/core';
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/components/form-message';
-import { requireAdmin } from '@/lib/auth';
-import { errorMessage } from '@/lib/errors';
-
-async function change<T extends z.ZodType>(
-  schema: T,
-  given: unknown,
-  run: (db: StorageClient, value: z.infer<T>) => Promise<void>,
-  message: string,
-): Promise<ActionResult> {
-  const { supabase } = await requireAdmin();
-  const parsed = schema.safeParse(given);
-  if (!parsed.success)
-    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the fields.' };
-  try {
-    await run(supabase, parsed.data);
-  } catch (e) {
-    return { ok: false, message: errorMessage(e) };
-  }
-  revalidatePath('/admin', 'layout');
-  return { ok: true, message };
-}
+import { change } from './change';
 
 const host = z.object({ id: z.uuid() });
 const reason = z.string().trim().min(3, 'Say why. The host reads it.').max(2000);

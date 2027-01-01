@@ -1,5 +1,5 @@
 // A host's space: who stores there, and the training.
-import { HOST_STATE, hostVisitLine } from '@storage/core';
+import { HOST_STATE, hostVisitLine, leavingLine, visitWhen } from '@storage/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { HostRow, HostScreen } from '@/components/host-screen';
 import { Body, Button, Subheading } from '@/components/primitives';
@@ -36,6 +36,23 @@ export default function HostPlaceScreen() {
           ) : (
             <Body muted>{roomLine(w)}</Body>
           )}
+          {w.checks.map((c) => (
+            <HostRow
+              key={c.id}
+              name={c.missed ? 'You missed a surprise check' : 'Surprise check'}
+              detail={
+                c.missed
+                  ? 'Do it now.'
+                  : `${c.practice ? 'Practice. ' : ''}Until ${visitWhen(c.due_at, w.timezone)}`
+              }
+              onPress={() => router.push({ pathname: '/host/check', params: { id: c.id } })}
+            />
+          ))}
+          {w.move_outs.map((m) => (
+            <Body key={String(m.practice)}>
+              {`${m.practice ? 'Practice. ' : ''}${leavingLine(m.collect_by)} People collect their things, and we come and get the rest.`}
+            </Body>
+          ))}
           {w.visits.length > 0 && <Subheading>Visits</Subheading>}
           {w.visits.map((v) => (
             <HostRow

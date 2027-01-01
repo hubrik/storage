@@ -2,6 +2,7 @@
 import {
   addHostHelper,
   answerHostVisit,
+  askHostStop,
   askSecondLook,
   hostFormSchema,
   hostHelperSchema,
@@ -135,5 +136,12 @@ export async function answer(_prev: ActionResult, form: FormData): Promise<Actio
           .parse(form.get('words') ?? ''),
       ),
     yes ? 'They can come. We told them the address.' : 'We told them.',
+  );
+}
+
+export async function stopNow(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  return change(
+    (db) => askHostStop(db, String(form.get('words') ?? '')),
+    'We know now. We contact you as soon as we can.',
   );
 }

@@ -12,7 +12,7 @@ import {
   type HostStay,
   type HostVisit,
 } from '@storage/api';
-import { bringLine, CODE_LENGTH, sealNumber, stop, visitWhen } from '@storage/core';
+import { bringLine, CODE_LENGTH, ratingLine, sealNumber, stop, visitWhen } from '@storage/core';
 import { radii } from '@storage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -85,6 +85,9 @@ export default function VisitScreen() {
         <>
           <Body>{`Wants to come ${visitWhen(visit.starts_at, place.timezone)} with ${bringLine(visit.bins, visit.large)}.`}</Body>
           <Coming visit={visit} />
+          {ratingLine(visit.rating) && (
+            <Body>{`Other hosts gave them ${ratingLine(visit.rating)}.`}</Body>
+          )}
           <Body muted>{roomLine(place)}</Body>
           {place.mine ? (
             <Answer visit={visit} busy={busy} onRun={run} onEnd={end} />

@@ -13,12 +13,15 @@ import {
 } from '@storage/api';
 import {
   bringLine,
+  count,
   HOST_STATE,
   hostShareLine,
   hostVisitLine,
   isLive,
+  leavingLine,
   placeRows,
   placesToOffer,
+  ratingLine,
   stop,
   visitWhen,
 } from '@storage/core';
@@ -35,6 +38,7 @@ import {
   PauseForm,
   RemoveHelperForm,
   SecondLookForm,
+  StopForm,
   TimesForm,
   WithdrawForm,
 } from './forms';
@@ -251,7 +255,7 @@ function Listing({ a }: { a: HostApplication }) {
 async function Visits({ db, id }: { db: StorageClient; id: string }) {
   const place = (await getHostWork(db)).find((w) => w.id === id);
   const live = (place?.visits ?? []).filter((v) => isLive(v.status));
-  if (!place || live.length === 0) return null;
+  if (!place) return null;
   const asked = await Promise.all(
     live
       .filter((v) => v.status === 'asked')
@@ -262,8 +266,29 @@ async function Visits({ db, id }: { db: StorageClient; id: string }) {
       })),
   );
   const planned = live.filter((v) => v.status !== 'asked');
+  const stores = place.stays.length > 0;
   return (
     <>
+      {place.move_outs.map((m) => (
+        <section key={String(m.practice)} aria-label="Everything leaves" className={box}>
+          <h2 className={title}>Everything leaves your space</h2>
+          <p>
+            {leavingLine(m.collect_by)} {m.practice && 'This is a practice. '}People collect their
+            things, and we come and get the rest.
+          </p>
+        </section>
+      ))}
+      {place.checks.map((c) => (
+        <section key={c.id} aria-label="Surprise check" className={box}>
+          <h2 className={title}>{c.missed ? 'You missed a surprise check' : 'A surprise check'}</h2>
+          <p>
+            Open the STOR.IST Staff app and take a photo of {count(c.bins.length, 'closed bin')}.{' '}
+            {c.missed
+              ? 'You can still do it, and then we look at it.'
+              : stop(`You have until ${visitWhen(c.due_at, place.timezone)}`)}
+          </p>
+        </section>
+      ))}
       {asked.length > 0 && (
         <section aria-labelledby="asked" className={box}>
           <h2 id="asked" className={title}>
@@ -277,6 +302,9 @@ async function Visits({ db, id }: { db: StorageClient; id: string }) {
                 </p>
                 <p>{stop(`Comes ${visitWhen(v.starts_at, place.timezone)}`)}</p>
                 {v.what && <p className="whitespace-pre-line">{v.what}</p>}
+                {ratingLine(v.rating) && (
+                  <p className="text-sm">Other hosts gave them {ratingLine(v.rating)}.</p>
+                )}
                 {v.urls.length > 0 && (
                   <ul className="flex flex-wrap gap-2">
                     {v.urls.map((url, i) => (
@@ -318,6 +346,15 @@ async function Visits({ db, id }: { db: StorageClient; id: string }) {
           </p>
         </section>
       )}
+      <section aria-labelledby="trust" className={box}>
+        <h2 id="trust" className={title}>
+          When something goes wrong
+        </h2>
+        <Link href="/transfer/host/problems" className="self-start underline">
+          Problems and reviews
+        </Link>
+        {stores && place.mine && <StopForm />}
+      </section>
     </>
   );
 }

@@ -270,3 +270,5 @@ Something about as big as a bin that does not fit in one, such as a trunk or an 
 - The app shows "Too many label lookups": wait a minute.
 - Anything that looks like a bug: note the time, the screen and what you did, and tell the admin. Errors are also reported automatically to the team's error tracker.
 - Never change the database by hand. Every fix goes through the app or the back office, so the history stays complete.
+
+At a host (someone who stores for others at home): see [host-trouble.md](host-trouble.md).

@@ -55,6 +55,10 @@ const formSchema = z.object({
   home_arrive_days: z.coerce.number().int().min(1, 'Days to report: at least 1').max(60),
   host_notice_renter_days: noticeDays,
   host_notice_host_days: noticeDays,
+  host_check_days: z.coerce.number().int().min(1, 'Days between checks: at least 1').max(365),
+  host_check_hours: z.coerce.number().int().min(1, 'Hours for a check: at least 1').max(168),
+  host_check_bins: z.coerce.number().int().min(1, 'Bins in a check: at least 1').max(20),
+  host_claim_days: z.coerce.number().int().min(1, 'Days to report: at least 1').max(365),
   host_share: percent('Our share of the rent').refine((b) => b <= 5000, 'Our share: at most 50%'),
   suggestions_per_day: z.coerce
     .number()
@@ -117,6 +121,10 @@ export async function saveSettings(_prev: ActionResult, form: FormData): Promise
       host_notice_renter_days: f.host_notice_renter_days,
       host_notice_host_days: f.host_notice_host_days,
       host_share_bps: f.host_share,
+      host_check_days: f.host_check_days,
+      host_check_hours: f.host_check_hours,
+      host_check_bins: f.host_check_bins,
+      host_claim_days: f.host_claim_days,
       privacy_email: f.privacy_email,
       card_required: form.get('card_required') === 'on',
       photo_suggestions: form.get('photo_suggestions') === 'on',

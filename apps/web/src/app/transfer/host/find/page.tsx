@@ -1,5 +1,13 @@
 import { findHosts, getHostStorage, getHostTimes } from '@storage/api';
-import { bringLine, HOST_PAY_WORDS, hostRules, hoursLines, quoteLine } from '@storage/core';
+import {
+  bringLine,
+  HOST_PAY_WORDS,
+  hostRules,
+  hoursLines,
+  quoteLine,
+  ratingLine,
+  starWords,
+} from '@storage/core';
 import type { Metadata } from 'next';
 import Form from 'next/form';
 import Link from 'next/link';
@@ -84,6 +92,19 @@ export default async function FindHostPage({
                 <p className="text-muted">
                   {host.area}. Open {hoursLines(host.opening).join(', ')}.
                 </p>
+                {ratingLine(host.rating) && <p>{ratingLine(host.rating)}</p>}
+                {host.said.length > 0 && (
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {host.said.map((r) => (
+                      <li key={`${r.by} ${r.at}`}>
+                        <span className="font-semibold">
+                          {r.by}, {starWords(r.stars)}:
+                        </span>{' '}
+                        {r.words}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <p className="font-semibold">
                   {bringLine(bins, large)}: {quoteLine(host, bins, large)}
                 </p>

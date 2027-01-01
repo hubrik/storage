@@ -1,6 +1,6 @@
 'use client';
 import type { FoundHost } from '@storage/api';
-import { hoursLines, quoteLine, searchHosts } from '@storage/core';
+import { hoursLines, quoteLine, ratingLine, searchHosts } from '@storage/core';
 import Link from 'next/link';
 import { useState } from 'react';
 import { control } from '@/components/action-form';
@@ -40,6 +40,7 @@ export function HostList({
                 {h.host}, {h.area}
               </span>{' '}
               <span>{quoteLine(h, bins, large)}</span>{' '}
+              {ratingLine(h.rating) && <span className="text-sm">{ratingLine(h.rating)}</span>}{' '}
               <span className="text-sm text-muted">
                 {h.intro} Open {hoursLines(h.opening).join(', ')}.
               </span>

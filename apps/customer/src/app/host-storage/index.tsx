@@ -104,6 +104,13 @@ export default function HostStorageScreen() {
         />
       )}
       {storage && !storage.can_find && stays.length === 0 && <Body muted>It is not open yet.</Body>}
+      {storage && (
+        <Button
+          label="Problems and reviews"
+          variant="secondary"
+          onPress={() => router.push('/host-storage/problems')}
+        />
+      )}
       {payments.length > 0 && (
         <>
           <SectionTitle>Payments</SectionTitle>

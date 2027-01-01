@@ -11,6 +11,7 @@ export * from './owners';
 export * from './home-plan';
 export * from './hosts';
 export * from './host-booking';
+export * from './host-trust';
 export * from './host-money';
 export * from './plan-purchase';
 export * from './staff';
