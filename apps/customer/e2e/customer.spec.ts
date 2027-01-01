@@ -272,6 +272,7 @@ test('shop: things for sale, with your own marked and not for you to buy', async
     await expect(card).not.toContainText('Yours');
     await hers.click();
     await expect(page.getByText(/^This is yours, so you cannot buy it/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Buyer terms' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Buy for/ })).toHaveCount(0);
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);

@@ -206,7 +206,7 @@ export default function ShopItem() {
           </>
         )}
         {error && <ErrorText>{error}</ErrorText>}
-        {item && !gone && (
+        {item && !gone && !mine && (
           <>
             <Body muted>By buying it you agree to our buyer terms.</Body>
             <LegalButton kind="buyer_terms" label="Buyer terms" />
