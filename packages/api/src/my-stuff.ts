@@ -14,6 +14,7 @@ import {
   type CustomerGroup,
   type PickupThing,
   type SizeCategory,
+  type StuffCounts,
   type StuffFacts,
   type StuffFilters,
   type StuffNeed,
@@ -23,6 +24,7 @@ import {
 import type { MyItem } from './customer';
 import { categoryName, type Category } from './categories';
 import { homeDay, homeSaleToSend } from './home-sales';
+import type { Openings } from './openings';
 import { postedOn, soldText } from './own-sales';
 
 /** Name shown for an item; staff may not have named it yet. */
@@ -230,6 +232,29 @@ export const STUFF_GROUPS: { key: 'all' | CustomerGroup; label: string }[] = [
   { key: 'sold', label: 'Sold' },
   { key: 'other', label: 'On its way to us' },
 ];
+
+/**
+ * The groups to choose from, with how many each has. What is at home counts as stored, so that group
+ * says nothing until they can store with us. None when there is nothing to choose.
+ */
+export function groupsToShow(
+  counts: StuffCounts,
+  group: 'all' | CustomerGroup,
+  open: Openings,
+): { key: 'all' | CustomerGroup; label: string; n: number }[] {
+  const shown = STUFF_GROUPS.map((g) => ({
+    ...g,
+    n: (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0,
+  })).filter(({ key, n }) => {
+    if (key === 'all' || key === group) return true;
+    if (key === 'stored') return open.storage;
+    if (n > 0) return true;
+    // Most of the time nothing is on its way.
+    if (key === 'other') return false;
+    return key === 'coming_home' ? open.storage : open.selling;
+  });
+  return shown.length > 1 ? shown : [];
+}
 
 /** A part of the filters besides the group, which has its own row of buttons. */
 export type StuffPart = Exclude<keyof StuffFilters, 'group'>;

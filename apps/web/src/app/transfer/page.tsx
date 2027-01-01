@@ -8,6 +8,7 @@ import {
 import Link from 'next/link';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
+import { requireOpen } from '@/lib/openings';
 import { loadWhose, withOf } from '@/lib/whose';
 
 // The same drawings as in the app.
@@ -44,6 +45,7 @@ export default async function TransferPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { supabase, profile, customer } = await requireSignedIn('/transfer');
+  await requireOpen('storage');
   if (!customer) return null;
   const whose = await loadWhose(supabase, profile.id, (await searchParams).of);
   const { current, ownerId, of } = whose;

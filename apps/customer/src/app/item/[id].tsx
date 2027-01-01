@@ -155,7 +155,7 @@ export default function ItemScreen() {
   /** Whether they are choosing where a new photo comes from. */
   const [addingPhoto, setAddingPhoto] = useState(false);
   const [canSuggest, setCanSuggest] = useState(false);
-  const { profile, session } = useSession();
+  const { profile, session, open: openings } = useSession();
   const ai = profile?.ai_allowed === true;
   /** Whose it is, and what they may do with it. */
   const [belongs, setBelongs] = useState<WhoseThing | null>(null);
@@ -353,7 +353,9 @@ export default function ItemScreen() {
     tag: editable,
     about: true,
     price: editable,
-    sell: editable || (canManage && (!!item.own_sale || !!homeSaleOf(item) || !!postedOn(item))),
+    sell:
+      (editable && openings.selling) ||
+      (canManage && (!!item.own_sale || !!homeSaleOf(item) || !!postedOn(item))),
     notes: editable,
     delete: editable || (canManage && canDelete(item)),
   };

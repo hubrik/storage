@@ -4,6 +4,7 @@ import {
   changeEmail,
   removeEmail,
   saveDetails,
+  switchEarlyAccess,
   switchHomeUnlimited,
   switchHostInvited,
   switchHostRenterInvited,
@@ -103,6 +104,19 @@ export function HomeUnlimitedForm({ customerId, on }: { customerId: string; on: 
     <ActionForm
       action={switchHomeUnlimited}
       submit={on ? 'Stop giving it for free' : 'Give Unlimited for free'}
+      buttonClass={plain}
+    >
+      <input type="hidden" name="customer_id" value={customerId} />
+      <input type="hidden" name="on" value={on ? 'no' : 'yes'} />
+    </ActionForm>
+  );
+}
+
+export function EarlyAccessForm({ customerId, on }: { customerId: string; on: boolean }) {
+  return (
+    <ActionForm
+      action={switchEarlyAccess}
+      submit={on ? 'Stop early access' : 'Give early access'}
       buttonClass={plain}
     >
       <input type="hidden" name="customer_id" value={customerId} />

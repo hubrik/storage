@@ -46,7 +46,8 @@ export default function AddTab() {
   const colors = useColors();
   const styles = useStyles();
   const { key, ownerId, name: owner, team, canManage, everything } = useTeams().current;
-  const ai = useSession().profile?.ai_allowed === true;
+  const { profile, open } = useSession();
+  const ai = profile?.ai_allowed === true;
   const snaps = useSnaps(ai);
   const { rows, pending } = snaps;
   const listed = rows.length + pending;
@@ -54,7 +55,8 @@ export default function AddTab() {
   const [loaded, setLoaded] = useState<Ways>();
   const [failed, setFailed] = useState(false);
   // Someone who manages only some places does not see the owner's pickups, which have their address.
-  const canPickup = canManage && everything;
+  // Nor does anyone see one before our storage is open to them.
+  const canPickup = canManage && everything && open.storage;
 
   const load = useCallback(async () => {
     if (!ownerId || !canManage) return;
@@ -246,7 +248,11 @@ export default function AddTab() {
       return (
         <>
           {scanner}
-          <Body>You see only some of what {owner} has. They can book a pickup.</Body>
+          <Body>
+            {owner
+              ? `You see only some of what ${owner} has. They can book a pickup.`
+              : 'Adding things is switched off for your account. Ask us about it.'}
+          </Body>
         </>
       );
     if (booked)

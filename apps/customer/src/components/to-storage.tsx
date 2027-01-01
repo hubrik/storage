@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 import { LinkRow } from '@/components/link-row';
 import { Button } from '@/components/primitives';
+import { useSession } from '@/lib/session';
 
 /** The first choice when something moves. */
 export function ToStorage({
@@ -17,6 +18,9 @@ export function ToStorage({
   busy: boolean;
   onChange: (on: boolean) => void;
 }) {
+  const { open } = useSession();
+  // What is on the list already can always come off it.
+  if (!on && !open.storage) return null;
   return on ? (
     <Button
       label="Take off the pickup list"

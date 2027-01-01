@@ -30,6 +30,7 @@ export function MoveThings({
   list = false,
   canMove,
   pickupHref,
+  storage,
 }: {
   things: Movable[];
   places: PlaceRow[];
@@ -38,6 +39,8 @@ export function MoveThings({
   /** Someone who may only look sees the list. */
   canMove: boolean;
   pickupHref: string;
+  /** Our storage is open to them. */
+  storage: boolean;
 }) {
   const [ticked, setTicked] = useState<string[]>([]);
   const [to, setTo] = useState('');
@@ -147,30 +150,32 @@ export function MoveThings({
             ) : (
               <p className="text-sm text-muted">There is no other place at home it can go yet.</p>
             )}
-            <div className="flex flex-col items-start gap-1">
-              <p className="text-sm font-semibold">To our storage</p>
-              {!chosen.every((t) => t.canSend) ? (
-                <p className="text-sm text-muted">Only its owner can send it to our storage.</p>
-              ) : chosen.every((t) => t.listed) ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => run('stay', `${what} ${are} off the pickup list.`)}
-                  className={plain}
-                >
-                  Take off the pickup list
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => run('pickup', `${what} ${are} on the pickup list.`)}
-                  className={plain}
-                >
-                  Put on the pickup list
-                </button>
-              )}
-            </div>
+            {storage && (
+              <div className="flex flex-col items-start gap-1">
+                <p className="text-sm font-semibold">To our storage</p>
+                {!chosen.every((t) => t.canSend) ? (
+                  <p className="text-sm text-muted">Only its owner can send it to our storage.</p>
+                ) : chosen.every((t) => t.listed) ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run('stay', `${what} ${are} off the pickup list.`)}
+                    className={plain}
+                  >
+                    Take off the pickup list
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run('pickup', `${what} ${are} on the pickup list.`)}
+                    className={plain}
+                  >
+                    Put on the pickup list
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -24,7 +24,7 @@ const icons: Record<Way, ReactNode> = {
   ),
 };
 
-/** The app or a pickup, as two tabs of equal weight. */
+/** The app or a pickup, as two tabs of equal weight. Only the app when a pickup is not open to them. */
 export function TwoWays(panels: Record<Way, ReactNode>) {
   const [open, setOpen] = useState<Way>('app');
   const tabs = useRef<Partial<Record<Way, HTMLButtonElement | null>>>({});
@@ -47,6 +47,8 @@ export function TwoWays(panels: Record<Way, ReactNode>) {
     tabs.current[to]?.focus();
   }
 
+  const card = 'mt-4 overflow-hidden rounded-xl border border-line bg-white';
+  if (!panels.pickup) return <div className={card}>{panels.app}</div>;
   return (
     <>
       <div
@@ -99,7 +101,7 @@ export function TwoWays(panels: Record<Way, ReactNode>) {
           id={`way-${id}`}
           aria-labelledby={`tab-${id}`}
           hidden={open !== id}
-          className="mt-4 overflow-hidden rounded-xl border border-line bg-white"
+          className={card}
         >
           {panels[id]}
         </div>

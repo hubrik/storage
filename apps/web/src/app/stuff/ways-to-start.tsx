@@ -29,9 +29,16 @@ async function priceOfPickup(db: StorageClient): Promise<string | null> {
 }
 
 /** What someone sees while they have no things here, which is also where a new account starts. */
-export async function WaysToStart({ db }: { db: StorageClient }) {
+export async function WaysToStart({
+  db,
+  storage,
+}: {
+  db: StorageClient;
+  /** A pickup is one of the ways. */
+  storage: boolean;
+}) {
   // The page is still useful without the price: it is on the booking page too.
-  const price = await priceOfPickup(db).catch(() => null);
+  const price = storage ? await priceOfPickup(db).catch(() => null) : null;
   return (
     <section aria-labelledby="start" className="mt-6">
       <h2 id="start" className="text-lg text-muted">
@@ -78,37 +85,39 @@ export async function WaysToStart({ db }: { db: StorageClient }) {
           </div>
         }
         pickup={
-          <div className="grid lg:grid-cols-2">
-            <div className="px-6 py-8 md:px-10 md:py-10 lg:self-center">
-              <h3 className={heading}>We come and get it</h3>
-              <ol className="mt-5 space-y-4">
-                {PICKUP_STEPS.map(({ name, text }, i) => (
-                  <li key={name} className="flex gap-4">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-tint font-semibold"
-                    >
-                      {i + 1}
-                    </span>
-                    <div>
-                      <p className="text-lg font-medium">{name}</p>
-                      <p>{text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <Link href="/pickups" className={`${mainButton} mt-7`}>
-                Book a pickup
-              </Link>
-              {price && <p className="mt-5 max-w-md text-muted">{price}</p>}
+          storage && (
+            <div className="grid lg:grid-cols-2">
+              <div className="px-6 py-8 md:px-10 md:py-10 lg:self-center">
+                <h3 className={heading}>We come and get it</h3>
+                <ol className="mt-5 space-y-4">
+                  {PICKUP_STEPS.map(({ name, text }, i) => (
+                    <li key={name} className="flex gap-4">
+                      <span
+                        aria-hidden="true"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-tint font-semibold"
+                      >
+                        {i + 1}
+                      </span>
+                      <div>
+                        <p className="text-lg font-medium">{name}</p>
+                        <p>{text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <Link href="/pickups" className={`${mainButton} mt-7`}>
+                  Book a pickup
+                </Link>
+                {price && <p className="mt-5 max-w-md text-muted">{price}</p>}
+              </div>
+              <Image
+                src={van}
+                alt="Two people in STOR.IST shirts load storage bins into a green STOR.IST van outside a house"
+                sizes="(min-width: 64rem) 31rem, 100vw"
+                className="aspect-square w-full object-cover md:aspect-3/2 lg:aspect-auto lg:h-full"
+              />
             </div>
-            <Image
-              src={van}
-              alt="Two people in STOR.IST shirts load storage bins into a green STOR.IST van outside a house"
-              sizes="(min-width: 64rem) 31rem, 100vw"
-              className="aspect-square w-full object-cover md:aspect-3/2 lg:aspect-auto lg:h-full"
-            />
-          </div>
+          )
         }
       />
     </section>

@@ -1,5 +1,6 @@
 import {
   getCustomerHomePlan,
+  hasEarlyAccess,
   hasUnlimitedAi,
   isHostInvited,
   isHostRenterInvited,
@@ -15,6 +16,7 @@ import { formatPrice } from '@storage/core';
 import {
   DetailsForm,
   EmailForm,
+  EarlyAccessForm,
   HomeUnlimitedForm,
   HostInvitedForm,
   HostRenterInvitedForm,
@@ -28,17 +30,27 @@ export const metadata = { title: 'Customer' };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, role, customer } = await loadCustomer((await params).id);
-  const [extras, team, ownPlaces, unlimitedAi, plan, planPayments, hostInvited, renterInvited] =
-    await Promise.all([
-      listExtraEmails(supabase, customer.id),
-      listCustomerTeam(supabase, customer.id),
-      mayChangeOwnPlaces(supabase, customer.id),
-      hasUnlimitedAi(supabase, customer.id),
-      getCustomerHomePlan(supabase, customer.id),
-      listPlanPayments(supabase, customer.id),
-      isHostInvited(supabase, customer.id),
-      isHostRenterInvited(supabase, customer.id),
-    ]);
+  const [
+    extras,
+    team,
+    ownPlaces,
+    unlimitedAi,
+    plan,
+    planPayments,
+    hostInvited,
+    renterInvited,
+    early,
+  ] = await Promise.all([
+    listExtraEmails(supabase, customer.id),
+    listCustomerTeam(supabase, customer.id),
+    mayChangeOwnPlaces(supabase, customer.id),
+    hasUnlimitedAi(supabase, customer.id),
+    getCustomerHomePlan(supabase, customer.id),
+    listPlanPayments(supabase, customer.id),
+    isHostInvited(supabase, customer.id),
+    isHostRenterInvited(supabase, customer.id),
+    hasEarlyAccess(supabase, customer.id),
+  ]);
   const canEdit = role === 'admin';
 
   return (
@@ -121,6 +133,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </div>
         )}
         {canEdit && <HomeUnlimitedForm customerId={customer.id} on={plan.free} />}
+      </Section>
+
+      <Section id="early-access" title="Early access">
+        <p className="text-sm text-muted">
+          Sees storage, selling, bills and hosting, also while those are not open to everyone. What
+          is open is in Settings.
+        </p>
+        <p>{early ? 'On.' : 'Off.'}</p>
+        {canEdit && <EarlyAccessForm customerId={customer.id} on={early} />}
       </Section>
 
       <Section id="hosting" title="Hosting">

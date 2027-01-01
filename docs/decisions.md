@@ -1299,3 +1299,12 @@ Rik: "People should be able to add things on the website." Until now only the ap
 - **Someone without a place** makes "Home" in the same step. Others pick a place, or make a new one there and then.
 - **All on one list go to one place.** After saving, that place stays chosen for the next ones.
 - **No label scanning on the website:** things go in a bin by its name.
+
+## Storage and selling open later (January 2027)
+
+- **Two settings, `storage_open` and `selling_open`**, in the back office under Settings, "Open to everyone". Both start on, so nothing changes until an admin switches one off. Off hides it: the menu, the pages, the buttons, the choices on a thing, and the tools of a customer's own AI. Nothing is removed, and the database still takes what it took before.
+- **Early access is per customer** (`profiles.early_access`), on the customer's page. Everyone who had an account when this came in has it. With it, all shows, and they can apply to be a host.
+- **Who uses it already keeps it.** `my_openings()` answers for the person who asks: it is open, they have early access, or they (or a team they are on) have things, trips, sales or bills there. So a switch never hides someone's things or what they owe.
+- **Bills show with either**, and always to who has one.
+- **What is at home is not storage with us.** It counts as "Stored" in the groups on My stuff, so that group is left out until storage is open.
+- **The public website is unchanged**: the home page, prices and the shop still tell about all of it.

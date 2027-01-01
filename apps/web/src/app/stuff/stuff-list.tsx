@@ -2,11 +2,12 @@
 import {
   shelveStuff,
   photoUrls,
-  STUFF_GROUPS,
+  groupsToShow,
   stuffChoices,
   stuffSummary,
   toggleStuff,
   type Category,
+  type Openings,
   type StuffChoice,
   type StuffPart,
 } from '@storage/api';
@@ -66,6 +67,7 @@ export function StuffList({
   owners,
   of,
   theirs = false,
+  open,
 }: {
   things: ListedThing[];
   categories: Category[];
@@ -76,6 +78,8 @@ export function StuffList({
   of?: string;
   /** Not only their own. */
   theirs?: boolean;
+  /** What they get to see of storage and selling. */
+  open: Openings;
 }) {
   const params = useSearchParams();
   const [state, setState] = useState(() => readStuffView(params));
@@ -193,12 +197,9 @@ export function StuffList({
         </div>
       </search>
 
-      <div role="group" aria-label="Show" className="mt-4 flex flex-wrap gap-2">
-        {STUFF_GROUPS.map((g) => {
+      <div role="group" aria-label="Show" className="mt-4 flex flex-wrap gap-2 empty:hidden">
+        {groupsToShow(counts, filters.group, open).map((g) => {
           const on = filters.group === g.key;
-          const n = (g.key === 'all' ? counts.all : counts.group[g.key]) ?? 0;
-          // Most of the time nothing is on its way.
-          if (g.key === 'other' && n === 0 && !on) return null;
           return (
             <button
               key={g.key}
@@ -207,7 +208,7 @@ export function StuffList({
               onClick={() => change({ filters: { ...filters, group: g.key } })}
               className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-field bg-white'}`}
             >
-              {g.label} · {n}
+              {g.label} · {g.n}
             </button>
           );
         })}

@@ -32,7 +32,14 @@ export function StuffLoading({ list }: { list: boolean }) {
   );
 }
 
-export function NothingStored({ onAdd, onBook }: { onAdd: () => void; onBook: () => void }) {
+export function NothingStored({
+  onAdd,
+  onBook,
+}: {
+  onAdd: () => void;
+  /** Left out while our storage is not open to them. */
+  onBook?: () => void;
+}) {
   const colors = useColors();
   const styles = useStyles();
   return (
@@ -53,19 +60,22 @@ export function NothingStored({ onAdd, onBook }: { onAdd: () => void; onBook: ()
         />
       </Svg>
       <Text accessibilityRole="header" style={styles.h2}>
-        Store your stuff
+        {onBook ? 'Store your stuff' : 'Know what you have'}
       </Text>
       <Text style={styles.text}>
         Take photos of your things and say where they are, so you always know what you have and
-        where to find it. Need more room? We can pick things up and store them for you.
+        where to find it.
+        {onBook && ' Need more room? We can pick things up and store them for you.'}
       </Text>
       <View style={styles.ways}>
         <View style={{ flex: 1 }}>
           <Button label="Add item" onPress={onAdd} />
         </View>
-        <View style={{ flex: 1 }}>
-          <Button label="Book a pickup" variant="secondary" onPress={onBook} />
-        </View>
+        {onBook && (
+          <View style={{ flex: 1 }}>
+            <Button label="Book a pickup" variant="secondary" onPress={onBook} />
+          </View>
+        )}
       </View>
     </View>
   );
