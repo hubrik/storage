@@ -9,6 +9,7 @@ import {
   refreshPlan,
   subscriptionOf,
 } from '../_shared/home-plan.ts';
+import { hostChargeOf, hostDisputed } from '../_shared/host-charge.ts';
 import { errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { STOREFRONT, storefrontPaid } from '../_shared/storefront.ts';
 import { cryptoProvider, isStripeError, Stripe, stripeClient } from '../_shared/stripe.ts';
@@ -154,6 +155,8 @@ async function disputed(stripe: Stripe, db: Db, dispute: Stripe.Dispute) {
     p_due_at: due ? new Date(due * 1000).toISOString() : null,
   });
   if (shop) return;
+  // Not for an inquiry (warning_...), which takes nothing.
+  if (!status.startsWith('warning_') && (await hostDisputed(stripe, db, dispute, state))) return;
   // An inquiry (warning_...) takes nothing, so on a plan's payment there is nothing to keep.
   if (!status.startsWith('warning_') && (await planMoneyBack(stripe, db, paymentIntent, state)))
     return;
@@ -204,6 +207,12 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
     }
     case 'payment_intent.succeeded': {
       const pi = event.data.object;
+      const charge = await hostChargeOf(db, pi);
+      if (charge)
+        return rpc(db, 'record_host_payment', {
+          p_charge_id: charge,
+          p_payment_intent_id: pi.id,
+        });
       const statementId = await statementFor(db, pi);
       if (!statementId) return;
       return rpc(db, 'record_statement_payment', {
@@ -214,15 +223,17 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
     }
     case 'payment_intent.payment_failed': {
       const pi = event.data.object;
-      const statementId = await statementFor(db, pi);
-      if (!statementId) return;
       const attempt = Number(pi.metadata?.attempt);
-      return rpc(db, 'record_statement_failure', {
-        p_statement_id: statementId,
+      const about = {
         p_payment_intent_id: pi.id,
         p_error: pi.last_payment_error?.code ?? pi.last_payment_error?.message ?? 'payment_failed',
         p_attempt: Number.isInteger(attempt) ? attempt : null,
-      });
+      };
+      const charge = await hostChargeOf(db, pi);
+      if (charge) return rpc(db, 'record_host_failure', { p_charge_id: charge, ...about });
+      const statementId = await statementFor(db, pi);
+      if (!statementId) return;
+      return rpc(db, 'record_statement_failure', { p_statement_id: statementId, ...about });
     }
     case 'refund.created': {
       const refund = event.data.object;
@@ -236,6 +247,14 @@ async function handle(stripe: Stripe, db: Db, event: Stripe.Event) {
         p_amount: refund.amount,
       });
       if (shop) return;
+      const host = await rpc(db, 'record_host_refund', {
+        p_payment_intent_id: paymentIntent,
+        p_stripe_refund_id: refund.id,
+        p_amount_cents: refund.amount,
+        p_from_host: !!refund.transfer_reversal,
+        p_refund_id: refund.metadata?.host_refund_id ?? null,
+      });
+      if (host) return;
       if (await planMoneyBack(stripe, db, paymentIntent)) return;
       return reversed(
         stripe,

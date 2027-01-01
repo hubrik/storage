@@ -2,11 +2,12 @@ import { listingPhotoUrl, shippingText, type StorefrontItem } from '@storage/api
 import { conditionInfo, formatCents } from '@storage/core';
 import Link from 'next/link';
 import { PhotoButton } from '@/components/photo-button';
+import { mineAmong } from '@/lib/mine';
 import { photoBase } from '@/lib/supabase/public';
 import { ListingPhoto } from './photo';
 
 /** Things for sale as cards: two across on a phone. */
-export function ItemGrid({
+export async function ItemGrid({
   items,
   level: Heading,
   showCity,
@@ -18,6 +19,7 @@ export function ItemGrid({
   /** The first things on the page: their photos load at once. */
   first?: boolean;
 }) {
+  const mine = await mineAmong(items.map((i) => i.id));
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
       {items.map((item, i) => (
@@ -33,6 +35,11 @@ export function ItemGrid({
               {showCity && item.pickup_city && ` · ${item.pickup_city}`}
               {item.shipping_cents != null && ` · ${shippingText(item.shipping_cents)}`}
             </p>
+            {mine.has(item.id) && (
+              <p className="mt-1 inline-block rounded-full bg-green-tint px-3 py-1 text-sm font-semibold">
+                Yours
+              </p>
+            )}
           </Link>
           {item.photos.length > 0 && (
             // Over the photo, letting taps beside the button through to the link.

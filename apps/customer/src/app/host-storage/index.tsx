@@ -3,7 +3,8 @@
 import { photoUrls, type HostStorage } from '@storage/api';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { BackScreen } from '@/components/back-screen';
+import { BackScreen, SectionTitle } from '@/components/back-screen';
+import { HostPayments, StripeButton } from '@/components/host-money';
 import { HostStay } from '@/components/host-stay';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { useHostStorage } from '@/lib/host-storage';
@@ -54,6 +55,8 @@ export default function HostStorageScreen() {
   }
 
   const stays = storage?.stays ?? [];
+  const payments = storage?.payments ?? [];
+  const unpaid = payments.some((p) => p.status === 'failed');
   return (
     <BackScreen
       title="Store with a host"
@@ -64,6 +67,16 @@ export default function HostStorageScreen() {
       {/* What came of it, when the storage it was about is gone. */}
       {result && !stays.some((s) => s.id === result.stay) && (
         <Outcome text={result.text} ok={result.ok} />
+      )}
+      {unpaid && (
+        <>
+          <SectionTitle>A payment did not go through</SectionTitle>
+          <Body>
+            Change your card, and we try again at once. You can collect your things as always, but
+            not bring more until it is paid.
+          </Body>
+          <StripeButton what="card" change onBack={reload} />
+        </>
       )}
       {stays.length === 0 && (
         <Body>
@@ -77,13 +90,13 @@ export default function HostStorageScreen() {
           stay={s}
           urls={urls}
           noticeDays={storage!.notice_days.you}
-          canAdd={storage!.can_find}
+          canAdd={storage!.can_find && !unpaid}
           busy={busy}
           result={result?.stay === s.id ? result : undefined}
           onRun={(action, done) => run(s.id, action, done)}
         />
       ))}
-      {storage?.can_find && (
+      {storage?.can_find && !unpaid && (
         <Button
           label={stays.length > 0 ? 'Find another host' : 'Find a host'}
           variant={stays.length > 0 ? 'secondary' : 'primary'}
@@ -91,6 +104,12 @@ export default function HostStorageScreen() {
         />
       )}
       {storage && !storage.can_find && stays.length === 0 && <Body muted>It is not open yet.</Body>}
+      {payments.length > 0 && (
+        <>
+          <SectionTitle>Payments</SectionTitle>
+          <HostPayments payments={payments} />
+        </>
+      )}
     </BackScreen>
   );
 }

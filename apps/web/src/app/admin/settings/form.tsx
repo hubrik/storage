@@ -169,6 +169,17 @@ export function SettingsForm({ settings: s, editable }: { settings: Settings; ed
             className={input}
           />
         </Field>
+        <Field
+          label="Our share of the rent (%)"
+          hint="For payments from now on. Hosts keep all of their intake fees."
+        >
+          <input
+            name="host_share"
+            defaultValue={s.host_share_bps / 100}
+            inputMode="decimal"
+            className={input}
+          />
+        </Field>
         <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-3">
           <input
             type="checkbox"

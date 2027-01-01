@@ -14,8 +14,9 @@ export function ListingPhoto({
   first?: boolean;
 }) {
   if (!path) {
+    // w-full: stretched to the height of what is next to it, its shape would make it too wide.
     return (
-      <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-line text-sm text-muted">
+      <div className="flex aspect-[4/3] w-full items-center justify-center self-start rounded-xl bg-line text-sm text-muted">
         Photo coming soon
       </div>
     );

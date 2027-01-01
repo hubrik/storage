@@ -5,6 +5,7 @@ import {
   askSecondLook,
   getHostWork,
   getMyHosting,
+  getMyHostMoney,
   helperLine,
   hostFormSchema,
   hostFormStart,
@@ -21,9 +22,13 @@ import {
 } from '@storage/api';
 import {
   bringLine,
+  formatCents,
   HOST_STATE,
   HOST_WEEK,
+  hostEarningStatus,
   hostPriceLines,
+  hostPeriod,
+  hostShareLine,
   hostVisitLine,
   hoursLines,
   isLive,
@@ -84,19 +89,27 @@ export function hostingTools(server: McpServer, me: Asker) {
   addTool(server, me, 'get_hosting', {
     title: 'Look at hosting',
     description:
-      'Whether they can offer an area or locker at home to store other people’s things for a fee, how their application stands, and who wants to come. To store their own things with someone else, see get_host_storage.',
+      'Whether they can offer an area or locker at home to store other people’s things for a fee, how their application stands, who wants to come, and what they earned. To store their own things with someone else, see get_host_storage.',
     kind: 'look',
     input: {},
     run: async () => {
-      const [{ can_apply, max_bins, suggested, application: a }, work] = await Promise.all([
+      const [{ can_apply, max_bins, suggested, application: a }, work, money] = await Promise.all([
         getMyHosting(me.db),
         getHostWork(me.db),
+        getMyHostMoney(me.db),
       ]);
       const place = work.find((w) => w.id === a?.id);
       return {
         can_apply: can_apply && !a,
         max_bins,
         suggested_prices: hostPriceLines(suggested),
+        our_share: hostShareLine(money.share_bps),
+        earned: money.payments.map((p) => ({
+          from: p.renter,
+          amount: formatCents(p.host_cents),
+          rent_for: p.from && p.to ? hostPeriod(p.from, p.to) : null,
+          how: hostEarningStatus(p),
+        })),
         page: page('/places/host'),
         application: a && {
           state: HOST_STATE[a.state].title,

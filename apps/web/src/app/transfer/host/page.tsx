@@ -5,10 +5,21 @@ import {
   sealLine,
   type HostStorageStay,
 } from '@storage/api';
-import { hoursLines, isLive, noticeLine, renterVisitWords } from '@storage/core';
+import {
+  formatCents,
+  hostBillWords,
+  hostPeriod,
+  hoursLines,
+  isLive,
+  nextRentLine,
+  noticeLine,
+  renterVisitWords,
+} from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { plain, primary } from '@/components/button-styles';
+import { CardButton } from '@/components/card-button';
+import { HostPayments } from '@/components/host-money';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { ToTransfer } from '@/components/to-transfer';
 import { requireSignedIn } from '@/lib/auth';
@@ -25,10 +36,20 @@ const atTheDoor = ({ visit: v }: HostStorageStay, now: number) =>
   (v?.status === 'booked' && Date.parse(v.starts_at) - now < SOON);
 
 /** What someone stores with a host: the visit, the code for the door, checking it, and ending it. */
-export default async function HostStoragePage() {
+export default async function HostStoragePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { supabase, customer } = await requireSignedIn('/transfer/host');
   if (!customer) return null;
-  const { can_find, notice_days, stays } = await getHostStorage(supabase);
+  const [{ card: cardCame }, { can_find, card, notice_days, payments, stays }] = await Promise.all([
+    searchParams,
+    getHostStorage(supabase),
+  ]);
+  const waiting = cardCame === 'saved' && !card;
+  const unpaid = payments.some((p) => p.status === 'failed');
+  const charging = payments.some((p) => p.status === 'due' || p.status === 'processing');
   const paths = stays.flatMap((s) => s.things.flatMap((t) => t.photo ?? []));
   const [urls, times] = await Promise.all([
     // The names are still there without them.
@@ -47,8 +68,27 @@ export default async function HostStoragePage() {
     <div className="max-w-2xl">
       <ToTransfer />
       <h1 className="font-display text-3xl font-bold">Store with a host</h1>
-      {stays.some((s) => atTheDoor(s, now)) && <RefreshSoon every={5} />}
+      {(waiting || charging || stays.some((s) => atTheDoor(s, now))) && <RefreshSoon every={5} />}
       <div className="mt-6 flex flex-col gap-6">
+        {cardCame === 'saved' && (
+          <p role="status" className="text-green">
+            {waiting
+              ? 'Waiting for Stripe to tell us about your card. This page goes on by itself.'
+              : 'Your card is saved. A changed card can take a minute to show here.'}
+          </p>
+        )}
+        {unpaid && (
+          <section aria-labelledby="unpaid" className="rounded-xl border border-line bg-white p-5">
+            <h2 id="unpaid" className="font-display text-xl font-bold">
+              A payment did not go through
+            </h2>
+            <p className="mt-2">
+              Change your card, and we try again at once. You can collect your things as always, but
+              not bring more until it is paid.
+            </p>
+            <CardButton from="transfer/host" change />
+          </section>
+        )}
         {stays.length === 0 && (
           <p>
             A host is someone near you with a dry, locked space. They take your things in with you,
@@ -62,10 +102,10 @@ export default async function HostStoragePage() {
             urls={urls}
             slots={times[i] ?? []}
             days={notice_days.you}
-            canAdd={can_find}
+            canAdd={can_find && !unpaid}
           />
         ))}
-        {can_find ? (
+        {can_find && !unpaid ? (
           <Link
             href="/transfer/host/find"
             className={`flex items-center self-start ${stays.length > 0 ? plain : primary}`}
@@ -73,7 +113,18 @@ export default async function HostStoragePage() {
             {stays.length > 0 ? 'Find another host' : 'Find a host'}
           </Link>
         ) : (
-          stays.length === 0 && <p className="text-muted">It is not open yet.</p>
+          !can_find && stays.length === 0 && <p className="text-muted">It is not open yet.</p>
+        )}
+        {payments.length > 0 && (
+          <section
+            aria-labelledby="payments"
+            className="rounded-xl border border-line bg-white p-5"
+          >
+            <h2 id="payments" className="font-display text-xl font-bold">
+              Payments
+            </h2>
+            <HostPayments payments={payments} />
+          </section>
         )}
       </div>
     </div>
@@ -101,6 +152,7 @@ function Stay({
   const checking = v?.status === 'checking';
   const things = checking ? s.things.filter((t) => v.items.includes(t.id)) : s.things;
   const hours = hoursLines(s.opening);
+  const next = s.rent && nextRentLine(s.rent, s.ends_on);
   return (
     <section
       aria-labelledby={`host-${s.id}`}
@@ -141,6 +193,7 @@ function Stay({
           {noticeLine(s.notice_by, s.ends_on, 'renter', s.host)} Collect everything before then.
         </p>
       )}
+      {!checking && next && <p>{next}</p>}
       {things.length > 0 && (
         <>
           {!checking && hours.length > 0 && (
@@ -179,6 +232,24 @@ function Stay({
           {v.seals.map((b) => (
             <p key={b.bin_id}>{sealLine(v.kind, b)}</p>
           ))}
+          {v.bill && (
+            <div className="rounded-lg bg-green-tint p-4">
+              <p className="font-semibold">
+                With your yes we charge {formatCents(v.bill.cents)} to your card.
+              </p>
+              <ul>
+                {v.bill.lines.map((l) => (
+                  <li key={`${l.what} ${l.each_cents}`} className="flex justify-between gap-4">
+                    <span>{hostBillWords(l)}</span>
+                    <span>{formatCents(l.cents)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-muted">
+                The rent is for {hostPeriod(v.bill.from, v.bill.to)}.
+              </p>
+            </div>
+          )}
           <ConfirmForm visit={v.id} host={s.host} />
         </>
       )}

@@ -1,4 +1,4 @@
-// One thing another customer is selling: photos, price, and paying for it on Stripe's page.
+// One thing for sale: photos, price, and paying for it on Stripe's page. Not for their own.
 import {
   getReturnWindowDays,
   getSendingDays,
@@ -6,6 +6,7 @@ import {
   listingPhotoUrl,
   shippingText,
   startCheckout,
+  whichAreMine,
   type StorefrontItem,
 } from '@storage/api';
 import { conditionInfo, conditionText, formatCents, sizeText } from '@storage/core';
@@ -21,6 +22,7 @@ import { Body, Button, ErrorText } from '@/components/primitives';
 import { SlidingPage } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
+import { useSession } from '@/lib/session';
 import { shopPhotos } from '@/lib/shop-photos';
 import { openStripe } from '@/lib/stripe';
 import { serverUrl, supabase } from '@/lib/supabase';
@@ -30,6 +32,8 @@ export default function ShopItem() {
   const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const userId = useSession().session?.user.id;
+  const [mine, setMine] = useState(false);
   const [item, setItem] = useState<StorefrontItem | null>();
   const [returnDays, setReturnDays] = useState(0);
   const [days, setDays] = useState<Awaited<ReturnType<typeof getSendingDays>>>();
@@ -40,8 +44,12 @@ export default function ShopItem() {
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    getStorefrontItem(supabase, id)
-      .then(setItem)
+    if (!userId) return;
+    Promise.all([getStorefrontItem(supabase, id), whichAreMine(supabase, userId, [id])])
+      .then(([found, own]) => {
+        setMine(own.has(id));
+        setItem(found);
+      })
       .catch(() => setError('Could not open this thing. Close it and try again.'));
     // Without it, the page says nothing about returns.
     getReturnWindowDays(supabase)
@@ -50,7 +58,7 @@ export default function ShopItem() {
     getSendingDays(supabase)
       .then(setDays)
       .catch(() => undefined);
-  }, [id]);
+  }, [id, userId]);
 
   async function buy() {
     setBusy(true);
@@ -170,7 +178,18 @@ export default function ShopItem() {
                   ),
               )}
             </View>
-            {gone ? (
+            {mine ? (
+              <>
+                <Text style={styles.gone}>
+                  This is yours, so you cannot buy it. Other people see a button to buy it here.
+                </Text>
+                <Button
+                  label="Open it in My stuff"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/item/[id]', params: { id } })}
+                />
+              </>
+            ) : gone ? (
               <Text accessibilityRole="alert" style={styles.gone}>
                 {shipping === null
                   ? 'This is now sold. If you paid, we are emailing you a link to book a time to collect it.'

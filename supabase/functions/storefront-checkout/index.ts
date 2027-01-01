@@ -1,7 +1,8 @@
-// A visitor buys a thing: Stripe Checkout for its current price. Public; no sign-in.
+// A visitor buys a thing: Stripe Checkout for its current price. Public; no sign-in. Someone who is
+// signed in cannot buy their own thing.
 // Nothing is reserved here: the sale is decided when Stripe reports the payment (stripe-webhook),
 // and a buyer who pays a moment after someone else is refunded automatically.
-import { adminClient } from '../_shared/auth.ts';
+import { adminClient, getCaller } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { rateLimit } from '../_shared/rate-limit.ts';
 import { FROM_HOME, STOREFRONT } from '../_shared/storefront.ts';
@@ -29,6 +30,17 @@ serve('storefront-checkout', async (req) => {
     .maybeSingle();
   if (error) return errorResponse('Could not load the thing', 500);
   if (!item) return errorResponse('Sorry, that just sold.', 409);
+  const caller = await getCaller(req, db);
+  if (caller) {
+    const mine = await db
+      .from('items')
+      .select('id')
+      .eq('id', itemId)
+      .eq('owner_id', caller.id)
+      .maybeSingle();
+    if (mine.error) return errorResponse('Could not load the thing', 500);
+    if (mine.data) return errorResponse('This is yours, so you cannot buy it.', 403);
+  }
 
   const site = requireEnv('SITE_URL');
   // The project's public address, for photo links Stripe can fetch (unset locally).

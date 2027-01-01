@@ -121,6 +121,21 @@ export function ShopFilterSheet({
                 />
               ))}
             </Group>
+            {!!choices?.categories.length && (
+              <Group title="Category">
+                {choices.categories.map((c) => (
+                  <Pill
+                    key={c.slug}
+                    label={c.name}
+                    count={c.count}
+                    on={draft.category === c.slug}
+                    onPress={() =>
+                      change({ category: draft.category === c.slug ? undefined : c.slug })
+                    }
+                  />
+                ))}
+              </Group>
+            )}
             <Group title="Price, in dollars">
               <View style={{ flex: 1 }}>
                 <Field label="From" value={min} onChangeText={setMin} inputMode="decimal" />

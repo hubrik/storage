@@ -1,17 +1,20 @@
 import {
   getHostWork,
   getMyHosting,
+  getMyHostMoney,
   helperLine,
   hostFormStart,
   hostNeeds,
   hostPhotoUrls,
   listOwnPlaces,
   type HostApplication,
+  type HostMoney,
   type StorageClient,
 } from '@storage/api';
 import {
   bringLine,
   HOST_STATE,
+  hostShareLine,
   hostVisitLine,
   isLive,
   placeRows,
@@ -21,6 +24,8 @@ import {
 } from '@storage/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BankButton } from '@/components/bank-button';
+import { HostEarnings } from '@/components/host-money';
 import { requireSignedIn } from '@/lib/auth';
 import {
   AddHelperForm,
@@ -47,10 +52,11 @@ export default async function HostPage({
 }) {
   const { supabase, profile, customer } = await requireSignedIn('/places/host');
   if (!customer) return null;
-  const [{ place }, hosting, all] = await Promise.all([
+  const [{ place, payouts: bankCame }, hosting, all, money] = await Promise.all([
     searchParams,
     getMyHosting(supabase),
     listOwnPlaces(supabase, profile.id),
+    getMyHostMoney(supabase),
   ]);
   const { application: a } = hosting;
   const places = placeRows(all, placesToOffer(all));
@@ -80,7 +86,14 @@ export default async function HostPage({
           <>
             <Visits db={supabase} id={a.id} />
             <State a={a} />
+            {bankCame === 'done' && a.missing.includes('bank') && (
+              <p role="status" className={box}>
+                Stripe is checking your bank details. If it still says it is needed in a few
+                minutes, press the button again.
+              </p>
+            )}
             <Needs a={a} />
+            {a.state !== 'refused' && <Earned money={money} />}
             {a.state !== 'refused' && <Work a={a} />}
             {a.state !== 'refused' && (
               <section aria-labelledby="opening" className={box}>
@@ -115,7 +128,7 @@ export default async function HostPage({
           </p>
         ) : (
           <>
-            <HowItWorks />
+            <HowItWorks shareBps={money.share_bps} />
             {places.length > 0 ? (
               <section aria-labelledby="apply" className={box}>
                 <h2 id="apply" className={title}>
@@ -141,7 +154,7 @@ export default async function HostPage({
   );
 }
 
-function HowItWorks() {
+function HowItWorks({ shareBps }: { shareBps: number }) {
   return (
     <section aria-labelledby="how" className={box}>
       <h2 id="how" className={title}>
@@ -150,6 +163,7 @@ function HowItWorks() {
       <ul className="list-disc space-y-1 pl-5">
         <li>You offer one area or locker at home that locks, and set your own prices.</li>
         <li>You take in people’s things, label them and put them away.</li>
+        <li>{hostShareLine(shareBps)} We charge people’s cards and send you your part.</li>
         <li>
           Before you start we check who you are, your criminal record, and that you may use the
           space for this. We also visit you.
@@ -157,6 +171,25 @@ function HowItWorks() {
         <li>We keep the result of each check and its date, never a copy of your documents.</li>
         <li>The rest of your home stays private. We see only what you write here.</li>
       </ul>
+    </section>
+  );
+}
+
+/** What came in from the people who store with them. */
+function Earned({ money }: { money: HostMoney }) {
+  return (
+    <section aria-labelledby="earned" className={box}>
+      <h2 id="earned" className={title}>
+        What you earn
+      </h2>
+      <p>{hostShareLine(money.share_bps)} Stripe sends it to your bank account.</p>
+      {money.payments.length > 0 ? (
+        <HostEarnings payments={money.payments} />
+      ) : (
+        <p className="text-muted">
+          Nothing yet. The first payment comes when you both confirm what came in.
+        </p>
+      )}
     </section>
   );
 }
@@ -337,11 +370,7 @@ function Needs({ a }: { a: HostApplication }) {
                 <span className="sr-only">{n.done ? ': done' : ': still needed'}</span>
               </span>
               <span className="block text-sm text-muted">{n.detail}</span>
-              {n.need === 'bank' && !n.done && (
-                <Link href="/money" className="text-sm font-semibold underline">
-                  Open Money
-                </Link>
-              )}
+              {n.need === 'bank' && !n.done && <BankButton />}
             </span>
           </li>
         ))}

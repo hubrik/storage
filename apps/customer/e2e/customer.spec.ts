@@ -242,7 +242,7 @@ test('money: a payout that fails says so right under its button', async ({ page 
   expect(await axe(page)).toEqual([]);
 });
 
-test('shop: things other customers sell, never your own', async ({ page }) => {
+test('shop: things for sale, with your own marked and not for you to buy', async ({ page }) => {
   const jordan = await asJordan();
   const { data: stove, error } = await jordan
     .from('items')
@@ -270,9 +270,24 @@ test('shop: things other customers sell, never your own', async ({ page }) => {
     await page.getByRole('tab', { name: 'Shop' }).click();
     const card = page.getByRole('button', { name: /^Camping stove/ });
     await expect(card).toContainText('$55');
-    // Maya's snowboard is for sale too, but it is hers. The Stuff tab stays loaded underneath; its
-    // cards start with their status, the shop's with the name.
-    await expect(page.getByRole('button', { name: /^Snowboard and bindings/ })).toHaveCount(0);
+    // Maya's snowboard is for sale too, but it is hers.
+    const hers = page.getByRole('button', { name: /^Yours.*Snowboard and bindings/ });
+    await expect(hers).toBeVisible();
+    await expect(card).not.toContainText('Yours');
+    await hers.click();
+    await expect(page.getByText(/^This is yours, so you cannot buy it/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Buy for/ })).toHaveCount(0);
+    expect(await axe(page)).toEqual([]);
+    expect(await smallTargets(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    await page.getByRole('button', { name: /^Ski and snowboard \(1\)/ }).click();
+    await page.getByRole('button', { name: 'Show results' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(hers).toBeVisible();
+    await page.getByRole('button', { name: 'Filters (1)' }).click();
+    await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(card).toBeVisible();
     expect(await axe(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
 

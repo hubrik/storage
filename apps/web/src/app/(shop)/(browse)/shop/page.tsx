@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { searchShop } from '@storage/api';
-import { shopSearchPath } from '@storage/core';
+import { readShopFilters, shopSearchPath } from '@storage/core';
 import { publicClient } from '@/lib/supabase/public';
 import { ItemGrid } from '../item-grid';
+import { Filters } from '../search/filters';
 
 export const metadata = {
   title: { absolute: 'STOR.IST shop: local finds near you' },
@@ -15,7 +16,8 @@ export default async function ShopPage() {
   // Always fresh: a sold thing must disappear at once.
   await connection();
   const shop = await searchShop(publicClient(), {}, { pageSize: 8 });
-  const several = shop.cities.length > 1;
+  const { categories, conditions, sizes, cities } = shop;
+  const several = cities.length > 1;
   const only = several ? undefined : shop.cities[0]?.key;
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:py-10">
@@ -60,17 +62,24 @@ export default async function ShopPage() {
               </ul>
             </nav>
           )}
-          <section aria-labelledby="just-in" className="mt-10">
-            <h2 id="just-in" className="mb-4 font-display text-2xl font-bold">
-              Just in
-            </h2>
-            <ItemGrid items={shop.items} level="h3" showCity={several} first />
-            {shop.total > shop.items.length && (
-              <Link href={shopSearchPath({})} className={`${pill} mt-8 inline-block`}>
-                See all {shop.total.toLocaleString('en-CA')} things
-              </Link>
-            )}
-          </section>
+          <div className="mt-10 items-start gap-8 lg:grid lg:grid-cols-[15rem_1fr]">
+            {/* The results are on the search page, where the same filters stay beside them. */}
+            <Filters
+              filters={readShopFilters({})}
+              choices={{ categories, conditions, sizes, cities }}
+            />
+            <section aria-labelledby="just-in" className="mt-8 lg:mt-0">
+              <h2 id="just-in" className="mb-4 font-display text-2xl font-bold">
+                Just in
+              </h2>
+              <ItemGrid items={shop.items} level="h3" showCity={several} first />
+              {shop.total > shop.items.length && (
+                <Link href={shopSearchPath({})} className={`${pill} mt-8 inline-block`}>
+                  See all {shop.total.toLocaleString('en-CA')} things
+                </Link>
+              )}
+            </section>
+          </div>
         </>
       )}
     </main>

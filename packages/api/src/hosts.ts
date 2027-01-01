@@ -16,6 +16,7 @@ import {
 } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
+import { adminHostPayment } from './host-money';
 import { PHOTO_BUCKET, photoPath } from './intake';
 import { ActionError } from './pickups';
 
@@ -337,6 +338,7 @@ const hostDetail = listedHost.extend({
       ),
     }),
   ),
+  payments: z.array(adminHostPayment),
   events: z.array(
     z.object({
       id: z.number(),

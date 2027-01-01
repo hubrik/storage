@@ -114,13 +114,31 @@ test('a thing at home is sold in our shop and sent to its buyer', async ({ page,
   await expect(shop.getByText(/^For sale for \$45, \$12 shipping/)).toBeVisible();
   await fine();
 
+  // In the shop it says that it is theirs, and they cannot buy it.
+  await page.goto(`/search?q=${stamp}`);
+  await expect(page.getByRole('link', { name: /Skis/ })).toContainText('Yours');
+  await fine();
+  await page.goto(`/items/${skis}`);
+  await expect(page.getByText(/^This is yours, so you cannot buy it/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Buy for/ })).toHaveCount(0);
+  await fine();
+  await page.getByRole('link', { name: 'Open it in My stuff' }).click();
+  await expect(shop.getByText(/^For sale for \$45, \$12 shipping/)).toBeVisible();
+
   // A visitor sees who sends it and what it costs in all.
   const context = await browser.newContext();
   const visitor = await context.newPage();
+  await visitor.setViewportSize({ width: 1150, height: 700 });
   await visitor.goto(`/items/${skis}`);
   await expect(visitor.getByText('plus $12 shipping')).toBeVisible();
   await expect(visitor.getByRole('button', { name: /\$57/ })).toBeVisible();
   await expect(visitor.getByText('Sold and sent by its owner')).toBeVisible();
+  // Also while its photo is not there yet, the facts end above what is under them.
+  const [facts, about] = await Promise.all([
+    visitor.getByText('You cannot return it because you changed your mind.').boundingBox(),
+    visitor.getByRole('heading', { name: 'About it' }).boundingBox(),
+  ]);
+  expect(facts!.y + facts!.height).toBeLessThan(about!.y);
   await expect(visitor.getByRole('button', { name: 'Send question' })).toHaveCount(0);
   await fine(visitor);
   const token = randomUUID();
