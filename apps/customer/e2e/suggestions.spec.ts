@@ -90,6 +90,7 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
 
   await openApp(page);
   await page.getByRole('button', { name: /Sea kayak/ }).click();
+  await page.getByRole('button', { name: 'About it', exact: true }).click();
   const name = page.getByLabel('Name', { exact: true });
   await expect(name).toHaveValue(/Sea kayak/);
   const before = await name.inputValue();
@@ -103,7 +104,11 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   await expect(name).toHaveValue(before);
   await expect(page.getByText('Marks: Scuffs along the hull.')).toBeVisible();
   await expect(page.getByText('Costs about $1,800 to buy again, new.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
   // Until then the estimate shows in grey, and is not saved.
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Price it', exact: true }).click();
   const asking = page.getByLabel('Asking price', { exact: true });
   const lowest = page.getByLabel('Lowest price', { exact: true });
   await expect(asking).toHaveValue('');
@@ -114,9 +119,8 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
 
+  // The suggestion is here too, and fills in every part.
   await page.getByRole('button', { name: 'Use this' }).click();
-  await expect(name).toHaveValue('Yellow sea kayak');
-  await expect(page.getByLabel('Notes for buyers')).toHaveValue('Yellow, with two hatches.');
   await expect
     .poll(() => sale)
     .toMatchObject({
@@ -130,6 +134,12 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
   await expect(lowest).toHaveValue('400');
   await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('1800');
   await expect.poll(() => again).toMatchObject({ p_cents: 180000 });
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Notes', exact: true }).click();
+  await expect(page.getByLabel('Notes for buyers')).toHaveValue('Yellow, with two hatches.');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'About it', exact: true }).click();
+  await expect(name).toHaveValue('Yellow sea kayak');
   await expect(page.getByLabel('Colour', { exact: true })).toHaveValue('Yellow');
   await expect(page.getByLabel('Marks and faults')).toHaveValue('Scuffs along the hull.');
   await expect(page.getByRole('button', { name: 'Good', exact: true })).toHaveAttribute(
@@ -143,7 +153,8 @@ test('a suggestion from the photo fills in the name, notes, price and condition 
     .toMatchObject({ p_category: 'outdoors', p_brand: 'Necky', p_model: '' });
   await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('Necky');
   await expect(page.getByLabel('Model', { exact: true })).toHaveValue('');
-  await page.getByRole('radio', { name: /Sell it/ }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Sell it', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sell it for $600' })).toBeVisible();
 });
 
@@ -224,6 +235,7 @@ for (const { photos, says } of [
 
     await openApp(page);
     await page.getByRole('button', { name: /Sea kayak/ }).click();
+    await page.getByRole('button', { name: 'About it', exact: true }).click();
     await page.getByRole('button', { name: 'Suggest from the photo' }).click();
     await expect(page.getByText(says)).toBeVisible();
     expect(await axe(page)).toEqual([]);
@@ -240,5 +252,7 @@ for (const { photos, says } of [
         p_asking_price: 3000,
         p_lowest_price: 2000,
       });
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Price it', exact: true }).click();
     await expect(page.getByLabel('Replacement cost', { exact: true })).toHaveValue('90');
   });

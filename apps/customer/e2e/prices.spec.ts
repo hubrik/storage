@@ -46,6 +46,7 @@ test('the three prices of a thing at home can be seen, changed and emptied', asy
 
   await signInWithCode(page, email);
   await page.getByRole('button', { name: /Camp stove/ }).click();
+  await page.getByRole('button', { name: 'Price it', exact: true }).click();
   const again = page.getByLabel('Replacement cost', { exact: true });
   const asking = page.getByLabel('Asking price', { exact: true });
   const lowest = page.getByLabel('Lowest price', { exact: true });

@@ -120,6 +120,9 @@ test.describe('someone with things at home and on a pickup', () => {
     await button(page, 'Back').click();
     await button(page, /Chair/).click();
     await button(page, 'Delete it').click();
+    await expect(page.getByText('Delete Chair?')).toBeVisible();
+    await button(page, 'Keep it').click();
+    await button(page, 'Delete it').click();
     await button(page, 'Yes, delete it').click();
     await expect(page.getByRole('heading', { name: 'My stuff' })).toBeVisible();
     await expect(button(page, /Chair/)).toHaveCount(0);

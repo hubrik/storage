@@ -2,7 +2,6 @@
 import { TAGS_HINT } from '@storage/api';
 import { TAG_LABELS, THING_TAGS, type ThingTag } from '@storage/core';
 import { View } from 'react-native';
-import { PartHeading } from '@/components/part-heading';
 import { Body } from '@/components/primitives';
 import { Group, Pill } from '@/components/shop-filters';
 import { tapped } from '@/lib/tap';
@@ -21,8 +20,8 @@ export function ThingTags({
     <View style={{ gap: 10 }}>
       <Group
         title="Tags"
-        // On the page of one thing it is a part like the others.
-        heading={counts ? undefined : <PartHeading icon="tag" title="Tags" />}
+        // The page of one thing has its own heading above it.
+        heading={counts ? undefined : <></>}
       >
         {THING_TAGS.map((tag) => (
           <Pill

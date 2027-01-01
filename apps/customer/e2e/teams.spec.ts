@@ -77,10 +77,14 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
 
   // Sam changes the notes of one.
   await sam.getByRole('button', { name: /Box of books/ }).click();
+  await sam.getByRole('button', { name: 'About it', exact: true }).click();
   await expect(sam.getByText('It belongs to Maya Customer.')).toBeVisible();
+  await sam.getByRole('button', { name: 'Back', exact: true }).click();
+  await sam.getByRole('button', { name: 'Add Notes', exact: true }).click();
   await sam.getByLabel('Notes for buyers').fill(`Mostly novels ${Date.now()}`);
   await expect(sam.getByText('Saved.')).toBeVisible();
-  await sam.getByRole('radio', { name: /^Bring it home/ }).click();
+  await sam.getByRole('button', { name: 'Back', exact: true }).click();
+  await sam.getByRole('button', { name: 'Move it', exact: true }).click();
   await sam.getByRole('button', { name: 'Bring it home', exact: true }).click();
   await sam.getByRole('button', { name: 'Yes, bring it home' }).click();
   await expect(sam.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
@@ -106,10 +110,21 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
 
   await sam.getByRole('tab', { name: /Stuff/ }).click();
   await sam.getByRole('button', { name: /4-person tent/ }).click();
+  // To look at it, there are two buttons.
+  for (const name of [
+    'Move it',
+    'Label it',
+    'Tag it',
+    'Price it',
+    'Sell it',
+    'Add Notes',
+    'Delete it',
+  ])
+    await expect(sam.getByRole('button', { name, exact: true })).toHaveCount(0);
+  await expect(sam.getByRole('button', { name: 'Find it', exact: true })).toBeVisible();
+  await expect(sam.getByRole('button', { name: 'Add a photo' })).toHaveCount(0);
+  await sam.getByRole('button', { name: 'About it', exact: true }).click();
   await expect(sam.getByText(/lets you look at this/)).toBeVisible();
-  await expect(sam.getByLabel('Notes for buyers')).toHaveCount(0);
-  await expect(sam.getByText('What should happen to it?')).toHaveCount(0);
-  await expect(sam.getByRole('button', { name: 'Take a photo' })).toHaveCount(0);
   expect(await axe(sam)).toEqual([]);
   await closeThing(sam);
   await openFromMenu(sam, 'Transfer');
