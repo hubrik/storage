@@ -4,7 +4,7 @@ import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { addMyPhoto, addOwnPlace, addOwnThings, createStorageClient } from '@storage/api';
-import { axe, closeThing, signInWithCode, smallTargets } from './helpers';
+import { axe, closeThing, leave, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -97,7 +97,7 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   await button(page, 'I posted it').click();
   await seen(page, 'Posted on Ski swap');
   await fine(page);
-  await button(page, 'Back').click();
+  await leave(page, 'Back');
   await expect(button(page, 'I took it off Kijiji')).toBeVisible();
   await expect(button(page, 'I took it off Ski swap')).toBeVisible();
   await fine(page);

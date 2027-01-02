@@ -42,15 +42,18 @@ export async function onTop(buttons: Locator) {
   }).toPass({ timeout: 20_000 });
 }
 
-/** Closes a thing's screen. Its close button slides away on the way down, so scroll back up first. */
-export async function closeThing(page: Page) {
-  const close = page.getByRole('button', { name: 'Close', exact: true });
+/** Leaves a screen. The button for it slides away on the way down, so scroll back up first. */
+export async function leave(page: Page, name: 'Close' | 'Back') {
+  const button = page.getByRole('button', { name, exact: true }).filter({ visible: true });
   await expect(async () => {
     await page.mouse.move(195, 500);
     await page.mouse.wheel(0, -5_000);
-    await close.click({ timeout: 2_000 });
+    await button.click({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
 }
+
+/** Closes a thing's screen. */
+export const closeThing = (page: Page) => leave(page, 'Close');
 
 /** Opens a line or a price on a thing's page, to change it there: "Notes", "Ask for it". */
 export const openPart = (page: Page, name: string) =>
