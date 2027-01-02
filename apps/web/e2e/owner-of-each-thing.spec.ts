@@ -125,7 +125,9 @@ test('a thing goes from the team to one person and back, and stays where it is',
   );
 });
 
-test('the list of a team shows all that is in its spaces, whoever owns it', async ({ page }) => {
+test('one list shows their own things, the team’s, and all that is in its spaces', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   const [robin, sam] = [await make('Robin'), await make('Sam')];
   const [home, office, tent, drill, guitar, safe] = Array.from({ length: 6 }, () => randomUUID());
@@ -142,14 +144,15 @@ test('the list of a team shows all that is in its spaces, whoever owns it', asyn
   await addOwnThings(sam.db, home!, [{ id: guitar!, title: 'Guitar', size: 'large', own: true }]);
 
   await signIn(page, robin.email, '/stuff');
-  await page.getByRole('link', { name: 'The Millers', exact: true }).click(FIRST_VISIT);
   const things = page.getByRole('region', { name: 'Things' });
   const thing = (name: string) => things.getByRole('listitem').filter({ hasText: name });
   await expect(thing('Guitar')).toContainText('Belongs to Sam Miller', FIRST_VISIT);
   await expect(thing('Drill')).toContainText('Yours');
   await expect(thing('Tent')).not.toContainText(/Belongs|Yours/);
-  // The office is Robin's alone.
-  await expect(things.getByRole('listitem')).toHaveCount(3);
+  // Robin's office is private, and Robin sees it here too.
+  await expect(thing('Safe')).toContainText('Yours');
+  await expect(things.getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByRole('navigation', { name: 'Whose things' })).toHaveCount(0);
   await expectAccessible(page, 'My stuff');
 
   // Only what the team owns, and it stays that way when the page is loaded again.
@@ -164,12 +167,11 @@ test('the list of a team shows all that is in its spaces, whoever owns it', asyn
   // From someone else's thing, back to the same list.
   await thing('Guitar').getByRole('link').click();
   await page.getByRole('link', { name: 'All our stuff' }).click(FIRST_VISIT);
-  await expect(things.getByRole('listitem')).toHaveCount(3, FIRST_VISIT);
+  await expect(things.getByRole('listitem')).toHaveCount(4, FIRST_VISIT);
 
-  // Sam sees the same, with their own marked.
+  // Sam sees the same but for the office, with their own marked.
   const other = await (await page.context().browser()!.newContext()).newPage();
   await signIn(other, sam.email, '/stuff');
-  await other.getByRole('link', { name: 'The Millers', exact: true }).click(FIRST_VISIT);
   const theirs = other.getByRole('region', { name: 'Things' }).getByRole('listitem');
   await expect(theirs.filter({ hasText: 'Guitar' })).toContainText('Yours', FIRST_VISIT);
   await expect(theirs.filter({ hasText: 'Drill' })).toContainText('Belongs to Robin Miller');
@@ -199,18 +201,18 @@ test('someone on a team shares their own things with whoever started it, and sto
   );
   await expectAccessible(page, 'My team');
 
-  // Robin has them as a list of its own, with nothing to say yes to.
+  // Robin has them in the list, with nothing to say yes to.
   const other = await (await browser.newContext()).newPage();
   await signIn(other, robin.email, '/stuff');
-  await other.getByRole('link', { name: 'Sam Miller', exact: true }).click(FIRST_VISIT);
-  await expect(other.getByRole('heading', { name: 'Sam’s stuff' })).toBeVisible(FIRST_VISIT);
-  await expect(other.getByText('Guitar').first()).toBeVisible();
+  await expect(other.getByText('Guitar').first()).toBeVisible(FIRST_VISIT);
+  await expect(other.getByText('Belongs to Sam Miller').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Take off the team' }).click();
   await page.getByRole('button', { name: 'Yes, take them off' }).click();
   await expect(page.getByRole('button', { name: 'Share my things with Robin' })).toBeVisible();
   await other.goto('/stuff');
-  await expect(other.getByRole('link', { name: 'Sam Miller', exact: true })).toHaveCount(0);
+  await expect(other.getByRole('heading', { name: 'My stuff', level: 1 })).toBeVisible(FIRST_VISIT);
+  await expect(other.getByText('Guitar')).toHaveCount(0);
 });
 
 test('one bin in a shared space goes to one person, and back to the team', async ({

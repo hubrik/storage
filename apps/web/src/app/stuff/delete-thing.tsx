@@ -5,16 +5,7 @@ import { useState } from 'react';
 import { ActionForm, danger, plain } from '@/components/action-form';
 import { deleteThing } from './actions';
 
-export function DeleteThing({
-  id,
-  of,
-  ask,
-}: {
-  id: string;
-  /** Whose list to go back to. */
-  of?: string;
-  ask: ReturnType<typeof askToDelete>;
-}) {
+export function DeleteThing({ id, ask }: { id: string; ask: ReturnType<typeof askToDelete> }) {
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (
@@ -39,7 +30,6 @@ export function DeleteThing({
         }
       >
         <input type="hidden" name="id" value={id} />
-        {of && <input type="hidden" name="of" value={of} />}
         <p className="font-semibold">{ask.question}</p>
         <p className="text-sm">{ask.detail}</p>
       </ActionForm>

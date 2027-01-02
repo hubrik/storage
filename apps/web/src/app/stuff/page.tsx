@@ -1,4 +1,5 @@
 import {
+  allStuffTitle,
   deliveryOf,
   describeItem,
   factsOf,
@@ -6,23 +7,21 @@ import {
   getSorting,
   galleryPhotos,
   itemName,
+  listAllStuff,
   listCategories,
   listPhoto,
   listSameWords,
-  listStuff,
+  managedAccounts,
   ownerChoices,
   ownerKey,
-  ownerMark,
   photoUrls,
-  sortLine,
-  sortNews,
-  whoseTitle,
+  sortLineOf,
+  stuffMark,
   wordsOf,
 } from '@storage/api';
 import { dayName, formatCents } from '@storage/core';
 import Link from 'next/link';
 import { AiQuestion } from '@/components/ai-help';
-import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
 import { myOpenings } from '@/lib/openings';
 import { loadWhose, withOf } from '@/lib/whose';
@@ -30,41 +29,44 @@ import { StuffList, type ListedThing } from './stuff-list';
 import { WaysToStart } from './ways-to-start';
 
 /**
- * Everything a customer owns that we know of: with us, and in their own places. For a team also what
- * others have in its spaces.
+ * Everything a customer owns that we know of, with us and in their own places, and in the same list what
+ * their teams have and others share with them. The filters narrow it to one of those.
  */
-export default async function StuffPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function StuffPage() {
   const { supabase, profile, customer } = await requireSignedIn('/stuff');
   if (!customer) return null;
-  const whose = await loadWhose(supabase, profile.id, (await searchParams).of);
-  const { team, ownerId, invitations, current, of, canManage } = whose;
+  const { all, invitations } = await loadWhose(supabase, profile.id, undefined);
+  /** Also things of others. */
+  const several = all.length > 1;
 
-  const [stuff, categories, sameWords, sorting, bins, open] = await Promise.all([
-    listStuff(supabase, current),
+  const [stuff, categories, sameWords, accounts, open] = await Promise.all([
+    listAllStuff(supabase, all),
     listCategories(supabase),
     listSameWords(supabase),
-    // The list works without it.
-    getSorting(supabase, ownerId).catch(() => null),
-    getBinsToDeliver(supabase, ownerId).catch(() => []),
+    Promise.all(
+      managedAccounts(all).map(async (of) => {
+        // The list works without these.
+        const [sorting, bins] = await Promise.all([
+          getSorting(supabase, of.ownerId).catch(() => null),
+          getBinsToDeliver(supabase, of.ownerId).catch(() => []),
+        ]);
+        return { of, sorting, bins };
+      }),
+    ),
     myOpenings(),
   ]);
   const { items, owners } = stuff;
-  // Sorting is about what is on this account, not about what others have in its spaces.
-  const line =
-    canManage &&
-    sorting &&
-    sortLine(
-      sortNews(
-        sorting,
-        items.filter((i) => !owners[i.id]),
-      ),
-    );
-  const delivery = items.map(deliveryOf).find((d) => d);
-  const price = bins[0]?.price_cents;
+  const line = sortLineOf(accounts, items);
+  const askAi = accounts[0]?.sorting?.ask;
+  const coming = items.find(deliveryOf);
+  const delivery = coming && deliveryOf(coming);
+  const toBring = accounts.find((a) => a.bins.length > 0);
+  // Deliveries are about one account at a time.
+  const deliverTo = coming?.owner_id ?? toBring?.of.ownerId;
+  const price = toBring?.bins[0]?.price_cents;
+  /** For addresses of pages about one account. */
+  const ofAccount = (ownerId: string | undefined) =>
+    several ? all.find((i) => i.ownerId === ownerId)?.key : undefined;
   const kept = items.filter((i) => i.status !== 'returned');
   // The list is still useful when the pictures cannot be shown.
   const urls = await photoUrls(
@@ -76,7 +78,7 @@ export default async function StuffPage({
     return {
       ...factsOf(item),
       owner: ownerKey(item),
-      mark: ownerMark(owners[item.id]),
+      mark: stuffMark(item, owners, all),
       ...describeItem(item),
       title: itemName(item),
       photo: photo ? urls[photo] : undefined,
@@ -88,17 +90,16 @@ export default async function StuffPage({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold">{whoseTitle(current, 'stuff')}</h1>
-        {canManage && (things.length > 0 || team || current.team !== null) && (
+        <h1 className="font-display text-3xl font-bold">{allStuffTitle(all)}</h1>
+        {things.length > 0 && (
           <Link
-            href={withOf('/stuff/add', of)}
+            href="/stuff/add"
             className="flex min-h-11 items-center rounded-xl bg-ink px-4 font-semibold text-white"
           >
             Add things
           </Link>
         )}
       </div>
-      <WhoseThings href="/stuff" whose={whose} />
       {invitations.map((i) => (
         <p key={i.id} className="mt-4 rounded-xl bg-green-tint p-4">
           {i.owner_name} invited you to {i.team_name ?? 'their team'}.{' '}
@@ -107,50 +108,43 @@ export default async function StuffPage({
           </Link>
         </p>
       ))}
-      {sorting?.ask && things.length > 0 && (
+      {askAi && things.length > 0 && (
         <div className="mt-4">
           <AiQuestion allowed={null} />
         </div>
       )}
       {line && (
         <Link
-          href={withOf('/stuff/check', of)}
+          href={withOf('/stuff/check', ofAccount(line.account.of.ownerId))}
           className={`mt-4 flex min-h-11 flex-wrap items-baseline gap-x-3 rounded-xl border p-4 hover:border-ink ${line.toDo ? 'border-sale bg-sale-tint' : 'border-line bg-white'}`}
         >
           <span className="font-semibold underline">{line.label}</span>
           <span className="text-sm">{line.detail}</span>
         </Link>
       )}
-      {(delivery || (canManage && bins.length > 0)) && (
+      {deliverTo && (
         <Link
-          href={withOf('/deliveries', of)}
+          href={withOf('/deliveries', ofAccount(deliverTo))}
           className="mt-4 flex min-h-11 flex-wrap items-baseline gap-x-3 rounded-xl border border-line bg-white p-4 hover:border-ink"
         >
           <span className="font-semibold underline">
             {delivery ? `Delivery ${dayName(delivery.delivery_date)}` : 'Have a bin delivered'}
           </span>
           <span className="text-sm">
-            To {team ? 'their' : 'your'} door
+            To {deliverTo === profile.id ? 'your' : 'their'} door
             {!delivery && price ? ` for ${formatCents(price)}` : ''}
           </span>
         </Link>
       )}
       {things.length > 0 ? (
         <StuffList
-          // Other things start without the search and filters of the last.
-          key={current.key}
           things={things}
           categories={categories}
           sameWords={sameWords}
-          owners={ownerChoices({ items: kept, owners }, current)}
-          of={of}
+          owners={ownerChoices({ items: kept, owners }, all)}
           open={open}
-          theirs={current.name !== null || current.team !== null}
+          theirs={several}
         />
-      ) : team || current.team !== null ? (
-        <p className="mt-6 rounded-xl border border-line bg-white p-8 text-center text-muted">
-          Nothing to show here yet.
-        </p>
       ) : (
         <WaysToStart db={supabase} storage={open.storage} />
       )}

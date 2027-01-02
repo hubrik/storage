@@ -6,6 +6,7 @@ import {
   inventoryOf,
   listTeamsIAmOn,
   pickInventory,
+  type Inventories,
   type Inventory,
   type MyTeamSpace,
   type Team,
@@ -29,9 +30,11 @@ type TeamsState = {
   invitations: Team[];
   /** Their own team. */
   mine: MyTeamSpace;
-  /** What they can choose from. */
-  all: Inventory[];
-  /** What the Stuff and Places tabs and Transfer show. */
+  /** What they can choose from, all of it on My stuff. */
+  all: Inventories;
+  /** Whether the teams are known, or cannot be reached. Until then `all` is only their own. */
+  ready: boolean;
+  /** What the Places tab, adding and Transfer show. */
   current: Omit<Inventory, 'ownerId'> & { ownerId?: string };
   choose: (key: string) => void;
   /** Whose a thing or place is, and what they may do with it. */
@@ -54,9 +57,12 @@ export function TeamsProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     try {
       const [all, mine] = await Promise.all([listTeamsIAmOn(supabase), getMyTeamSpace(supabase)]);
-      setLoaded({ for: userId, all, mine });
+      const next = { for: userId, all, mine };
+      // The same one when nothing changed, so that not all that is about it loads again.
+      setLoaded((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     } catch {
       // Without a connection their own things still show. The next look at Stuff asks again.
+      setLoaded((was) => (was?.for === userId ? was : { for: userId, all: [], mine: NOTHING }));
     }
   }, [userId]);
 
@@ -73,12 +79,15 @@ export function TeamsProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(KEY, key).catch(() => undefined);
   }, []);
 
+  const theirs = loaded && loaded.for === userId ? loaded : undefined;
+  const all = useMemo(
+    () => inventories(userId ?? '', theirs?.all ?? [], theirs?.mine ?? NOTHING),
+    [userId, theirs],
+  );
   const value = useMemo<TeamsState>(() => {
-    const ready = loaded && loaded.for === userId ? loaded : undefined;
-    const invited = ready?.all ?? [];
+    const invited = theirs?.all ?? [];
     const teams = invited.filter((t) => t.joined);
-    const mine = ready?.mine ?? NOTHING;
-    const all = inventories(userId ?? '', teams, mine);
+    const mine = theirs?.mine ?? NOTHING;
     // Taken off a team they were looking at: back to their own.
     const current = pickInventory(all, chosen, mine);
     return {
@@ -86,6 +95,7 @@ export function TeamsProvider({ children }: { children: ReactNode }) {
       invitations: invited.filter((t) => !t.joined),
       mine,
       all,
+      ready: theirs !== undefined,
       current: { ...current, ownerId: current.ownerId || undefined },
       choose,
       accessTo: (ownerId, shared) =>
@@ -107,7 +117,7 @@ export function TeamsProvider({ children }: { children: ReactNode }) {
       },
       reload,
     };
-  }, [loaded, userId, chosen, choose, reload]);
+  }, [theirs, all, chosen, choose, reload]);
 
   return <TeamsContext.Provider value={value}>{children}</TeamsContext.Provider>;
 }

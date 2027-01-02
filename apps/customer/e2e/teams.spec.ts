@@ -77,7 +77,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(sam.getByText('Maya Customer invited you to their team')).toBeVisible();
   expect(await axe(sam)).toEqual([]);
   await sam.getByRole('button', { name: 'Join their team' }).click();
-  await expect(sam.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
+  await expect(sam.getByRole('heading', { name: 'Our stuff' })).toBeVisible();
   await expect(sam.getByRole('button', { name: /Stand mixer/ })).toBeVisible();
   await expect(sam.getByRole('button', { name: /4-person tent/ })).toHaveCount(0);
   expect(await axe(sam)).toEqual([]);
@@ -92,7 +92,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await sam.getByRole('button', { name: 'Bring it home' }).click();
   await sam.getByRole('button', { name: 'Bring it home', exact: true }).click();
   await sam.getByRole('button', { name: 'Yes, bring it home' }).click();
-  await expect(sam.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
+  await expect(sam.getByRole('heading', { name: 'Our stuff' })).toBeVisible();
   await sam.getByRole('button', { name: /Box of books/ }).click();
   await sam.getByRole('button', { name: 'Keep it stored instead' }).click();
   await expect(sam.getByText('Box of books stays stored.')).toBeVisible();

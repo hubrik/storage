@@ -99,10 +99,7 @@ test('a home is shared with the team, and one area in it stays private', async (
   await expect(other.getByRole('heading', { name: 'Our stuff', level: 1 })).toBeVisible(
     FIRST_VISIT,
   );
-  await expect(other.getByRole('link', { name: 'The Millers' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await expect(other.getByRole('navigation', { name: 'Whose things' })).toHaveCount(0);
   await expect(other.getByText('Kayak').first()).toBeVisible();
   await expect(other.getByText('Ladder')).toHaveCount(0);
   await expect(other.getByText(/Robin/)).toHaveCount(0);

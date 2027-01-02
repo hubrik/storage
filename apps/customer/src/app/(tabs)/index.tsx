@@ -1,5 +1,6 @@
-// "My stuff": everything they own, or that is in the spaces of a team, to search, filter and sort, as photos or as a list.
+// "My stuff": everything they own, their teams have and others share with them in one list, to search, filter and sort, as photos or as a list.
 import {
+  allStuffTitle,
   askToDelete,
   binNames,
   canDelete,
@@ -14,17 +15,16 @@ import {
   listPhoto,
   ownerChoices,
   ownerKey,
-  ownerMark,
   shelveStuff,
-  sortLine,
-  sortNews,
+  sortLineOf,
   smallest,
   groupsToShow,
   stuffChoices,
+  stuffMark,
   toggleStuff,
-  whoseTitle,
   wordsOf,
   type Category,
+  type Inventories,
   type MyItem,
   type WhoseInList,
 } from '@storage/api';
@@ -65,7 +65,7 @@ import { SortSheet, StuffFilterSheet } from '@/components/stuff-sheets';
 import { BookPickup } from '@/components/to-storage';
 import { SwipeAway } from '@/components/swipe-away';
 import { ThingCard, ThingRow } from '@/components/thing-card';
-import { Invitations, WhoseThings } from '@/components/whose-things';
+import { Invitations } from '@/components/whose-things';
 import { type } from '@/lib/fonts';
 import { present } from '@/lib/present';
 import { plainError } from '@/lib/plain-error';
@@ -78,7 +78,7 @@ import { tapped } from '@/lib/tap';
 import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
 
-type Thing = StuffFacts & { item: MyItem; find: Searchable; whose?: WhoseInList };
+type Thing = StuffFacts & { item: MyItem; find: Searchable; whose?: WhoseInList; mark?: string };
 
 /** One line of the list: a heading, or a thing, or two side by side. */
 type Row =
@@ -110,9 +110,16 @@ const VIEWS: { key: StuffView; label: string }[] = [
   { key: 'list', label: 'List' },
 ];
 
-function toThing(item: MyItem, categories: Category[], whose?: WhoseInList): Thing {
+function toThing(
+  item: MyItem,
+  categories: Category[],
+  owners: Record<string, WhoseInList>,
+  all: Inventories,
+): Thing {
+  const whose = owners[item.id];
   const find = searchable([...wordsOf(item, categories), whose?.whose]);
-  return { ...factsOf(item), owner: ownerKey(item), item, find, whose };
+  const mark = stuffMark(item, owners, all);
+  return { ...factsOf(item), owner: ownerKey(item), item, find, whose, mark };
 }
 
 /** "Estimated value $1,240", and what that is made of. */
@@ -138,17 +145,18 @@ function Worth({
 
 const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
-/** Another person's things start without the search and filters of the last. */
+/** After signing in as someone else it starts without the search and filters of the last. */
 export default function Stuff() {
-  return <StuffOf key={useTeams().current.key} />;
+  return <StuffOf key={useSession().session?.user.id} />;
 }
 
 function StuffOf() {
   const colors = useColors();
   const styles = useStyles();
-  const { current } = useTeams();
-  const { name: owner, team, canManage } = current;
-  const { items, owners, photos, categories, sameWords, sorting, bins, loading, error, reload } =
+  const { all, choose: showWhose } = useTeams();
+  /** Also things of others. */
+  const several = all.length > 1;
+  const { items, owners, photos, categories, sameWords, accounts, loading, error, reload } =
     useStuff();
   const { session, open } = useSession();
   const userId = session?.user.id;
@@ -165,8 +173,8 @@ function StuffOf() {
 
   const things = useMemo(
     () =>
-      items.filter((i) => i.status !== 'returned').map((i) => toThing(i, categories, owners[i.id])),
-    [items, categories, owners],
+      items.filter((i) => i.status !== 'returned').map((i) => toThing(i, categories, owners, all)),
+    [items, categories, owners, all],
   );
   const search = useMemo(() => findThings(query, things, sameWords), [query, things, sameWords]);
   const counts = useMemo(() => countStuff(search.found, filters), [search, filters]);
@@ -198,12 +206,15 @@ function StuffOf() {
   const coming = useMemo(() => {
     const on = items.flatMap((item) => {
       const delivery = deliveryOf(item);
-      return delivery && item.location ? [{ delivery, bin: item.location.name }] : [];
+      return delivery && item.location
+        ? [{ delivery, bin: item.location.name, ownerId: item.owner_id }]
+        : [];
     });
     return (
       on[0] && {
         day: dayName(on[0].delivery.delivery_date),
-        bins: [...new Set(on.map((o) => o.bin))].sort(),
+        ownerId: on[0].ownerId,
+        bins: [...new Set(on.filter((o) => o.ownerId === on[0]!.ownerId).map((o) => o.bin))].sort(),
       }
     );
   }, [items]);
@@ -213,21 +224,21 @@ function StuffOf() {
     [things, filters.owners],
   );
   const whoseChoices = useMemo(
-    () => ownerChoices({ items: things.map((t) => t.item), owners }, current),
-    [things, owners, current],
+    () => ownerChoices({ items: things.map((t) => t.item), owners }, all),
+    [things, owners, all],
   );
   const [sortingAway, putSortingAway] = usePutAway('sorting');
   const [worthAway, putWorthAway] = usePutAway('worth');
-  // Sorting is about what is on this account, not about what others have in its spaces.
-  const line =
-    canManage &&
-    sorting &&
-    sortLine(
-      sortNews(
-        sorting,
-        items.filter((i) => !owners[i.id]),
-      ),
-    );
+  const line = sortLineOf(accounts, items);
+  const askAi = accounts[0]?.sorting?.ask;
+  const toBring = accounts.find((a) => a.bins.length > 0);
+
+  /** Deliveries are about one account at a time, which is chosen there. */
+  function openDelivery(ownerId: string) {
+    const whose = all.find((i) => i.ownerId === ownerId);
+    if (whose) showWhose(whose.key);
+    router.push('/delivery');
+  }
 
   const words = query.trim();
   const filterCount = stuffFilterCount(filters);
@@ -246,16 +257,16 @@ function StuffOf() {
   /** What can be done with a thing. What someone else has in a space of the team stays theirs. */
   const can = useCallback(
     ({ item, whose }: Pick<Thing, 'item' | 'whose'>) => {
-      const change = whose?.can_change ?? canManage;
+      const change = whose ? whose.can_change : item.owner_id === userId;
       return {
         delete: change && canDelete(item),
-        move: (whose?.can_move ?? canManage) && canMove(item),
+        move: (whose ? whose.can_move : change) && canMove(item),
         store: change && canMove(item),
         give: canGive(item, userId),
         tag: change && canTag(item),
       };
     },
-    [canManage, userId],
+    [userId],
   );
   const selectable = useCallback(
     (t: Thing) => {
@@ -351,7 +362,7 @@ function StuffOf() {
 
   const card = useCallback(
     (thing: Thing) => {
-      const { id, item, whose } = thing;
+      const { id, item, mark } = thing;
       const p = present(item, colors);
       const path = listPhoto(item);
       const url = path && photos[path];
@@ -362,7 +373,7 @@ function StuffOf() {
           id={id}
           name={itemName(item)}
           meta={p.meta}
-          note={[ownerMark(whose), tagText(item.tags)].filter(Boolean).join(' · ') || undefined}
+          note={[mark, tagText(item.tags)].filter(Boolean).join(' · ') || undefined}
           chip={p.label}
           photo={url ? { url, path } : undefined}
           fg={p.fg}
@@ -427,13 +438,12 @@ function StuffOf() {
       }
       header={
         <>
-          <ScreenTitle>{whoseTitle(current, 'stuff')}</ScreenTitle>
-          {!choosing && <WhoseThings />}
+          <ScreenTitle>{allStuffTitle(all)}</ScreenTitle>
           {things.length > 0 && (
             <View style={styles.searchRow}>
               <View style={{ flex: 1 }}>
                 <SearchField
-                  label={owner || team ? 'Search these things' : 'Search my stuff'}
+                  label={several ? 'Search these things' : 'Search my stuff'}
                   value={query}
                   onChange={setQuery}
                 />
@@ -508,7 +518,7 @@ function StuffOf() {
             ListHeaderComponent={
               <View style={{ marginBottom: 2 }}>
                 {/* Stays until it is answered. */}
-                {sorting?.ask && !choosing && things.length > 0 && (
+                {askAi && !choosing && things.length > 0 && (
                   <View style={{ marginBottom: 10 }}>
                     <AiQuestion onAnswered={reload} />
                   </View>
@@ -522,14 +532,19 @@ function StuffOf() {
                         label={line.label}
                         detail={line.toDo ? undefined : line.detail}
                         mark={line.toDo ? line.detail : undefined}
-                        onPress={tap(() => router.push('/sorting'))}
+                        onPress={tap(() =>
+                          router.push({
+                            pathname: '/sorting',
+                            params: { of: line.account.of.ownerId },
+                          }),
+                        )}
                       />
                     )}
                   </SwipeAway>
                 )}
                 {worth.priced > 0 && !choosing && !worthAway && (
                   <SwipeAway space={10} onAway={putWorthAway}>
-                    {(props) => <Worth {...props} worth={worth} mine={!owner && !team} />}
+                    {(props) => <Worth {...props} worth={worth} mine={!several} />}
                   </SwipeAway>
                 )}
                 <View style={{ gap: 10 }}>
@@ -538,17 +553,16 @@ function StuffOf() {
                     <LinkRow
                       icon="truck"
                       label={`Delivery ${coming.day}`}
-                      detail={`${binNames(coming.bins.map((name) => ({ name })))}, to ${owner ? 'their' : 'your'} door`}
-                      onPress={() => router.push('/delivery')}
+                      detail={`${binNames(coming.bins.map((name) => ({ name })))}, to ${coming.ownerId === userId ? 'your' : 'their'} door`}
+                      onPress={() => openDelivery(coming.ownerId)}
                     />
                   ) : (
-                    canManage &&
-                    bins[0] && (
+                    toBring?.bins[0] && (
                       <LinkRow
                         icon="truck"
                         label="Have a bin delivered"
-                        detail={`To ${owner ? 'their' : 'your'} door${bins[0].price_cents > 0 ? ` for ${formatCents(bins[0].price_cents)}` : ''}`}
-                        onPress={() => router.push('/delivery')}
+                        detail={`To ${toBring.of.name ? 'their' : 'your'} door${toBring.bins[0].price_cents > 0 ? ` for ${formatCents(toBring.bins[0].price_cents)}` : ''}`}
+                        onPress={() => openDelivery(toBring.of.ownerId)}
                       />
                     )
                   )}
@@ -679,8 +693,6 @@ function StuffOf() {
             ListEmptyComponent={
               loading ? (
                 <StuffLoading list={list} />
-              ) : nothingYet && (owner || team) ? (
-                <Text style={styles.small}>Nothing to show here yet.</Text>
               ) : nothingYet ? (
                 <NothingStored
                   onAdd={() => router.push('/add')}

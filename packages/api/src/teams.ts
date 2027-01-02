@@ -218,7 +218,7 @@ export async function nameTeam(db: StorageClient, name: string) {
 export const teamName = (team: Pick<Team, 'team_name' | 'owner_name'>): string =>
   team.team_name ?? `${firstName(team.owner_name)}’s team`;
 
-/** What the lists show at one time: someone's own things, or those of a team. */
+/** What Places and Transfer show at one time: someone's own, or those of a team. My stuff has all of them. */
 export type Inventory = {
   /** To choose it by. */
   key: string;
@@ -242,6 +242,14 @@ export const teamKey = (ownerId: string) => `team-${ownerId}`;
 
 /** Never empty: their own is always there. */
 export type Inventories = [Inventory, ...Inventory[]];
+
+/** "Our stuff" when more than their own is on it. */
+export const allStuffTitle = (all: Inventories): string =>
+  all.length > 1 ? 'Our stuff' : 'My stuff';
+
+/** The accounts on which they may change things, each by one of its inventories. Their own comes first. */
+export const managedAccounts = (all: Inventories): Inventory[] =>
+  all.filter((i, at) => i.canManage && all.findIndex((x) => x.ownerId === i.ownerId) === at);
 
 /** What the signed-in customer can choose from. Their own comes first. */
 export function inventories(userId: string, teams: Team[], mine: MyTeamSpace): Inventories {

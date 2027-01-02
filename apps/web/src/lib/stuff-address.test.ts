@@ -26,8 +26,7 @@ describe('the address of My stuff', () => {
       sort: 'worth',
       view: 'list',
     };
-    expect(read(stuffAddress(view, 'someone'))).toEqual(view);
-    expect(stuffAddress(view, 'someone')).toContain('of=someone');
+    expect(read(stuffAddress(view))).toEqual(view);
   });
   it('leaves out what it does not know', () => {
     expect(read('/stuff?show=x&place=moon&size=tiny&need=&tag=burn&sort=up&view=map')).toEqual(

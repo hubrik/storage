@@ -212,19 +212,17 @@ test('things at home are there too, with photos, and those of a team', async ({ 
     const [invitation] = await listTeamsIAmOn(robin);
     await answerTeamInvitation(robin, invitation!.id, true);
     await page.goto('/stuff');
-    await page
-      .getByRole('navigation', { name: 'Whose things' })
-      .getByRole('link', { name: 'Nora Keeper' })
-      .click();
-    await expect(page.getByRole('heading', { name: 'Nora’s stuff' })).toBeVisible();
+    // Hers are in the same list as their own, and can be picked out with the filters.
+    await expect(page.getByRole('heading', { name: 'Our stuff' })).toBeVisible();
+    await expect(thing(page, 'Step ladder')).toBeVisible();
+    await expect(thing(page, 'Sea kayak')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Nora Keeper' }).check();
     await expect(thing(page, 'Step ladder')).toHaveCount(0);
     await expectAccessible(page, 'My stuff');
     await page.getByLabel('Search these things').fill('kayak');
-    await expect(page).toHaveURL(/of=.*&q=kayak/);
+    await expect(page).toHaveURL(/q=kayak&whose=/);
     await thing(page, 'Sea kayak').click();
-    await expect(page.getByRole('link', { name: 'All of Nora Keeper’s stuff' })).toBeVisible(
-      FIRST_VISIT,
-    );
+    await expect(page.getByRole('link', { name: 'All our stuff' })).toBeVisible(FIRST_VISIT);
   } finally {
     const member = (await listMyTeam(nora)).find((m) => m.email === email);
     if (member) await removeTeamMember(nora, member.id);

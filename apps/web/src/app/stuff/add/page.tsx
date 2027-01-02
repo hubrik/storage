@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { z } from 'zod';
 import { WhoseThings } from '@/components/whose-things';
 import { requireSignedIn } from '@/lib/auth';
-import { loadWhose, withOf } from '@/lib/whose';
+import { loadWhose } from '@/lib/whose';
 import { AddThings } from './add-things';
 
 export const metadata: Metadata = { title: 'Add things' };
@@ -20,7 +20,7 @@ export default async function AddThingsPage({
   if (!customer) return null;
   const params = await searchParams;
   const whose = await loadWhose(supabase, profile.id, params.of);
-  const { ownerId, team, current, canManage, of } = whose;
+  const { ownerId, team, current, canManage } = whose;
   const [all, on, plan, binOwners] = await Promise.all([
     listOwnPlaces(supabase, ownerId),
     // Of someone else's account that cannot be read. The database checks when something is added.
@@ -36,10 +36,7 @@ export default async function AddThingsPage({
 
   return (
     <>
-      <Link
-        href={withOf('/stuff', of)}
-        className="inline-flex min-h-11 items-center font-semibold underline"
-      >
+      <Link href="/stuff" className="inline-flex min-h-11 items-center font-semibold underline">
         Back to My stuff
       </Link>
       <h1 className="font-display text-3xl font-bold">Add things</h1>

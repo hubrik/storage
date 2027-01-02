@@ -46,7 +46,6 @@ import type { ActionResult } from '@/components/form-message';
 import { requireCustomer } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { EBAY_BACK } from '@/lib/ebay-back';
-import { withOf } from '@/lib/whose';
 
 type Db = Awaited<ReturnType<typeof requireCustomer>>['supabase'];
 
@@ -273,9 +272,7 @@ export async function undoSale(id: string) {
 /** Off their list for good, and off a pickup. Then back to the list. */
 export async function deleteThing(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const { supabase } = await requireCustomer('/stuff');
-  const parsed = z
-    .object({ id: z.uuid(), of: z.string().max(100).optional() })
-    .safeParse(Object.fromEntries(form));
+  const parsed = z.object({ id: z.uuid() }).safeParse(Object.fromEntries(form));
   if (!parsed.success) return { ok: false, message: 'Something went wrong. Try again.' };
   try {
     await deleteThings(supabase, [parsed.data.id]);
@@ -285,7 +282,7 @@ export async function deleteThing(_prev: ActionResult, form: FormData): Promise<
   revalidatePath('/places', 'layout');
   revalidatePath('/pickups');
   revalidatePath('/stuff', 'layout');
-  redirect(withOf('/stuff', parsed.data.of));
+  redirect('/stuff');
 }
 
 const filing = z.object({

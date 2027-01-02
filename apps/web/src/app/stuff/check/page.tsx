@@ -14,7 +14,7 @@ import { AiQuestion } from '@/components/ai-help';
 import { CheckList } from '@/components/check-list';
 import { RefreshSoon } from '@/components/refresh-soon';
 import { requireSignedIn } from '@/lib/auth';
-import { allOf, loadWhose, withOf } from '@/lib/whose';
+import { allOf, loadWhose } from '@/lib/whose';
 import { fileThing } from '../actions';
 import { LastSorting, SortButton } from './forms';
 
@@ -29,7 +29,7 @@ export default async function CheckPage({
   const { supabase, profile, customer } = await requireSignedIn('/stuff/check');
   if (!customer) return null;
   const whose = await loadWhose(supabase, profile.id, (await searchParams).of);
-  const { ownerId, current, canManage } = whose;
+  const { ownerId, canManage } = whose;
   const [items, categories, sorting] = await Promise.all([
     listMyItems(supabase, ownerId),
     listCategories(supabase),
@@ -43,11 +43,8 @@ export default async function CheckPage({
 
   return (
     <>
-      <Link
-        href={withOf('/stuff', whose.of)}
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {allOf(current)}
+      <Link href="/stuff" className="inline-flex min-h-11 items-center underline">
+        {allOf(whose.all)}
       </Link>
       <h1 className="mt-2 font-display text-3xl font-bold">
         {toCheck.length > 0 ? 'Check these' : 'Sorting with AI'}
