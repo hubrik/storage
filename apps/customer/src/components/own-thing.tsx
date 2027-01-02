@@ -112,12 +112,10 @@ export function OwnThing({
             ? () => router.push({ pathname: '/places/[id]', params: { id: at.id } })
             : undefined
         }
-        side={
-          at && canMove && !open ? (
-            <CardButton label="Move" says="Move it" onPress={() => setOpen('move')} />
-          ) : undefined
-        }
       >
+        {at && canMove && !open && (
+          <CardButton icon="move" label="Move" says="Move it" onPress={() => setOpen('move')} />
+        )}
         {!at && canMove && !open && (
           <CardButton label="Choose a place" primary onPress={() => setOpen('move')} />
         )}
