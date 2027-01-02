@@ -1275,6 +1275,7 @@ Rik, Jan 1 2027, from three mockups: "Photo, place, then a simple list". Everyth
 - **Taking something off sale asks first,** now that it is one tap.
 - **What was found when we checked it for the shop** can be read on the page, but not changed.
 - **"Suggest from the photo"** is called "Fill this in from the photo".
+- **Move is below the words that say where it is,** with its arrow, as on a place's page (Rik, Jan 1 2027; it was at the right, where a long name had no room).
 
 ## Places that look like a thing's page (January 2027)
 

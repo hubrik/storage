@@ -11,7 +11,6 @@ export function PlaceCard({
   title,
   detail,
   more,
-  side,
   onPress,
   children,
 }: {
@@ -21,8 +20,6 @@ export function PlaceCard({
   detail?: string;
   /** How it is there, such as for sale. */
   more?: string;
-  /** One button, at the right. */
-  side?: ReactNode;
   /** Opens the place. */
   onPress?: () => void;
   /** Buttons under it. */
@@ -55,7 +52,6 @@ export function PlaceCard({
         ) : (
           <View style={styles.words}>{words}</View>
         )}
-        {side}
       </View>
       {children}
     </View>
