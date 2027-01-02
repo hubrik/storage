@@ -2,6 +2,7 @@
 // on the website.
 import {
   addUp,
+  boughtText,
   conditionInfo,
   formatCents,
   stillTheirs,
@@ -73,6 +74,11 @@ export type InsuranceRow = {
   home: boolean;
   /** Whose it is, as in the filters of My stuff. */
   owner: string;
+  serial: string | null;
+  /** When they bought it, in words. */
+  bought: string | null;
+  /** Where the files of its receipts are. */
+  receipts: string[];
   /** The date it was put on the list: not when they bought it. */
   added: string;
   replacement: number | null;
@@ -113,6 +119,9 @@ export const inventoryRows = (
             : ['STOR.IST storage', placeName(i)].filter(Boolean).join(' › '),
       home: i.in_own_place || i.status === 'expected',
       owner: ownerKey(i),
+      serial: i.insurance?.serial_number ?? null,
+      bought: i.insurance?.bought_on ? boughtText(i.insurance.bought_on) : null,
+      receipts: i.receipts.map((r) => r.storage_path),
       added: i.created_at,
       replacement: i.replacement_cost,
       resale: worthOf(i) ?? null,
@@ -158,9 +167,15 @@ export const pickRows = (rows: readonly InsuranceRow[], { where, owner }: Invent
 
 export const rowValues = (rows: readonly InsuranceRow[]): Values => totals([...rows]);
 
+/** How much of what an insurer asks for is there, and where to add the rest. */
+export function describeProof(rows: readonly InsuranceRow[]): string {
+  const count = (has: (r: InsuranceRow) => unknown) => rows.filter((r) => !!has(r)).length;
+  return `With a receipt: ${count((r) => r.receipts.length)} of ${rows.length}. With a serial number: ${count((r) => r.serial)}. With a purchase date: ${count((r) => r.bought)}. You add these on the page of each thing.`;
+}
+
 /** In the file, and on the page where it is made. */
 export const INVENTORY_NOTE =
-  'The values are estimates in Canadian dollars, and many were worked out by AI from a photo or a name. They are not an appraisal. Check them before you send the list, and add the receipts you have.';
+  'The values are estimates in Canadian dollars, and many were worked out by AI from a photo or a name. They are not an appraisal. Check them before you send the list.';
 
 /** "stor-ist-inventory-2027-01-02" */
 export const inventoryFileName = (now = new Date()) =>
@@ -183,6 +198,9 @@ export function inventoryCsv(rows: readonly InsuranceRow[], owners: readonly Stu
     ['Name', (r) => r.name],
     ['Brand', (r) => r.brand ?? ''],
     ['Model', (r) => r.model ?? ''],
+    ['Serial number', (r) => r.serial ?? ''],
+    ['Bought', (r) => r.bought ?? ''],
+    ['Receipts', (r) => (r.receipts.length > 0 ? String(r.receipts.length) : '')],
     ['Category', (r) => r.category ?? ''],
     ['Condition', (r) => r.condition ?? ''],
     ['Marks and faults', (r) => r.marks ?? ''],
@@ -221,4 +239,4 @@ export function inventoryScope(
 
 /** After the file was made. */
 export const inventoryReady = (missing: number) =>
-  `Your list is ready.${missing > 0 ? ` ${missing} ${missing === 1 ? 'photo' : 'photos'} could not be added. Try again for ${missing === 1 ? 'it' : 'them'}.` : ''}`;
+  `Your list is ready.${missing > 0 ? ` ${missing} ${missing === 1 ? 'photo or receipt' : 'photos or receipts'} could not be added. Try again for ${missing === 1 ? 'it' : 'them'}.` : ''}`;

@@ -2519,6 +2519,53 @@ export type Database = {
           },
         ];
       };
+      item_insurance: {
+        Row: {
+          bought_on: string | null;
+          created_at: string;
+          item_id: string;
+          serial_number: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bought_on?: string | null;
+          created_at?: string;
+          item_id: string;
+          serial_number?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          bought_on?: string | null;
+          created_at?: string;
+          item_id?: string;
+          serial_number?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'item_insurance_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_insurance_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_insurance_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: true;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       item_photos: {
         Row: {
           created_at: string;
@@ -2650,6 +2697,60 @@ export type Database = {
           },
           {
             foreignKeyName: 'item_questions_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'storefront_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      item_receipts: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          item_id: string;
+          storage_path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id: string;
+          item_id: string;
+          storage_path: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          item_id?: string;
+          storage_path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'item_receipts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_receipts_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inventory';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_receipts_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'item_receipts_item_id_fkey';
             columns: ['item_id'];
             isOneToOne: false;
             referencedRelation: 'storefront_items';
@@ -5321,6 +5422,10 @@ export type Database = {
         Returns: undefined;
       };
       add_own_things: { Args: { p_location_id: string; p_things: Json }; Returns: undefined };
+      add_receipt: {
+        Args: { p_id: string; p_item_id: string; p_path: string };
+        Returns: undefined;
+      };
       add_to_host_claim: {
         Args: { p_claim_id: string; p_id: string; p_photos: string[]; p_words: string };
         Returns: undefined;
@@ -7425,6 +7530,7 @@ export type Database = {
       remove_own_place: { Args: { p_id: string }; Returns: undefined };
       remove_own_thing: { Args: { p_item_id: string }; Returns: undefined };
       remove_pickup_thing: { Args: { p_item_id: string; p_pickup_id: string }; Returns: undefined };
+      remove_receipt: { Args: { p_id: string }; Returns: undefined };
       remove_staff: { Args: { p_profile_id: string }; Returns: undefined };
       remove_team_member: { Args: { p_id: string }; Returns: undefined };
       rename_own_place: { Args: { p_id: string; p_name: string }; Returns: undefined };
@@ -7783,6 +7889,10 @@ export type Database = {
       };
       set_item_category: {
         Args: { p_category: string; p_item_id: string; p_kind: string };
+        Returns: undefined;
+      };
+      set_my_insurance_details: {
+        Args: { p_bought_on: string; p_item_id: string; p_serial_number: string };
         Returns: undefined;
       };
       set_my_item_kind: {

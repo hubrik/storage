@@ -33,6 +33,7 @@ export function PhotoButton({
   of,
   done,
   camera,
+  accept = 'image/*',
 }: {
   send: (file: File) => Promise<void>;
   label: string;
@@ -41,8 +42,10 @@ export function PhotoButton({
   /** Which thing, when several are on one page. */
   of?: string;
   done: string;
-  /** On a phone or tablet, also a button that opens its camera. */
-  camera?: boolean;
+  /** On a phone or tablet, also a button that opens its camera, and what that is called. */
+  camera?: boolean | string;
+  /** Which files may be picked. */
+  accept?: string;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -76,7 +79,7 @@ export function PhotoButton({
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept={accept}
         aria-label={name}
         className="sr-only"
         tabIndex={-1}
@@ -90,7 +93,7 @@ export function PhotoButton({
             type="file"
             accept="image/*"
             capture="environment"
-            aria-label="From the camera"
+            aria-label={`${name}, from the camera`}
             className="sr-only"
             tabIndex={-1}
             onChange={picked}
@@ -101,7 +104,7 @@ export function PhotoButton({
             onClick={() => lens.current?.click()}
             className={button}
           >
-            Take a photo
+            {camera === true ? 'Take a photo' : camera}
           </button>
         </span>
       )}

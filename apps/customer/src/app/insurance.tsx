@@ -1,12 +1,13 @@
 // The list of someone's things, to save or send for an insurance claim.
 import {
+  describeProof,
   getInsuranceInventory,
   INVENTORY_NOTE,
   INVENTORY_PLACES,
   inventoryCsv,
   inventoryFileName,
   inventoryPdf,
-  inventoryPhotos,
+  inventoryFiles,
   inventoryReady,
   inventoryScope,
   pickRows,
@@ -77,7 +78,7 @@ export default function InsuranceScreen() {
           name: profile?.full_name ?? null,
           scope: inventoryScope(choice, owners),
           owners,
-          photo: await inventoryPhotos(supabase, rows),
+          ...(await inventoryFiles(supabase, rows)),
         });
         missing = pdf.missing;
         content = pdf.bytes;
@@ -141,13 +142,16 @@ export default function InsuranceScreen() {
               {rows.length} {rows.length === 1 ? 'thing' : 'things'}
             </Text>
             {rows.length > 0 ? (
-              <ValueLines values={rowValues(rows)} />
+              <>
+                <ValueLines values={rowValues(rows)} />
+                <Text style={styles.small}>{describeProof(rows)}</Text>
+              </>
             ) : (
               <Body muted>Nothing fits that.</Body>
             )}
           </View>
           <Button
-            label={`${SHARE_VERB} PDF with photos`}
+            label={`${SHARE_VERB} PDF with photos and receipts`}
             busy={busy === 'pdf'}
             disabled={!!busy || rows.length === 0}
             onPress={() => void make('pdf')}

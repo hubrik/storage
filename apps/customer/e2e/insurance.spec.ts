@@ -31,7 +31,7 @@ test('Money has both values, and a list for the insurer to download', async ({ p
   expect(await smallTargets(page)).toEqual([]);
 
   await page.getByRole('button', { name: /^Inventory for insurance/ }).click();
-  const pdf = page.getByRole('button', { name: 'Download PDF with photos' });
+  const pdf = page.getByRole('button', { name: 'Download PDF with photos and receipts' });
   await expect(pdf).toBeVisible();
   expect(await axe(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);

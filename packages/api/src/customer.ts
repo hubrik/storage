@@ -105,6 +105,15 @@ export const myItemSchema = z.object({
       created_at: z.string(),
     }),
   ),
+  /** For an insurer. Null when nothing is noted. */
+  insurance: z
+    .object({
+      serial_number: z.string().nullable(),
+      /** As precise as they know: see `boughtText`. */
+      bought_on: z.string().nullable(),
+    })
+    .nullable(),
+  receipts: z.array(z.object({ id: z.uuid(), storage_path: z.string(), created_at: z.string() })),
   /** The deliveries of its bin to their door, the cancelled ones too. */
   deliveries: z
     .array(
@@ -119,7 +128,7 @@ export const myItemSchema = z.object({
 export type MyItem = z.infer<typeof myItemSchema>;
 
 const ITEM_SELECT =
-  `id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, replacement_cost, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, tags, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), posts:own_posts(id, marketplace, site_name, posted_at, site:marketplaces(name)), own_sale:own_sales(marketplace, price_cents, site_name, sold_at, site:marketplaces(name)), home_listing:home_listings(${HOME_LISTING_FIELDS}), home_sales(${HOME_SALE_FIELDS}), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))` as const;
+  `id, owner_id, shared, title, description, status, size_category, floor_price, list_price, estimated_value, replacement_cost, listed_at, created_at, category, kind, sorted_in, sort_guesses, brand, model, condition, condition_note, color, tags, label_id, in_own_place, to_storage_at, home_location_id, location:locations(id, name, kind, owner_id), posts:own_posts(id, marketplace, site_name, posted_at, site:marketplaces(name)), own_sale:own_sales(marketplace, price_cents, site_name, sold_at, site:marketplaces(name)), home_listing:home_listings(${HOME_LISTING_FIELDS}), home_sales(${HOME_SALE_FIELDS}), photos:item_photos(id, storage_path, thumb_path, kind, is_main, created_at), insurance:item_insurance(serial_number, bought_on), receipts:item_receipts(id, storage_path, created_at), deliveries:delivery_items(delivery:deliveries(id, status, delivery_date))` as const;
 
 /**
  * One customer's things: the signed-in one's, or those of someone whose team they are on. RLS decides.
@@ -174,6 +183,7 @@ function sortPhotos(item: MyItem): MyItem {
     ...item,
     posts: [...item.posts].sort((a, b) => a.posted_at.localeCompare(b.posted_at)),
     photos: [...item.photos].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+    receipts: [...item.receipts].sort((a, b) => a.created_at.localeCompare(b.created_at)),
   };
 }
 

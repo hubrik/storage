@@ -1,6 +1,7 @@
 // What an item is and what buyers read about it, saved as they are typed so that nothing on the screen can lose them.
 import {
   setItemCategory,
+  setMyInsuranceDetails,
   setMyItemKind,
   setMyReplacementCost,
   setMySaleDetails,
@@ -20,6 +21,8 @@ type Details = {
   brand: string;
   model: string;
   replacementCost: number | null;
+  serialNumber: string;
+  bought: string | null;
 } & SaleDetails;
 const EMPTY: Details = {
   title: '',
@@ -34,6 +37,8 @@ const EMPTY: Details = {
   askingPrice: null,
   lowestPrice: null,
   replacementCost: null,
+  serialNumber: '',
+  bought: null,
 };
 const PAUSE_MS = 800;
 
@@ -61,6 +66,8 @@ export function useItemDetails(id: string) {
       askingPrice: item.list_price,
       lowestPrice: item.floor_price,
       replacementCost: item.replacement_cost,
+      serialNumber: item.insurance?.serial_number ?? '',
+      bought: item.insurance?.bought_on ?? null,
     };
     latest.current = next;
     saved.current = next;
@@ -87,6 +94,8 @@ export function useItemDetails(id: string) {
           askingPrice: latest.current.askingPrice,
           lowestPrice: latest.current.lowestPrice,
           replacementCost: latest.current.replacementCost,
+          serialNumber: latest.current.serialNumber.trim(),
+          bought: latest.current.bought,
         };
         const was = saved.current;
         const words = next.title !== was.title || next.description !== was.description;
@@ -100,7 +109,8 @@ export function useItemDetails(id: string) {
           next.askingPrice !== was.askingPrice ||
           next.lowestPrice !== was.lowestPrice;
         const again = next.replacementCost !== was.replacementCost;
-        if (!words && !make && !kind && !sale && !again) return;
+        const insurance = next.serialNumber !== was.serialNumber || next.bought !== was.bought;
+        if (!words && !make && !kind && !sale && !again && !insurance) return;
         setError(undefined);
         try {
           setStatus('saving');
@@ -131,6 +141,11 @@ export function useItemDetails(id: string) {
           if (again) {
             await setMyReplacementCost(supabase, id, next.replacementCost);
             saved.current = { ...saved.current, replacementCost: next.replacementCost };
+          }
+          if (insurance) {
+            await setMyInsuranceDetails(supabase, id, next);
+            const { serialNumber, bought } = next;
+            saved.current = { ...saved.current, serialNumber, bought };
           }
           if (words) {
             if (!next.title) throw new Error('Give it a name, so we can save your notes.');

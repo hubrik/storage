@@ -7,6 +7,8 @@ import {
   type Suggestion,
 } from '@storage/api';
 import {
+  BOUGHT_EXAMPLE,
+  BOUGHT_PROBLEM,
   conditionInfo,
   formatCents,
   ITEM_CONDITIONS,
@@ -14,6 +16,7 @@ import {
   makeText,
   parsePrice,
   priceText,
+  readBought,
 } from '@storage/core';
 import { startTransition, useState, useTransition, type ReactNode } from 'react';
 import { control, Field, plain, primary } from '@/components/action-form';
@@ -41,6 +44,9 @@ export type Details = {
   lowest: string;
   /** What it costs to buy again, as typed. */
   replacement: string;
+  serial: string;
+  /** When they bought it, as typed. */
+  bought: string;
 };
 type Props = {
   id: string;
@@ -170,13 +176,15 @@ function DetailsForm({
       (lowest == null && d.lowest.trim() !== ''));
   const replacement = parsePrice(d.replacement, 0);
   const badReplacement = replacement == null && d.replacement.trim() !== '';
+  const bought = readBought(d.bought);
+  const badBought = bought === null && d.bought.trim() !== '';
   const guess = pricesFromEstimate(form.estimate, least);
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (badPrice || badReplacement) return;
+        if (badPrice || badReplacement || badBought) return;
         setError(null);
         startSaving(async () => {
           const result = await saveDetails({
@@ -191,6 +199,8 @@ function DetailsForm({
             condition,
             conditionNote: d.conditionNote,
             replacementCost: replacement,
+            serialNumber: d.serial,
+            bought,
             ...(hasPrices
               ? {
                   askingPrice: price,
@@ -293,6 +303,25 @@ function DetailsForm({
           What it would cost to buy it again, new. Buyers never see this.
         </p>
       </div>
+      <Field label="Serial number" maxLength={80} autoComplete="off" {...text('serial')} />
+      <div>
+        <Field
+          label="When you bought it"
+          maxLength={40}
+          autoComplete="off"
+          placeholder={BOUGHT_EXAMPLE}
+          aria-invalid={badBought || undefined}
+          {...text('bought')}
+        />
+        {badBought && (
+          <p role="alert" className="mt-1 text-sm text-danger">
+            {BOUGHT_PROBLEM}
+          </p>
+        )}
+        <p className="mt-1 text-sm text-muted">
+          These two are for an insurance claim. Only you and who you share this with can see them.
+        </p>
+      </div>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {own ? 'Notes' : 'Notes for buyers'}
         <textarea
@@ -307,7 +336,11 @@ function DetailsForm({
       </label>
       <FormMessage state={error} />
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={busy || badPrice || badReplacement} className={primary}>
+        <button
+          type="submit"
+          disabled={busy || badPrice || badReplacement || badBought}
+          className={primary}
+        >
           {busy ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={() => onClose(null)} className={plain}>

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import jpeg from 'jpeg-js';
 import type { MyItem } from './customer';
 import {
+  describeProof,
   describeValues,
   inventoryCsv,
   inventoryRows,
@@ -11,7 +12,7 @@ import {
   valuesOf,
   WHOLE_INVENTORY,
 } from './insurance';
-import { inventoryPdf } from './inventory-pdf';
+import { inventoryPdf, receiptPdfProblem } from './inventory-pdf';
 
 const ME = '00000000-0000-4000-8000-000000000001';
 const thing = (part: Partial<MyItem>): MyItem => ({
@@ -48,6 +49,8 @@ const thing = (part: Partial<MyItem>): MyItem => ({
   home_listing: null,
   home_sales: [],
   photos: [],
+  insurance: null,
+  receipts: [],
   ...part,
 });
 
@@ -130,10 +133,53 @@ describe('the list for the insurer', () => {
       owners: [],
       photo: async (path) =>
         path === 'p0' ? photo.slice().buffer : path === 'p1' ? new ArrayBuffer(3) : null,
+      receipt: async () => null,
     });
     expect(missing).toBe(2);
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(5);
-    const empty = await inventoryPdf([], { name: null, owners: [], photo: async () => null });
+    const empty = await inventoryPdf([], {
+      name: null,
+      owners: [],
+      photo: async () => null,
+      receipt: async () => null,
+    });
     expect((await PDFDocument.load(empty.bytes)).getPageCount()).toBe(1);
+  });
+  it('has the serial number, when it was bought and the receipts, each on a page at the end', async () => {
+    const of = inventoryRows(
+      [
+        thing({
+          insurance: { serial_number: 'W123', bought_on: '2021-06-14' },
+          receipts: ['a.jpg', 'b.pdf', 'gone.pdf'].map((storage_path) => ({
+            id: ME,
+            storage_path,
+            created_at: '2027-01-01T00:00:00Z',
+          })),
+        }),
+        thing({ title: 'Chair' }),
+      ],
+      [],
+      [],
+    );
+    expect(inventoryCsv(of, [])).toContain('\r\nLamp,,,W123,"June 14, 2021",3,');
+    expect(describeProof(of)).toContain(
+      'With a receipt: 1 of 2. With a serial number: 1. With a purchase date: 1.',
+    );
+    const pixels = { data: Buffer.alloc(8 * 4 * 4, 200), width: 8, height: 4 };
+    const picture = new Uint8Array(jpeg.encode(pixels, 80).data).slice().buffer;
+    const two = await PDFDocument.create();
+    two.addPage().drawText('One');
+    two.addPage([200, 900]).drawText('Two');
+    const pdf = (await two.save()).slice().buffer;
+    const { bytes, missing } = await inventoryPdf(of, {
+      name: null,
+      owners: [],
+      photo: async () => null,
+      receipt: async (path) => (path === 'a.jpg' ? picture : path === 'b.pdf' ? pdf : null),
+    });
+    expect(missing).toBe(1);
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(4);
+    expect(await receiptPdfProblem(pdf)).toBeNull();
+    expect(await receiptPdfProblem(new ArrayBuffer(9))).toContain('could not read');
   });
 });

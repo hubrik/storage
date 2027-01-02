@@ -2,12 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   acceptAgreement,
   addHostPhoto,
+  addReceipt,
   agreementToAccept,
   createCustomer,
   deleteAccount,
   getDeletionBlockers,
   getLegalDocument,
   sendFeedback,
+  setMyInsuranceDetails,
   startCardSetup,
 } from '../src';
 import { randomUUID } from 'node:crypto';
@@ -52,6 +54,12 @@ describe('accounts', () => {
       jpeg: new Blob(['jpeg'], { type: 'image/jpeg' }),
     });
 
+    // And its receipt and serial number.
+    const receiptId = randomUUID();
+    const bytes = new TextEncoder().encode('jpeg').slice().buffer;
+    await addReceipt(db, itemId, { id: receiptId, bytes, kind: 'jpg' });
+    await setMyInsuranceDetails(db, itemId, { serialNumber: 'L1', bought: '2021' });
+
     expect(await getDeletionBlockers(db)).toEqual([]);
     await deleteAccount(db);
 
@@ -65,6 +73,11 @@ describe('accounts', () => {
     expect(stripe.callsTo('DELETE', `/v1/customers/${before!.stripe_customer_id}`)).toHaveLength(1);
     expect((await svc.from('item_photos').select('id').eq('item_id', itemId)).data).toEqual([]);
     expect((await svc.storage.from('item-photos').download(path)).data).toBeNull();
+    expect(
+      (await svc.storage.from('receipts').download(`${itemId}/${receiptId}.jpg`)).data,
+    ).toBeNull();
+    for (const table of ['item_receipts', 'item_insurance'] as const)
+      expect((await svc.from(table).select('item_id').eq('item_id', itemId)).data).toEqual([]);
     expect((await svc.storage.from('host-photos').download(hostPhoto)).data).toBeNull();
     const { error } = await anonClient().auth.signInWithPassword({
       email,

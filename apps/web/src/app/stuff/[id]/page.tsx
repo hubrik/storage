@@ -32,6 +32,7 @@ import {
   OUR_SHOP,
   photoUrls,
   placeName,
+  receiptUrls,
   sellerShare,
   smallest,
   soldText,
@@ -49,6 +50,7 @@ import {
   makeText,
   OFFICE_TZ,
   placeLine,
+  boughtText,
   priceText,
   priceToPost,
   SIZE_LABELS,
@@ -75,6 +77,7 @@ import { placesForThing } from '../../places/places-for-things';
 import { DeleteThing } from '../delete-thing';
 import { ThingDetails } from '../details-form';
 import { GiveThing } from '../give-thing';
+import { Receipts } from '../receipts';
 import { LabelThing } from '../label-thing';
 import { SellMyself, type Selling } from '../sell-myself';
 import { ThingChoice, type Sale } from '../thing-choice';
@@ -258,19 +261,25 @@ export default async function ThingPage({ params, searchParams }: Props) {
   const { ebay: back } = await searchParams;
   const photos = galleryPhotos(item);
   const holder = item.location?.owner_id;
-  const [urls, categories, places, goesIn, whose, belongs, rules, on] = await Promise.all([
-    photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
-      (): Record<string, string> => ({}),
-    ),
-    listCategories(supabase),
-    holder ? listOwnPlaces(supabase, holder) : [],
-    item.in_own_place ? listPlacesForThing(supabase, item.id) : [],
-    whoseIs(supabase, userId, item),
-    whoseThing(supabase, item.id),
-    getSaleRules(supabase),
-    // Of someone else's account that cannot be read. The database checks when it is moved.
-    item.in_own_place && item.owner_id === userId ? mayChangeOwnPlaces(supabase, userId) : true,
-  ]);
+  const [urls, categories, places, goesIn, whose, belongs, rules, on, receipts] = await Promise.all(
+    [
+      photoUrls(supabase, [...new Set(photos.flatMap((p) => [p.storage_path, smallest(p)]))]).catch(
+        (): Record<string, string> => ({}),
+      ),
+      listCategories(supabase),
+      holder ? listOwnPlaces(supabase, holder) : [],
+      item.in_own_place ? listPlacesForThing(supabase, item.id) : [],
+      whoseIs(supabase, userId, item),
+      whoseThing(supabase, item.id),
+      getSaleRules(supabase),
+      // Of someone else's account that cannot be read. The database checks when it is moved.
+      item.in_own_place && item.owner_id === userId ? mayChangeOwnPlaces(supabase, userId) : true,
+      receiptUrls(
+        supabase,
+        item.receipts.map((r) => r.storage_path),
+      ).catch((): Record<string, string> => ({})),
+    ],
+  );
   const shown = photos.filter((p) => urls[p.storage_path]);
   const { group, label, meta } = describeItem(item);
   const { fg, bg } = statusColors[group];
@@ -318,6 +327,8 @@ export default async function ThingPage({ params, searchParams }: Props) {
     ['Size', item.size_category && SIZE_LABELS[item.size_category]],
     ['Condition', item.condition && conditionInfo(item.condition).label],
     ['Marks and faults', item.condition_note],
+    ['Serial number', item.insurance?.serial_number],
+    ['Bought', item.insurance?.bought_on && boughtText(item.insurance.bought_on)],
     ['Notes', item.description],
   ];
 
@@ -412,6 +423,8 @@ export default async function ThingPage({ params, searchParams }: Props) {
               price: item.list_price == null ? '' : priceText(item.list_price),
               lowest: item.floor_price == null ? '' : priceText(item.floor_price),
               replacement: item.replacement_cost == null ? '' : priceText(item.replacement_cost),
+              serial: item.insurance?.serial_number ?? '',
+              bought: item.insurance?.bought_on ? boughtText(item.insurance.bought_on) : '',
             }}
             categories={categories}
             minPrice={rules.minPrice}
@@ -427,6 +440,15 @@ export default async function ThingPage({ params, searchParams }: Props) {
         ) : (
           facts
         )}
+      </Part>
+    ),
+    ((canManage && theirs) || item.receipts.length > 0) && (
+      <Part key="receipts" icon="receipt" title="Receipts">
+        <Receipts
+          itemId={item.id}
+          receipts={item.receipts.map((r) => ({ ...r, url: receipts[r.storage_path] }))}
+          canChange={canManage && theirs}
+        />
       </Part>
     ),
     canManage && canDelete(item) && (

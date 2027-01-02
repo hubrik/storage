@@ -77,6 +77,7 @@ import {
 } from '@storage/api';
 import {
   ALL_STUFF,
+  boughtSchema,
   filterStuff,
   findThings,
   formatCents,
@@ -311,6 +312,9 @@ export function thingTools(server: McpServer, me: Asker) {
           lowest_price: item.floor_price === null ? undefined : formatCents(item.floor_price),
           replacement_cost:
             item.replacement_cost === null ? undefined : formatCents(item.replacement_cost),
+          serial_number: item.insurance?.serial_number ?? undefined,
+          bought: item.insurance?.bought_on ?? undefined,
+          receipts: item.receipts.length || undefined,
           checked_for_the_shop: item.listed_at !== null,
           kept_at: site && { name: site.name, address: site.address, city: site.city },
           collection: booking && {
@@ -328,7 +332,7 @@ export function thingTools(server: McpServer, me: Asker) {
   addTool(server, me, 'edit_thing', {
     title: 'Change the details of a thing',
     description:
-      'Changes the name, notes, category, brand, model, color, condition, price or replacement cost that is noted for a thing. Send only what changes; an empty text clears it. Once we have checked a thing for the shop, only its name, notes and replacement cost can change. This does not put it up for sale.',
+      'Changes the name, notes, category, brand, model, color, condition, price, replacement cost, serial number or purchase date that is noted for a thing. Send only what changes; an empty text clears it. Once we have checked a thing for the shop, only its name, notes, replacement cost, serial number and purchase date can change. This does not put it up for sale.',
     kind: 'change',
     input: {
       id,
@@ -347,6 +351,11 @@ export function thingTools(server: McpServer, me: Asker) {
         .nullable()
         .optional()
         .describe('What it would cost to buy again, new, in dollars'),
+      serial_number: z.string().max(80).optional(),
+      bought: boughtSchema
+        .nullable()
+        .optional()
+        .describe('When they bought it, as precise as they know: 2021, 2021-06 or 2021-06-14'),
     },
     run: async (_, a) => {
       const was = await getMyItem(me.db, a.id);
@@ -370,18 +379,29 @@ export function thingTools(server: McpServer, me: Asker) {
           lowestPrice: a.lowest_price === undefined ? undefined : toCents(a.lowest_price),
           replacementCost:
             a.replacement_cost == null ? a.replacement_cost : toCents(a.replacement_cost),
+          serialNumber: a.serial_number,
+          bought: a.bought,
         }),
       );
       const [now, categories] = await Promise.all([getMyItem(me.db, a.id), listCategories(me.db)]);
       const onlyNameAndNotes =
         was.listed_at !== null &&
         Object.keys(a).some(
-          (k) => !['id', 'newId', 'name', 'notes', 'replacement_cost'].includes(k),
+          (k) =>
+            ![
+              'id',
+              'newId',
+              'name',
+              'notes',
+              'replacement_cost',
+              'serial_number',
+              'bought',
+            ].includes(k),
         );
       return {
         done: true,
         note: onlyNameAndNotes
-          ? 'We have checked this one for the shop, so only its name, notes and replacement cost were changed.'
+          ? 'We have checked this one for the shop, so only its name, notes, replacement cost, serial number and purchase date were changed.'
           : undefined,
         thing: inList(now, [], categories),
       };

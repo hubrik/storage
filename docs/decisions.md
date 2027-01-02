@@ -1355,5 +1355,17 @@ Rik asked for the value of what people have on Money, by replacement cost and by
 - **It counts everything on My stuff**, also what the team has and others share, because a household claims together. The inventory can be narrowed to one person or team, and to what is at home or with us.
 - **Two files:** a PDF with a photo of each thing, by place, and a spreadsheet (CSV). Both are made on the phone or in the browser, not on our server: with many photos the PDF is larger than it may send back.
 - **On an iPhone the file goes to the share sheet**, to save, mail or print. On Android the app sends people to the website, as its share sheet takes no file without another native module.
-- **The page and the PDF say that the values are estimates, many of them by AI, and not an appraisal.** We do not keep serial numbers, receipts or the day something was bought. "On the list since" is when it was added to STOR.IST.
+- **The page and the PDF say that the values are estimates, many of them by AI, and not an appraisal.** "On the list since" is when it was added to STOR.IST.
 - **Money is hidden for those without storage and selling** once those are closed to everyone, and the link with it. The page itself, `/insurance`, still works.
+
+## Serial numbers, receipts and purchase dates (January 2027)
+
+Rik, Jan 2 2027, after being told that insurers often ask for these: "Yes. Add the other details for insurance". The rest here is how it was built, not yet confirmed by Rik.
+
+- **They are on the page of each thing**, in the app and on the website, and in both files for the insurer. In the PDF each receipt has a page at the end, and the thing says its number.
+- **Our team does not see them.** They are in tables of their own (`item_insurance`, `item_receipts`) and a private bucket (`receipts`), for the owner and whoever they share the thing with. A receipt can have an address and part of a card number on it. Hosts do not see them either.
+- **The purchase date is as precise as someone knows:** a year, a month or a day. It is typed in words, and "06/07/2021" is asked again, because it is two different days.
+- **Receipts are pictures, or a PDF on the website,** up to 10 for a thing. A locked PDF is refused when it is added, because it could not go in the list. Adding a PDF in the app needs another native module.
+- **A removed receipt is really gone,** unlike a thing, and all of them go with the account.
+- **A thing that is given to someone else takes them along.**
+- **A customer's own AI** can read and change the serial number and date, and sees how many receipts there are, not what is on them.
