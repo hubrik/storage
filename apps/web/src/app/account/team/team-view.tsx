@@ -441,7 +441,10 @@ function OtherTeam({
       )}
       {!asking && (
         <div className="flex flex-wrap gap-3">
-          <Link href={`/stuff?of=${teamKey(owner_id)}`} className={`flex items-center ${plain}`}>
+          <Link
+            href={`/stuff?whose=${teamKey(owner_id)}&whose=${owner_id}`}
+            className={`flex items-center ${plain}`}
+          >
             See their things<span className="sr-only"> ({owner})</span>
           </Link>
           {!sharedBack && (

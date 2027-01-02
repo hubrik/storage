@@ -15,7 +15,7 @@ import {
   type MyItem,
 } from '@storage/api';
 import { radii, touch } from '@storage/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { AiQuestion } from '@/components/ai-help';
@@ -31,7 +31,6 @@ import { plainError } from '@/lib/plain-error';
 import { useStuff } from '@/lib/stuff';
 import { supabase } from '@/lib/supabase';
 import { tapped } from '@/lib/tap';
-import { useTeams } from '@/lib/teams';
 import { themedStyles, useColors } from '@/lib/theme';
 
 const LOOK_AGAIN_MS = 15_000;
@@ -40,9 +39,11 @@ const openThing = (id: string) => router.push({ pathname: '/item/[id]', params: 
 
 export default function SortingScreen() {
   const styles = useStyles();
-  const { current } = useTeams();
-  const { ownerId, name: owner, team, canManage } = current;
-  const { items, photos, categories, sorting, loading, error, reload } = useStuff();
+  /** Whose account it is about. Left out: their own. */
+  const { of: ownerId } = useLocalSearchParams<{ of?: string }>();
+  const { items, photos, categories, accounts, loading, error, reload } = useStuff();
+  const account = accounts.find((a) => a.of.ownerId === ownerId) ?? accounts[0];
+  const sorting = account?.sorting;
   // Gone at once when a button is pressed: the list itself comes a moment later.
   const [filed, setFiled] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -50,7 +51,12 @@ export default function SortingScreen() {
   const [listed, setListed] = useState(false);
   const [problem, setProblem] = useState<string>();
 
-  const news = sorting && sortNews(sorting, items);
+  const news =
+    sorting &&
+    sortNews(
+      sorting,
+      items.filter((i) => i.owner_id === account.of.ownerId),
+    );
   const waiting = news?.waiting ?? 0;
   useEffect(() => {
     if (waiting === 0) return;
@@ -84,7 +90,7 @@ export default function SortingScreen() {
     }
   }
 
-  const toCheck = canManage ? (news?.toCheck ?? []).filter((i) => !filed.includes(i.id)) : [];
+  const toCheck = (news?.toCheck ?? []).filter((i) => !filed.includes(i.id));
   const sorted = news?.sorted ?? [];
   const unsorted = news?.unsorted ?? 0;
   const sortId = sorting?.sort_id;
@@ -94,8 +100,8 @@ export default function SortingScreen() {
       detail={
         toCheck.length > 0
           ? `The AI could not place ${toCheck.length === 1 ? 'this one' : `these ${toCheck.length}`}. Tap where ${toCheck.length === 1 ? 'it' : 'each'} belongs. What you choose, it never changes. Delete what you do not need.`
-          : owner || team
-            ? whoseTitle(current, 'stuff')
+          : account?.of.name
+            ? whoseTitle({ name: account.of.name, team: null }, 'stuff')
             : undefined
       }
       loading={loading || (!sorting && !error)}
@@ -174,7 +180,7 @@ export default function SortingScreen() {
         </>
       )}
       {sorting?.ask && <AiQuestion onAnswered={reload} />}
-      {unsorted > 0 && ownerId && (
+      {unsorted > 0 && account && (
         <>
           <Body>
             {count(unsorted)} {unsorted === 1 ? 'has' : 'have'} no category. The AI can sort{' '}
@@ -183,7 +189,7 @@ export default function SortingScreen() {
           <Button
             label="Sort with AI"
             busy={busy}
-            onPress={() => void run(() => sortMyThings(supabase, ownerId))}
+            onPress={() => void run(() => sortMyThings(supabase, account.of.ownerId))}
           />
           <Text style={styles.small}>
             Sends the names, and a photo when a name is not enough, to an AI service (Anthropic).
@@ -193,7 +199,7 @@ export default function SortingScreen() {
       {news && !sorting?.ask && toCheck.length + sorted.length + waiting + unsorted === 0 && (
         <>
           <Body>Nothing to check. Everything has a category.</Body>
-          <Button label="Back to My stuff" onPress={() => router.dismissTo('/')} />
+          <Button label="Back to your stuff" onPress={() => router.dismissTo('/')} />
         </>
       )}
     </BackScreen>

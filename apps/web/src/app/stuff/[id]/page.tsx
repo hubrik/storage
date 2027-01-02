@@ -21,7 +21,6 @@ import {
   getOwnEbayListing,
   getSaleRules,
   homeSaleOf,
-  inventoryOf,
   itemName,
   listCategories,
   listMarketplaces,
@@ -286,13 +285,6 @@ export default async function ThingPage({ params, searchParams }: Props) {
       ? await loadSelling(supabase, item, urls, userId, back, categories)
       : null;
   const at = item.location;
-  // Someone else's thing in a space of a team is in the list of that team.
-  const list =
-    inventoryOf(whose.all, item.owner_id, item.shared) ??
-    (holder && places.some((p) => p.id === at?.id && p.shared)
-      ? inventoryOf(whose.all, holder, true)
-      : undefined) ??
-    whose.current;
   const delivery = deliveryOf(item);
 
   // Whose it is has a part of its own, unless there is nothing to change about that.
@@ -431,7 +423,7 @@ export default async function ThingPage({ params, searchParams }: Props) {
       </Part>
     ),
     canManage && canDelete(item) && (
-      <DeleteThing key="delete" id={item.id} of={whose.of} ask={askToDelete([item])} />
+      <DeleteThing key="delete" id={item.id} ask={askToDelete([item])} />
     ),
   ];
   const choice = sale && <ThingChoice key="choice" thing={sale} />;
@@ -440,11 +432,8 @@ export default async function ThingPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <Link
-        href={withOf('/stuff', whose.all.length > 1 ? list.key : undefined)}
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {allOf(list)}
+      <Link href="/stuff" className="inline-flex min-h-11 items-center underline">
+        {allOf(whose.all)}
       </Link>
       <div className="mt-2 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div>

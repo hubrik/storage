@@ -81,6 +81,5 @@ export async function whoseIs(
   return about(whose, current);
 }
 
-/** "All our stuff", back to the list. */
-export const allOf = ({ name, team }: Inventory) =>
-  team !== null ? 'All our stuff' : name === null ? 'All my stuff' : `All of ${name}’s stuff`;
+/** "All our stuff", back to the list, which has the things of all of them. */
+export const allOf = (all: Inventories) => (all.length > 1 ? 'All our stuff' : 'All my stuff');

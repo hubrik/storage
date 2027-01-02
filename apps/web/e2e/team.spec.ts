@@ -88,7 +88,7 @@ test('Maya lets someone manage one bin, then look at everything, then takes them
   await expect(sam.getByText('You can manage some of their things')).toBeVisible();
   await expectAccessible(sam);
   await sam.getByRole('link', { name: 'See their things' }).click();
-  await expect(sam.getByRole('heading', { name: 'Maya’s stuff' })).toBeVisible();
+  await expect(sam.getByRole('heading', { name: 'Our stuff' })).toBeVisible();
   await expect(sam.getByText('Stand mixer').first()).toBeVisible();
   await expect(sam.getByText('4-person tent')).toHaveCount(0);
 

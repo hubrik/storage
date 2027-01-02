@@ -1334,3 +1334,14 @@ Rik, Jan 1 2027, about the page of a bin: "I would like to be able to multi sele
 - **Move opens the same sheet as on My stuff:** scan a label, pick a place, or put them on the pickup list. All of them move, or none.
 - **Only things are chosen.** Places inside are left out of the list meanwhile: each has a Move of its own.
 - **Delete, Tag and Change ownership** for several at once stay on My stuff.
+
+## My stuff is one list of everyone's things (January 2027)
+
+Rik, Jan 1 2027: "The default list should be all products (belonging to the current user, the team, and each team members). Then remove the Mine, Rik, Sonja and Grace button, since the filters give the ability to filter by person." App and website. This replaces the choice between lists on My stuff, and the rule that "Mine" shows only one's own things. The rest here is how it was built, not yet confirmed by Rik.
+
+- **Nobody sees more than before.** The list adds up what each list had: their own things, the team's, what is in its shared spaces, and what someone shares with them. Things a member keeps in a private place still show to others only once that member shares them.
+- **The title is "Our stuff"** for anyone on a team or with something shared, and "My stuff" for everyone else.
+- **Whose a thing is** shows under its name when it is not the team's. On no team, or on several, it shows when it is not their own.
+- **Places, adding and Transfer keep the buttons:** they are about one home or one account at a time.
+- **Check these and deliveries** are about one account. The line on top is for the first account with something to do, their own first.
+- **"Clear all" in the app's filters** clears them and closes the filters at once (Rik, Jan 1 2027).

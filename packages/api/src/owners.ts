@@ -6,7 +6,7 @@ import { listItemsAtHome, listMyItems, type MyItem } from './customer';
 import type { StuffChoice } from './my-stuff';
 import { ownPlaceSchema } from './own-places';
 import { ActionError } from './pickups';
-import { teamKey, type Inventory } from './teams';
+import { teamKey, type Inventories, type Inventory } from './teams';
 
 function check(error: { message: string; code?: string; hint?: string | null } | null) {
   if (error) throw new ActionError(error.message, error.code, error.hint ?? undefined);
@@ -57,15 +57,18 @@ export async function whoseThings(
   db: StorageClient,
   ids: string[],
 ): Promise<Record<string, WhoseInList>> {
-  if (ids.length === 0) return {};
-  const { data, error } = await db.rpc('whose_things', { p_item_ids: ids });
-  check(error);
-  return Object.fromEntries(
-    z
-      .array(whoseInListSchema)
-      .parse(data)
-      .map((w) => [w.item_id, w]),
+  // The database answers with at most a thousand at a time.
+  const parts = Array.from({ length: Math.ceil(ids.length / 1000) }, (_, i) =>
+    ids.slice(i * 1000, (i + 1) * 1000),
   );
+  const found = await Promise.all(
+    parts.map(async (part) => {
+      const { data, error } = await db.rpc('whose_things', { p_item_ids: part });
+      check(error);
+      return z.array(whoseInListSchema).parse(data);
+    }),
+  );
+  return Object.fromEntries(found.flat().map((w) => [w.item_id, w]));
 }
 
 /**
@@ -106,26 +109,75 @@ export async function listStuff(
 export const ownerKey = (item: Pick<MyItem, 'owner_id' | 'shared'>): string =>
   item.shared ? teamKey(item.owner_id) : item.owner_id;
 
-/** To filter by whose it is: the team, "Mine", then the others by name. None when all is the team's. */
+/**
+ * Everything on My stuff: what is theirs, what their teams have, and what others share with them. Each
+ * thing once. `owners` has those that are on someone else's account.
+ */
+export async function listAllStuff(db: StorageClient, all: Inventories): Promise<StuffOfAll> {
+  const accounts = [...new Set(all.map((i) => i.ownerId))];
+  const lists = await Promise.all([
+    ...accounts.map((id) => listMyItems(db, id)),
+    ...all.filter((i) => i.team !== null).map((i) => listItemsAtHome(db, i.ownerId, true)),
+  ]);
+  const items = [...new Map(lists.flat().map((i) => [i.id, i])).values()];
+  const me = all[0].ownerId;
+  const owners = await whoseThings(
+    db,
+    items.filter((i) => i.owner_id !== me).map((i) => i.id),
+  );
+  return { items, owners };
+}
+
+/** The name of the team or person who has it. Null: their own. */
+function ownerName(
+  item: Pick<MyItem, 'id' | 'owner_id' | 'shared'>,
+  owners: StuffOfAll['owners'],
+  all: Inventories,
+): string | null {
+  const key = ownerKey(item);
+  if (key === all[0].key) return null;
+  return (
+    owners[item.id]?.whose ??
+    all.find((i) => i.key === key)?.label ??
+    (item.shared ? 'My team' : 'Someone else')
+  );
+}
+
+/**
+ * Whose a thing is, for under its name on My stuff. Left out for most of them: those of the team, or
+ * their own when they are on no team or on several.
+ */
+export function stuffMark(
+  item: Pick<MyItem, 'id' | 'owner_id' | 'shared'>,
+  owners: StuffOfAll['owners'],
+  all: Inventories,
+): string | undefined {
+  const teams = all.filter((i) => i.team !== null);
+  const usual = teams.length === 1 ? teams[0] : all[0];
+  if (ownerKey(item) === usual?.key) return undefined;
+  const name = ownerName(item, owners, all);
+  return name === null ? 'Yours' : `Belongs to ${name}`;
+}
+
+/** To filter by whose it is: the teams, "Mine", then the others by name. None when all is of one. */
 export function ownerChoices(
   {
     items,
     owners,
   }: { items: Pick<MyItem, 'id' | 'owner_id' | 'shared'>[] } & Pick<StuffOfAll, 'owners'>,
-  { ownerId, team }: { ownerId?: string; team: string | null },
+  all: Inventories,
 ): StuffChoice[] {
-  const others = new Map<string, string | null>();
+  const found = new Map<string, { label: string; rank: number }>();
   for (const i of items) {
-    const whose = owners[i.id];
-    if (whose) others.set(ownerKey(i), whose.whose);
+    const key = ownerKey(i);
+    if (found.has(key)) continue;
+    const name = ownerName(i, owners, all);
+    found.set(key, { label: name ?? 'Mine', rank: i.shared ? 0 : name === null ? 1 : 2 });
   }
-  if (!ownerId || team === null || others.size === 0) return [];
-  return [
-    { key: teamKey(ownerId), label: team },
-    ...[...others]
-      .sort(([, a], [, b]) => (a ?? '').localeCompare(b ?? ''))
-      .map(([key, whose]) => ({ key, label: whose ?? 'Mine' })),
-  ];
+  if (found.size < 2) return [];
+  return [...found]
+    .sort(([, a], [, b]) => a.rank - b.rank || a.label.localeCompare(b.label))
+    .map(([key, { label }]) => ({ key, label }));
 }
 
 const placeForThingSchema = ownPlaceSchema.extend({

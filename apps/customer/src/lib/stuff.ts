@@ -1,14 +1,16 @@
-// Loads the things of whoever is chosen, and photo links, and reloads whenever the screen comes into view.
+// Loads all things they can see, their own and those of others, and photo links, and reloads whenever the screen comes into view.
 import {
   getBinsToDeliver,
   getSorting,
+  listAllStuff,
   listCategories,
   listPhoto,
   listSameWords,
-  listStuff,
+  managedAccounts,
   photoUrls,
   type BinToDeliver,
   type Category,
+  type Inventory,
   type MyItem,
   type Sorting,
   type WhoseInList,
@@ -19,18 +21,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { useTeams } from './teams';
 
+/** An account on which they may change things: their own, or one of someone whose team they are on. */
+export type Account = {
+  of: Inventory;
+  /** How putting things in categories is going. Left out when that could not be read. */
+  sorting?: Sorting;
+  /** The bins we can bring to the door. */
+  bins: BinToDeliver[];
+};
+
 export type Stuff = {
   items: MyItem[];
-  /** Of the things that are not of whoever is chosen, by their id. */
+  /** Of the things that are on someone else's account, by their id. */
   owners: Record<string, WhoseInList>;
   /** Links to photos, by path. */
   photos: Record<string, string>;
   categories: Category[];
   sameWords: SameWord[];
-  /** How putting things in categories is going. Undefined until it is known. */
-  sorting?: Sorting;
-  /** The bins we can bring to the door. */
-  bins: BinToDeliver[];
+  /** Their own is the first. Empty until they are known. */
+  accounts: Account[];
   /** Until the things have been loaded once. */
   loading: boolean;
   error?: string;
@@ -60,8 +69,7 @@ export async function linksTo(
 }
 
 export function useStuff(): Stuff {
-  const { current, reload: reloadTeams } = useTeams();
-  const { ownerId, shared, team } = current;
+  const { all, ready, reload: reloadTeams } = useTeams();
   const [{ items, owners }, setStuff] = useState<Pick<Stuff, 'items' | 'owners'>>({
     items: [],
     owners: {},
@@ -69,13 +77,16 @@ export function useStuff(): Stuff {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [sameWords, setSameWords] = useState<SameWord[]>([]);
-  const [sorting, setSorting] = useState<Sorting>();
-  const [bins, setBins] = useState<BinToDeliver[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
 
+  /** Counts the loads, so that an earlier one that answers late changes nothing. */
+  const latest = useRef(0);
+
   const reload = useCallback(async () => {
-    if (!ownerId) return;
+    if (!ready || !all[0].ownerId) return;
+    const mine = ++latest.current;
     void reloadTeams();
     // Without these the list still works: no names for kinds, and no words that mean the same.
     listCategories(supabase)
@@ -84,24 +95,30 @@ export function useStuff(): Stuff {
     listSameWords(supabase)
       .then(setSameWords)
       .catch(() => undefined);
-    getSorting(supabase, ownerId)
-      .then(setSorting)
-      .catch(() => undefined);
-    getBinsToDeliver(supabase, ownerId)
-      .then(setBins)
-      .catch(() => undefined);
+    void Promise.all(
+      managedAccounts(all).map(async (of): Promise<Account> => {
+        const [sorting, bins] = await Promise.all([
+          getSorting(supabase, of.ownerId).catch(() => undefined),
+          getBinsToDeliver(supabase, of.ownerId).catch(() => []),
+        ]);
+        return { of, sorting, bins };
+      }),
+    ).then((next) => {
+      if (mine === latest.current) setAccounts(next);
+    });
     try {
-      const next = await listStuff(supabase, { ownerId, shared, team });
+      const next = await listAllStuff(supabase, all);
+      if (mine !== latest.current) return;
       setStuff(next);
       setError(undefined);
       setLoading(false);
       setPhotos(await linksTo(next.items.flatMap((i) => listPhoto(i) ?? [])));
     } catch {
+      if (mine !== latest.current) return;
       setError('Could not load the things. Pull down to try again.');
-    } finally {
       setLoading(false);
     }
-  }, [ownerId, shared, team, reloadTeams]);
+  }, [all, ready, reloadTeams]);
 
   // Right after signing in the screen is not told that it has come into view, so the first load does
   // not wait for that.
@@ -128,8 +145,7 @@ export function useStuff(): Stuff {
     photos,
     categories,
     sameWords,
-    sorting,
-    bins,
+    accounts,
     loading,
     error,
     reload,

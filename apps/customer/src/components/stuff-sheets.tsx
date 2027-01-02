@@ -35,6 +35,7 @@ export function StuffFilterSheet({
   categories: Category[];
   /** Whose things there are, when they are not all of one. */
   owners: StuffChoice[];
+  /** Also for "Clear all", which needs no second tap. */
   onApply: (filters: StuffFilters) => void;
   onClose: () => void;
 }) {
@@ -82,7 +83,7 @@ export function StuffFilterSheet({
             <Button
               label="Clear all"
               variant="secondary"
-              onPress={() => setDraft({ ...ALL_STUFF, group: draft.group })}
+              onPress={() => onApply({ ...ALL_STUFF, group: draft.group })}
             />
           </View>
           <View style={{ flex: 2 }}>

@@ -8,9 +8,11 @@ import {
   ownerChoices,
   ownerMark,
   placeMark,
+  stuffMark,
   type GoesTo,
   type WhoseInList,
 } from './owners';
+import type { Inventory } from './teams';
 
 const to = (over: Partial<GoesTo> = {}): GoesTo => ({
   owner_id: 'me',
@@ -88,8 +90,20 @@ describe('the owner in a list of what is in a place', () => {
   });
 });
 
-describe('filtering the list of a team by whose it is', () => {
-  const millers = { ownerId: 'robin', team: 'The Millers' };
+describe('whose things are on My stuff', () => {
+  const list = (key: string, over: Partial<Inventory> = {}): Inventory => ({
+    key,
+    ownerId: key.replace('team-', ''),
+    name: null,
+    team: null,
+    canManage: true,
+    everything: true,
+    label: 'Mine',
+    ...over,
+  });
+  const mine = list('robin');
+  const millers = list('team-robin', { team: 'The Millers', label: 'The Millers' });
+  const sams = list('sam', { name: 'Sam Helper', label: 'Sam Helper' });
   const item = (id: string, owner_id: string, shared = false) => ({ id, owner_id, shared });
   const owned = (item_id: string, whose: string | null): WhoseInList => ({
     item_id,
@@ -98,22 +112,18 @@ describe('filtering the list of a team by whose it is', () => {
     can_change: false,
     can_move: false,
   });
+  const kayak = item('kayak', 'robin', true);
+  const guitar = item('guitar', 'sam');
+  const drill = item('drill', 'robin');
+  const items = [kayak, guitar, item('piano', 'alex'), drill, item('amp', 'sam')];
+  const owners = {
+    guitar: owned('guitar', 'Sam Helper'),
+    piano: owned('piano', 'Alex Helper'),
+    amp: owned('amp', 'Sam Helper'),
+  };
 
-  it('offers the team, their own, then the others by name', () => {
-    const items = [
-      item('kayak', 'robin', true),
-      item('guitar', 'sam'),
-      item('piano', 'alex'),
-      item('drill', 'robin'),
-      item('amp', 'sam'),
-    ];
-    const owners = {
-      guitar: owned('guitar', 'Sam Helper'),
-      piano: owned('piano', 'Alex Helper'),
-      drill: owned('drill', null),
-      amp: owned('amp', 'Sam Helper'),
-    };
-    expect(ownerChoices({ items, owners }, millers)).toEqual([
+  it('can be filtered by the team, their own, then the others by name', () => {
+    expect(ownerChoices({ items, owners }, [mine, millers])).toEqual([
       { key: 'team-robin', label: 'The Millers' },
       { key: 'robin', label: 'Mine' },
       { key: 'alex', label: 'Alex Helper' },
@@ -121,16 +131,28 @@ describe('filtering the list of a team by whose it is', () => {
     ]);
   });
 
-  it('offers nothing when all of it is the team’s, or it is the list of one person', () => {
-    expect(ownerChoices({ items: [item('kayak', 'robin', true)], owners: {} }, millers)).toEqual(
-      [],
-    );
-    expect(
-      ownerChoices(
-        { items: [item('drill', 'robin')], owners: { drill: owned('drill', null) } },
-        { ownerId: 'robin', team: null },
-      ),
-    ).toEqual([]);
+  it('cannot be filtered when all of it is of one', () => {
+    expect(ownerChoices({ items: [kayak], owners: {} }, [mine, millers])).toEqual([]);
+    expect(ownerChoices({ items: [drill], owners: {} }, [mine])).toEqual([]);
+  });
+
+  it('is said for what is not the team’s', () => {
+    const marks = items.map((i) => stuffMark(i, owners, [mine, millers]));
+    expect(marks).toEqual([
+      undefined,
+      'Belongs to Sam Helper',
+      'Belongs to Alex Helper',
+      'Yours',
+      'Belongs to Sam Helper',
+    ]);
+  });
+
+  it('is said for what is not their own, without a team or with several', () => {
+    expect(stuffMark(drill, owners, [mine, sams])).toBeUndefined();
+    expect(stuffMark(guitar, owners, [mine, sams])).toBe('Belongs to Sam Helper');
+    const other = list('team-alex', { name: 'Alex', team: 'The Band', label: 'The Band' });
+    expect(stuffMark(kayak, owners, [mine, millers, other])).toBe('Belongs to The Millers');
+    expect(stuffMark(drill, owners, [mine, millers, other])).toBeUndefined();
   });
 });
 

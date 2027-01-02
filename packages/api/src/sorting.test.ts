@@ -1,7 +1,7 @@
 import { ALL_STUFF } from '@storage/core';
 import { describe, expect, it } from 'vitest';
 import { shelveStuff, stuffChoices, toggleStuff } from './my-stuff';
-import { guessChoices, sortLine, sortNews, type Sorting } from './sorting';
+import { guessChoices, sortLine, sortLineOf, sortNews, type Sorting } from './sorting';
 import { categoryName, type Category } from './categories';
 
 const categories: Category[] = [
@@ -84,6 +84,21 @@ describe('what there is to say about sorting', () => {
     sortLine(sortNews(sorting, things));
   const unsure = thing({ sort_guesses: [{ category: 'papers', kind: null }] });
   const sorted = thing({ category: 'papers', sorted_in: sortId });
+
+  it('is about the first account with something to check, or else the first with any news', () => {
+    const [me, sam] = [
+      { of: { ownerId: 'me' }, sorting: idle },
+      { of: { ownerId: 'sam' }, sorting: idle },
+    ];
+    const mine = { ...thing({}), owner_id: 'me' };
+    const sams = { ...unsure, owner_id: 'sam' };
+    expect(sortLineOf([me, sam], [mine, sams])).toMatchObject({
+      label: 'Check these',
+      account: sam,
+    });
+    expect(sortLineOf([me, sam], [mine])).toMatchObject({ label: 'Sort with AI', account: me });
+    expect(sortLineOf([me], [sams])).toBeUndefined();
+  });
 
   it('puts what needs a person first', () => {
     const now = { ...idle, waiting: 2, sort_id: sortId };

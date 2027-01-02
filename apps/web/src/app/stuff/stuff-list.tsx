@@ -65,7 +65,6 @@ export function StuffList({
   categories,
   sameWords,
   owners,
-  of,
   theirs = false,
   open,
 }: {
@@ -74,8 +73,6 @@ export function StuffList({
   sameWords: SameWord[];
   /** Whose things there are, when they are not all of one. */
   owners: StuffChoice[];
-  /** Whose things they are, for the address. */
-  of?: string;
   /** Not only their own. */
   theirs?: boolean;
   /** What they get to see of storage and selling. */
@@ -92,7 +89,7 @@ export function StuffList({
   const { q, filters, sort, view } = state;
   const change = (part: Partial<StuffView>) => setState((s) => ({ ...s, ...part }));
 
-  const address = stuffAddress(state, of);
+  const address = stuffAddress(state);
   useEffect(() => {
     // Not with every letter: browsers limit how often an address may change.
     const write = () => {

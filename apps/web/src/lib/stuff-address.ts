@@ -54,10 +54,9 @@ export function readStuffView(params: URLSearchParams): StuffView {
   };
 }
 
-/** The address without what is as usual. `of` is whose things they are, when not their own. */
-export function stuffAddress({ q, filters, sort, view }: StuffView, of?: string): string {
+/** The address without what is as usual. */
+export function stuffAddress({ q, filters, sort, view }: StuffView): string {
   const params = new URLSearchParams();
-  if (of) params.set('of', of);
   if (q.trim()) params.set('q', q.trim());
   if (filters.group !== 'all') params.set('show', filters.group);
   filters.kinds.forEach((k) => params.append('kind', k || NO_KIND));

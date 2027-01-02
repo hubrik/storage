@@ -116,6 +116,19 @@ export function sortLine(
   return null;
 }
 
+/** The line for the first account with something to check, or else the first with anything to say. */
+export function sortLineOf<A extends { of: { ownerId: string }; sorting?: Sorting | null }>(
+  accounts: A[],
+  items: (Sortable & Pick<MyItem, 'owner_id'>)[],
+): (NonNullable<ReturnType<typeof sortLine>> & { account: A }) | undefined {
+  const lines = accounts.flatMap((account) => {
+    const theirs = items.filter((i) => i.owner_id === account.of.ownerId);
+    const line = account.sorting && sortLine(sortNews(account.sorting, theirs));
+    return line ? [{ ...line, account }] : [];
+  });
+  return lines.find((l) => l.toDo) ?? lines[0];
+}
+
 /** The guesses as buttons. One that is no longer a category is left out. */
 export function guessChoices(guesses: SortGuess[] | null, categories: Category[]) {
   return (guesses ?? []).flatMap((g) => {
