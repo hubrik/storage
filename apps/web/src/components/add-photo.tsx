@@ -93,7 +93,7 @@ export function PhotoButton({
             type="file"
             accept="image/*"
             capture="environment"
-            aria-label={`${name}, from the camera`}
+            aria-label={camera === true ? 'From the camera' : camera}
             className="sr-only"
             tabIndex={-1}
             onChange={picked}
