@@ -40,6 +40,9 @@ export const OTHER_SITE = 'other';
 /** Sold in our own shop, and sent by its owner. */
 export const OUR_SHOP = 'storist';
 
+/** Every site but eBay, which has a button of its own. "Somewhere else" is the last. */
+export const otherMarketplaces = (sites: Marketplace[]) => sites.filter((s) => s.slug !== 'ebay');
+
 /** They posted it there. Twice is once. */
 export async function postOwnThing(db: StorageClient, itemId: string, site: SiteChoice) {
   const { error } = await db.rpc('post_own_thing', {

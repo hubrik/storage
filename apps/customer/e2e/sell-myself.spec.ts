@@ -4,7 +4,7 @@ import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { addMyPhoto, addOwnPlace, addOwnThings, createStorageClient } from '@storage/api';
-import { axe, closeThing, signInWithCode, smallTargets } from './helpers';
+import { axe, closeThing, leave, signInWithCode, smallTargets } from './helpers';
 
 const status = JSON.parse(
   execSync('pnpm exec supabase status -o json', {
@@ -64,8 +64,10 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   await seen(page, 'On other sites');
   await fine(page);
 
-  // The words for a site, and that it is posted there.
-  await button(page, /^Kijiji/).click();
+  // eBay has a button of its own. The other sites share a page with the words, and a button for each.
+  await expect(button(page, /^eBay/)).toBeVisible();
+  await expect(button(page, /^Kijiji/)).toHaveCount(0);
+  await button(page, /^Other marketplaces/).click();
   await seen(page, 'Rossignol Skis');
   await button(page, 'Copy the title').click();
   await expect(button(page, 'Copied the title')).toBeVisible();
@@ -81,18 +83,22 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   // The lowest price is nobody's business. The thing's own page, under this one, does have it.
   await expect(page.getByText('$30').filter({ visible: true })).toHaveCount(0);
   await fine(page);
-  await button(page, 'I posted it').click();
-  await expect(button(page, 'I took it off Kijiji')).toBeVisible();
+  for (const site of ['Facebook Marketplace', 'Kijiji', 'Poshmark', 'Depop', 'Craigslist'])
+    await expect(button(page, `Open ${site}`)).toBeVisible();
+  await expect(button(page, 'Open eBay')).toHaveCount(0);
+  await seen(page, 'It has no title, so paste the title above the description.');
+  await button(page, 'I posted it on Kijiji').click();
+  await seen(page, 'You posted it here');
+  await expect(button(page, 'Open Kijiji')).toHaveCount(0);
 
-  // One without a title, and one we do not know.
-  await button(page, /^Depop/).click();
-  await seen(page, /Depop has no title/);
-  await expect(button(page, 'Copy the title')).toHaveCount(0);
-  await button(page, 'Back').click();
-  await button(page, /^Somewhere else/).click();
+  // One we do not know, without leaving the page.
   await expect(button(page, 'I posted it')).toBeDisabled();
   await page.getByLabel('Name of the site').filter({ visible: true }).fill('Ski swap');
   await button(page, 'I posted it').click();
+  await seen(page, 'Posted on Ski swap');
+  await fine(page);
+  await leave(page, 'Back');
+  await expect(button(page, 'I took it off Kijiji')).toBeVisible();
   await expect(button(page, 'I took it off Ski swap')).toBeVisible();
   await fine(page);
 
@@ -155,7 +161,7 @@ test('a thing at home goes in our shop, sells, and is on its way to the buyer', 
   await button(page, /^Put it up for sale/).click();
   // Our shop is the first choice, above the other sites.
   const first = await button(page, /^Sell it in our shop/).boundingBox();
-  const other = await button(page, /^Kijiji/).boundingBox();
+  const other = await button(page, /^eBay/).boundingBox();
   expect(first!.y).toBeLessThan(other!.y);
   await fine(page);
   await button(page, /^Sell it in our shop/).click();

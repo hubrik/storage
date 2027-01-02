@@ -1,12 +1,28 @@
-// Posting a thing on one site: the words and photos to take along, and saying that it is there.
-import { galleryPhotos, OTHER_SITE, photoUrls, type MyItem, type SiteChoice } from '@storage/api';
-import { priceText, priceToPost, wordsToPost, type Marketplace } from '@storage/core';
+// Posting a thing on other sites: the words and photos to take along, and saying where it is. eBay has a page
+// of its own, and all the others share one.
+import {
+  galleryPhotos,
+  OTHER_SITE,
+  otherMarketplaces,
+  photoUrls,
+  type MyItem,
+  type SiteChoice,
+} from '@storage/api';
+import {
+  priceText,
+  priceToPost,
+  siteNotes,
+  wordsForAnySite,
+  wordsToPost,
+  type Marketplace,
+} from '@storage/core';
 import { radii } from '@storage/ui';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { SectionTitle } from '@/components/back-screen';
+import { LineIcon } from '@/components/line-icon';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { SiteNameField } from '@/components/sell-myself';
 import { type } from '@/lib/fonts';
@@ -14,7 +30,7 @@ import { plainError } from '@/lib/plain-error';
 import { SAVED_IN, savePhotos } from '@/lib/save-photos';
 import { supabase } from '@/lib/supabase';
 import { tapped } from '@/lib/tap';
-import { themedStyles } from '@/lib/theme';
+import { themedStyles, useColors } from '@/lib/theme';
 
 /** Something to paste, with a button that copies it. */
 function ToCopy({ what, text, show = text }: { what: string; text: string; show?: string }) {
@@ -38,28 +54,42 @@ function ToCopy({ what, text, show = text }: { what: string; text: string; show?
   );
 }
 
-export function PostIt({
+function CopyWords({
   item,
-  site,
-  onPosted,
+  words,
 }: {
   item: MyItem;
-  site: Marketplace;
-  onPosted: (site: SiteChoice) => Promise<void>;
+  words: { title: string | null; description: string };
 }) {
-  const [busy, setBusy] = useState<'photos' | 'posted'>();
-  const [saved, setSaved] = useState<{ text: string; ok?: boolean }>();
-  const [problem, setProblem] = useState<string>();
-  const [name, setName] = useState('');
-  const other = site.slug === OTHER_SITE;
-  const words = wordsToPost(item, site);
   const price = priceToPost(item);
+  return (
+    <>
+      <SectionTitle>1. Copy the words</SectionTitle>
+      <Body muted>Read them first, because your own notes are in them.</Body>
+      {!!words.title && <ToCopy what="title" text={words.title} />}
+      {!!words.description && <ToCopy what="description" text={words.description} />}
+      {price !== null ? (
+        <ToCopy
+          what="price"
+          text={priceText(price)}
+          show={`$${priceText(price)}${item.list_price === null ? ', our estimate' : ''}`}
+        />
+      ) : (
+        <Body muted>It has no price yet. You can add an asking price on its page.</Body>
+      )}
+    </>
+  );
+}
+
+function SavePhotos({ item, site }: { item: MyItem; site?: Marketplace }) {
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<{ text: string; ok?: boolean }>();
   const all = galleryPhotos(item);
-  const photos = all.slice(0, site.photos_max ?? undefined);
+  const photos = all.slice(0, site?.photos_max ?? undefined);
   const some = photos.length === 1 ? 'the photo' : `${photos.length} photos`;
 
   async function save() {
-    setBusy('photos');
+    setBusy(true);
     setSaved(undefined);
     try {
       const urls = await photoUrls(
@@ -80,53 +110,24 @@ export function PostIt({
     } catch (e) {
       setSaved({ text: plainError(e) });
     } finally {
-      setBusy(undefined);
-    }
-  }
-
-  async function posted() {
-    setBusy('posted');
-    setProblem(undefined);
-    try {
-      await onPosted({ marketplace: site.slug, siteName: other ? name.trim() : null });
-    } catch (e) {
-      setProblem(plainError(e));
-      setBusy(undefined);
+      setBusy(false);
     }
   }
 
   return (
     <>
-      {!!site.tip && <Body>{site.tip}</Body>}
-      <SectionTitle>1. Copy the words</SectionTitle>
-      <Body muted>
-        {`Read them first, because your own notes are in them.${words.title === null ? ` ${site.name} has no title: it shows the first line.` : ''}`}
-      </Body>
-      {!!words.title && <ToCopy what="title" text={words.title} />}
-      {!!words.description && <ToCopy what="description" text={words.description} />}
-      {price !== null ? (
-        <ToCopy
-          what="price"
-          text={priceText(price)}
-          show={`$${priceText(price)}${item.list_price === null ? ', our estimate' : ''}`}
-        />
-      ) : (
-        <Body muted>It has no price yet. You can add an asking price on its page.</Body>
-      )}
-
       <SectionTitle>2. Save the photos</SectionTitle>
       {photos.length > 0 ? (
         <>
           {all.length > photos.length && (
             <Body
               muted
-            >{`${site.name} takes ${photos.length} photos, so these are the first.`}</Body>
+            >{`${site?.name} takes ${photos.length} photos, so these are the first.`}</Body>
           )}
           <Button
             label={`Save ${some}`}
             variant="secondary"
-            busy={busy === 'photos'}
-            disabled={busy === 'posted'}
+            busy={busy}
             onPress={() => void save()}
           />
           {saved && <Outcome text={saved.text} ok={saved.ok} />}
@@ -134,30 +135,147 @@ export function PostIt({
       ) : (
         <Body muted>It has no photos yet. Buyers want to see it, so add some on its page.</Body>
       )}
+    </>
+  );
+}
 
-      <SectionTitle>{`3. Post it${other ? '' : ` on ${site.name}`}`}</SectionTitle>
-      <Body muted>
-        Paste the words, pick the photos and post it with your own account. You answer the buyers,
-        and hand it over or mail it yourself.
-      </Body>
-      {site.post_url && (
-        <Button
-          label={`Open ${site.name}`}
-          onPress={() => {
-            if (site.post_url) void Linking.openURL(site.post_url);
-          }}
-        />
-      )}
-      {other && <SiteNameField value={name} onChange={setName} />}
+const HOW =
+  'Paste the words, pick the photos and post it with your own account. You answer the buyers, and hand it over or mail it yourself.';
+
+/** On one site. */
+export function PostIt({
+  item,
+  site,
+  onPosted,
+}: {
+  item: MyItem;
+  site: Marketplace;
+  onPosted: (site: SiteChoice) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const url = site.post_url;
+  return (
+    <>
+      {!!site.tip && <Body>{site.tip}</Body>}
+      <CopyWords item={item} words={wordsToPost(item, site)} />
+      <SavePhotos item={item} site={site} />
+      <SectionTitle>{`3. Post it on ${site.name}`}</SectionTitle>
+      <Body muted>{HOW}</Body>
+      {url && <Button label={`Open ${site.name}`} onPress={() => void Linking.openURL(url)} />}
       <Button
         label="I posted it"
-        variant={other ? 'primary' : 'secondary'}
-        busy={busy === 'posted'}
-        disabled={busy === 'photos' || (other && !name.trim())}
-        onPress={() => void posted()}
+        variant="secondary"
+        busy={busy}
+        onPress={() => {
+          setBusy(true);
+          setProblem(undefined);
+          onPosted({ marketplace: site.slug }).catch((e: unknown) => {
+            setProblem(plainError(e));
+            setBusy(false);
+          });
+        }}
       />
       {problem && <Outcome text={problem} />}
     </>
+  );
+}
+
+/** On any of the other sites: the same words and photos for all of them, and then a button for each. */
+export function PostAnywhere({
+  item,
+  sites,
+  onPosted,
+}: {
+  item: MyItem;
+  sites: Marketplace[];
+  onPosted: (site: SiteChoice) => Promise<void>;
+}) {
+  const styles = useStyles();
+  const [busy, setBusy] = useState<string>();
+  const [problem, setProblem] = useState<{ at: string; text: string }>();
+  const [name, setName] = useState('');
+  const words = wordsForAnySite(item);
+  const photos = galleryPhotos(item).length;
+
+  async function posted(slug: string, siteName: string | null) {
+    setBusy(slug);
+    setProblem(undefined);
+    try {
+      await onPosted({ marketplace: slug, siteName });
+      setName('');
+    } catch (e) {
+      setProblem({ at: slug, text: plainError(e) });
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  return (
+    <>
+      <CopyWords item={item} words={words} />
+      <SavePhotos item={item} />
+      <SectionTitle>3. Post it</SectionTitle>
+      <Body muted>{HOW}</Body>
+      {otherMarketplaces(sites).map((site) => {
+        const other = site.slug === OTHER_SITE;
+        const posts = item.posts.filter((p) => p.marketplace === site.slug);
+        const notes = siteNotes(site, words, photos);
+        const url = site.post_url;
+        return (
+          <View key={site.slug} style={styles.box}>
+            <View style={{ gap: 2 }}>
+              <Text style={styles.name}>{site.name}</Text>
+              <Text style={styles.detail}>
+                {site.tip ?? 'Another site, a group or a yard sale.'}
+              </Text>
+            </View>
+            {other && posts.map((p) => <Posted key={p.id} text={`Posted on ${p.site_name}`} />)}
+            {!other && posts.length > 0 ? (
+              <Posted text="You posted it here" />
+            ) : (
+              <>
+                {!!notes && <Text style={styles.detail}>{notes}</Text>}
+                {other && <SiteNameField value={name} onChange={setName} />}
+                <View style={styles.buttons}>
+                  {url && (
+                    <View style={styles.button}>
+                      <Button
+                        label="Open"
+                        spoken={`Open ${site.name}`}
+                        onPress={() => void Linking.openURL(url)}
+                      />
+                    </View>
+                  )}
+                  <View style={styles.button}>
+                    <Button
+                      label="I posted it"
+                      spoken={other ? undefined : `I posted it on ${site.name}`}
+                      variant="secondary"
+                      busy={busy === site.slug}
+                      disabled={(!!busy && busy !== site.slug) || (other && !name.trim())}
+                      onPress={() => void posted(site.slug, other ? name.trim() : null)}
+                    />
+                  </View>
+                </View>
+              </>
+            )}
+            {problem?.at === site.slug && <Outcome text={problem.text} />}
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
+function Posted({ text }: { text: string }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.posted}>
+      <LineIcon name="check" size={20} color={colors.green} />
+      <Text style={styles.postedText}>{text}</Text>
+    </View>
   );
 }
 
@@ -169,6 +287,18 @@ const useStyles = themedStyles((colors) => ({
     borderColor: colors.border,
     borderRadius: radii.md,
     backgroundColor: colors.white,
+  },
+  name: { fontFamily: type.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
+  detail: { fontFamily: type.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  buttons: { flexDirection: 'row', gap: 10 },
+  button: { flex: 1 },
+  posted: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  postedText: {
+    flexShrink: 1,
+    fontFamily: type.semibold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.ink,
   },
   text: { fontFamily: type.body, fontSize: 16, lineHeight: 23, color: colors.ink },
 }));

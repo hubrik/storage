@@ -1,5 +1,6 @@
-// Selling a thing at home yourself: in our shop first, then on your own account on another site: where to
-// post it, where it is posted, and that it sold. With a site chosen: what to take along to there.
+// Selling a thing at home yourself: in our shop first, then on your own account on eBay or another site:
+// where it is posted, and that it sold. With a site chosen: what to take along to there. All sites but eBay
+// share one page.
 import {
   canSellMyself,
   EBAY,
@@ -17,6 +18,8 @@ import {
   postOwnThing,
   sellOwnThing,
   marketName,
+  OTHER_SITE,
+  otherMarketplaces,
   OUR_SHOP,
   shippingText,
   soldText,
@@ -36,7 +39,7 @@ import type { ScrollView } from 'react-native';
 import { BackScreen, goBack, SectionTitle } from '@/components/back-screen';
 import { LinkRow } from '@/components/link-row';
 import { OnEbay, OwnEbay, type EbayState } from '@/components/own-ebay';
-import { PostIt } from '@/components/post-it';
+import { PostAnywhere, PostIt } from '@/components/post-it';
 import { Body, Button, Outcome } from '@/components/primitives';
 import { HomeSaleCard, ShopForm } from '@/components/sell-in-shop';
 import { SoldForm } from '@/components/sell-myself';
@@ -117,15 +120,17 @@ export default function SellMyselfScreen() {
       <BackScreen title="Sell it yourself" loading={!problem} problem={problem} onReload={reload} />
     );
 
-  function toShop() {
+  function toSite(to: string) {
     setResult(undefined);
-    router.push({ pathname: '/sell-myself/[id]', params: { id, site: OUR_SHOP } });
+    router.push({ pathname: '/sell-myself/[id]', params: { id, site: to } });
   }
+  const toShop = () => toSite(OUR_SHOP);
 
   const { item, sites, rules, categories, mayChange, ebay } = loaded;
   const name = itemName(item);
   const open = mayChange && canSellMyself(item);
   const site = sites.find((s) => s.slug === slug);
+  const ebaySite = sites.find((s) => s.slug === EBAY);
 
   if (open && slug === OUR_SHOP)
     return (
@@ -134,10 +139,24 @@ export default function SellMyselfScreen() {
       </BackScreen>
     );
 
+  if (open && site && site.slug !== EBAY)
+    return (
+      <BackScreen ref={page} title="Other marketplaces" detail={name}>
+        <PostAnywhere
+          item={item}
+          sites={sites}
+          onPosted={async (at) => {
+            await postOwnThing(supabase, id, at);
+            await reload();
+          }}
+        />
+      </BackScreen>
+    );
+
   if (open && site)
     return (
       <BackScreen ref={page} title={site.name} detail={name}>
-        {site.slug === EBAY && ebay && (
+        {ebay && (
           <OwnEbay
             item={item}
             site={site}
@@ -147,9 +166,9 @@ export default function SellMyselfScreen() {
             onListed={goBack}
           />
         )}
-        {!(site.slug === EBAY && (ebay?.listing || ebay?.account)) && (
+        {!(ebay?.listing || ebay?.account) && (
           <>
-            {site.slug === EBAY && ebay && <SectionTitle>Or post it on eBay yourself</SectionTitle>}
+            {ebay && <SectionTitle>Or post it on eBay yourself</SectionTitle>}
             <PostIt
               item={item}
               site={site}
@@ -246,14 +265,7 @@ export default function SellMyselfScreen() {
         <OnEbay
           listing={onEbay}
           busy={busy}
-          onChange={
-            open
-              ? () => {
-                  setResult(undefined);
-                  router.push({ pathname: '/sell-myself/[id]', params: { id, site: EBAY } });
-                }
-              : undefined
-          }
+          onChange={open ? () => toSite(EBAY) : undefined}
           onTakeOff={
             mayChange
               ? () => void run(() => takeOffOwnEbay(supabase, id), 'It is off eBay.')
@@ -302,22 +314,21 @@ export default function SellMyselfScreen() {
             You sell it on your own account there, so all the money is yours. We help with the words
             and photos, and keep track of where it is posted.
           </Body>
-          {sites
-            .filter((s) => !s.post_url || !item.posts.some((p) => p.marketplace === s.slug))
-            .map((s) => (
-              <LinkRow
-                key={s.slug}
-                label={s.name}
-                detail={s.tip ?? 'Another site, a group or a yard sale.'}
-                onPress={() => {
-                  setResult(undefined);
-                  router.push({
-                    pathname: '/sell-myself/[id]',
-                    params: { id, site: s.slug },
-                  });
-                }}
-              />
-            ))}
+          {ebaySite && !item.posts.some((p) => p.marketplace === EBAY) && (
+            <LinkRow
+              label={ebaySite.name}
+              detail={ebaySite.tip ?? undefined}
+              onPress={() => toSite(EBAY)}
+            />
+          )}
+          <LinkRow
+            label="Other marketplaces"
+            detail={`${otherMarketplaces(sites)
+              .filter((s) => s.slug !== OTHER_SITE)
+              .map((s) => s.name)
+              .join(', ')} or somewhere else.`}
+            onPress={() => toSite(OTHER_SITE)}
+          />
           {!on && (
             <Button
               label="It sold already"

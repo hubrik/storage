@@ -56,6 +56,7 @@ export function Button({
   disabled,
   variant = 'primary',
   icon,
+  spoken,
 }: {
   label: string;
   onPress: () => void;
@@ -65,6 +66,8 @@ export function Button({
   variant?: 'primary' | 'secondary';
   /** In front of the label. */
   icon?: LineIconName;
+  /** Read out in place of the label, when that says too little by itself. */
+  spoken?: string;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -72,6 +75,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={spoken}
       accessibilityState={{ busy: !!busy, disabled: !!busy || !!disabled }}
       disabled={busy || disabled}
       onPress={onPress}

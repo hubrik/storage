@@ -1,6 +1,6 @@
 'use client';
-// Selling a thing at home yourself: in our shop first, then on your own account on another site, with the
-// words and photos to take along, where it is posted, and that it sold.
+// Selling a thing at home yourself: in our shop first, then on your own account on eBay or another site, with
+// the words and photos to take along, where it is posted, and that it sold. All sites but eBay share one part.
 import { EBAY, OTHER_SITE } from '@storage/api';
 import { parsePrice } from '@storage/core';
 import { startTransition, useState, useTransition } from 'react';
@@ -13,12 +13,14 @@ import { OwnEbay, type EbayState } from './own-ebay';
 import { PriceField } from './price-field';
 import { SellInShop, type ShopSelling } from './sell-in-shop';
 
+type Words = { title: string | null; description: string };
 export type SiteToPost = {
   slug: string;
   name: string;
   url: string | null;
   tip: string | null;
-  words: { title: string | null; description: string };
+  /** What to know when pasting the words there. */
+  notes: string;
   photos: number | null;
 };
 export type Selling = {
@@ -28,8 +30,10 @@ export type Selling = {
   sold: string | null;
   /** It is at home, and not sold. */
   open: boolean;
-  /** The words for each, ready to copy. */
   sites: SiteToPost[];
+  /** Ready to copy, for any site and for eBay. */
+  words: Words;
+  ebayWords: Words;
   /** "45", and whether we estimated it. */
   price: { text: string; ours: boolean } | null;
   /** Links that download each photo, in order. */
@@ -68,9 +72,13 @@ export function SellMyself({ thing }: { thing: Selling }) {
       setSelling(false);
     });
   }
-  function run(action: () => Promise<ActionResult>) {
+  function run(action: () => Promise<ActionResult>, stay = false) {
     setMessage(null);
-    start(async () => done(await action()));
+    start(async () => {
+      const result = await action();
+      if (stay) startTransition(() => setMessage(result));
+      else done(result);
+    });
   }
 
   return (
@@ -128,7 +136,10 @@ export function SellMyself({ thing }: { thing: Selling }) {
             className="mt-4 flex flex-wrap items-center gap-2"
           >
             {sites
-              .filter((s) => s.slug === OTHER_SITE || !posts.some((p) => p.slug === s.slug))
+              .filter(
+                (s) =>
+                  s.slug === OTHER_SITE || (s.slug === EBAY && !posts.some((p) => p.slug === EBAY)),
+              )
               .map((s) => (
                 <button
                   key={s.slug}
@@ -140,7 +151,7 @@ export function SellMyself({ thing }: { thing: Selling }) {
                   }}
                   className={chip(s.slug === slug)}
                 >
-                  {s.name}
+                  {s.slug === OTHER_SITE ? 'Other marketplaces' : s.name}
                 </button>
               ))}
           </div>
@@ -148,20 +159,27 @@ export function SellMyself({ thing }: { thing: Selling }) {
             <OwnEbay
               id={id}
               ebay={ebay}
-              words={site.words}
+              words={thing.ebayWords}
               price={thing.price?.text ?? ''}
               onDone={done}
             />
           )}
-          {site?.slug === EBAY && (ebay?.listing || ebay?.account) ? null : site ? (
-            <PostIt
-              key={site.slug}
+          {site?.slug === EBAY && !ebay?.listing && !ebay?.account && (
+            <PostOnEbay
               thing={thing}
               site={site}
               busy={busy}
-              onPosted={(typed) => run(() => postThing(id, site.slug, typed))}
+              onPosted={() => run(() => postThing(id, EBAY, null))}
             />
-          ) : (
+          )}
+          {site?.slug === OTHER_SITE && (
+            <PostAnywhere
+              thing={thing}
+              busy={busy}
+              onPosted={(at, typed) => run(() => postThing(id, at, typed), true)}
+            />
+          )}
+          {site?.slug !== EBAY && (
             <button
               type="button"
               onClick={() => {
@@ -258,34 +276,14 @@ function ToCopy({ what, text, show = text }: { what: string; text: string; show?
   );
 }
 
-function PostIt({
-  thing,
-  site,
-  busy,
-  onPosted,
-}: {
-  thing: Selling;
-  site: SiteToPost;
-  busy: boolean;
-  onPosted: (typed: string | null) => void;
-}) {
-  const [name, setName] = useState('');
-  const other = site.slug === OTHER_SITE;
+function CopyWords({ thing, words }: { thing: Selling; words: Words }) {
   const { price } = thing;
-  const photos = thing.photos.slice(0, site.photos ?? undefined);
   return (
-    <div className="mt-4 flex flex-col gap-3">
-      {site.slug === EBAY && thing.ebay && (
-        <h3 className="mt-2 font-semibold">Or post it on eBay yourself</h3>
-      )}
-      {site.tip && <p>{site.tip}</p>}
+    <>
       <h3 className="font-semibold">1. Copy the words</h3>
-      <p className="text-sm text-muted">
-        Read them first, because your own notes are in them.
-        {site.words.title === null && ` ${site.name} has no title: it shows the first line.`}
-      </p>
-      {site.words.title && <ToCopy what="title" text={site.words.title} />}
-      {site.words.description && <ToCopy what="description" text={site.words.description} />}
+      <p className="text-sm text-muted">Read them first, because your own notes are in them.</p>
+      {words.title && <ToCopy what="title" text={words.title} />}
+      {words.description && <ToCopy what="description" text={words.description} />}
       {price && (
         <ToCopy
           what="price"
@@ -293,6 +291,13 @@ function PostIt({
           show={`$${price.text}${price.ours ? ', our estimate' : ''}`}
         />
       )}
+    </>
+  );
+}
+
+function SavePhotos({ photos }: { photos: string[] }) {
+  return (
+    <>
       <h3 className="mt-2 font-semibold">2. Save the photos</h3>
       {photos.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
@@ -307,32 +312,137 @@ function PostIt({
       ) : (
         <p className="text-sm text-muted">It has no photos yet. Buyers want to see it.</p>
       )}
-      <h3 className="mt-2 font-semibold">3. Post it{other ? '' : ` on ${site.name}`}</h3>
-      <p className="text-sm text-muted">
-        Use your own account. You answer the buyers, and hand it over or mail it yourself.
-      </p>
-      {other && <SiteName value={name} onChange={setName} />}
+    </>
+  );
+}
+
+const HOW = 'Use your own account. You answer the buyers, and hand it over or mail it yourself.';
+
+function OpenSite({ site }: { site: SiteToPost }) {
+  return site.url ? (
+    <a
+      href={site.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center ${primary}`}
+    >
+      Open {site.name}
+    </a>
+  ) : null;
+}
+
+function PostOnEbay({
+  thing,
+  site,
+  busy,
+  onPosted,
+}: {
+  thing: Selling;
+  site: SiteToPost;
+  busy: boolean;
+  onPosted: () => void;
+}) {
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      {thing.ebay && <h3 className="mt-2 font-semibold">Or post it on eBay yourself</h3>}
+      {site.tip && <p>{site.tip}</p>}
+      <CopyWords thing={thing} words={thing.ebayWords} />
+      <SavePhotos photos={thing.photos.slice(0, site.photos ?? undefined)} />
+      <h3 className="mt-2 font-semibold">3. Post it on eBay</h3>
+      <p className="text-sm text-muted">{HOW}</p>
       <div className="flex flex-wrap gap-3">
-        {site.url && (
-          <a
-            href={site.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center ${primary}`}
-          >
-            Open {site.name}
-          </a>
-        )}
-        <button
-          type="button"
-          disabled={busy || (other && !name.trim())}
-          onClick={() => onPosted(other ? name.trim() : null)}
-          className={other ? primary : plain}
-        >
+        <OpenSite site={site} />
+        <button type="button" disabled={busy} onClick={onPosted} className={plain}>
           I posted it
         </button>
       </div>
     </div>
+  );
+}
+
+/** On any of the other sites: the same words and photos for all of them, and then a button for each. */
+function PostAnywhere({
+  thing,
+  busy,
+  onPosted,
+}: {
+  thing: Selling;
+  busy: boolean;
+  onPosted: (slug: string, typed: string | null) => void;
+}) {
+  const { posts, sites } = thing;
+  const elsewhere = posts.filter((p) => p.slug === OTHER_SITE);
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      <CopyWords thing={thing} words={thing.words} />
+      <SavePhotos photos={thing.photos} />
+      <h3 className="mt-2 font-semibold">3. Post it</h3>
+      <p className="text-sm text-muted">{HOW}</p>
+      <ul aria-label="Other marketplaces" className="flex flex-col gap-3">
+        {sites
+          .filter((s) => s.slug !== EBAY && s.slug !== OTHER_SITE)
+          .map((s) => (
+            <li key={s.slug} className="flex flex-col gap-3 rounded-lg border border-line p-3">
+              <div>
+                <h4 className="font-semibold">{s.name}</h4>
+                {s.tip && <p className="text-sm text-muted">{s.tip}</p>}
+              </div>
+              {posts.some((p) => p.slug === s.slug) ? (
+                <p className="font-semibold">You posted it here.</p>
+              ) : (
+                <>
+                  {s.notes && <p className="text-sm text-muted">{s.notes}</p>}
+                  <div className="flex flex-wrap gap-3">
+                    <OpenSite site={s} />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`I posted it on ${s.name}`}
+                      onClick={() => onPosted(s.slug, null)}
+                      className={plain}
+                    >
+                      I posted it
+                    </button>
+                  </div>
+                </>
+              )}
+            </li>
+          ))}
+        <li className="flex flex-col gap-3 rounded-lg border border-line p-3">
+          <div>
+            <h4 className="font-semibold">Somewhere else</h4>
+            <p className="text-sm text-muted">Another site, a group or a yard sale.</p>
+          </div>
+          {elsewhere.map((p) => (
+            <p key={p.id} className="font-semibold">
+              You posted it on {p.name}.
+            </p>
+          ))}
+          <Elsewhere
+            key={elsewhere.length}
+            busy={busy}
+            onPosted={(typed) => onPosted(OTHER_SITE, typed)}
+          />
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+function Elsewhere({ busy, onPosted }: { busy: boolean; onPosted: (typed: string) => void }) {
+  const [name, setName] = useState('');
+  return (
+    <>
+      <SiteName value={name} onChange={setName} />
+      <button
+        type="button"
+        disabled={busy || !name.trim()}
+        onClick={() => onPosted(name.trim())}
+        className={`self-start ${plain}`}
+      >
+        I posted it
+      </button>
+    </>
   );
 }
 

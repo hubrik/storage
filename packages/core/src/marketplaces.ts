@@ -68,6 +68,35 @@ export function wordsToPost(
   };
 }
 
+/** The words for any site at once: nothing is cut. What a site does differently is in `siteNotes`. */
+export const wordsForAnySite = (thing: ThingToPost): { title: string; description: string } => {
+  const words = wordsToPost(thing, { title_max: null, description_max: null, has_title: true });
+  return { title: words.title ?? '', description: words.description };
+};
+
+/** What to know when pasting those words there. Empty when everything fits. */
+export function siteNotes(
+  site: Pick<Marketplace, 'title_max' | 'description_max' | 'photos_max' | 'has_title'>,
+  words: { title: string; description: string },
+  photos: number,
+): string {
+  const { title, description } = words;
+  const text = [site.has_title ? '' : title, description].filter(Boolean).join('\n\n');
+  return [
+    !site.has_title && 'It has no title, so paste the title above the description.',
+    site.has_title &&
+      site.title_max !== null &&
+      title.length > site.title_max &&
+      `Shorten the title: it takes ${site.title_max} characters.`,
+    site.description_max !== null &&
+      text.length > site.description_max &&
+      `Shorten the description: it takes ${site.description_max} characters.`,
+    site.photos_max !== null && photos > site.photos_max && `It takes ${site.photos_max} photos.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 /** What to ask: their own price, or else what we think it sells for. */
 export const priceToPost = (t: { list_price: number | null; estimated_value: number | null }) =>
   t.list_price ?? (t.estimated_value || null);

@@ -97,7 +97,7 @@ test('a thing at home is sold in our shop and sent to its buyer', async ({ page,
   // Our shop is the first choice, above the other sites.
   const [ours, kijiji] = await Promise.all([
     shop.getByRole('button', { name: 'Sell it in our shop' }).boundingBox(),
-    part.getByRole('button', { name: 'Kijiji', exact: true }).boundingBox(),
+    part.getByRole('button', { name: 'Other marketplaces', exact: true }).boundingBox(),
   ]);
   expect(ours!.y).toBeLessThan(kijiji!.y);
   await shop.getByRole('button', { name: 'Sell it in our shop' }).click();
@@ -152,7 +152,9 @@ test('a thing at home is sold in our shop and sent to its buyer', async ({ page,
   await page.reload();
   await expect(shop.getByText('Sold. Send it to the buyer')).toBeVisible();
   await expect(shop.getByText('Nelson BC V1L 4E1')).toBeVisible();
-  await expect(part.getByRole('button', { name: 'Kijiji', exact: true })).toHaveCount(0);
+  await expect(part.getByRole('button', { name: 'Other marketplaces', exact: true })).toHaveCount(
+    0,
+  );
   await shop.getByLabel('Who carries it').fill('Canada Post');
   await shop.getByLabel('Tracking number, if there is one').fill('CP123');
   await fine();
