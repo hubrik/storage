@@ -36,6 +36,8 @@ export * from './deliveries';
 export * from './transfers';
 export * from './billing';
 export * from './my-money';
+export * from './insurance';
+export * from './inventory-pdf';
 export * from './storefront';
 export * from './listings';
 export * from './categories';

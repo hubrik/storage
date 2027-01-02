@@ -300,20 +300,30 @@ export const stuffFilterCount = (f: StuffFilters) =>
 export const worthOf = (t: { list_price: number | null; estimated_value: number | null }) =>
   t.list_price ?? t.estimated_value;
 
-/** Everything still theirs added up, and how many of those have no price yet. */
-export function totalWorth(things: Pick<StuffFacts, 'status' | 'worth'>[]): {
+/** Not sold, and not gone in another way. */
+export const stillTheirs = ({ status }: Pick<StuffFacts, 'status'>) =>
+  !['sold', 'handed_over', 'returned'].includes(status);
+
+export type Total = {
   cents: number;
+  /** How many have a price, and how many still wait for one. */
   priced: number;
   waiting: number;
-} {
-  const theirs = things.filter((t) => !['sold', 'handed_over', 'returned'].includes(t.status));
-  const priced = theirs.flatMap((t) => (t.worth == null ? [] : [t.worth]));
+};
+
+/** Prices added up. One that is not known yet is null. */
+export function addUp(prices: readonly (number | null)[]): Total {
+  const known = prices.filter((p) => p !== null);
   return {
-    cents: priced.reduce((sum, w) => sum + w, 0),
-    priced: priced.length,
-    waiting: theirs.length - priced.length,
+    cents: known.reduce((sum, p) => sum + p, 0),
+    priced: known.length,
+    waiting: prices.length - known.length,
   };
 }
+
+/** Everything still theirs added up, and how many of those have no price yet. */
+export const totalWorth = (things: Pick<StuffFacts, 'status' | 'worth'>[]): Total =>
+  addUp(things.filter(stillTheirs).map((t) => t.worth ?? null));
 
 // ---------------------------------------------------------------------------
 // Order
