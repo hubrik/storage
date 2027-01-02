@@ -47,7 +47,9 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   const fine = async () =>
     expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
 
-  await button('Kijiji').click();
+  await expect(button('eBay')).toBeVisible();
+  await expect(button('Kijiji')).toHaveCount(0);
+  await button('Other marketplaces').click();
   await button('Copy the title').click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
@@ -63,10 +65,12 @@ test('a thing at home is posted on other sites, sold, and back again', async ({ 
   await part.getByRole('link', { name: 'Save photo 1' }).click();
   expect((await saved).suggestedFilename()).toBe('photo-1.jpg');
   await fine();
-  await button('I posted it').click();
+  await expect(part.getByRole('link', { name: /^Open / })).toHaveCount(5);
+  await expect(part.getByRole('link', { name: 'Open eBay' })).toHaveCount(0);
+  await button('I posted it on Kijiji').click();
   await expect(button('I took it off Kijiji')).toBeVisible();
+  await expect(part.getByText('You posted it here.')).toBeVisible();
 
-  await button('Somewhere else').click();
   await part.getByLabel('Name of the site').fill('Ski swap');
   await button('I posted it').click();
   await expect(button('I took it off Ski swap')).toBeVisible();

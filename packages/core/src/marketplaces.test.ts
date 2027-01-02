@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { priceToPost, shorten, wordsToPost, type ThingToPost } from './marketplaces';
+import {
+  priceToPost,
+  shorten,
+  siteNotes,
+  wordsForAnySite,
+  wordsToPost,
+  type ThingToPost,
+} from './marketplaces';
 
 const any = { title_max: null, description_max: null, has_title: true };
 const skis: ThingToPost = {
@@ -51,5 +58,32 @@ describe('what to paste on another site', () => {
     expect(priceToPost({ list_price: 5000, estimated_value: 3000 })).toBe(5000);
     expect(priceToPost({ list_price: null, estimated_value: 3000 })).toBe(3000);
     expect(priceToPost({ list_price: null, estimated_value: 0 })).toBeNull();
+  });
+});
+
+describe('siteNotes', () => {
+  const roomy = { title_max: null, description_max: null, photos_max: null, has_title: true };
+  const words = { title: 'Rossignol Skis', description: 'Condition: Good' };
+  it('says nothing when everything fits', () => {
+    expect(siteNotes(roomy, words, 30)).toBe('');
+    expect(
+      siteNotes({ title_max: 14, description_max: 15, photos_max: 3, has_title: true }, words, 3),
+    ).toBe('');
+  });
+  it('says what to shorten, and how many photos', () => {
+    expect(
+      siteNotes({ title_max: 13, description_max: 14, photos_max: 2, has_title: true }, words, 3),
+    ).toBe(
+      'Shorten the title: it takes 13 characters. Shorten the description: it takes 14 characters. It takes 2 photos.',
+    );
+  });
+  it('counts the title in the description where there is no title', () => {
+    expect(siteNotes({ ...roomy, has_title: false, description_max: 30 }, words, 1)).toBe(
+      'It has no title, so paste the title above the description. Shorten the description: it takes 30 characters.',
+    );
+  });
+  it('cuts nothing from the words for any site', () => {
+    const title = 'Long '.repeat(40).trim();
+    expect(wordsForAnySite({ ...skis, title, brand: null, model: null }).title).toBe(title);
   });
 });

@@ -7,6 +7,7 @@ import {
   collectAt,
   deliveryOf,
   describeItem,
+  EBAY,
   ebayPage,
   ebayTerms,
   getBinsToDeliver,
@@ -55,6 +56,8 @@ import {
   tagText,
   thingCanUseLabel,
   windowLabel,
+  siteNotes,
+  wordsForAnySite,
   wordsToPost,
 } from '@storage/core';
 import { statusColors } from '@/lib/status-colors';
@@ -186,6 +189,8 @@ async function loadSelling(
     getHomePlan(db, userId),
   ]);
   const price = priceToPost(item);
+  const words = wordsForAnySite(item);
+  const ebaySite = sites.find((s) => s.slug === EBAY);
   return {
     id: item.id,
     posts: item.posts.map((p) => ({
@@ -201,9 +206,11 @@ async function loadSelling(
       name: s.name,
       url: s.post_url,
       tip: s.tip,
-      words: wordsToPost(item, s),
+      notes: siteNotes(s, words, galleryPhotos(item).length),
       photos: s.photos_max,
     })),
+    words,
+    ebayWords: ebaySite ? wordsToPost(item, ebaySite) : words,
     price: price === null ? null : { text: priceText(price), ours: item.list_price === null },
     photos: galleryPhotos(item).flatMap((p, n) => {
       const url = urls[p.storage_path];
