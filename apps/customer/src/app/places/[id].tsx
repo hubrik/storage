@@ -546,6 +546,7 @@ function Place() {
                   {map && (
                     <CardButton
                       wide
+                      icon="map"
                       label="Map"
                       onPress={() => router.push({ pathname: '/places/map', params: map })}
                     />
@@ -553,6 +554,7 @@ function Place() {
                   {showMove && (
                     <CardButton
                       wide
+                      icon="move"
                       label="Move"
                       says="Move it"
                       onPress={() => start({ what: 'move' })}

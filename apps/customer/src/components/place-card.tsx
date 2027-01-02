@@ -68,12 +68,14 @@ export function CardButtons({ children }: { children: ReactNode }) {
 }
 
 export function CardButton({
+  icon,
   label,
   says,
   primary,
   wide,
   onPress,
 }: {
+  icon?: LineIconName;
   label: string;
   /** Read out in place of the label. */
   says?: string;
@@ -96,6 +98,7 @@ export function CardButton({
         pressed && { opacity: 0.85 },
       ]}
     >
+      {icon && <LineIcon name={icon} color={primary ? colors.white : colors.green} />}
       <Text style={[styles.buttonText, primary && { color: colors.white }]}>{label}</Text>
     </Pressable>
   );
@@ -118,6 +121,8 @@ const useStyles = themedStyles((colors) => ({
   button: {
     minHeight: touch.min + 4,
     minWidth: 76,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
@@ -128,6 +133,7 @@ const useStyles = themedStyles((colors) => ({
   },
   primary: { borderColor: colors.green, backgroundColor: colors.green },
   buttonText: {
+    flexShrink: 1,
     fontFamily: type.semibold,
     fontSize: 16,
     lineHeight: 22,
