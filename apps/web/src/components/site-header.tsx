@@ -31,7 +31,7 @@ const customerLinks = (open: Openings): NavLink[] => [
   { href: '/places', label: 'My places' },
   { href: '/stuff', label: 'My stuff' },
   ...(open.storage ? [TRANSFER] : []),
-  ...(open.money ? [{ href: '/money', label: 'Money' }] : []),
+  ...(open.money ? [{ href: '/money', label: 'Money', also: ['/insurance'] }] : []),
   ...(open.selling ? [SHOP] : []),
 ];
 

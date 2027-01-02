@@ -57,6 +57,7 @@ function RootStack() {
         <Stack.Screen name="book-pickup" />
         <Stack.Screen name="drop-off" />
         <Stack.Screen name="retrieve" />
+        <Stack.Screen name="insurance" />
         <Stack.Screen name="delivery" options={{ presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />

@@ -36,6 +36,7 @@ import { BillCard } from '@/components/bill-card';
 import { HostEarnings, HostPayments } from '@/components/host-money';
 import { Body, Button, ErrorText, Outcome } from '@/components/primitives';
 import { ScreenTitle } from '@/components/screen-title';
+import { ValuesCard } from '@/components/values-card';
 import { SlidingScreen } from '@/components/slide-away';
 import { type } from '@/lib/fonts';
 import { plainError } from '@/lib/plain-error';
@@ -184,6 +185,7 @@ export default function Money() {
         >
           {bill && <BillCard bill={bill} />}
           {loadError && <ErrorText>{loadError}</ErrorText>}
+          <ValuesCard />
 
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>

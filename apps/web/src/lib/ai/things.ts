@@ -71,6 +71,7 @@ import {
   whoseThings,
   withdrawItem,
   wordsOf,
+  valuesOf,
   type Category,
   type MyItem,
 } from '@storage/api';
@@ -128,6 +129,7 @@ const inList = (item: MyItem, places: OwnPlace[], categories: Category[]) => ({
   size: item.size_category ?? undefined,
   price: item.list_price === null ? undefined : formatCents(item.list_price),
   estimated_value: item.estimated_value === null ? undefined : formatCents(item.estimated_value),
+  replacement_cost: item.replacement_cost === null ? undefined : formatCents(item.replacement_cost),
   tags: item.tags.length > 0 ? item.tags : undefined,
   in_the_shop_from_home:
     item.home_listing && !item.home_listing.blocked_reason
@@ -239,6 +241,7 @@ export function thingTools(server: McpServer, me: Asker) {
         : { found: fitting, close: false };
       const sorted = sortStuff(found, a.sort ?? 'newest');
       const worth = totalWorth(found);
+      const { replacement } = valuesOf(found.map((t) => t.item));
       const [from, to] = [(a.page - 1) * 50, a.page * 50];
       const shown = sorted.slice(from, to);
       const owners =
@@ -251,6 +254,8 @@ export function thingTools(server: McpServer, me: Asker) {
       return {
         total: found.length,
         worth_together: worth.priced ? formatCents(worth.cents) : undefined,
+        replacement_cost_together: replacement.priced ? formatCents(replacement.cents) : undefined,
+        inventory_for_insurance_at: page('/insurance'),
         spelled_differently: close || undefined,
         next_page: to < found.length ? a.page + 1 : undefined,
         things: shown.map((t) => ({

@@ -14,7 +14,7 @@ export default async function SignInPage({
   // A customer comes here for a page of their account, or from a label.
   const forCustomers =
     !!next &&
-    /^\/(stuff|transfer|pickups|drop-off|deliveries|retrieve|money|places|account|connect|l)(\/|\?|$)/.test(
+    /^\/(stuff|transfer|pickups|drop-off|deliveries|retrieve|money|insurance|places|account|connect|l)(\/|\?|$)/.test(
       next,
     );
   return (

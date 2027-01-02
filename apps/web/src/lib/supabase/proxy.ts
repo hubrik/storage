@@ -32,7 +32,7 @@ export async function updateSession(request: NextRequest) {
   const signedIn = !!data?.claims?.sub;
 
   const forMembers =
-    /^\/(admin|places|stuff|transfer|pickups|drop-off|deliveries|retrieve|money|account|connect)(\/|$)/;
+    /^\/(admin|places|stuff|transfer|pickups|drop-off|deliveries|retrieve|money|insurance|account|connect)(\/|$)/;
   if (!signedIn && forMembers.test(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = '/sign-in';

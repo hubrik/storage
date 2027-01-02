@@ -1346,3 +1346,14 @@ Rik, Jan 1 2027: "The default list should be all products (belonging to the curr
 - **Places, adding and Transfer keep the buttons:** they are about one home or one account at a time.
 - **Check these and deliveries** are about one account. The line on top is for the first account with something to do, their own first.
 - **"Clear all" in the app's filters** clears them and closes the filters at once (Rik, Jan 1 2027).
+
+## Value on Money, and an inventory for insurance (January 2027)
+
+Rik asked for the value of what people have on Money, by replacement cost and by resale value, and a page where they download their inventory for an insurance claim. The rest here is how it was built, not yet confirmed by Rik.
+
+- **The resale value is the "Estimated value" of My stuff**: the owner's own asking price, or else the estimate. Both totals say how many things have none yet, and leave out what is sold or gone.
+- **It counts everything on My stuff**, also what the team has and others share, because a household claims together. The inventory can be narrowed to one person or team, and to what is at home or with us.
+- **Two files:** a PDF with a photo of each thing, by place, and a spreadsheet (CSV). Both are made on the phone or in the browser, not on our server: with many photos the PDF is larger than it may send back.
+- **On an iPhone the file goes to the share sheet**, to save, mail or print. On Android the app sends people to the website, as its share sheet takes no file without another native module.
+- **The page and the PDF say that the values are estimates, many of them by AI, and not an appraisal.** We do not keep serial numbers, receipts or the day something was bought. "On the list since" is when it was added to STOR.IST.
+- **Money is hidden for those without storage and selling** once those are closed to everyone, and the link with it. The page itself, `/insurance`, still works.

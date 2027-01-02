@@ -14,6 +14,7 @@ test('customers are not told to sign in as the team', async ({ page }) => {
     '/drop-off',
     '/retrieve',
     '/money',
+    '/insurance',
     '/places',
     '/account',
   ]) {

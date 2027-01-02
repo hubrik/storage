@@ -17,6 +17,7 @@
   "dependencies": {
     "@storage/core": "workspace:*",
     "@supabase/supabase-js": "^2.120.1",
+    "pdf-lib": "^1.17.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

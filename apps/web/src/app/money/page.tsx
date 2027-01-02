@@ -9,6 +9,7 @@ import {
   getMyCard,
   getMyHostMoney,
   getPayoutSummary,
+  listAllStuff,
   listMyStatements,
   listPlanPayments,
   moneyDay,
@@ -16,13 +17,17 @@ import {
   statementMonth,
   type BillPreview,
   type PayoutSummary,
+  valuesOf,
 } from '@storage/api';
 import { formatCents, formatPrice } from '@storage/core';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { CardButton } from '@/components/card-button';
 import { HostEarnings, HostPayments } from '@/components/host-money';
 import { RefreshSoon } from '@/components/refresh-soon';
+import { ValueLines } from '@/components/value-lines';
 import { requireSignedIn } from '@/lib/auth';
+import { loadWhose } from '@/lib/whose';
 import { PayoutButton } from './payout-button';
 
 const box = 'rounded-xl border border-line bg-white p-5';
@@ -54,6 +59,9 @@ export default async function MoneyPage({
       <h1 className="font-display text-3xl font-bold">Money</h1>
       <div className="mt-6 flex flex-col gap-6">
         <Bill bill={bill} />
+        <Suspense>
+          <Worth />
+        </Suspense>
 
         <section aria-labelledby="card" className={box}>
           <h2 id="card" className={title}>
@@ -143,6 +151,34 @@ export default async function MoneyPage({
         )}
       </div>
     </div>
+  );
+}
+
+/** What their things are worth. The bill does not wait for it, and shows without it too. */
+async function Worth() {
+  const { supabase, profile } = await requireSignedIn('/money');
+  const values = await loadWhose(supabase, profile.id, undefined)
+    .then(async ({ all }) => ({
+      several: all.length > 1,
+      of: valuesOf((await listAllStuff(supabase, all)).items),
+    }))
+    .catch(() => null);
+  return (
+    <section aria-labelledby="worth" className={box}>
+      <h2 id="worth" className={title}>
+        {values?.several ? 'What our things are worth' : 'What your things are worth'}
+      </h2>
+      {!values ? (
+        <p className="mt-2 text-muted">Could not add it up now. Load the page again.</p>
+      ) : values.of.things === 0 ? (
+        <p className="mt-2 text-muted">Add your things, and their value shows here.</p>
+      ) : (
+        <ValueLines values={values.of} />
+      )}
+      <Link href="/insurance" className="inline-flex min-h-11 items-center font-semibold underline">
+        Inventory for insurance
+      </Link>
+    </section>
   );
 }
 

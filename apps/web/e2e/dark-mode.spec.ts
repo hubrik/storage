@@ -105,6 +105,7 @@ test.describe('on a device that is dark', () => {
       '/drop-off',
       '/retrieve',
       '/money',
+      '/insurance',
       '/places',
       '/account',
       '/account/team',
