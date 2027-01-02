@@ -1,5 +1,5 @@
 // The details page of a thing, saved in one go: from the website, or by a customer's own AI.
-import { itemConditionSchema } from '@storage/core';
+import { boughtSchema, itemConditionSchema } from '@storage/core';
 import { z } from 'zod';
 import type { StorageClient } from './client';
 import {
@@ -10,6 +10,7 @@ import {
   setMySaleDetails,
   updateMyItem,
 } from './customer';
+import { setMyInsuranceDetails } from './receipts';
 import { setItemCategory } from './sorting';
 
 const cents = z.number().int().nonnegative();
@@ -28,6 +29,8 @@ export const thingDetailsSchema = itemDetailsSchema.extend({
   lowestPrice: cents.nullable().optional(),
   /** Left out: stays as it is. */
   replacementCost: cents.nullable().optional(),
+  serialNumber: z.string().trim().max(80).optional(),
+  bought: boughtSchema.nullable().optional(),
 });
 
 /** Saves only what changed. */
@@ -63,6 +66,16 @@ export async function saveThingDetails(db: StorageClient, d: z.infer<typeof thin
   }
   if (d.replacementCost !== undefined && d.replacementCost !== was.replacement_cost)
     await setMyReplacementCost(db, d.id, d.replacementCost);
+  const noted = {
+    serialNumber: was.insurance?.serial_number ?? '',
+    bought: was.insurance?.bought_on ?? null,
+  };
+  const next = {
+    serialNumber: d.serialNumber ?? noted.serialNumber,
+    bought: d.bought === undefined ? noted.bought : d.bought,
+  };
+  if (next.serialNumber !== noted.serialNumber || next.bought !== noted.bought)
+    await setMyInsuranceDetails(db, d.id, next);
   if (d.title !== was.title || (d.description ?? '') !== (was.description ?? ''))
     await updateMyItem(db, d.id, d);
 }

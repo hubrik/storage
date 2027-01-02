@@ -64,6 +64,7 @@ import { goBack } from '@/components/back-screen';
 import { Confirm } from '@/components/confirm';
 import { DeleteThing } from '@/components/delete-thing';
 import { DoneLine } from '@/components/fact-line';
+import { ForInsurance, ForInsuranceToRead } from '@/components/for-insurance';
 import { ItemPhotos } from '@/components/item-photos';
 import { LineIcon } from '@/components/line-icon';
 import { LabelLine, OwnThing } from '@/components/own-thing';
@@ -129,6 +130,8 @@ export default function ItemScreen() {
   const [looking, setLooking] = useState<number>();
   /** Whether they are choosing where a new photo comes from. */
   const [addingPhoto, setAddingPhoto] = useState(false);
+  /** The same for a receipt, and what to do with the answer. */
+  const [addingReceipt, setAddingReceipt] = useState<(source: 'camera' | 'library') => void>();
   const [canSuggest, setCanSuggest] = useState(false);
   const { profile, session, open: openings } = useSession();
   const ai = profile?.ai_allowed === true;
@@ -958,6 +961,7 @@ export default function ItemScreen() {
             <Text style={styles.title}>About it</Text>
             <View>
               <ThingFactsToRead item={item} categories={categories} />
+              <ForInsuranceToRead item={item} />
             </View>
             {!canManage && (
               <Text style={[styles.hint, { marginTop: 8 }]}>
@@ -979,6 +983,22 @@ export default function ItemScreen() {
               own={own}
               onAsking={setAskedPrice}
               onLowest={setAskedFloor}
+            />
+          </View>
+        )}
+        {editable && (
+          <View style={styles.part}>
+            <Text style={styles.title}>For insurance</Text>
+            <Text style={[styles.hint, { marginBottom: 4 }]}>
+              Insurers ask for these after a loss. Only you and who you share this with can see
+              them.
+            </Text>
+            <ForInsurance
+              {...save}
+              item={item}
+              details={details}
+              askSource={(onPick) => setAddingReceipt(() => onPick)}
+              onChanged={() => getMyItem(supabase, id).then(show)}
             />
           </View>
         )}
@@ -1021,6 +1041,13 @@ export default function ItemScreen() {
         </View>
       </SlidingPage>
       {addingPhoto && <AddPhotoSheet onPick={addPhoto} onClose={() => setAddingPhoto(false)} />}
+      {addingReceipt && (
+        <AddPhotoSheet
+          title="Add a receipt"
+          onPick={addingReceipt}
+          onClose={() => setAddingReceipt(undefined)}
+        />
+      )}
       {looking !== undefined && (
         <PhotoViewer
           title={name}

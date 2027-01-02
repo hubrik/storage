@@ -25,7 +25,10 @@ export type Part =
   | 'tags'
   | 'new'
   | 'asking'
-  | 'lowest';
+  | 'lowest'
+  | 'serial number'
+  | 'bought'
+  | 'receipts';
 type Opening = {
   open?: Part;
   onOpen: (part?: Part) => void;

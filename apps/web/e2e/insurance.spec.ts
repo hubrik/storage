@@ -69,7 +69,43 @@ test('the value of things shows on Money, and the list for the insurer downloads
   ]);
   await addMyPhoto(db, guitar, randomUUID(), new Uint8Array(JPEG).buffer);
 
-  await page.reload();
+  // What an insurer asks, on the page of the thing.
+  await page.goto(`/stuff/${guitar}`);
+  await page.getByRole('button', { name: 'Change the details' }).click(FIRST_VISIT);
+  await page.getByLabel('Serial number').fill('US12345');
+  await page.getByLabel('When you bought it').fill('last year');
+  await expect(page.getByText('Type a year, or a date such as June 14, 2021.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await page.getByLabel('When you bought it').fill('June 2021');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('US12345')).toBeVisible();
+  await expect(page.getByText('June 2021')).toBeVisible();
+  const bill = await PDFDocument.create();
+  bill.addPage().drawText('Guitar, $1,100');
+  const receipts = page.getByRole('region', { name: 'Receipts' });
+  const pick = receipts.getByLabel('A receipt', { exact: true });
+  await pick.setInputFiles({
+    name: 'a.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('no'),
+  });
+  await expect(receipts.getByText(/We could not read that PDF/)).toBeVisible(FIRST_VISIT);
+  await pick.setInputFiles({
+    name: 'bill.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await bill.save()),
+  });
+  await expect(receipts.getByRole('link', { name: 'Receipt 1 (PDF)' })).toBeVisible();
+  for (const n of [2, 3]) {
+    await pick.setInputFiles({ name: 'r.jpg', mimeType: 'image/jpeg', buffer: JPEG });
+    await expect(receipts.getByRole('link', { name: `Receipt ${n}` })).toBeVisible();
+  }
+  await receipts.getByRole('button', { name: 'Remove receipt 3' }).click();
+  await expectAccessible(page);
+  await receipts.getByRole('button', { name: 'Yes, remove it' }).click();
+  await expect(receipts.getByRole('link')).toHaveCount(2);
+
+  await page.goto('/money');
   await expect(worth.getByText('$1,200')).toBeVisible();
   await expect(worth.getByText('$400')).toBeVisible();
   await expect(worth.getByText(/1 thing has none yet/)).toHaveCount(2);
@@ -79,20 +115,22 @@ test('the value of things shows on Money, and the list for the insurer downloads
   await expect(page.getByRole('heading', { name: '2 things' })).toBeVisible(FIRST_VISIT);
   await expectAccessible(page);
 
-  const pdf = await download(page, 'Download PDF with photos');
+  const pdf = await download(page, 'Download PDF with photos and receipts');
   expect(pdf.name).toMatch(/^stor-ist-inventory-\d{4}-\d\d-\d\d\.pdf$/);
-  expect((await PDFDocument.load(pdf.bytes)).getPageCount()).toBe(1);
+  expect((await PDFDocument.load(pdf.bytes)).getPageCount()).toBe(3);
   // With the photo in it.
   expect(pdf.bytes.includes('/DCTDecode')).toBe(true);
   await expect(page.getByText('Your list is ready.', { exact: true })).toBeVisible();
 
   const csv = (await download(page, 'Download spreadsheet')).bytes.toString('utf8');
-  expect(csv).toContain('Guitar,');
+  expect(csv).toContain('Guitar,,,US12345,June 2021,2,');
   expect(csv).toContain('Home › Living room');
   expect(csv).toContain(',1200.00,400.00');
 
   // None of it is with us.
   await page.getByRole('button', { name: 'With STOR.IST' }).click();
   await expect(page.getByRole('heading', { name: '0 things' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Download PDF with photos' })).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Download PDF with photos and receipts' }),
+  ).toBeDisabled();
 });

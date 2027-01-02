@@ -40,6 +40,31 @@ async function removePhotos(db: Db, customerId: string) {
   }
 }
 
+/** The receipts of their things, a batch at a time. */
+async function removeReceipts(db: Db, customerId: string) {
+  for (;;) {
+    const { data, error } = await db
+      .from('item_receipts')
+      .select('id, storage_path, items!inner(owner_id)')
+      .eq('items.owner_id', customerId)
+      .limit(100);
+    if (error) throw new Error(error.message);
+    if (data.length === 0) return;
+    const gone = await db.storage
+      .from('receipts')
+      .remove(data.map((r) => r.storage_path as string));
+    if (gone.error) throw gone.error;
+    const deleted = await db
+      .from('item_receipts')
+      .delete()
+      .in(
+        'id',
+        data.map((r) => r.id),
+      );
+    if (deleted.error) throw new Error(deleted.error.message);
+  }
+}
+
 /** The pictures of their places at home, a batch at a time. */
 async function removePlacePhotos(db: Db, customerId: string) {
   for (;;) {
@@ -121,6 +146,7 @@ serve('delete-account', async (req) => {
       }
     }
     await removePhotos(db, caller.id);
+    await removeReceipts(db, caller.id);
     await removePlacePhotos(db, caller.id);
     await removeHostPhotos(db, caller.id);
     // Soft: bills and sales still point at this id. It clears the email and ends every sign-in.

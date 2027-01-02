@@ -163,10 +163,10 @@ A copy does not hold settings of database roles. After restoring into a new proj
 
 ### If something goes wrong
 
-| What happened                   | What to do                                                                                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone changed or deleted data | Stop using the apps. In Supabase, **Database → Backups**, restore the day before. The system is down while it runs, and everything since that backup is lost. |
-| Photos are missing              | `rclone copy <backup>/photos/item-photos storage-prod:item-photos --ignore-times`. Do the same for `listing-photos`, `place-photos` and `host-photos`.        |
-| The whole project is gone       | Create a new project, restore the newest `.dump` with `pg_restore`, copy the photos back, then redo the secrets and settings from this page.                  |
+| What happened                   | What to do                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Someone changed or deleted data | Stop using the apps. In Supabase, **Database → Backups**, restore the day before. The system is down while it runs, and everything since that backup is lost.      |
+| Photos are missing              | `rclone copy <backup>/photos/item-photos storage-prod:item-photos --ignore-times`. Do the same for `listing-photos`, `place-photos`, `host-photos` and `receipts`. |
+| The whole project is gone       | Create a new project, restore the newest `.dump` with `pg_restore`, copy the photos back, then redo the secrets and settings from this page.                       |
 
 After any restore, compare Stripe's payments and refunds since the backup with **Back office → Orders** and **Billing**. Stripe remembers payments that the restored database does not.

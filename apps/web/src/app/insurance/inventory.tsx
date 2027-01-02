@@ -1,11 +1,12 @@
 'use client';
 import {
+  describeProof,
   INVENTORY_NOTE,
   INVENTORY_PLACES,
   inventoryCsv,
   inventoryFileName,
   inventoryPdf,
-  inventoryPhotos,
+  inventoryFiles,
   inventoryReady,
   inventoryScope,
   pickRows,
@@ -56,7 +57,7 @@ export function Inventory({
         name,
         scope: inventoryScope(choice, owners),
         owners,
-        photo: await inventoryPhotos(createClient(), picked),
+        ...(await inventoryFiles(createClient(), picked)),
       });
       save(new Uint8Array(bytes), 'application/pdf', `${inventoryFileName()}.pdf`);
       setMessage({ ok: true, message: inventoryReady(missing) });
@@ -95,7 +96,10 @@ export function Inventory({
           {picked.length} {picked.length === 1 ? 'thing' : 'things'}
         </h2>
         {picked.length > 0 ? (
-          <ValueLines values={rowValues(picked)} />
+          <>
+            <ValueLines values={rowValues(picked)} />
+            <p className="mt-4 text-sm text-muted">{describeProof(picked)}</p>
+          </>
         ) : (
           <p className="mt-2 text-muted">Nothing fits that.</p>
         )}
@@ -107,7 +111,7 @@ export function Inventory({
           onClick={() => void pdf()}
           className={primary}
         >
-          {busy ? 'Making the PDF…' : 'Download PDF with photos'}
+          {busy ? 'Making the PDF…' : 'Download PDF with photos and receipts'}
         </button>
         <button
           type="button"
